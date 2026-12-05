@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
+
 	"go.uber.org/zap"
 )
 
@@ -27,8 +30,8 @@ func TestRepositoryOSLockHelperProcess(t *testing.T) {
 		release func()
 		err     error
 	)
-	if os.Getenv(repositoryLockHelperKindEnv) == "root" {
-		release, err = acquireRootPathLock(context.Background(), helperPath, true)
+	if os.Getenv(repositoryLockHelperKindEnv) == "storage_location" {
+		release, err = acquireStorageLocationPathLock(context.Background(), helperPath, true)
 	} else {
 		release, err = acquireRepositoryPathLock(context.Background(), helperPath, true)
 	}
@@ -82,8 +85,8 @@ func TestRepositoryOSLockCoordinatesIndependentCallers(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := acquireRepositoryPathLock(ctx, repositoryPath, true); !errors.Is(err, ErrRepositoryLockUnavailable) {
-		t.Fatalf("exclusive lock error = %v, want ErrRepositoryLockUnavailable", err)
+	if _, err := acquireRepositoryPathLock(ctx, repositoryPath, true); !errors.Is(err, hostfs.ErrLockUnavailable) {
+		t.Fatalf("exclusive lock error = %v, want hostfs.ErrLockUnavailable", err)
 	}
 	firstRelease()
 	lockInfo, err = InspectRepositoryLock(repositoryPath, "repository")
@@ -118,7 +121,7 @@ func TestRepositoryOSLockCoordinatesProcessAndReleasesAfterCrash(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := acquireRepositoryPathLock(ctx, repositoryPath, true); !errors.Is(err, ErrRepositoryLockUnavailable) {
+	if _, err := acquireRepositoryPathLock(ctx, repositoryPath, true); !errors.Is(err, hostfs.ErrLockUnavailable) {
 		_ = command.Process.Kill()
 		t.Fatalf("cross-process lock error = %v", err)
 	}
@@ -140,10 +143,10 @@ func TestRepositoryOSLockCoordinatesProcessAndReleasesAfterCrash(t *testing.T) {
 	release()
 }
 
-func TestRuntimeStorageOwnershipRejectsSecondManager(t *testing.T) {
+func TestRuntimeStorageOwnershipKeepsUnavailableRepositoryRegistered(t *testing.T) {
 	catalog, first := newCatalogRepositoryManager(t)
 	initializeDefaultStorageForTest(t, first, filepath.Join(t.TempDir(), "default"))
-	second, err := NewRepositoryManager(catalog.SQL, catalog.Queries, zap.NewNop(), nil, NewRepositoryFSFactory(nil, catalog.Queries))
+	second, err := NewRepositoryManager(catalog.Writer, catalog.Reader, catalog.Queries, catalog.ReaderQueries, zap.NewNop(), nil, NewRepositoryFSFactory(nil, catalog.Queries))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,18 +157,20 @@ func TestRuntimeStorageOwnershipRejectsSecondManager(t *testing.T) {
 	defer release()
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := second.AcquireRuntimeStorageOwnership(ctx); !errors.Is(err, ErrRepositoryLockUnavailable) {
-		t.Fatalf("second runtime ownership error = %v, want ErrRepositoryLockUnavailable", err)
+	secondRelease, err := second.AcquireRuntimeStorageOwnership(ctx)
+	if err != nil {
+		t.Fatalf("an occupied Repository prevented runtime initialization: %v", err)
 	}
-}
-
-func TestNetworkFilesystemClassificationFailsClosed(t *testing.T) {
-	for _, filesystem := range []string{"nfs", "nfs4", "cifs", "smbfs", "fuse.sshfs", "9p"} {
-		if !networkFilesystem(filesystem) {
-			t.Errorf("networkFilesystem(%q) = false", filesystem)
-		}
+	defer secondRelease()
+	primary, err := catalog.Queries.GetPrimaryRepositoryRecord(context.Background())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if networkFilesystem("apfs") || networkFilesystem("ext4") {
-		t.Fatal("local filesystem classified as network")
+	if primary.Reachability != storagestate.RepositoryReachabilityOffline {
+		t.Fatalf("unclaimed Repository reachability = %q", primary.Reachability)
+	}
+	if files, err := second.files.OpenContext(context.Background(), toRepository(primary)); err == nil {
+		_ = files.Close()
+		t.Fatal("unclaimed Repository admitted I/O")
 	}
 }

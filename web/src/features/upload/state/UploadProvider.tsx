@@ -1,150 +1,223 @@
-import React, { ReactNode, useReducer, useCallback, useMemo } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useWorkingRepository } from "@/features/repositories";
+import { createUUID } from "@/lib/uuid";
+import UploadDialog from "../flows/dialog/UploadDialog";
+import { blockedReasonFor } from "../model/blocked.ts";
+import { summarizeProgress } from "../model/job-summary.ts";
+import { SAMPLE_INTERVAL_MS } from "../model/transfer-meter.ts";
+import { createUploadControl } from "../modules/process/control.ts";
 import { useUploadProcess } from "../modules/process/useUploadProcess";
-import { uploadReducer, initialState } from "./reducer";
-import { useMessage } from "@/features/notifications";
-import { UploadContext } from "./context.ts";
-import { useI18n } from "@/lib/i18n"; // Import useI18n
-import { localizeAPIProblem } from "@/lib/http-commons/problem";
+import type { FailedFile, UploadControl } from "../modules/process/types.ts";
+import { UploadContext, type StartUploadOptions } from "./context.ts";
+import { createJob, isActivePhase, jobsReducer } from "./jobs.ts";
+
+const NO_FILES: File[] = [];
+const LEGACY_STATE = { files: NO_FILES, previews: [] as string[], isDragging: false };
+
+interface Settled {
+  id: string;
+  failed: FailedFile[];
+  stopped: boolean;
+}
 
 /**
- * Provider component that manages upload state and operations.
- *
- * This component wraps the application with upload functionality, providing:
- * - File upload state management using useReducer
- * - Drag and drop event handling
- * - File processing and upload orchestration
- * - Progress tracking and error handling
- * - Integration with settings and internationalization
- *
- * @param props - Component props
- * @param props.children - Child components that will have access to upload context
- *
- * @example
- * ```typescript
- * function App() {
- *   return (
- *     <UploadProvider>
- *       <YourAppComponents />
- *     </UploadProvider>
- *   );
- * }
- *
- * function UploadComponent() {
- *   const { addFiles, uploadFiles, isProcessing } = useUploadContext();
- *
- *   const handleUpload = async (files: File[]) => {
- *     await addFiles(files);
- *     await uploadFiles();
- *   };
- *
- *   return <YourUploadUI onUpload={handleUpload} />;
- * }
- * ```
+ * Owns every upload job of the session. Jobs run one after another through the
+ * existing upload pipeline; the tray reads them, the dialog and the drop target
+ * add to them. Nothing here is persisted: an interrupted job is not resumable
+ * after a reload, though a chunked transfer resumes when its file is sent again.
  */
 export function UploadProvider({ children }: { children: ReactNode }) {
-  const { t } = useI18n(); // Initialize useI18n
-  const [state, dispatch] = useReducer(uploadReducer, initialState);
-  const showMessage = useMessage();
-  const uploadProcess = useUploadProcess();
+  const [jobs, dispatch] = useReducer(jobsReducer, []);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [settled, setSettled] = useState<Settled | null>(null);
+  const upload = useUploadProcess();
+  const { repositories, scopedRepositoryId, selectedRepository, getRepositoryLabel } =
+    useWorkingRepository();
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    dispatch({ type: "SET_DRAGGING", payload: true });
-  }, []);
+  const controls = useRef(new Map<string, UploadControl>());
+  const started = useRef(new Set<string>());
+  const lastSampleAt = useRef(0);
+  const latest = useRef({ jobs, upload });
+  useEffect(() => {
+    latest.current = { jobs, upload };
+  });
 
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    dispatch({ type: "SET_DRAGGING", payload: false });
-  }, []);
+  const activeJob = jobs.find((job) => isActivePhase(job.phase));
+  const nextJobId = activeJob ? undefined : jobs.find((job) => job.phase === "queued")?.id;
 
-  const handleDrop = useCallback((e: React.DragEvent, handleFiles?: (files: FileList) => void) => {
-    e.preventDefault();
-    dispatch({ type: "SET_DRAGGING", payload: false });
-    const droppedFiles = e.dataTransfer?.files;
-    if (handleFiles && droppedFiles?.length) {
-      handleFiles(droppedFiles);
+  // Run the next queued job when the slot is free.
+  useEffect(() => {
+    if (!nextJobId || started.current.has(nextJobId)) return;
+    const job = latest.current.jobs.find((candidate) => candidate.id === nextJobId);
+    if (!job) return;
+    started.current.add(job.id);
+
+    const control = createUploadControl();
+    controls.current.set(job.id, control);
+    latest.current.upload.resetStatus();
+    dispatch({ type: "start", id: job.id, now: Date.now() });
+
+    void latest.current.upload
+      .processFiles(job.files, { repositoryId: job.repositoryId, control })
+      .then((result) => result.failed)
+      .catch((): FailedFile[] => [])
+      .then((failed) => {
+        controls.current.delete(job.id);
+        setSettled({ id: job.id, failed, stopped: control.signal.aborted });
+      });
+  }, [nextJobId]);
+
+  // Close a job from the freshest per-file progress, after the last updates rendered.
+  useEffect(() => {
+    if (!settled) return;
+    const job = latest.current.jobs.find((candidate) => candidate.id === settled.id);
+    if (job) {
+      dispatch({
+        type: "finish",
+        id: settled.id,
+        now: Date.now(),
+        failed: settled.failed,
+        stopped: settled.stopped,
+        summary: summarizeProgress(upload.fileProgress, job.summary),
+      });
     }
-  }, []);
+    setSettled(null);
+  }, [settled, upload.fileProgress]);
 
-  /**
-   * Add files to the upload queue
-   * @param files - Files to add
-   */
-  const addFiles = useCallback(async (files: File[]) => {
-    if (files.length === 0) return;
-
-    // Add files with empty preview strings initially
-    dispatch({
-      type: "ADD_FILES",
-      payload: {
-        files,
-        previews: files.map(() => ""),
-      },
-    });
-  }, []);
-
-  const clearFiles = useCallback(() => {
-    dispatch({ type: "CLEAR_FILES" });
-  }, []);
-
-  const uploadFiles = useCallback(async () => {
-    if (!state.files.length) {
-      showMessage("info", t("upload.UploadProvider.no_files_selected_for_upload_message"));
+  // Sample the active job at most four times a second, with a trailing sample.
+  const activeId = activeJob?.id;
+  useEffect(() => {
+    if (!activeId) return;
+    const sample = () => {
+      const job = latest.current.jobs.find((candidate) => candidate.id === activeId);
+      if (!job) return;
+      lastSampleAt.current = Date.now();
+      dispatch({
+        type: "progress",
+        id: activeId,
+        now: lastSampleAt.current,
+        summary: summarizeProgress(upload.fileProgress, job.summary),
+      });
+    };
+    const wait = SAMPLE_INTERVAL_MS - (Date.now() - lastSampleAt.current);
+    if (wait <= 0) {
+      sample();
       return;
     }
+    const timer = window.setTimeout(sample, wait);
+    return () => window.clearTimeout(timer);
+  }, [activeId, upload.fileProgress]);
 
-    try {
-      const result = await uploadProcess.processFiles(state.files);
-      if (result.failed.length > 0) {
-        dispatch({ type: "RETAIN_FILES", payload: result.failed.map((failure) => failure.file) });
-      } else {
-        dispatch({ type: "CLEAR_FILES" });
-      }
-    } catch (error) {
-      const errorMessage = localizeAPIProblem(
-        error,
-        t,
-        t("upload.UploadProvider.upload_failed_generic"),
-      );
-      showMessage("error", errorMessage);
+  const startUpload = useCallback(
+    (files: File[], options: StartUploadOptions = {}) => {
+      if (files.length === 0) return;
+      const targetId = options.repositoryId ?? scopedRepositoryId;
+      const target =
+        repositories.find((repository) => repository.id === targetId) ??
+        selectedRepository ??
+        repositories.find((repository) => repository.role === "primary");
+
+      const blockedReason = blockedReasonFor({ online: navigator.onLine, target });
+
+      dispatch({
+        type: "enqueue",
+        job: createJob({
+          id: createUUID(),
+          files,
+          repositoryId: target?.id,
+          repositoryName: target ? getRepositoryLabel(target) : undefined,
+          blockedReason,
+        }),
+      });
+    },
+    [getRepositoryLabel, repositories, scopedRepositoryId, selectedRepository],
+  );
+
+  const pauseJob = useCallback((id: string) => {
+    controls.current.get(id)?.pause();
+    dispatch({ type: "pause", id, now: Date.now() });
+  }, []);
+
+  const resumeJob = useCallback((id: string) => {
+    controls.current.get(id)?.resume();
+    dispatch({ type: "resume", id, now: Date.now() });
+  }, []);
+
+  const stopJob = useCallback((id: string) => {
+    const job = latest.current.jobs.find((candidate) => candidate.id === id);
+    if (!job) return;
+    if (job.phase === "queued") {
+      dispatch({ type: "dismiss", id });
+      return;
     }
-  }, [state.files, uploadProcess, showMessage, t]);
+    controls.current.get(id)?.stop();
+    latest.current.upload.cancelHashing();
+    dispatch({ type: "stopping", id, now: Date.now() });
+  }, []);
 
-  const contextValue = useMemo(
+  const dismissJob = useCallback((id: string) => {
+    dispatch({ type: "dismiss", id });
+  }, []);
+
+  const retryJob = useCallback(
+    (id: string) => {
+      const job = latest.current.jobs.find((candidate) => candidate.id === id);
+      if (!job) return;
+      const files = job.phase === "blocked" ? job.files : job.failed.map((failure) => failure.file);
+      if (files.length === 0) return;
+      dispatch({ type: "dismiss", id });
+      startUpload(files, { repositoryId: job.repositoryId });
+    },
+    [startUpload],
+  );
+
+  const openDialog = useCallback(() => setDialogOpen(true), []);
+  const closeDialog = useCallback(() => setDialogOpen(false), []);
+
+  const value = useMemo(
     () => ({
-      state,
-      dispatch,
-      handleDragOver,
-      handleDragLeave,
-      handleDrop,
-      addFiles,
-      clearFiles,
-      uploadFiles,
-      isProcessing: uploadProcess.isGeneratingHashCodes || uploadProcess.isUploading,
-      uploadProgress: uploadProcess.uploadProgress,
-      hashcodeProgress: uploadProcess.hashcodeProgress,
-      isGeneratingHashCodes: uploadProcess.isGeneratingHashCodes,
-      isGeneratingPreviews: false,
-      previewProgress: null,
-      fileProgress: uploadProcess.fileProgress,
-      maxPreviewCount: 0,
-      previewCount: 0,
+      jobs,
+      startUpload,
+      pauseJob,
+      resumeJob,
+      stopJob,
+      retryJob,
+      dismissJob,
+      dialogOpen,
+      openDialog,
+      closeDialog,
+      state: LEGACY_STATE,
+      fileProgress: upload.fileProgress,
+      isProcessing: activeJob !== undefined,
     }),
     [
-      state,
-      handleDragOver,
-      handleDragLeave,
-      handleDrop,
-      addFiles,
-      clearFiles,
-      uploadFiles,
-      uploadProcess.isGeneratingHashCodes,
-      uploadProcess.isUploading,
-      uploadProcess.uploadProgress,
-      uploadProcess.hashcodeProgress,
-      uploadProcess.fileProgress,
+      jobs,
+      startUpload,
+      pauseJob,
+      resumeJob,
+      stopJob,
+      retryJob,
+      dismissJob,
+      dialogOpen,
+      openDialog,
+      closeDialog,
+      upload.fileProgress,
+      activeJob,
     ],
   );
 
-  return <UploadContext.Provider value={contextValue}>{children}</UploadContext.Provider>;
+  return (
+    <UploadContext.Provider value={value}>
+      {children}
+      <UploadDialog />
+    </UploadContext.Provider>
+  );
 }

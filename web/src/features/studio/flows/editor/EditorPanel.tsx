@@ -1,6 +1,6 @@
 import React from "react";
-import type { TFunction } from "i18next";
-import { Crop, Frame, MousePointerClick, SlidersHorizontal, Type, Undo2, X } from "lucide-react";
+import { Drawer, Button } from "@lumilio/ui";
+import { SidePanel } from "@/components/page";
 import { useI18n } from "@/lib/i18n";
 import type { StudioEditAdjustments } from "../../model/editTypes";
 import type { AdjustmentKey } from "../../model/developConfig";
@@ -10,14 +10,17 @@ import { DevelopSections } from "./develop/DevelopSections";
 import { FramePanel } from "./frame/FramePanel";
 import { TextPanel } from "./text/TextPanel";
 import { CropPanel } from "./crop/CropPanel";
+import { InfoPanel } from "./InfoPanel";
+import type { AssetExifRow } from "./exifRows";
+import { viewLabel } from "./ToolRail";
 import type { DepthStatus } from "./StudioEditor";
 
 export type EditorTab = "develop" | "crop" | "frame" | "text";
 
-type EditorPanelProps = {
-  tab: EditorTab;
-  onTabChange: (tab: EditorTab) => void;
+/** What the docked panel can show: a tool's properties, or the asset's facts. */
+export type PanelView = EditorTab | "info";
 
+type EditorPanelProps = {
   adjustments: StudioEditAdjustments;
   onAdjustmentChange: (key: AdjustmentKey, value: number) => void;
   onGeometryChange: (
@@ -49,201 +52,126 @@ type EditorPanelProps = {
   onDepthFeatherChange: (value: number) => void;
 
   disabled?: boolean;
-  /** Desktop rail visibility. */
-  open?: boolean;
-  /** Below `lg` the panel becomes a bottom sheet; these control its visibility. */
-  mobileOpen?: boolean;
-  onMobileClose?: () => void;
+
+  /** The view the panel shows. */
+  view: PanelView;
+  info: {
+    fileName: string | null;
+    sizeText: string | null;
+    dimensionsText: string | null;
+    typeText: string | null;
+    exifRows: AssetExifRow[];
+  };
+  open: boolean;
+  /** Below `md` the panel is a bottom sheet instead of a docked column. */
+  narrow: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
-const TABS: Array<{ id: EditorTab; icon: typeof SlidersHorizontal }> = [
-  { id: "develop", icon: SlidersHorizontal },
-  { id: "crop", icon: Crop },
-  { id: "frame", icon: Frame },
-  { id: "text", icon: Type },
-];
-
-/** Spelled out so the i18n extractor can see the keys; it cannot read a computed one. */
-function tabLabel(t: TFunction, tab: EditorTab): string {
-  switch (tab) {
-    case "crop":
-      return t("studio.tab.crop", { defaultValue: "Crop" });
-    case "frame":
-      return t("studio.tab.frame", { defaultValue: "Frame" });
-    case "text":
-      return t("studio.tab.text", { defaultValue: "Text" });
-    default:
-      return t("studio.tab.develop", { defaultValue: "Develop" });
-  }
-}
-
 /**
- * The editor's right-hand panel: develop adjustments, frame presets, and text
- * layers under one shell.
+ * The editor's properties panel: develop adjustments, crop, frame presets,
+ * text layers, or the asset's facts, under one shell.
  *
  * Develop transforms the photo's pixels; frame and text compose around and on
- * top of the result. They are separate tabs because they are separate stages
+ * top of the result. They are separate tools because they are separate stages
  * of the pipeline, and because a preset writes to both the canvas and the layer
- * stack — a user who has just applied one needs to find both halves.
+ * stack, so a person who has just applied one needs to find both halves.
+ *
+ * Wide screens dock it as a 360 px {@link SidePanel} that pushes the canvas;
+ * narrow screens raise the same content as a bottom sheet.
  */
-export function EditorPanel({
-  tab,
-  onTabChange,
-  adjustments,
-  onAdjustmentChange,
-  onGeometryChange,
-  onResetAll,
-  canvas,
-  layers,
-  activeTemplateId,
-  templatePreviews,
-  exifAvailable,
-  selectedLayerId,
-  onApplyTemplate,
-  onClearTemplate,
-  onCanvasChange,
-  onLayersChange,
-  onSelectLayer,
-  cropAspectKey,
-  onCropAspectChange,
-  onResetCrop,
-  depthStatus,
-  depthFeather,
-  depthUnavailableReason,
-  onGenerateDepth,
-  onDepthFeatherChange,
-  disabled = false,
-  open = true,
-  mobileOpen = false,
-  onMobileClose,
-}: EditorPanelProps): React.JSX.Element {
+export function EditorPanel(props: EditorPanelProps): React.JSX.Element | null {
   const { t } = useI18n();
-  const activeTab = TABS.find((entry) => entry.id === tab) ?? TABS[0];
+  const { view, disabled = false, open, narrow, onOpenChange } = props;
+  const title = viewLabel(t, view);
+
+  const body = (
+    <div className="flex flex-col gap-3">
+      {view === "develop" ? (
+        <>
+          {narrow ? (
+            <Button
+              variant="ghost"
+              className="self-start"
+              disabled={disabled}
+              onClick={props.onResetAll}
+            >
+              {t("studio.develop.resetAll", { defaultValue: "Reset all adjustments" })}
+            </Button>
+          ) : null}
+          <DevelopSections
+            adjustments={props.adjustments}
+            disabled={disabled}
+            onAdjustmentChange={props.onAdjustmentChange}
+            onGeometryChange={props.onGeometryChange}
+          />
+          <p className="text-caption text-fg-subtle">
+            {t("studio.develop.hint", { defaultValue: "Double-click to reset" })}
+          </p>
+        </>
+      ) : null}
+      {view === "crop" ? (
+        <CropPanel
+          aspectKey={props.cropAspectKey}
+          onAspectChange={props.onCropAspectChange}
+          onReset={props.onResetCrop}
+          disabled={disabled}
+        />
+      ) : null}
+      {view === "frame" ? (
+        <FramePanel
+          canvas={props.canvas}
+          activeTemplateId={props.activeTemplateId}
+          templatePreviews={props.templatePreviews}
+          exifAvailable={props.exifAvailable}
+          disabled={disabled}
+          onApplyTemplate={props.onApplyTemplate}
+          onClearTemplate={props.onClearTemplate}
+          onCanvasChange={props.onCanvasChange}
+        />
+      ) : null}
+      {view === "text" ? (
+        <TextPanel
+          layers={props.layers}
+          selectedLayerId={props.selectedLayerId}
+          disabled={disabled}
+          onSelectLayer={props.onSelectLayer}
+          onLayersChange={props.onLayersChange}
+          depthStatus={props.depthStatus}
+          depthFeather={props.depthFeather}
+          depthUnavailableReason={props.depthUnavailableReason}
+          onGenerateDepth={props.onGenerateDepth}
+          onDepthFeatherChange={props.onDepthFeatherChange}
+        />
+      ) : null}
+      {view === "info" ? <InfoPanel {...props.info} /> : null}
+    </div>
+  );
+
+  if (narrow) {
+    return (
+      <Drawer open={open} onOpenChange={onOpenChange} side="bottom" title={title}>
+        {body}
+      </Drawer>
+    );
+  }
+  if (!open) return null;
 
   return (
-    <>
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-modal bg-black/40 lg:hidden"
-          onClick={onMobileClose}
-          aria-hidden="true"
-        />
-      )}
-      <aside
-        className={`${
-          mobileOpen ? "flex" : "hidden"
-        } fixed inset-x-0 bottom-0 z-modal max-h-[75vh] w-full shrink-0 flex-col rounded-t-2xl border-t border-base-300 bg-base-100 shadow-2xl lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-[340px] lg:rounded-none lg:border-t-0 lg:border-l lg:bg-base-200/40 lg:shadow-none ${
-          open ? "lg:flex" : "lg:hidden"
-        }`}
-        aria-label={t("studio.panel.edit", { defaultValue: "Editor panel" })}
-      >
-        <div className="flex items-center justify-between border-b border-base-300 px-4 py-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-base-content">
-            <activeTab.icon size={16} className="text-base-content/70" />
-            {tabLabel(t, activeTab.id)}
-          </h2>
-          <div className="flex items-center gap-1.5">
-            {tab === "develop" && (
-              <div
-                className="tooltip tooltip-left"
-                data-tip={t("studio.develop.resetAll", { defaultValue: "Reset all adjustments" })}
-              >
-                <button
-                  type="button"
-                  onClick={onResetAll}
-                  disabled={disabled}
-                  className="btn btn-ghost btn-xs gap-1 text-base-content/60"
-                >
-                  <Undo2 size={13} />
-                  {t("studio.develop.reset", { defaultValue: "Reset" })}
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={onMobileClose}
-              aria-label={t("common.close", { defaultValue: "Close" })}
-              className="btn btn-ghost btn-xs btn-square text-base-content/60 lg:hidden"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex gap-1.5 border-b border-base-300 px-3 py-2">
-          {TABS.map(({ id, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onTabChange(id)}
-              aria-pressed={tab === id}
-              className={`btn btn-sm flex-1 gap-1.5 border-base-300 bg-base-100 text-[12px] ${
-                tab === id
-                  ? "btn-active border-primary/50 text-primary"
-                  : "text-base-content/70 hover:border-base-content/25"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tabLabel(t, id)}
-            </button>
-          ))}
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-3">
-          {tab === "develop" && (
-            <DevelopSections
-              adjustments={adjustments}
-              disabled={disabled}
-              onAdjustmentChange={onAdjustmentChange}
-              onGeometryChange={onGeometryChange}
-            />
-          )}
-          {tab === "crop" && (
-            <CropPanel
-              aspectKey={cropAspectKey}
-              onAspectChange={onCropAspectChange}
-              onReset={onResetCrop}
-              disabled={disabled}
-            />
-          )}
-          {tab === "frame" && (
-            <FramePanel
-              canvas={canvas}
-              activeTemplateId={activeTemplateId}
-              templatePreviews={templatePreviews}
-              exifAvailable={exifAvailable}
-              disabled={disabled}
-              onApplyTemplate={onApplyTemplate}
-              onClearTemplate={onClearTemplate}
-              onCanvasChange={onCanvasChange}
-            />
-          )}
-          {tab === "text" && (
-            <TextPanel
-              layers={layers}
-              selectedLayerId={selectedLayerId}
-              disabled={disabled}
-              onSelectLayer={onSelectLayer}
-              onLayersChange={onLayersChange}
-              depthStatus={depthStatus}
-              depthFeather={depthFeather}
-              depthUnavailableReason={depthUnavailableReason}
-              onGenerateDepth={onGenerateDepth}
-              onDepthFeatherChange={onDepthFeatherChange}
-            />
-          )}
-          <div className="h-4" />
-        </div>
-
-        {tab === "develop" && (
-          <div className="border-t border-base-300 px-4 py-2.5">
-            <p className="flex items-center gap-1.5 text-[11px] text-base-content/40">
-              <MousePointerClick size={12} />
-              {t("studio.develop.hint", { defaultValue: "Double-click any slider to reset it." })}
-            </p>
-          </div>
-        )}
-      </aside>
-    </>
+    <SidePanel
+      width={360}
+      title={title}
+      onClose={() => onOpenChange(false)}
+      aria-label={title}
+      actions={
+        view === "develop" ? (
+          <Button variant="ghost" size="sm" disabled={disabled} onClick={props.onResetAll}>
+            {t("studio.develop.reset", { defaultValue: "Reset" })}
+          </Button>
+        ) : undefined
+      }
+    >
+      {body}
+    </SidePanel>
   );
 }

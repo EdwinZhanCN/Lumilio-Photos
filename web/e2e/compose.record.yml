@@ -1,11 +1,11 @@
-# Recording overlay: point the Lumen boundary at a real Hub and persist every
-# inference exchange into the committed fixture tree. Usage (from web/):
+# Recording overlay: point the Lumen boundary at a real Home Native node (Lumi)
+# and persist every inference exchange into the committed fixture tree. Usage (from web/):
 #
 #   docker compose -f e2e/compose.yml -f e2e/compose.record.yml -p lumilio-photos-e2e up -d --build
 #
 # then seed and run the slices whose fixtures you want to refresh, tear the
 # stack down, and review/commit the diff under server/tools/fakelumen/fixtures/.
-# The upstream defaults to a Hub on the Docker host; override with
+# The upstream defaults to a node on the Docker host; override with
 # LUMILIO_LUMEN_RECORD_UPSTREAM. See
 # .agents/skills/lumilio-lumen-fixtures/SKILL.md for the full procedure.
 services:

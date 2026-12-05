@@ -2,7 +2,9 @@ import type { TFunction } from "i18next";
 import type { FrameTemplate } from "../../../modules/frame/frameTemplate";
 
 /**
- * Translates a template's display name.
+ * Translates a template's display name. The family heading above the grid
+ * already says what kind of frame it is, so the name carries only what
+ * distinguishes it within the family.
  *
  * The keys are spelled out as literal `t()` calls rather than resolved from
  * `template.nameKey`, because the extractor works by static analysis: a
@@ -16,50 +18,50 @@ import type { FrameTemplate } from "../../../modules/frame/frameTemplate";
 export function templateName(t: TFunction, template: FrameTemplate): string {
   switch (template.id) {
     case "bar-id":
-      return t("studio.frame.template.barId", { defaultValue: "Info Bar · Model" });
+      return t("studio.frame.template.barId", { defaultValue: "Model" });
     case "bar-dark":
-      return t("studio.frame.template.barDark", { defaultValue: "Info Bar · Dark" });
+      return t("studio.frame.template.barDark", { defaultValue: "Dark" });
     case "bar-exif":
-      return t("studio.frame.template.barExif", { defaultValue: "Info Bar · Settings" });
+      return t("studio.frame.template.barExif", { defaultValue: "Settings" });
     case "bar-full":
-      return t("studio.frame.template.barFull", { defaultValue: "Info Bar · Full" });
+      return t("studio.frame.template.barFull", { defaultValue: "Full" });
     case "margin-logo":
-      return t("studio.frame.template.marginLogo", { defaultValue: "Margin · Centered Mark" });
+      return t("studio.frame.template.marginLogo", { defaultValue: "Centered mark" });
     case "margin-gold":
-      return t("studio.frame.template.marginGold", { defaultValue: "Margin · Gold" });
+      return t("studio.frame.template.marginGold", { defaultValue: "Gold" });
     case "border-stack":
-      return t("studio.frame.template.borderStack", { defaultValue: "White Border · Centered" });
+      return t("studio.frame.template.borderStack", { defaultValue: "White border" });
     case "gallery-split":
-      return t("studio.frame.template.gallerySplit", { defaultValue: "Gallery · Justified" });
+      return t("studio.frame.template.gallerySplit", { defaultValue: "Gallery" });
     case "margin-tb":
-      return t("studio.frame.template.marginTopBottom", { defaultValue: "Margin · Top & Bottom" });
+      return t("studio.frame.template.marginTopBottom", { defaultValue: "Top and bottom" });
     case "text-margin":
-      return t("studio.frame.template.textMargin", { defaultValue: "Margin · Model Only" });
+      return t("studio.frame.template.textMargin", { defaultValue: "Model only" });
     case "mag-cover":
-      return t("studio.frame.template.magazineCover", { defaultValue: "Magazine Cover" });
+      return t("studio.frame.template.magazineCover", { defaultValue: "Magazine cover" });
     case "overlay-exif":
-      return t("studio.frame.template.overlayExif", { defaultValue: "Overlay · Centered" });
+      return t("studio.frame.template.overlayExif", { defaultValue: "Centered" });
     case "overlay-stack":
-      return t("studio.frame.template.overlayStack", { defaultValue: "Overlay · Bottom Left" });
+      return t("studio.frame.template.overlayStack", { defaultValue: "Bottom left" });
     case "overlay-corners":
-      return t("studio.frame.template.overlayCorners", { defaultValue: "Overlay · Corners" });
+      return t("studio.frame.template.overlayCorners", { defaultValue: "Corners" });
     case "overlay-top":
-      return t("studio.frame.template.overlayTop", { defaultValue: "Overlay · Top Mark" });
+      return t("studio.frame.template.overlayTop", { defaultValue: "Top mark" });
     case "overlay-min":
-      return t("studio.frame.template.overlayMinimal", { defaultValue: "Overlay · Settings Only" });
+      return t("studio.frame.template.overlayMinimal", { defaultValue: "Settings only" });
     case "corner-logo":
-      return t("studio.frame.template.cornerLogo", { defaultValue: "Overlay · Corner Mark" });
+      return t("studio.frame.template.cornerLogo", { defaultValue: "Corner mark" });
     case "dual-stack":
-      return t("studio.frame.template.dualStack", { defaultValue: "Dual Mark · Centered" });
+      return t("studio.frame.template.dualStack", { defaultValue: "Centered" });
     case "dual-bar":
-      return t("studio.frame.template.dualBar", { defaultValue: "Dual Mark · Info Bar" });
+      return t("studio.frame.template.dualBar", { defaultValue: "Info bar" });
     case "vbar-right":
-      return t("studio.frame.template.verticalRight", { defaultValue: "Vertical · Right Strip" });
+      return t("studio.frame.template.verticalRight", { defaultValue: "Right strip" });
     case "vbar-left":
-      return t("studio.frame.template.verticalLeft", { defaultValue: "Vertical · Left Strip" });
+      return t("studio.frame.template.verticalLeft", { defaultValue: "Left strip" });
     case "corner-vert":
       return t("studio.frame.template.cornerVertical", {
-        defaultValue: "Wide Margin · Vertical Settings",
+        defaultValue: "Wide margin",
       });
     default:
       return template.defaultName;

@@ -1,5 +1,6 @@
 import React from "react";
 import { RotateCcw } from "lucide-react";
+import { Button, Field, Select } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { ASPECT_PRESETS } from "../../../modules/crop/cropMath";
 
@@ -21,46 +22,38 @@ export function CropPanel({
   disabled = false,
 }: CropPanelProps): React.JSX.Element {
   const { t } = useI18n();
+  const named: Record<string, string> = {
+    free: t("studio.crop.free", { defaultValue: "Free" }),
+    original: t("studio.crop.original", { defaultValue: "Original" }),
+  };
 
   return (
-    <div className="py-3">
-      <div className="mb-2 text-xs font-medium text-base-content/60">
-        {t("studio.crop.aspect", { defaultValue: "Aspect ratio" })}
-      </div>
-      <div className="grid grid-cols-3 gap-1.5">
-        {ASPECT_PRESETS.map((preset) => (
-          <button
-            key={preset.key}
-            type="button"
-            disabled={disabled}
-            onClick={() => onAspectChange(preset.key)}
-            aria-pressed={aspectKey === preset.key}
-            className={`btn btn-sm border-base-300 text-[12px] ${
-              aspectKey === preset.key
-                ? "btn-active border-primary/50 text-primary"
-                : "bg-base-100 text-base-content/70 hover:border-base-content/25"
-            }`}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onReset}
-        className="btn btn-ghost btn-sm mt-3 w-full gap-1.5 text-base-content/70"
-      >
-        <RotateCcw size={14} />
-        {t("studio.crop.reset", { defaultValue: "Reset crop" })}
-      </button>
-
-      <p className="mt-3 text-[11px] leading-relaxed text-base-content/40">
-        {t("studio.crop.hint", {
+    <div className="flex flex-col gap-3">
+      <Field
+        label={t("studio.crop.aspect", { defaultValue: "Aspect ratio" })}
+        hint={t("studio.crop.hint", {
           defaultValue: "Drag the handles on the photo to set the crop.",
         })}
-      </p>
+      >
+        <Select
+          value={aspectKey}
+          disabled={disabled}
+          onValueChange={onAspectChange}
+          options={ASPECT_PRESETS.map((preset) => ({
+            value: preset.key,
+            label: named[preset.key] ?? preset.label,
+          }))}
+        />
+      </Field>
+      <Button
+        variant="ghost"
+        leadingIcon={<RotateCcw />}
+        disabled={disabled}
+        onClick={onReset}
+        className="self-start"
+      >
+        {t("studio.crop.reset", { defaultValue: "Reset crop" })}
+      </Button>
     </div>
   );
 }

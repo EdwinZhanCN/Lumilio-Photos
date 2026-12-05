@@ -1,3 +1,7 @@
-export { ChatDock } from "./flows/chat/ChatDock";
-export { AgentDockLauncher } from "./flows/chat/AgentDockLauncher";
+export { AgentPanel, ChatDock } from "./flows/chat/ChatDock";
+export {
+  LumilioIsland,
+  type LumilioIslandProps,
+  type LumilioIslandSearch,
+} from "./flows/island/LumilioIsland";
 export { resetLumilioSession } from "./state/resetSession";

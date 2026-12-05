@@ -2,7 +2,6 @@ package lumen
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,144 +10,147 @@ import (
 	"testing"
 )
 
-func TestSetupIntentOwnsOnlyMachineIntent(t *testing.T) {
-	root := t.TempDir()
-	intent, err := NewSetupIntent(
-		filepath.Join(root, "private", "config.yaml"),
-		filepath.Join(root, "models"),
-		"china",
-		"basic",
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if intent.Region != "cn" || intent.Preset != "basic" {
-		t.Fatalf("unexpected intent: %+v", intent)
-	}
-	if got := strings.Join(SetupPresetNames(), ","); got != "minimal,basic,brave" {
-		t.Fatalf("preset catalog = %q", got)
-	}
-}
-
-func TestConfigRenderArgsDelegateSemanticsToHub(t *testing.T) {
-	root := t.TempDir()
-	cacheDir := filepath.Join(root, "models")
-	intent, err := NewSetupIntent(
-		filepath.Join(root, "private", "config.yaml"),
-		cacheDir,
-		"other",
-		"minimal",
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestApplyArgsSayTheWholeSetup(t *testing.T) {
+	setup := testSetup("/models", "siglip", "ocr")
+	setup.Runtime = "metal"
 	want := []string{
-		"config", "render",
-		"--target", "desktop",
-		"--preset", "minimal",
-		"--region", "other",
-		"--cache-dir", cacheDir,
+		"--home", "/home", "--lang", "en", "apply", "--yes", "--no-start",
+		"--runtime", "metal",
+		"--region", "cn",
+		"--cache-dir", "/models",
+		"--siglip-model", "siglip2-base-patch16-224",
+		"--bioclip-dataset", "TreeOfLife200MCore",
+		"--discovery", "off",
+		"--inference-addr", DefaultEndpoint,
+		"--control-addr", DefaultControlEndpoint,
+		"--enable", "siglip,ocr",
+		"--disable", "face,bioclip",
 	}
-	if got := configRenderArgs(intent); !reflect.DeepEqual(got, want) {
-		t.Fatalf("configRenderArgs() = %q, want %q", got, want)
+	if got := applyArgs("/home", "china", setup); !reflect.DeepEqual(got, want) {
+		t.Fatalf("applyArgs() =\n%q\nwant\n%q", got, want)
 	}
-}
-
-func TestReconcileSetupConfigRegeneratesDerivedFileEveryStart(t *testing.T) {
-	root := t.TempDir()
-	intent, err := NewSetupIntent(
-		filepath.Join(root, "private", "config.yaml"),
-		filepath.Join(root, "models"),
-		"other",
-		"basic",
-	)
-	if err != nil {
-		t.Fatal(err)
+	if control, err := localControlEndpoint(DefaultEndpoint); err != nil || control != DefaultControlEndpoint {
+		t.Fatalf("the factory looks for control at %q (%v), but Lumi is told %q", control, err, DefaultControlEndpoint)
 	}
-	calls := 0
-	render := func(_ context.Context, binary string, got SetupIntent) ([]byte, error) {
-		calls++
-		if binary != "/installed/lumen-hub" || got != intent {
-			t.Fatalf("renderer received binary=%q intent=%+v", binary, got)
-		}
-		return []byte("server:\n  host: 127.0.0.1\n"), nil
-	}
-	if err := reconcileSetupConfig(context.Background(), "/installed/lumen-hub", intent, render); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(intent.ConfigPath, []byte("stale user mutation\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := reconcileSetupConfig(context.Background(), "/installed/lumen-hub", intent, render); err != nil {
-		t.Fatal(err)
-	}
-	if calls != 2 {
-		t.Fatalf("renderer calls = %d, want 2", calls)
-	}
-	data, err := os.ReadFile(intent.ConfigPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(data) != "server:\n  host: 127.0.0.1\n" {
-		t.Fatalf("derived config was not replaced: %q", data)
-	}
-	info, err := os.Stat(intent.ConfigPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
-		t.Fatalf("config permissions = %v, want no group/other access", info.Mode().Perm())
+	all := applyArgs("/home", "global", testSetup("/models", Capabilities...))
+	if strings.Contains(strings.Join(all, " "), "--disable") || !strings.Contains(strings.Join(all, " "), "--region other") {
+		t.Fatalf("every capability on: %q", all)
 	}
 }
 
-func TestReconcileSetupConfigDoesNotCommitFailedOrEmptyRender(t *testing.T) {
-	root := t.TempDir()
-	intent, err := NewSetupIntent(filepath.Join(root, "private", "config.yaml"), filepath.Join(root, "models"), "other", "basic")
+func TestCanonicalSetupOrdersCapabilitiesAndResolvesTheCache(t *testing.T) {
+	cacheDir := t.TempDir()
+	setup, err := CanonicalSetup(testSetup(cacheDir, "bioclip", "face"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(intent.ConfigPath), 0o700); err != nil {
+	want, err := CanonicalCacheDirectory(cacheDir)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(intent.ConfigPath, []byte("known-good\n"), 0o600); err != nil {
-		t.Fatal(err)
+	if strings.Join(setup.Capabilities, ",") != "face,bioclip" || setup.CacheDir != want {
+		t.Fatalf("canonical setup = %+v", setup)
 	}
-	for name, render := range map[string]configRenderer{
-		"error": func(context.Context, string, SetupIntent) ([]byte, error) { return nil, errors.New("boom") },
-		"empty": func(context.Context, string, SetupIntent) ([]byte, error) { return []byte(" \n"), nil },
+	missing := testSetup(filepath.Join(cacheDir, "missing"), "face")
+	if _, err := CanonicalSetup(missing); err == nil {
+		t.Fatal("a missing cache directory was accepted")
+	}
+}
+
+func TestDefaultSetupIsLumisDefault(t *testing.T) {
+	setup := DefaultSetup([]string{"metal", "cpu"}, "/models")
+	if strings.Join(setup.Capabilities, ",") != "siglip,face,ocr" || setup.Runtime != "metal" ||
+		setup.SigLIPModel != SigLIPModels[0] || setup.BioCLIPDataset != BioCLIPDatasets[0] {
+		t.Fatalf("default setup = %+v", setup)
+	}
+}
+
+func TestRuntimesFollowLumisPlatformTable(t *testing.T) {
+	for _, item := range []struct {
+		goos, goarch string
+		nvidia       bool
+		want         string
+	}{
+		{"darwin", "arm64", false, "metal,cpu"},
+		{"windows", "amd64", false, "cpu,cuda,vulkan"},
+		{"windows", "amd64", true, "cuda,cpu,vulkan"},
+		{"windows", "arm64", false, "cpu,vulkan"},
+		{"darwin", "amd64", false, ""},
 	} {
-		t.Run(name, func(t *testing.T) {
-			if err := reconcileSetupConfig(context.Background(), "/installed/lumen-hub", intent, render); err == nil {
-				t.Fatal("invalid render was accepted")
-			}
-			data, readErr := os.ReadFile(intent.ConfigPath)
-			if readErr != nil || string(data) != "known-good\n" {
-				t.Fatalf("known-good config changed: %q, err=%v", data, readErr)
-			}
-		})
+		if got := strings.Join(Runtimes(item.goos, item.goarch, item.nvidia), ","); got != item.want {
+			t.Errorf("%s/%s nvidia=%v: %q, want %q", item.goos, item.goarch, item.nvidia, got, item.want)
+		}
 	}
 }
 
-func TestSetupIntentRejectsUnknownPresetAndUnsafePaths(t *testing.T) {
-	if _, err := NewSetupIntent("/private/config.yaml", "/private/models", "other", "future"); err == nil {
-		t.Fatal("unknown preset was accepted")
+// TestApplySetupRunsTheInstalledLumi runs a stand-in lumi that records its
+// arguments, and one that fails like `lumi apply` on an invalid setup.
+func TestApplySetupRunsTheInstalledLumi(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in lumi is a shell script")
 	}
-	if _, err := NewSetupIntent("config.yaml", "/private/models", "other", "basic"); err == nil {
-		t.Fatal("config path without private parent was accepted")
+	dir := t.TempDir()
+	record := filepath.Join(dir, "args")
+	lumi := filepath.Join(dir, "lumi")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + record + "\n"
+	if err := os.WriteFile(lumi, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := NewSetupIntent("/private/config.yaml", "models", "other", "basic"); err == nil {
-		t.Fatal("relative cache directory was accepted")
+	home := filepath.Join(dir, "home")
+	setup := testSetup("/models", "face")
+	if err := ApplySetup(context.Background(), lumi, home, "other", setup); err != nil {
+		t.Fatal(err)
+	}
+	args, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Fields(string(args)); !reflect.DeepEqual(got, applyArgs(home, "other", setup)) {
+		t.Fatalf("lumi ran with %q", got)
+	}
+	if info, err := os.Stat(home); err != nil || !info.IsDir() {
+		t.Fatalf("the Lumi home was not created: %v", err)
+	}
+
+	failing := filepath.Join(dir, "failing-lumi")
+	if err := os.WriteFile(failing, []byte("#!/bin/sh\necho 'error: runtime cuda needs an NVIDIA driver' >&2\nexit 2\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	err = ApplySetup(context.Background(), failing, home, "other", setup)
+	if err == nil || !strings.Contains(err.Error(), "needs an NVIDIA driver") {
+		t.Fatalf("a failing apply = %v", err)
+	}
+	if err := ApplySetup(context.Background(), lumi, "relative", "other", setup); err == nil {
+		t.Fatal("a relative Lumi home was accepted")
 	}
 }
 
-func TestSetupChoiceCatalogsMatchOfficialDesktopArtifacts(t *testing.T) {
-	if got := strings.Join(ReleaseProfiles("darwin", "arm64"), ","); got != "darwin-arm64-metal,darwin-arm64-cpu" {
-		t.Fatalf("darwin profiles = %q", got)
+func TestValidateInstalledSetupLeavesNoCandidateBehind(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in lumi is a shell script")
 	}
-	if got := strings.Join(ReleaseProfiles("windows", "amd64"), ","); got != "windows-x64-cpu,windows-x64-gpu" {
-		t.Fatalf("windows profiles = %q", got)
+	root := installFakeRelease(t)
+	current, err := LoadCurrent(root)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if profiles := ReleaseProfiles("linux", "amd64"); len(profiles) != 0 {
-		t.Fatalf("unsupported platform profiles = %v", profiles)
+	lumi, _, err := current.Binaries(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lumi, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateInstalledSetup(context.Background(), root, "other", testSetup(t.TempDir(), "ocr")); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".candidate-") {
+			t.Fatalf("candidate home %s was left behind", entry.Name())
+		}
 	}
 }

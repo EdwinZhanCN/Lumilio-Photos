@@ -1,51 +1,58 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import { TypeSection } from "./ChoiceSections";
+import { LikeSection, RatingSection } from "./ChoiceSections";
 
-// Covers the reset's behaviour, not its layout: the gap this component was
-// changed to fix is a CSS effect and is not observable here.
-describe("ChoiceSections pills", () => {
-  const clearLabel = t("assets.filterTool.common.clear_choice");
-
-  it("renders no clear control while nothing is selected", async () => {
+describe("ChoiceSections", () => {
+  it("chooses a like state", async () => {
+    const onValueChange = vi.fn();
     const screen = await renderWithProviders(
-      <TypeSection locked={false} value={undefined} onValueChange={vi.fn()} />,
+      <LikeSection locked={false} value={undefined} onValueChange={onValueChange} />,
       { router: false },
     );
 
-    await expect.element(screen.getByRole("button", { name: clearLabel })).not.toBeInTheDocument();
+    await screen.getByRole("radio", { name: t("assets.filterTool.likeSection.liked") }).click();
+    expect(onValueChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("returns to All through the first option", async () => {
+    const onValueChange = vi.fn();
+    const screen = await renderWithProviders(
+      <LikeSection locked={false} value onValueChange={onValueChange} />,
+      { router: false },
+    );
+
+    await screen.getByRole("radio", { name: t("assets.filterTool.common.all") }).click();
+    expect(onValueChange).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("offers no change while the field is locked by the view", async () => {
+    const screen = await renderWithProviders(<LikeSection locked value onValueChange={vi.fn()} />, {
+      router: false,
+    });
+
     await expect
-      .element(screen.getByRole("radio", { name: t("assets.filterTool.typeSection.photo") }))
+      .element(screen.getByRole("radio", { name: t("assets.filterTool.likeSection.unliked") }))
+      .toBeDisabled();
+    await expect
+      .element(screen.getByText(t("assets.filterTool.sectionShell.locked")))
       .toBeVisible();
   });
 
-  it("clears the selection through the reset control", async () => {
+  it("picks a rating from a select", async () => {
     const onValueChange = vi.fn();
     const screen = await renderWithProviders(
-      <TypeSection locked={false} value="PHOTO" onValueChange={onValueChange} />,
+      <RatingSection locked={false} value={undefined} onValueChange={onValueChange} />,
       { router: false },
     );
 
-    await screen.getByRole("button", { name: clearLabel }).click();
+    await screen
+      .getByRole("combobox", { name: t("assets.filterTool.ratingSection.title") })
+      .click();
+    await screen
+      .getByRole("option", { name: t("assets.filterTool.ratingSection.rating_n", { n: 4 }) })
+      .click();
 
-    expect(onValueChange).toHaveBeenCalledWith(undefined);
-  });
-
-  it("selects a value and offers no reset while the field is locked", async () => {
-    const onValueChange = vi.fn();
-    const screen = await renderWithProviders(
-      <TypeSection locked={false} value={undefined} onValueChange={onValueChange} />,
-      { router: false },
-    );
-
-    await screen.getByRole("radio", { name: t("assets.filterTool.typeSection.video") }).click();
-    expect(onValueChange).toHaveBeenCalledWith("VIDEO");
-
-    const locked = await renderWithProviders(
-      <TypeSection locked value="PHOTO" onValueChange={vi.fn()} />,
-      { router: false },
-    );
-    await expect.element(locked.getByRole("button", { name: clearLabel })).not.toBeInTheDocument();
+    expect(onValueChange).toHaveBeenCalledWith(4);
   });
 });

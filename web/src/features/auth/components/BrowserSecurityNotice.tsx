@@ -1,8 +1,8 @@
-import { TriangleAlert } from "lucide-react";
+import { Alert } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useBrowserCapabilities } from "../api/useBrowserCapabilities.ts";
 
-export function BrowserSecurityNotice({ className = "" }: { className?: string }) {
+export function BrowserSecurityNotice({ className }: { className?: string }) {
   const { t } = useI18n();
   const capabilities = useBrowserCapabilities();
 
@@ -11,21 +11,17 @@ export function BrowserSecurityNotice({ className = "" }: { className?: string }
   }
 
   return (
-    <div role="alert" className={`alert alert-warning alert-soft ${className}`}>
-      <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-      <div className="text-sm">
-        <p className="font-semibold">
-          {t("auth.browserSecurity.insecureTitle", {
-            defaultValue: "This network connection is not encrypted.",
-          })}
-        </p>
-        <p className="mt-1">
-          {t("auth.browserSecurity.insecureBody", {
-            defaultValue:
-              "Passwords, authenticator codes, session cookies, and media can be read on this network. Passkeys work on localhost or over HTTPS; remote HTTP devices must use password and TOTP.",
-          })}
-        </p>
-      </div>
-    </div>
+    <Alert
+      tone="warning"
+      className={className}
+      title={t("auth.browserSecurity.insecureTitle", {
+        defaultValue: "This network connection is not encrypted.",
+      })}
+    >
+      {t("auth.browserSecurity.insecureBody", {
+        defaultValue:
+          "Anyone on this network can read passwords, codes, session cookies and media. Passkeys need localhost or HTTPS; over HTTP, use a password and TOTP.",
+      })}
+    </Alert>
   );
 }

@@ -1,26 +1,18 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Fingerprint, KeyRound, Smartphone, User } from "lucide-react";
+import { ArrowLeft, Fingerprint } from "lucide-react";
+import { Alert, Button, Field, Input, PasswordInput } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import {
-  PASSWORD_HINT,
   USERNAME_HINT,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
   normalizeUsernameInput,
 } from "../../model/credentialPolicy.ts";
-import {
-  AuthShell,
-  Btn,
-  CardHead,
-  Field,
-  InlineError,
-  OtpInput,
-  PasswordField,
-  TextInput,
-} from "../../components/ui";
 import { BrowserSecurityNotice } from "../../components/BrowserSecurityNotice.tsx";
+import { EntryShell } from "../../components/EntryShell.tsx";
+import { OneTimeCodeInput } from "../../components/OneTimeCodeInput.tsx";
 import { useLoginFlow } from "./useLoginFlow.ts";
 
 const LoginFlow: React.FC = () => {
@@ -55,302 +47,214 @@ const LoginFlow: React.FC = () => {
     toggleMFAMethod,
   } = useLoginFlow();
 
+  const title = t("auth.login.title", { defaultValue: "Sign in to Lumilio Photos" });
+  const errorAlert = displayError ? (
+    <Alert tone="danger">{t(displayError, { defaultValue: displayError })}</Alert>
+  ) : null;
+  const backToUsername = (
+    <Button variant="ghost" fullWidth leadingIcon={<ArrowLeft />} onClick={goToIdentify}>
+      {t("auth.login.backToUsername", { defaultValue: "Use a different username" })}
+    </Button>
+  );
+
   /* ----------------------------------------------------- MFA verify view --- */
   if (step === "mfa" && challenge) {
     const isRecovery = mfaMethod === "recovery_code";
     return (
-      <div className="grid min-h-dvh place-items-center bg-base-200 px-4 py-10">
-        <AuthShell appName={t("app.name", { defaultValue: "Lumilio Photos" })}>
-          <CardHead
-            icon={isRecovery ? KeyRound : Smartphone}
-            title={
-              isRecovery
-                ? t("auth.login.recoveryTitle", {
-                    defaultValue: "Enter a recovery code",
-                  })
-                : t("auth.login.verifyTitle", {
-                    defaultValue: "Two-factor authentication",
-                  })
-            }
-            sub={
-              isRecovery
-                ? t("auth.login.recoveryHint", {
-                    defaultValue: "Use one of the codes you saved when setting up your account.",
-                  })
-                : t("auth.login.verifyPrompt", {
-                    defaultValue:
-                      "Enter the 6-digit code from your authenticator app for {{name}}.",
-                    name: displayName,
-                  })
-            }
-          />
-
-          <BrowserSecurityNotice />
-
-          {displayError && (
-            <InlineError>{t(displayError, { defaultValue: displayError })}</InlineError>
-          )}
-
+      <EntryShell
+        title={
+          isRecovery
+            ? t("auth.login.recoveryTitle", { defaultValue: "Enter a recovery code" })
+            : t("auth.login.verifyTitle", { defaultValue: "Two-factor authentication" })
+        }
+        description={
+          isRecovery
+            ? t("auth.login.recoveryHint", {
+                defaultValue: "Use one of the codes you saved when setting up your account.",
+              })
+            : t("auth.login.verifyPrompt", {
+                defaultValue: "Enter the 6-digit code from your authenticator app for {{name}}.",
+                name: displayName,
+              })
+        }
+      >
+        <BrowserSecurityNotice />
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleVerifyMFA();
+          }}
+        >
           {isRecovery ? (
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleVerifyMFA();
-              }}
-            >
-              <Field
-                label={t("auth.login.recoveryCode", {
-                  defaultValue: "Recovery code",
-                })}
-              >
-                <TextInput
-                  icon={KeyRound}
-                  placeholder="xxxxx-xxxxx"
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value)}
-                  autoComplete="one-time-code"
-                  autoFocus
-                />
-              </Field>
-              <Btn
-                type="submit"
-                variant="primary"
-                loading={isLoading}
-                disabled={mfaCode.trim().length < 8}
-              >
-                {t("auth.login.useRecoveryCode", {
-                  defaultValue: "Use recovery code",
-                })}
-              </Btn>
-            </form>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <OtpInput
+            <Field label={t("auth.login.recoveryCode", { defaultValue: "Recovery code" })}>
+              <Input
+                placeholder="xxxxx-xxxxx"
                 value={mfaCode}
-                onChange={setMfaCode}
-                onComplete={(value) => void handleVerifyMFA(value)}
+                onChange={(event) => setMfaCode(event.target.value)}
+                autoComplete="one-time-code"
+                autoFocus
               />
-              <Btn
-                variant="primary"
-                loading={isLoading}
-                disabled={mfaCode.length < 6}
-                onClick={() => void handleVerifyMFA()}
-              >
-                {t("auth.login.verifyButton", {
-                  defaultValue: "Verify",
-                })}
-              </Btn>
-            </div>
+            </Field>
+          ) : (
+            <Field label={t("auth.mfa.totpCode", { defaultValue: "Authenticator code" })}>
+              <OneTimeCodeInput
+                value={mfaCode}
+                onValueChange={setMfaCode}
+                onComplete={(value) => void handleVerifyMFA(value)}
+                autoFocus
+              />
+            </Field>
           )}
-
-          <div className="flex flex-col items-center gap-2 text-sm">
-            {recoveryCodeAvailable && (
-              <button
-                type="button"
-                onClick={() => {
-                  toggleMFAMethod();
-                }}
-                className="font-medium text-base-content/55 hover:text-base-content"
-              >
-                {isRecovery
-                  ? t("auth.login.useAuthenticatorCode", {
-                      defaultValue: "Use an authenticator code instead",
-                    })
-                  : t("auth.login.useRecoveryCodeInstead", {
-                      defaultValue: "Can’t access your app? Use a recovery code",
-                    })}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleBackFromMFA}
-              className="flex items-center gap-1 text-base-content/40 hover:text-base-content/65"
-            >
-              <ArrowLeft size={14} />{" "}
-              {t("auth.login.backToSignIn", {
-                defaultValue: "Back to sign in",
-              })}
-            </button>
-          </div>
-        </AuthShell>
-      </div>
+          {errorAlert}
+          <Button
+            type="submit"
+            variant="ink"
+            fullWidth
+            pending={isLoading}
+            disabled={isRecovery ? mfaCode.trim().length < 8 : mfaCode.length < 6}
+          >
+            {isRecovery
+              ? t("auth.login.useRecoveryCode", { defaultValue: "Use recovery code" })
+              : t("auth.login.verifyButton", { defaultValue: "Verify" })}
+          </Button>
+        </form>
+        <div className="flex flex-col gap-1">
+          {recoveryCodeAvailable ? (
+            <Button variant="ghost" fullWidth onClick={toggleMFAMethod}>
+              {isRecovery
+                ? t("auth.login.useAuthenticatorCode", {
+                    defaultValue: "Use an authenticator code instead",
+                  })
+                : t("auth.login.useRecoveryCodeInstead", {
+                    defaultValue: "Can’t access your app? Use a recovery code",
+                  })}
+            </Button>
+          ) : null}
+          <Button variant="ghost" fullWidth leadingIcon={<ArrowLeft />} onClick={handleBackFromMFA}>
+            {t("auth.login.backToSignIn", { defaultValue: "Back to sign in" })}
+          </Button>
+        </div>
+      </EntryShell>
     );
   }
 
   /* ------------------------------------------------------ identify step --- */
   if (step === "identify") {
     return (
-      <div className="grid min-h-dvh place-items-center bg-base-200 px-4 py-10">
-        <AuthShell appName={t("app.name", { defaultValue: "Lumilio Photos" })}>
-          <CardHead
-            title={t("auth.login.title", { defaultValue: "Sign in to Lumilio Photos" })}
-            sub={t("auth.login.identifySubtitle", {
-              defaultValue: "Enter your username to continue.",
-            })}
-          />
-
-          <BrowserSecurityNotice />
-
-          {displayError && (
-            <InlineError>{t(displayError, { defaultValue: displayError })}</InlineError>
-          )}
-
-          <form className="flex flex-col gap-4" onSubmit={(e) => void handleIdentify(e)}>
-            <Field
-              label={t("auth.login.username", { defaultValue: "Username" })}
-              hint={t("auth.login.usernameHint", { defaultValue: USERNAME_HINT })}
-            >
-              <TextInput
-                icon={User}
-                type="text"
-                placeholder={t("auth.login.usernamePlaceholder", {
-                  defaultValue: "your-username",
-                })}
-                value={username}
-                onChange={(e) => setUsername(normalizeUsernameInput(e.target.value))}
-                pattern={USERNAME_PATTERN}
-                minLength={USERNAME_MIN_LENGTH}
-                maxLength={USERNAME_MAX_LENGTH}
-                autoComplete="username webauthn"
-                autoFocus
-              />
-            </Field>
-            <Btn type="submit" variant="primary" loading={identifyBusy} disabled={!usernameValid}>
-              {t("auth.login.continue", {
-                defaultValue: "Continue",
-              })}
-            </Btn>
-          </form>
-
-          <div className="text-center text-sm text-base-content/55">
-            {t("auth.login.registerPrompt", { defaultValue: "New to Lumilio Photos?" })}{" "}
-            <Link
-              to="/register"
-              state={registrationState}
-              className="font-medium text-base-content underline-offset-2 hover:underline"
-            >
-              {t("auth.login.register", { defaultValue: "Create an account" })}
-            </Link>
-          </div>
-        </AuthShell>
-      </div>
+      <EntryShell
+        title={title}
+        description={t("auth.login.identifySubtitle", {
+          defaultValue: "Enter your username to continue.",
+        })}
+      >
+        <BrowserSecurityNotice />
+        <form className="flex flex-col gap-4" onSubmit={(event) => void handleIdentify(event)}>
+          <Field
+            label={t("auth.login.username", { defaultValue: "Username" })}
+            hint={t("auth.login.usernameHint", { defaultValue: USERNAME_HINT })}
+          >
+            <Input
+              type="text"
+              placeholder={t("auth.login.usernamePlaceholder", { defaultValue: "your-username" })}
+              value={username}
+              onChange={(event) => setUsername(normalizeUsernameInput(event.target.value))}
+              pattern={USERNAME_PATTERN}
+              minLength={USERNAME_MIN_LENGTH}
+              maxLength={USERNAME_MAX_LENGTH}
+              autoComplete="username webauthn"
+              autoFocus
+            />
+          </Field>
+          {errorAlert}
+          <Button
+            type="submit"
+            variant="ink"
+            fullWidth
+            pending={identifyBusy}
+            disabled={!usernameValid}
+          >
+            {t("auth.login.continue", { defaultValue: "Continue" })}
+          </Button>
+        </form>
+        <p className="text-body text-fg-muted">
+          {t("auth.login.registerPrompt", { defaultValue: "New to Lumilio Photos?" })}{" "}
+          <Link
+            to="/register"
+            state={registrationState}
+            className="text-accent-text underline-offset-2 hover:underline"
+          >
+            {t("auth.login.register", { defaultValue: "Create an account" })}
+          </Link>
+        </p>
+      </EntryShell>
     );
   }
 
   /* -------------------------------------------------------- passkey step --- */
   if (step === "passkey") {
     return (
-      <div className="grid min-h-dvh place-items-center bg-base-200 px-4 py-10">
-        <AuthShell appName={t("app.name", { defaultValue: "Lumilio Photos" })}>
-          <CardHead
-            icon={Fingerprint}
-            title={t("auth.login.title", { defaultValue: "Sign in to Lumilio Photos" })}
-            sub={t("auth.login.passkeySubtitle", {
-              defaultValue: "Continue as {{username}} with a passkey.",
-              username,
-            })}
-          />
-
-          <BrowserSecurityNotice />
-
-          {displayError && (
-            <InlineError>{t(displayError, { defaultValue: displayError })}</InlineError>
-          )}
-
-          <Btn
-            variant="primary"
-            icon={Fingerprint}
-            loading={passkeyBusy}
-            onClick={() => void handlePasskeyLogin()}
-          >
-            {t("auth.login.passkeySubmit", {
-              defaultValue: "Sign in with a passkey",
-            })}
-          </Btn>
-
-          <div className="flex flex-col items-center gap-2 text-sm">
-            <button
-              type="button"
-              onClick={() => goToPassword(null)}
-              className="font-medium text-base-content/55 hover:text-base-content"
-            >
-              {t("auth.login.usePasswordInstead", {
-                defaultValue: "Use password instead",
-              })}
-            </button>
-            <button
-              type="button"
-              onClick={goToIdentify}
-              className="flex items-center gap-1 text-base-content/40 hover:text-base-content/65"
-            >
-              <ArrowLeft size={14} />{" "}
-              {t("auth.login.backToUsername", {
-                defaultValue: "Use a different username",
-              })}
-            </button>
-          </div>
-        </AuthShell>
-      </div>
+      <EntryShell
+        title={title}
+        description={t("auth.login.passkeySubtitle", {
+          defaultValue: "Continue as {{username}} with a passkey.",
+          username,
+        })}
+      >
+        <BrowserSecurityNotice />
+        {errorAlert}
+        <Button
+          variant="outline"
+          fullWidth
+          leadingIcon={<Fingerprint />}
+          pending={passkeyBusy}
+          onClick={() => void handlePasskeyLogin()}
+        >
+          {t("auth.login.passkeySubmit", { defaultValue: "Sign in with a passkey" })}
+        </Button>
+        <div className="flex flex-col gap-1">
+          <Button variant="ghost" fullWidth onClick={() => goToPassword(null)}>
+            {t("auth.login.usePasswordInstead", { defaultValue: "Use password instead" })}
+          </Button>
+          {backToUsername}
+        </div>
+      </EntryShell>
     );
   }
 
   /* ------------------------------------------------------- password step --- */
   return (
-    <div className="grid min-h-dvh place-items-center bg-base-200 px-4 py-10">
-      <AuthShell appName={t("app.name", { defaultValue: "Lumilio Photos" })}>
-        <CardHead
-          title={t("auth.login.title", { defaultValue: "Sign in to Lumilio Photos" })}
-          sub={t("auth.login.passwordSubtitle", {
-            defaultValue: "Enter the password for {{username}}.",
-            username,
-          })}
-        />
-
-        <BrowserSecurityNotice />
-
-        {passkeyUnsupportedNote && (
-          <div className="rounded-xl border border-base-200 bg-base-200/50 px-4 py-3 text-sm text-base-content/65">
-            {passkeyUnsupportedNote}
-          </div>
-        )}
-
-        {displayError && (
-          <InlineError>{t(displayError, { defaultValue: displayError })}</InlineError>
-        )}
-
-        <form className="flex flex-col gap-4" onSubmit={(e) => void handlePasswordLogin(e)}>
-          <PasswordField
-            label={t("auth.login.password", { defaultValue: "Password" })}
-            hint={t("auth.register.passwordHint", {
-              defaultValue: PASSWORD_HINT,
-            })}
+    <EntryShell
+      title={title}
+      description={t("auth.login.passwordSubtitle", {
+        defaultValue: "Enter the password for {{username}}.",
+        username,
+      })}
+    >
+      <BrowserSecurityNotice />
+      {passkeyUnsupportedNote ? <Alert tone="neutral">{passkeyUnsupportedNote}</Alert> : null}
+      <form className="flex flex-col gap-4" onSubmit={(event) => void handlePasswordLogin(event)}>
+        <Field label={t("auth.login.password", { defaultValue: "Password" })}>
+          <PasswordInput
             value={password}
-            onChange={setPassword}
+            onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
-            inputRef={passwordInputRef}
+            ref={passwordInputRef}
           />
-          <Btn type="submit" variant="primary" loading={isLoading} disabled={password.length === 0}>
-            {t("auth.login.signIn", {
-              defaultValue: "Sign in",
-            })}
-          </Btn>
-        </form>
-
-        <div className="flex flex-col items-center gap-2 text-sm">
-          <button
-            type="button"
-            onClick={goToIdentify}
-            className="flex items-center gap-1 text-base-content/40 hover:text-base-content/65"
-          >
-            <ArrowLeft size={14} />{" "}
-            {t("auth.login.backToUsername", {
-              defaultValue: "Use a different username",
-            })}
-          </button>
-        </div>
-      </AuthShell>
-    </div>
+        </Field>
+        {errorAlert}
+        <Button
+          type="submit"
+          variant="ink"
+          fullWidth
+          pending={isLoading}
+          disabled={password.length === 0}
+        >
+          {t("auth.login.signIn", { defaultValue: "Sign in" })}
+        </Button>
+      </form>
+      {backToUsername}
+    </EntryShell>
   );
 };
 

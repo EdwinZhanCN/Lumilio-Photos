@@ -2,8 +2,6 @@ package dto
 
 import "time"
 
-const SnapshotChangedEvent = "desktop:snapshot-changed"
-
 type DesiredState string
 
 const (
@@ -83,8 +81,12 @@ const (
 	DotRed    DotColor = "red"
 )
 
+// ProcessPresentation is the status dot and name of a supervised process.
+// Key is the stable identifier the tray and Settings localize; Label is its
+// English name, for logs and for a key a client does not know yet.
 type ProcessPresentation struct {
 	Color DotColor `json:"color"`
+	Key   string   `json:"key"`
 	Label string   `json:"label"`
 }
 
@@ -155,11 +157,9 @@ type LumenSnapshot struct {
 	ProcessPhase       LumenProcessPhase   `json:"processPhase"`
 	Ownership          Ownership           `json:"ownership"`
 	RecoveryCause      ErrorCode           `json:"recoveryCause,omitempty"`
-	Profile            string              `json:"profile,omitempty"`
-	Preset             string              `json:"preset"`
-	CacheDir           string              `json:"cacheDir"`
-	AvailableProfiles  []string            `json:"availableProfiles"`
-	AvailablePresets   []string            `json:"availablePresets"`
+	ReleaseVersion     string              `json:"releaseVersion"`
+	Setup              LumenSetup          `json:"setup"`
+	AvailableRuntimes  []string            `json:"availableRuntimes"`
 	Control            LumenControlStatus  `json:"control"`
 	InstallerAvailable bool                `json:"installerAvailable"`
 	ProcessAvailable   bool                `json:"processAvailable"`
@@ -167,13 +167,62 @@ type LumenSnapshot struct {
 	Capabilities       Capabilities        `json:"capabilities"`
 }
 
+// The choices of Lumi's catalog, in Lumi's order. The first model and the
+// first dataset are Lumi's defaults.
+var (
+	LumenCapabilities    = []string{"siglip", "face", "ocr", "bioclip"}
+	LumenSigLIPModels    = []string{"siglip2-base-patch16-224", "siglip2-so400m-patch14-384"}
+	LumenBioCLIPDatasets = []string{"TreeOfLife200MCore", "TreeOfLife200M"}
+)
+
+// LumenSetup is what the Desktop-managed Lumi runs: the enabled capabilities
+// (siglip, face, ocr, bioclip, in that order), the SigLIP model and BioCLIP
+// dataset, the runtime (cpu, metal, cuda, vulkan), and the model cache
+// directory. The model and dataset are kept while their capability is off.
+type LumenSetup struct {
+	Capabilities   []string `json:"capabilities"`
+	SigLIPModel    string   `json:"siglipModel"`
+	BioCLIPDataset string   `json:"bioclipDataset"`
+	Runtime        string   `json:"runtime"`
+	CacheDir       string   `json:"cacheDir"`
+}
+
+// Clone returns a copy that shares no slice with s.
+func (s LumenSetup) Clone() LumenSetup {
+	s.Capabilities = append([]string(nil), s.Capabilities...)
+	return s
+}
+
+// Enabled reports whether capability is on.
+func (s LumenSetup) Enabled(capability string) bool {
+	for _, item := range s.Capabilities {
+		if item == capability {
+			return true
+		}
+	}
+	return false
+}
+
+// Equal reports whether two setups choose the same node.
+func (s LumenSetup) Equal(other LumenSetup) bool {
+	if len(s.Capabilities) != len(other.Capabilities) {
+		return false
+	}
+	for i := range s.Capabilities {
+		if s.Capabilities[i] != other.Capabilities[i] {
+			return false
+		}
+	}
+	return s.SigLIPModel == other.SigLIPModel && s.BioCLIPDataset == other.BioCLIPDataset &&
+		s.Runtime == other.Runtime && s.CacheDir == other.CacheDir
+}
+
+// LumenDownloadProgress is the download of one model. BytesTotal is 0 while
+// the size is unknown.
 type LumenDownloadProgress struct {
 	Model      string `json:"model"`
-	File       string `json:"file"`
 	BytesDone  uint64 `json:"bytesDone"`
 	BytesTotal uint64 `json:"bytesTotal"`
-	FilesDone  uint32 `json:"filesDone"`
-	FilesTotal uint32 `json:"filesTotal"`
 }
 
 type LumenServiceStatus struct {
@@ -215,11 +264,6 @@ type StorageShortcut struct {
 	CanRemove            bool   `json:"canRemove"`
 	RemovalBlockedBy     string `json:"removalBlockedBy,omitempty"`
 	FilesPreserved       bool   `json:"filesPreserved"`
-	Writable             bool   `json:"writable"`
-	CapacityKnown        bool   `json:"capacityKnown"`
-	TotalBytes           uint64 `json:"totalBytes,omitempty"`
-	AvailableBytes       uint64 `json:"availableBytes,omitempty"`
-	Filesystem           string `json:"filesystem,omitempty"`
 }
 
 type StorageSummary struct {
@@ -242,14 +286,16 @@ type HostActionTicket struct {
 }
 
 type UpdateSnapshot struct {
-	Version           uint64 `json:"version"`
-	Phase             string `json:"phase"`
-	Channel           string `json:"channel"`
-	CurrentVersion    string `json:"currentVersion"`
-	AvailableVersion  string `json:"availableVersion,omitempty"`
-	ProviderAvailable bool   `json:"providerAvailable"`
-	Error             Error  `json:"error,omitempty"`
-	CanApply          bool   `json:"canApply"`
+	Version          uint64 `json:"version"`
+	Phase            string `json:"phase"`
+	Channel          string `json:"channel"`
+	CurrentVersion   string `json:"currentVersion"`
+	AvailableVersion string `json:"availableVersion,omitempty"`
+	// Progress is the fraction of the update downloaded, 0 while unknown.
+	Progress          float64 `json:"progress,omitempty"`
+	ProviderAvailable bool    `json:"providerAvailable"`
+	Error             Error   `json:"error,omitempty"`
+	CanApply          bool    `json:"canApply"`
 }
 
 type OperationSnapshot struct {
@@ -347,7 +393,6 @@ func InitialSnapshot(instanceID string) DesktopSnapshot {
 			DesiredState: DesiredDisabled,
 			ProcessPhase: LumenStopped,
 			Ownership:    OwnershipNone,
-			Preset:       "basic",
 			Control:      LumenControlStatus{Phase: LumenControlUnspecified},
 			Presentation: ProcessPresentation{Color: DotGray, Label: "Not Installed"},
 		},
@@ -358,8 +403,8 @@ func InitialSnapshot(instanceID string) DesktopSnapshot {
 func (s DesktopSnapshot) Clone() DesktopSnapshot {
 	clone := s
 	clone.Operations = append([]OperationSnapshot(nil), s.Operations...)
-	clone.Lumen.AvailableProfiles = append([]string(nil), s.Lumen.AvailableProfiles...)
-	clone.Lumen.AvailablePresets = append([]string(nil), s.Lumen.AvailablePresets...)
+	clone.Lumen.Setup = s.Lumen.Setup.Clone()
+	clone.Lumen.AvailableRuntimes = append([]string(nil), s.Lumen.AvailableRuntimes...)
 	clone.Lumen.Control.Services = append([]LumenServiceStatus(nil), s.Lumen.Control.Services...)
 	if s.Lumen.Control.Download != nil {
 		download := *s.Lumen.Control.Download

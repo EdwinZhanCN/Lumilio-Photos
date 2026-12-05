@@ -12,8 +12,8 @@ verification_status: "verified-with-todo"
 <!--
 code-evidence:
 - !SECURITY.md
-- server/internal/logging/logger.go
-- server/internal/service/auth_service.go
+- server/internal/foundation/logging/logger.go
+- server/internal/auth/service.go
 -->
 
 # 安全公告与报告边界

@@ -8,7 +8,11 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { getCurrentLanguage, type SupportedLanguage } from "@/lib/i18n.tsx";
 import { PREFERENCES_STORAGE_KEY, PREFERENCES_STORAGE_VERSION } from "@/lib/settings/registry";
-import { DEFAULT_THEME_PREFERENCES, type ThemePreferences } from "@/lib/theme/daisyuiThemes";
+import {
+  DEFAULT_THEME_PREFERENCES,
+  normalizeThemePreferences,
+  type ThemePreferences,
+} from "@/lib/theme/themePreferences";
 
 export interface AssetPagePreferences {
   layout: "compact" | "full";
@@ -54,6 +58,12 @@ export const usePreferencesStore = create<PreferencesState>()(
     {
       name: PREFERENCES_STORAGE_KEY,
       version: PREFERENCES_STORAGE_VERSION,
+      // v2 stored `theme.themes` (the retired theme gallery). Everything else
+      // is carried over; the theme is reduced to its two-theme shape.
+      migrate: (persisted) => {
+        const state = (persisted ?? {}) as Partial<Preferences>;
+        return { ...state, theme: normalizeThemePreferences(state.theme) } as PreferencesState;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         language: state.language,

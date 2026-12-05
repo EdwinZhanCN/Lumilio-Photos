@@ -13,7 +13,7 @@ verification_status: "verified"
 code-evidence:
 - web/src/features/assets/flows/browse/AssetBrowser.tsx
 - web/src/features/assets/flows/library/AssetsFlow.tsx
-- server/internal/service/asset_service.go
+- server/internal/assets/service.go
 -->
 
 # 浏览资源库

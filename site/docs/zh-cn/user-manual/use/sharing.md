@@ -11,11 +11,11 @@ verification_status: "verified-with-todo"
 
 <!--
 code-evidence:
-- server/internal/service/share_link_service.go
+- server/internal/sharing/service.go
 - server/internal/api/router.go
 - server/internal/api/handler/share_link_handler.go
 - web/src/features/share
-- server/internal/db/repo/queries/share_links.sql
+- server/internal/catalog/repo/queries/share_links.sql
 -->
 
 # 创建与管理分享链接

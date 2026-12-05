@@ -9,7 +9,6 @@ import (
 
 	"server/internal/agent/core"
 	"server/internal/agent/ref"
-	"server/internal/db/repo"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
@@ -112,8 +111,8 @@ func validateReadOCRRef(r *ref.Ref) *ref.Error {
 	return nil
 }
 
-func formatOCRDocuments(ids []uuid.UUID, rows []repo.AgentReadOCRDocumentsRow) []ReadOCRDocument {
-	byID := make(map[uuid.UUID][]repo.AgentReadOCRDocumentsRow, len(ids))
+func formatOCRDocuments(ids []uuid.UUID, rows []core.OCRText) []ReadOCRDocument {
+	byID := make(map[uuid.UUID][]core.OCRText, len(ids))
 	for _, row := range rows {
 		byID[row.AssetID] = append(byID[row.AssetID], row)
 	}
@@ -138,7 +137,7 @@ func formatOCRDocuments(ids []uuid.UUID, rows []repo.AgentReadOCRDocumentsRow) [
 		switch {
 		case !strings.EqualFold(first.Type, "PHOTO"):
 			document.Status = ocrStatusUnsupportedType
-		case first.HasOcrResult == 0:
+		case !first.HasOCRResult:
 			document.Status = ocrStatusNotAvailable
 		default:
 			document.Status = ocrStatusAvailable

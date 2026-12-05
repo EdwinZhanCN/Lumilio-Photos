@@ -1,0 +1,20 @@
+import { Alert } from "@lumilio/ui";
+import { useI18n } from "@/lib/i18n";
+
+/**
+ * What opening an existing Repository brings back. The folder carries each
+ * file's ratings, likes and tags in its asset sidecars, restored once the
+ * file's content is proven; Albums, People, Events and share links live only
+ * in the catalog. Shared by every surface that opens a found Repository.
+ */
+export function PortableFactsNote() {
+  const { t } = useI18n();
+  return (
+    <Alert tone="neutral" role="note">
+      {t(
+        "manage.repositories.portableFacts",
+        "Ratings, likes and tags come back from the folder. Albums, People, Events and share links live only in the catalog; restore a database backup to get them back.",
+      )}
+    </Alert>
+  );
+}

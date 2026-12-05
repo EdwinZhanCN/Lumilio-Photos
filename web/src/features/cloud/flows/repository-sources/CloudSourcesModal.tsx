@@ -1,5 +1,7 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { Cloud, CloudDownload, Pause, Play, Plus, X } from "lucide-react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { CloudDownload, Pause, Play, TriangleAlert } from "lucide-react";
+import { Alert, Badge, Button, Dialog, Field, Input, Select, Skeleton } from "@lumilio/ui";
+import { Group, Row } from "@/components/ledger";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
@@ -12,6 +14,13 @@ import {
   useStartRepositoryCloudImport,
 } from "../../api/useRepositoryCloud";
 
+const FORM_ID = "cloud-sources-bind-form";
+
+/**
+ * The cloud sources of one Repository: each connected account as a row with
+ * its import state and one action, and a form to connect another. Failures
+ * show inside the dialog, which cannot be dismissed while an action runs.
+ */
 export default function CloudSourcesModal({
   repositoryId,
   repositoryName,
@@ -33,6 +42,7 @@ export default function CloudSourcesModal({
   const resumeMutation = useResumeCloudImport();
   const [credentialId, setCredentialId] = useState("");
   const [remoteAlbum, setRemoteAlbum] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
   const connectedCredentials = useMemo(
     () => (credentialsQuery.data?.credentials ?? []).filter((item) => item.status === "connected"),
     [credentialsQuery.data?.credentials],
@@ -44,11 +54,19 @@ export default function CloudSourcesModal({
     cancelMutation.isPending ||
     resumeMutation.isPending;
 
-  if (!isOpen) return null;
+  const runAction = async (action: () => Promise<unknown>, fallback: string) => {
+    setFailure(null);
+    try {
+      await action();
+    } catch (error) {
+      setFailure(localizeAPIProblem(error, t, fallback));
+    }
+  };
 
   const bind = async (event: FormEvent) => {
     event.preventDefault();
     if (!credentialId || busy) return;
+    setFailure(null);
     try {
       await bindMutation.mutateAsync({
         params: { path: { id: repositoryId } },
@@ -64,8 +82,7 @@ export default function CloudSourcesModal({
         t("cloud.sources.bound", "Cloud source connected and its first import started."),
       );
     } catch (error) {
-      showMessage(
-        "error",
+      setFailure(
         localizeAPIProblem(
           error,
           t,
@@ -75,173 +92,208 @@ export default function CloudSourcesModal({
     }
   };
 
+  const runState = (status: string | undefined): ReactNode => {
+    switch (status) {
+      case "queued":
+        return <Badge>{t("cloud.sources.status.queued", "Queued")}</Badge>;
+      case "running":
+        return <Badge>{t("cloud.sources.status.running", "Importing")}</Badge>;
+      case "cancelling":
+        return <Badge>{t("cloud.sources.status.cancelling", "Cancelling")}</Badge>;
+      case "cancelled":
+        return (
+          <Badge tone="warning" icon={<TriangleAlert />}>
+            {t("cloud.sources.status.cancelled", "Cancelled")}
+          </Badge>
+        );
+      case "interrupted":
+        return (
+          <Badge tone="warning" icon={<TriangleAlert />}>
+            {t("cloud.sources.status.interrupted", "Interrupted")}
+          </Badge>
+        );
+      case "failed":
+        return (
+          <Badge tone="danger" icon={<TriangleAlert />}>
+            {t("cloud.sources.status.failed", "Failed")}
+          </Badge>
+        );
+      default:
+        return undefined;
+    }
+  };
+
+  const count = (value: number | undefined) => (value ? value.toLocaleString() : null);
+
   return (
-    <div className="modal modal-open z-modal">
-      <div className="modal-box max-w-2xl">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className="flex items-center gap-2 text-base font-semibold">
-              <Cloud size={18} />
-              {t("cloud.sources.title", "Cloud sources")}
-            </h3>
-            <p className="mt-1 text-sm text-base-content/60">{repositoryName}</p>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="lg"
+      title={t("cloud.sources.title", "Cloud sources")}
+      description={repositoryName}
+      cancelLabel={t("common.close", "Close")}
+      primaryAction={{
+        label: t("cloud.sources.connectAndImport", "Connect and import"),
+        form: FORM_ID,
+        pending: bindMutation.isPending,
+        disabled: !credentialId || busy,
+      }}
+      error={failure ? <Alert tone="danger">{failure}</Alert> : undefined}
+      dismissible={!busy}
+    >
+      <div className="flex flex-col gap-6">
+        {statusQuery.isLoading ? (
+          <div className="flex flex-col gap-2" aria-busy="true">
+            <Skeleton className="h-11 w-full" />
           </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-circle"
-            onClick={onClose}
-            disabled={busy}
-            aria-label={t("common.close", { defaultValue: "Close" })}
+        ) : statusQuery.isError ? (
+          <Alert
+            tone="warning"
+            action={
+              <Button size="sm" onClick={() => void statusQuery.refetch()}>
+                {t("common.retry", "Retry")}
+              </Button>
+            }
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="mt-5 space-y-3">
-          {sources.map((source) => {
-            const credential = source.credential;
-            if (!credential?.id) return null;
-            const run = source.latest_run;
-            const runId = run?.id;
-            const running =
-              run?.status === "queued" || run?.status === "running" || run?.status === "cancelling";
-            const resumable =
-              run?.status !== undefined &&
-              ["cancelled", "failed", "interrupted"].includes(run.status);
-            return (
-              <section key={credential.id} className="rounded-lg border border-base-300 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="font-medium">{credential.display_name}</div>
-                    <div className="text-xs text-base-content/55">
-                      {credential.provider_title} · {credential.masked_identity}
-                    </div>
-                    {source.remote_scope?.album ? (
-                      <div className="mt-1 font-mono text-xs text-base-content/60">
-                        {t("cloud.sources.scope", "Remote scope")}: {source.remote_scope.album}
-                      </div>
-                    ) : null}
-                    {run ? (
-                      <div className="mt-2 text-xs text-base-content/65">
-                        {run.status} · {(run.imported_count ?? 0).toLocaleString()}{" "}
-                        {t("cloud.sources.imported", "imported")} ·{" "}
-                        {(run.failed_count ?? 0).toLocaleString()}{" "}
-                        {t("cloud.sources.failed", "failed")}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="flex gap-2">
-                    {running && runId ? (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-warning btn-soft"
-                        disabled={busy}
-                        onClick={() =>
-                          void cancelMutation.mutateAsync({ params: { path: { id: runId } } })
-                        }
-                      >
-                        <Pause size={14} /> {t("cloud.sources.cancel", "Cancel")}
-                      </button>
-                    ) : resumable && runId ? (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-primary"
-                        disabled={busy}
-                        onClick={() =>
-                          void resumeMutation.mutateAsync({ params: { path: { id: runId } } })
-                        }
-                      >
-                        <Play size={14} /> {t("cloud.sources.resume", "Resume")}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-soft"
-                        disabled={busy}
-                        onClick={() =>
-                          void startMutation.mutateAsync({
+            {t("cloud.sources.loadError", "Cloud sources could not be loaded.")}
+          </Alert>
+        ) : sources.length === 0 ? (
+          <p className="text-body text-fg-muted">
+            {t("cloud.sources.empty", "No cloud source is connected to this Repository.")}
+          </p>
+        ) : (
+          <Group
+            aria-label={t("cloud.sources.title", "Cloud sources")}
+            nameLabel={t("cloud.sources.columns.account", "Account")}
+            columns={[
+              { label: t("cloud.sources.columns.album", "Remote album"), width: 120 },
+              { label: t("cloud.sources.columns.imported", "Imported"), align: "right", width: 80 },
+              { label: t("cloud.sources.columns.failed", "Failed"), align: "right", width: 64 },
+            ]}
+          >
+            {sources.map((source) => {
+              const credential = source.credential;
+              if (!credential?.id) return null;
+              const credentialIdOfRow = credential.id;
+              const run = source.latest_run;
+              const runId = run?.id;
+              const running =
+                run?.status === "queued" ||
+                run?.status === "running" ||
+                run?.status === "cancelling";
+              const resumable =
+                run?.status !== undefined &&
+                ["cancelled", "failed", "interrupted"].includes(run.status);
+              let action: ReactNode;
+              if (running && runId) {
+                action = (
+                  <Button
+                    size="sm"
+                    leadingIcon={<Pause />}
+                    pending={cancelMutation.isPending}
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(
+                        () => cancelMutation.mutateAsync({ params: { path: { id: runId } } }),
+                        t("cloud.sources.cancelFailed", "Unable to cancel the import."),
+                      )
+                    }
+                  >
+                    {t("cloud.sources.cancel", "Cancel")}
+                  </Button>
+                );
+              } else if (resumable && runId) {
+                action = (
+                  <Button
+                    size="sm"
+                    leadingIcon={<Play />}
+                    pending={resumeMutation.isPending}
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(
+                        () => resumeMutation.mutateAsync({ params: { path: { id: runId } } }),
+                        t("cloud.sources.resumeFailed", "Unable to resume the import."),
+                      )
+                    }
+                  >
+                    {t("cloud.sources.resume", "Resume")}
+                  </Button>
+                );
+              } else {
+                action = (
+                  <Button
+                    size="sm"
+                    leadingIcon={<CloudDownload />}
+                    pending={startMutation.isPending}
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(
+                        () =>
+                          startMutation.mutateAsync({
                             params: { path: { id: repositoryId } },
-                            body: { credential_id: credential.id },
-                          })
-                        }
-                      >
-                        <CloudDownload size={14} /> {t("cloud.sources.importNow", "Import now")}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </section>
-            );
-          })}
-          {!statusQuery.isLoading && sources.length === 0 ? (
-            <p className="rounded-lg bg-base-200/60 p-4 text-sm text-base-content/65">
-              {t("cloud.sources.empty", "No cloud source is connected to this Repository.")}
-            </p>
-          ) : null}
-        </div>
+                            body: { credential_id: credentialIdOfRow },
+                          }),
+                        t("cloud.sources.importFailed", "Unable to start the import."),
+                      )
+                    }
+                  >
+                    {t("cloud.sources.importNow", "Import now")}
+                  </Button>
+                );
+              }
+              return (
+                <Row
+                  key={credentialIdOfRow}
+                  icon="cloud-import"
+                  name={credential.display_name}
+                  description={credential.provider_title}
+                  mono={credential.masked_identity}
+                  cells={[
+                    source.remote_scope?.album ?? null,
+                    count(run?.imported_count),
+                    count(run?.failed_count),
+                  ]}
+                  state={runState(run?.status)}
+                  action={action}
+                />
+              );
+            })}
+          </Group>
+        )}
 
-        <form
-          className="mt-6 space-y-3 border-t border-base-200 pt-5"
-          onSubmit={(event) => void bind(event)}
-        >
-          <h4 className="text-sm font-semibold">
-            {t("cloud.sources.add", "Connect another source")}
-          </h4>
-          <label className="fieldset gap-1">
-            <span className="fieldset-legend p-0 text-sm">
-              {t("cloud.sources.credential", "Cloud account")}
-            </span>
-            <select
-              className="select select-bordered w-full"
+        <form id={FORM_ID} className="flex flex-col gap-4" onSubmit={(event) => void bind(event)}>
+          <h3 className="text-title">{t("cloud.sources.add", "Connect another source")}</h3>
+          <Field label={t("cloud.sources.credential", "Cloud account")} required>
+            <Select
               value={credentialId}
-              onChange={(event) => setCredentialId(event.target.value)}
+              onValueChange={setCredentialId}
+              placeholder={t("cloud.sources.selectCredential", "Select a connected account")}
+              options={connectedCredentials.map((credential) => ({
+                value: credential.id ?? "",
+                label: `${credential.display_name} ${credential.masked_identity}`,
+              }))}
               disabled={busy}
-              required
-            >
-              <option value="">
-                {t("cloud.sources.selectCredential", "Select a connected account")}
-              </option>
-              {connectedCredentials.map((credential) => (
-                <option key={credential.id} value={credential.id}>
-                  {credential.display_name} · {credential.masked_identity}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="fieldset gap-1">
-            <span className="fieldset-legend p-0 text-sm">
-              {t("cloud.sources.album", "Remote album (optional)")}
-            </span>
-            <input
-              className="input input-bordered w-full"
+            />
+          </Field>
+          <Field
+            label={t("cloud.sources.album", "Remote album (optional)")}
+            hint={t(
+              "cloud.sources.albumHint",
+              "Leave empty for All Photos. The selected album remains fixed for resumed imports.",
+            )}
+          >
+            <Input
               value={remoteAlbum}
               onChange={(event) => setRemoteAlbum(event.target.value)}
               placeholder={t("cloud.sources.albumPlaceholder", "Favorites")}
               disabled={busy}
             />
-            <span className="label text-xs text-base-content/55">
-              {t(
-                "cloud.sources.albumHint",
-                "Leave empty for All Photos. The selected album remains fixed for resumed imports.",
-              )}
-            </span>
-          </label>
-          <button type="submit" className="btn btn-primary btn-sm" disabled={!credentialId || busy}>
-            {bindMutation.isPending ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Plus size={15} />
-            )}
-            {t("cloud.sources.connectAndImport", "Connect and import")}
-          </button>
+          </Field>
         </form>
       </div>
-      <button
-        type="button"
-        className="modal-backdrop"
-        onClick={onClose}
-        aria-label={t("common.close", { defaultValue: "Close" })}
-      />
-    </div>
+    </Dialog>
   );
 }

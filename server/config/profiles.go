@@ -218,6 +218,9 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 			IntervalSeconds: ptr(300),
 			SettleSeconds:   ptr(5),
 		},
+		RepositoryTrash: &repositoryTrashManifest{
+			RetentionDays: ptr(30),
+		},
 		Auth: &authManifest{
 			SecretKeyFile:   ptr(l.secretKey),
 			AccessTokenTTL:  ptr("15m"),
@@ -241,17 +244,12 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 			DiscoveryMDNSEnabled: ptr(true),
 			DiscoveryHubURL:      ptr(""),
 			DiscoveryStaticNodes: ptr([]string{}),
-			DiscoveryServiceType: ptr("_lumen._tcp"),
+			DiscoveryServiceType: ptr("_homenative._tcp"),
 			DiscoveryDomain:      ptr("local"),
 			DeploymentID:         ptr(deploymentID),
 			ResolveTimeout:       ptr("3s"),
 			ConnectTimeout:       ptr("3s"),
-			FailureCooldownMin:   ptr("10s"),
-			FailureCooldownMax:   ptr("2m"),
 			ScanInterval:         ptr("30s"),
-			ChunkAuto:            ptr(true),
-			ChunkThresholdBytes:  ptr(1048576),
-			ChunkMaxBytes:        ptr(262144),
 		},
 		Tools: &toolsManifest{
 			ExifToolPath: ptr("exiftool"),
@@ -275,8 +273,8 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 
 func desktopBase() manifest {
 	m := baseManifest("production", "desktop", "info", desktopLayout())
-	// Desktop supervises its optional local Lumen Hub on loopback. mDNS remains
-	// enabled so an explicitly operated LAN Hub can still augment or replace it.
+	// Desktop supervises its optional local Lumi node on loopback. mDNS remains
+	// enabled so Lumi nodes elsewhere on the LAN can augment or replace it.
 	m.Lumen.DiscoveryStaticNodes = ptr([]string{"127.0.0.1:50051"})
 	return m
 }

@@ -1,4 +1,26 @@
 {
-  "schemaVersion": 1,
-  "note": "No recorded Lumen fixtures yet. Replay advertises deterministic SigLIP, BioCLIP, OCR, and Face capabilities. It serves a constant 768-dim embedding, empty valid BioCLIP/Face results, and two stable ordered OCR lines so queue/storage paths can run keyless and GPU-less. General seeding keeps optional tasks disabled. Record real model fixtures per .agents/skills/lumilio-lumen-fixtures/SKILL.md; recording overwrites this manifest with the upstream capability set."
+  "schemaVersion": 2,
+  "recordedFrom": "192.168.68.55:50051",
+  "recordedAt": "2026-11-28T05:14:00Z",
+  "note": "Face recognition only: five portraits of the @people slice (web/e2e/specs/people-merge.spec.ts), recorded from Lumi v0.1.1 (YuNet + SFace, yunet-sface/v1). Contracts without recorded fixtures keep the deterministic builtin offerings: a constant 768-dim embedding, empty species results, and two stable OCR lines. Unrecorded face bodies get an empty result. Re-record per .agents/skills/lumilio-lumen-fixtures/SKILL.md; the manifest keeps the upstream offerings of each recorded contract only.",
+  "offerings": [
+    {
+      "contract": "hn.face.recognize/1",
+      "model": {
+        "id": "yunet-sface",
+        "revision": "v1"
+      },
+      "is_default": true,
+      "accepts": [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ],
+      "max_body_bytes": "16777216",
+      "attributes": {
+        "embedding.dim": "128",
+        "embedding.space": "yunet-sface/v1"
+      }
+    }
+  ]
 }

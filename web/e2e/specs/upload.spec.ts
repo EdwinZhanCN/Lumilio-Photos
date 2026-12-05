@@ -2,18 +2,16 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type Asset = {
-  asset_id: string;
-  original_filename: string;
-};
+type Asset = components["schemas"]["AssetDTO"];
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 type Album = {
   album_id: number;
@@ -51,33 +49,13 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   test.setTimeout(120_000);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/manage");
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption({ label: workspace.repositoryName });
   // Uploaded under the worker's own name so the assertion below cannot be
   // satisfied by another worker's upload of the same source image.
-  await page.locator('input[type="file"]').setInputFiles({
+  await uploadThroughDialog(page, workspace.repositoryName, {
     name: workspace.uploadFilename,
     mimeType: "image/jpeg",
     buffer: readFileSync(workspace.uploadSource),
   });
-
-  // Navigating away mid-upload aborts it, so wait on the real accept response
-  // rather than on a toast.
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-    { timeout: 60_000 },
-  );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (1)" }),
-    })
-    .click();
-  await accepted;
 
   // Ingestion continues after the accept response, and the gallery query does not
   // refetch on its own, so reload until the asset lands.
@@ -112,28 +90,18 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   await expect(albumAsset).toBeVisible();
   await albumAsset.click();
   await expect(page).toHaveURL(new RegExp(`${albumPath}/${asset.asset_id}$`));
-  await expect(
-    page
-      .getByRole("button", {
-        name: t("assets.assetsPageHeader.moreActions"),
-        exact: true,
-      })
-      .filter({ visible: true }),
-  ).toBeVisible();
-
+  // The viewer covers the page, whose header has its own "More actions"; act
+  // inside the viewer.
+  const viewerActions = page
+    .getByRole("region", { name: t("assets.viewer.label") })
+    .getByRole("button", { name: t("assets.assetsPageHeader.moreActions"), exact: true });
+  await expect(viewerActions).toBeVisible();
+  await viewerActions.click();
   await page
-    .getByRole("button", {
-      name: t("assets.assetsPageHeader.moreActions"),
+    .getByRole("menuitem", {
+      name: t("delete.confirm"),
       exact: true,
     })
-    .filter({ visible: true })
-    .click();
-  await page
-    .getByRole("button", {
-      name: t("common.delete"),
-      exact: true,
-    })
-    .filter({ visible: true })
     .click();
   const deleteResponse = page.waitForResponse(
     (response) =>
@@ -159,27 +127,16 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
     .filter({ visible: true })
     .click();
   await trashedAsset.click();
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^${t("assets.assetsPageHeader.actions.title")}`),
-    })
-    .filter({ visible: true })
-    .click();
-  await page
-    .getByRole("button", {
-      name: t("assets.trash.bulkActions.restore.label_one", { count: 1 }),
-      exact: true,
-    })
-    .click();
 
+  // Restoring is reversible, so it runs from the selection bar with no confirmation.
   const restoreResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
-      new URL(response.url()).pathname === `/api/v1/assets/${asset.asset_id}/restore`,
+      new URL(response.url()).pathname === "/api/v1/assets/restore",
   );
   await page
     .getByRole("button", {
-      name: t("common.confirm"),
+      name: t("assets.trash.bulkActions.restore.label_one", { count: 1 }),
       exact: true,
     })
     .click();

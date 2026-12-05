@@ -1,30 +1,16 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
-import { t } from "../support/i18n";
+import { uniqueJpeg } from "../support/assets";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type EventList = components["schemas"]["dto.EventListPageDTO"];
-type EventAssets = components["schemas"]["dto.EventAssetsPageDTO"];
-type EventRebuildStatus = components["schemas"]["dto.EventRebuildStatusDTO"];
-type EventMutation = components["schemas"]["dto.EventMutationResponseDTO"];
-type EventShare = components["schemas"]["dto.CreateShareLinkResponseDTO"];
-type PublicShare = components["schemas"]["dto.PublicShareMetadataDTO"];
-
-function uniqueJpeg(sourcePath: string, markerText: string) {
-  const source = readFileSync(sourcePath);
-  const endOfImage = source.lastIndexOf(Buffer.from([0xff, 0xd9]));
-  if (endOfImage < 0) throw new Error("Events fixture is not a JPEG");
-  const marker = Buffer.from(markerText, "utf8");
-  const markerLength = marker.length + 2;
-  return Buffer.concat([
-    source.subarray(0, endOfImage),
-    Buffer.from([0xff, 0xfe, markerLength >> 8, markerLength & 0xff]),
-    marker,
-    source.subarray(endOfImage),
-  ]);
-}
+type EventList = components["schemas"]["EventListPageDTO"];
+type EventAssets = components["schemas"]["EventAssetsPageDTO"];
+type EventRebuildStatus = components["schemas"]["EventRebuildStatusDTO"];
+type EventMutation = components["schemas"]["EventMutationResponseDTO"];
+type EventShare = components["schemas"]["CreateShareLinkResponseDTO"];
+type PublicShare = components["schemas"]["PublicShareMetadataDTO"];
 
 test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", async ({
   page,
@@ -33,37 +19,30 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
   test.setTimeout(120_000);
   await new LoginPage(page).signIn(workspace.username, workspace.password);
 
-  await page.goto("/manage");
   const eventFilenames = [
     `e2e-event-${workspace.username}-1.jpg`,
     `e2e-event-${workspace.username}-2.jpg`,
   ];
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption({ label: workspace.repositoryName });
-  await page.locator('input[type="file"]').setInputFiles(
+  await uploadThroughDialog(
+    page,
+    workspace.repositoryName,
     eventFilenames.map((name) => ({
       name,
       mimeType: "image/jpeg",
       buffer: uniqueJpeg(workspace.authIsolationSource, `lumilio-events:${name}`),
     })),
   );
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-  );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (2)" }),
-    })
-    .click();
-  await accepted;
 
+  // Event topology is derived from capture facts, and those land after the
+  // asset row: taken_time first holds the file mtime and is replaced when the
+  // analyze stage extracts EXIF (which also writes the fixture's GPS). Until
+  // both photos carry EXIF, the projection legitimately passes through a
+  // split state (one photo at its 2025 capture time, the other at upload
+  // time) and keeps republishing while the spec edits the Event. Wait for the
+  // extracted facts so the rebuild below is the settled topology.
   for (const filename of eventFilenames) {
     await expect(async () => {
-      const result = await api<components["schemas"]["dto.QueryAssetsResponseDTO"]>(
+      const result = await api<components["schemas"]["QueryAssetsResponseDTO"]>(
         "/api/v1/assets/list",
         {
           method: "POST",
@@ -78,6 +57,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
         },
       );
       expect(result.items?.length).toBe(1);
+      expect(result.items?.[0]?.media_item?.primary_asset?.gps_latitude).toBeDefined();
     }).toPass({ timeout: 60_000 });
   }
 
@@ -112,7 +92,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
       token: workspace.token,
       body: JSON.stringify({ event_ids: [survivor, other], survivor_event_id: survivor }),
     });
-    const redirected = await api<components["schemas"]["dto.EventDetailDTO"]>(
+    const redirected = await api<components["schemas"]["EventDetailDTO"]>(
       `/api/v1/events/${other}`,
       { token: workspace.token },
     );

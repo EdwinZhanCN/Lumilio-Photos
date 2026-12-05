@@ -1,0 +1,1 @@
+fx/catalog/repo imports fx/owner/rich

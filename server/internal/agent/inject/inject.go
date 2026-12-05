@@ -1,6 +1,3 @@
-// Package inject materializes ask-time context and mention bindings into the
-// session ref ledger and a fixed-schema, explicitly untrusted data message.
-// Asset data never crosses the LLM boundary (INV-1, INV-7).
 package inject
 
 import (
@@ -19,17 +16,17 @@ import (
 
 // ContextItem is one user-attached context chip from the frontend.
 type ContextItem struct {
-	Type     string   `json:"type"`
-	AssetIDs []string `json:"asset_ids"`
-	Label    string   `json:"label"`
+	Type     string   `json:"type" required:"false"`
+	AssetIDs []string `json:"asset_ids" required:"false"`
+	Label    string   `json:"label" required:"false"`
 }
 
 // MentionItem is a structured mention binding; the server does not parse
 // mention markers from the query text.
 type MentionItem struct {
-	Type  string `json:"type"`
-	ID    string `json:"id"`
-	Label string `json:"label"`
+	Type  string `json:"type" required:"false"`
+	ID    string `json:"id" required:"false"`
+	Label string `json:"label" required:"false"`
 }
 
 // DroppedMention records a mention the server rejected (missing or unauthorized).
@@ -219,8 +216,8 @@ func materializePersonMention(ctx context.Context, deps Dependencies, m MentionI
 	}
 
 	name := ""
-	if row.ClusterName != nil {
-		name = ref.SanitizeUserText(*row.ClusterName, ref.MaxFacetValueLen)
+	if row.Name != nil {
+		name = ref.SanitizeUserText(*row.Name, ref.MaxFacetValueLen)
 	}
 	if name == "" {
 		name = ref.SanitizeUserText(m.Label, ref.MaxFacetValueLen)
@@ -238,7 +235,7 @@ func materializeAlbumMention(ctx context.Context, deps Dependencies, m MentionIt
 	if err != nil {
 		return nil, &DroppedMention{Type: m.Type, ID: m.ID, Label: m.Label, Reason: "not_found"}
 	}
-	title := ref.SanitizeUserText(album.AlbumName, ref.MaxFacetValueLen)
+	title := ref.SanitizeUserText(album.Name, ref.MaxFacetValueLen)
 	if title == "" {
 		title = ref.SanitizeUserText(m.Label, ref.MaxFacetValueLen)
 	}
@@ -265,11 +262,6 @@ func materializePinMention(ctx context.Context, deps Dependencies, scope ref.Sco
 	pin, assetIDs, err := deps.Pins.AssetIDs(ctx, deps.UserID, pinID)
 	if err != nil {
 		return nil, err
-	}
-
-	var plan ref.Plan
-	if len(pin.Plan) > 0 {
-		_ = plan // plan stored on pin; frozen snapshot is authoritative for injection
 	}
 
 	hint := ref.SanitizeUserText(pin.Title, maxHintLen)

@@ -28,6 +28,12 @@ func TestRuntimeConfigArchitectureHasNoFallbackOrAmbientEnvReaders(t *testing.T)
 			if strings.Contains(source, "os.Getenv(") || strings.Contains(source, "os.LookupEnv(") {
 				t.Errorf("runtime package reads ambient environment directly: %s", path)
 			}
+			// Lumen is configured only from the manifest, wherever its client lives.
+			for _, forbidden := range []string{"lumenconfig.DefaultConfig(", ".LoadFromEnv("} {
+				if strings.Contains(source, forbidden) {
+					t.Errorf("Lumen ambient/default config was reintroduced in %s: %s", path, forbidden)
+				}
+			}
 			return nil
 		})
 		if err != nil {
@@ -44,14 +50,4 @@ func TestRuntimeConfigArchitectureHasNoFallbackOrAmbientEnvReaders(t *testing.T)
 			t.Errorf("config fallback API was reintroduced: %s", forbidden)
 		}
 	}
-	lumenSource, err := os.ReadFile(filepath.Join(serverRoot, "internal", "service", "lumen_service.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, forbidden := range []string{"lumenconfig.DefaultConfig(", ".LoadFromEnv("} {
-		if strings.Contains(string(lumenSource), forbidden) {
-			t.Errorf("Lumen ambient/default config was reintroduced: %s", forbidden)
-		}
-	}
-
 }

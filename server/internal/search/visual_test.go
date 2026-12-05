@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"server/internal/db/repo"
-
 	"github.com/google/uuid"
 )
 
@@ -40,12 +38,12 @@ func TestResolveQuerySpaceUsesPrecomputedEmbedding(t *testing.T) {
 
 	embedCalled := false
 	retriever := &EmbeddingRetriever{
-		embed: func(context.Context, string, bool) (QueryEmbedding, error) {
+		embed: func(context.Context, string) (QueryEmbedding, error) {
 			embedCalled = true
 			return QueryEmbedding{}, errors.New("semantic_text_embed must not run")
 		},
-		resolveSpace: func(context.Context, string, int) (repo.EmbeddingSpace, error) {
-			return repo.EmbeddingSpace{ID: 1, ModelID: "fixture", Dimensions: 768}, nil
+		resolveSpace: func(context.Context, string, int) (EmbeddingSpace, error) {
+			return EmbeddingSpace{ID: 1, ModelID: "fixture", Dimensions: 768}, nil
 		},
 	}
 

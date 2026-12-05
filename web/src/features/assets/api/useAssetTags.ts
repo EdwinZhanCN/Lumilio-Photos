@@ -5,7 +5,7 @@ import type { components } from "@/lib/http-commons/schema.d.ts";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n.tsx";
 
-export type AssetTag = components["schemas"]["dto.AssetTagDTO"];
+export type AssetTag = components["schemas"]["AssetTagDTO"];
 
 /** asset_tags.source value for tags a user added by hand. */
 export const TAG_SOURCE_USER = "user";

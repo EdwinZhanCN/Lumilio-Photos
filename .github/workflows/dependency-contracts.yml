@@ -11,8 +11,8 @@ on:
       - 'server/tools/assetslock/**'
       - 'server/tools/lumenlock/**'
       - 'desktop/internal/lumen/release_catalog.go'
-      - 'desktop/internal/lumen/controlv1/control.proto'
-      - 'deploy/compose/lumen-*.compose.yml'
+      - 'deploy/compose/compose.yml'
+      - 'deploy/compose/lumi.compose.yml'
 
 permissions:
   contents: read

@@ -1,82 +1,98 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Music, Play } from "lucide-react";
-import { LoadMoreButton } from "@/components/collection";
 import { useI18n } from "@/lib/i18n.tsx";
 import { shareUrls } from "../../model/shareUrls";
+import { formatMediaDuration, justifiedRows } from "../../model/justifiedRows";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-type PublicAssetDTO = components["schemas"]["dto.PublicAssetDTO"];
+type PublicAssetDTO = components["schemas"]["PublicAssetDTO"];
 
 export interface PublicShareGridProps {
   token: string;
   assets: PublicAssetDTO[];
   onOpen: (assetId: string) => void;
-  onLoadMore: () => void;
-  hasMore: boolean;
-  isLoadingMore: boolean;
 }
 
-/**
- * Minimal, dependency-light thumbnail grid for the public share viewer. It
- * intentionally does not reuse JustifiedGallery/SquareGallery — those are
- * built around the full authenticated Asset/BrowseItem types (stacks,
- * selection, media-token thumbnail URLs) that a public share never receives.
- */
-export function PublicShareGrid({
-  token,
-  assets,
-  onOpen,
-  onLoadMore,
-  hasMore,
-  isLoadingMore,
-}: PublicShareGridProps): ReactNode {
-  const { t } = useI18n();
+const GAP = 2;
 
-  if (assets.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 py-24 text-center text-base-content/60">
-        <p className="text-sm">{t("share.public.grid.empty", "This share has no items.")}</p>
-      </div>
-    );
-  }
+/**
+ * Justified rows of square-cornered tiles with 2 px gaps, the Assets wall's
+ * tile language. It does not reuse the Assets gallery: that is built on the
+ * authenticated Asset type, selection, and the layout worker, none of which a
+ * public share has.
+ */
+export function PublicShareGrid({ token, assets, onOpen }: PublicShareGridProps): ReactNode {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    setWidth(Math.floor(element.clientWidth));
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.floor(entry.contentRect.width));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const rows = useMemo(
+    () => justifiedRows(assets, width, width < 640 ? 120 : width < 1024 ? 170 : 220, GAP),
+    [assets, width],
+  );
 
   return (
-    <div className="p-2 sm:p-3">
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {assets.map((asset) => {
-          if (!asset.asset_id) return null;
-          const isVideo = asset.type === "VIDEO";
-          const isAudio = asset.type === "AUDIO";
-          return (
-            <button
-              key={asset.asset_id}
-              type="button"
-              className="group relative aspect-square overflow-hidden rounded-lg bg-base-200"
-              onClick={() => onOpen(asset.asset_id!)}
-            >
-              {isAudio ? (
-                <div className="flex h-full w-full items-center justify-center">
-                  <Music className="size-8 text-base-content/40" />
-                </div>
-              ) : (
-                <img
-                  src={shareUrls.getThumbnailUrl(token, asset.asset_id, "medium")}
-                  loading="lazy"
-                  alt=""
-                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                />
-              )}
-              {isVideo && (
-                <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/55 p-1 text-white">
-                  <Play className="size-3.5 fill-current" />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {hasMore && <LoadMoreButton onClick={onLoadMore} loading={isLoadingMore} />}
+    <div ref={ref} role="list" className="flex flex-col" style={{ gap: GAP }}>
+      {rows.map((row) => (
+        <div key={row[0].index} role="presentation" className="flex" style={{ gap: GAP }}>
+          {row.map((tile) => {
+            const asset = assets[tile.index];
+            const id = asset.asset_id;
+            if (!id) return null;
+            const video = asset.type === "VIDEO";
+            const audio = asset.type === "AUDIO";
+            const duration = video || audio ? formatMediaDuration(asset.duration) : "";
+            return (
+              <div
+                key={id}
+                role="listitem"
+                className="relative shrink-0 overflow-hidden bg-bg-sunken"
+                style={{ width: tile.width, height: tile.height }}
+              >
+                <button
+                  type="button"
+                  className="absolute inset-0 cursor-pointer outline-offset-[-2px]"
+                  aria-label={t("share.public.grid.open", {
+                    position: tile.index + 1,
+                    defaultValue: "Open asset {{position}}",
+                  })}
+                  onClick={() => onOpen(id)}
+                >
+                  {audio ? (
+                    <span className="flex h-full w-full items-center justify-center text-fg-faint">
+                      <Music className="size-6" aria-hidden />
+                    </span>
+                  ) : (
+                    <img
+                      src={shareUrls.getThumbnailUrl(token, id, "medium")}
+                      loading="lazy"
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                  {duration ? (
+                    <span className="absolute right-1 bottom-1 inline-flex items-center gap-1 bg-scrim px-1 text-caption tabular-nums text-on-media">
+                      {video ? <Play className="size-3 fill-current" aria-hidden /> : null}
+                      {duration}
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }

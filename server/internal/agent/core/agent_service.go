@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"server/internal/agent/ref"
-	"server/internal/db/catalogtx"
-	"server/internal/db/dbtypes"
-	"server/internal/db/repo"
+	"server/internal/catalog/catalogtx"
+	"server/internal/catalog/dbtypes"
+	"server/internal/catalog/repo"
+	"server/internal/foundation/settings"
 	"server/internal/llm"
-	"server/internal/settings"
 
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/adk/middlewares/summarization"
@@ -43,7 +43,9 @@ type ThreadBindings struct {
 }
 
 type AgentService interface {
-	EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) (repo.AgentThread, error)
+	// EnsureThread creates the owner's thread or updates its mode and
+	// bindings.
+	EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) error
 	AskAgent(ctx context.Context, userID int32, threadID, query, syntheticData string, sideChannels ...chan<- *SideChannelEvent) (*AgentRun, error)
 	ResumeAgent(ctx context.Context, userID int32, threadID string, params *adk.ResumeParams, sideChannels ...chan<- *SideChannelEvent) (*AgentRun, error)
 	CancelRun(ctx context.Context, userID int32, threadID string, runID uuid.UUID) (string, error)
@@ -55,7 +57,6 @@ type AgentService interface {
 
 type agentService struct {
 	queries        *repo.Queries
-	pool           *sql.DB
 	writer         *catalogtx.Writer
 	registry       *ToolRegistry
 	configProvider LLMConfigProvider
@@ -68,12 +69,12 @@ type agentService struct {
 	auditLogPath   string
 }
 
-func NewAgentService(queries *repo.Queries, pool *sql.DB, writer *catalogtx.Writer, configProvider LLMConfigProvider, refStore ref.Store, libraries *AuthorizedLibraryFactory, conversations *ConversationStore, auditLogPath string) AgentService {
+func NewAgentService(queries *repo.Queries, writer *catalogtx.Writer, configProvider LLMConfigProvider, refStore ref.Store, libraries *AuthorizedLibraryFactory, conversations *ConversationStore, auditLogPath string, music ...MusicPlaylistWriter) AgentService {
 	registry := GetRegistry()
 	return &agentService{
-		queries: queries, pool: pool, writer: writer, registry: registry, configProvider: configProvider,
+		queries: queries, writer: writer, registry: registry, configProvider: configProvider,
 		store: NewCheckpointStore(queries), refStore: refStore, libraries: libraries,
-		effects: NewEffectRuntime(pool, writer, queries, registry), runs: NewRunRegistry(),
+		effects: NewEffectRuntime(writer, queries, registry, music...), runs: NewRunRegistry(),
 		conversations: conversations, auditLogPath: strings.TrimSpace(auditLogPath),
 	}
 }
@@ -90,19 +91,20 @@ func IsValidMode(mode string) bool {
 	return ok
 }
 
-func (s *agentService) EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) (repo.AgentThread, error) {
+func (s *agentService) EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) error {
 	if !IsValidMode(mode) {
-		return repo.AgentThread{}, fmt.Errorf("invalid agent mode %q", mode)
+		return fmt.Errorf("invalid agent mode %q", mode)
 	}
 	bindings.Context = normalizeThreadBinding(bindings.Context)
 	bindings.Mentions = normalizeThreadBinding(bindings.Mentions)
-	return s.queries.UpsertAgentThread(ctx, repo.UpsertAgentThreadParams{
+	_, err := s.queries.UpsertAgentThread(ctx, repo.UpsertAgentThreadParams{
 		UserID: userID, ThreadID: threadID, CheckpointKey: CheckpointKey(userID, threadID),
 		Mode: mode, ContextBindings: dbtypes.JSON(bindings.Context), MentionBindings: dbtypes.JSON(bindings.Mentions),
 		PolicyVersion: CurrentAgentPolicyVersion,
 		CreatedAt:     dbtypes.NewTimestamp(time.Now()),
 		UpdatedAt:     dbtypes.NewTimestamp(time.Now()),
 	})
+	return err
 }
 
 func normalizeThreadBinding(binding json.RawMessage) json.RawMessage {
@@ -190,7 +192,7 @@ func buildInstruction(today string, hasRefs bool, mode string) string {
 		organizing = "All mutation tools require explicit user confirmation before they commit.\n"
 	}
 	return fmt.Sprintf(
-		"You are a helpful assistant for managing the user's photo library. Today is %s.\n\n"+
+		"You are a helpful assistant for managing the user's photo and local music library. Today is %s.\n\nMusic: use search_music for metadata filters and show_music for auditionable results; never infer mood or acoustic properties that are not stored. When refining or saving a user's attached music selection, use its latest ref and preserve its order. lookup_music_playlists resolves existing targets; save_music_playlist requires confirmation and a committed receipt before claiming success. Tool results never start audio.\n\n"+
 			"REF POLICY:\n- Refs are opaque server-issued handles. Never invent or edit one. %s\n"+
 			"- Obtain refs through producer tools before using observers or mutations.\n"+
 			"- Never expose refs, asset ids, or internal identifiers to the user.\n"+
@@ -303,10 +305,12 @@ func (s *agentService) createRun(ctx context.Context, thread repo.AgentThread) (
 		return uuid.Nil, err
 	}
 	if err := s.bindRun(ctx, thread, runID); err != nil {
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: thread.UserID, ThreadID: thread.ThreadID,
 		})
+		cancel()
 		return uuid.Nil, err
 	}
 	return runID, nil
@@ -331,7 +335,9 @@ func (s *agentService) AskAgent(ctx context.Context, userID int32, threadID, que
 	sideChannel := sideChannelOf(sideChannels)
 	agent, err := s.buildAgent(ctx, thread, runID, sideChannel)
 	if err != nil {
-		_, _ = s.FinishRun(context.WithoutCancel(ctx), userID, threadID, runID, "failed")
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_, _ = s.FinishRun(cleanup, userID, threadID, runID, "failed")
+		cancel()
 		return nil, err
 	}
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: agent, EnableStreaming: true, CheckPointStore: s.store})
@@ -366,20 +372,24 @@ func (s *agentService) ResumeAgent(ctx context.Context, userID int32, threadID s
 		// The new run is not bound yet. Finish only its record; calling
 		// FinishRun here would clear the still-retryable checkpoint and refs owned
 		// by the awaiting run.
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: userID, ThreadID: threadID,
 		})
+		cancel()
 		return nil, err
 	}
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: agent, EnableStreaming: true, CheckPointStore: s.store})
 	cancelOpt, cancelFn := adk.WithCancel()
 	iter, err := runner.ResumeWithParams(ctx, thread.CheckpointKey, params, cancelOpt)
 	if err != nil {
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: userID, ThreadID: threadID,
 		})
+		cancel()
 		return nil, fmt.Errorf("failed to resume agent: %w", err)
 	}
 	// Do not consume the awaiting run until the checkpoint resume has been
@@ -389,10 +399,12 @@ func (s *agentService) ResumeAgent(ctx context.Context, userID int32, threadID s
 		if handle, _ := cancelFn(adk.WithAgentCancelMode(adk.CancelImmediate), adk.WithRecursive()); handle != nil {
 			go func() { _ = handle.Wait() }()
 		}
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: userID, ThreadID: threadID,
 		})
+		cancel()
 		return nil, err
 	}
 	s.runs.Register(userID, threadID, runID, cancelFn)
@@ -449,7 +461,9 @@ func (s *agentService) CancelRun(ctx context.Context, userID int32, threadID str
 	// No process-local handle means no execution remains in this local-first
 	// server (for example an awaiting interrupt or a run orphaned by restart).
 	// Resolve it terminally instead of leaving cancel_requested forever.
-	return s.FinishRun(context.WithoutCancel(ctx), userID, threadID, runID, "cancelled")
+	cleanup, cancel := catalogtx.CleanupContext(ctx)
+	defer cancel()
+	return s.FinishRun(cleanup, userID, threadID, runID, "cancelled")
 }
 
 func (s *agentService) FinishRun(ctx context.Context, userID int32, threadID string, runID uuid.UUID, status string) (string, error) {

@@ -5,9 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"server/internal/db/dbtypes"
-	"server/internal/db/repo"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 )
 
 type hostOwnerRepositoryManagerStub struct {
@@ -23,18 +22,18 @@ func (s *hostOwnerRepositoryManagerStub) HostOwnerID(context.Context) (*int32, e
 	return s.hostOwnerID, nil
 }
 
-func (s *hostOwnerRepositoryManagerStub) OpenRepository(_ context.Context, _ string, ownerID *int32, _ dbtypes.RepoRole, request storage.LifecycleRequest) (*repo.Repository, error) {
+func (s *hostOwnerRepositoryManagerStub) OpenRepository(_ context.Context, _ string, ownerID *int32, _ storagestate.RepoRole, request storage.LifecycleRequest) (*storage.Repository, error) {
 	s.attachedOwnerID = ownerID
 	s.attachedRequest = request
-	return &repo.Repository{Name: "Archive", Reachability: dbtypes.RepositoryReachabilityActive}, nil
+	return &storage.Repository{Name: "Archive", Reachability: storagestate.RepositoryReachabilityActive}, nil
 }
 
-func (s *hostOwnerRepositoryManagerStub) RegisterRepositoryCopy(_ context.Context, _ string, ownerID *int32, _ dbtypes.RepoRole, requests ...storage.LifecycleRequest) (*repo.Repository, error) {
+func (s *hostOwnerRepositoryManagerStub) RegisterRepositoryCopy(_ context.Context, _ string, ownerID *int32, _ storagestate.RepoRole, requests ...storage.LifecycleRequest) (*storage.Repository, error) {
 	s.registeredCopyID = ownerID
 	if len(requests) > 0 {
 		s.copyRequest = requests[0]
 	}
-	return &repo.Repository{Name: "Archive copy", Reachability: dbtypes.RepositoryReachabilityActive}, nil
+	return &storage.Repository{Name: "Archive copy", Reachability: storagestate.RepositoryReachabilityActive}, nil
 }
 
 func (s *hostOwnerRepositoryManagerStub) ScheduleInitialRepositoryScan(context.Context, string) error {

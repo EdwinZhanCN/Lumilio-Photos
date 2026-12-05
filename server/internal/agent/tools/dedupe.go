@@ -8,7 +8,7 @@ import (
 
 	"server/internal/agent/core"
 	"server/internal/agent/ref"
-	"server/internal/utils/phash"
+	"server/internal/media/phash"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
@@ -74,7 +74,7 @@ func RegisterDedupe() {
 				if row.Vector == nil {
 					continue
 				}
-				if h, ok := phash.FromVector(row.Vector.Slice()); ok {
+				if h, ok := phash.FromVector(row.Vector); ok {
 					hashOf[row.AssetID] = h
 				}
 			}

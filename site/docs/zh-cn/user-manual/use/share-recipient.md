@@ -12,7 +12,7 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/api/router.go
-- server/internal/service/share_link_service.go
+- server/internal/sharing/service.go
 - server/internal/api/handler/share_link_handler.go
 - web/src/features/share/routes/PublicShare.tsx
 -->

@@ -4,15 +4,14 @@ import type { components } from "@/lib/http-commons/schema";
 
 type Schemas = components["schemas"];
 
-type AssetIndexingStatsResponseDTO = Schemas["dto.AssetIndexingStatsResponseDTO"];
-export type RebuildAssetIndexesPayload = Schemas["dto.RebuildAssetIndexesRequestDTO"];
-export type RebuildAssetIndexesResponse = Schemas["dto.RebuildAssetIndexesResponseDTO"];
+type AssetIndexingStatsResponseDTO = Schemas["AssetIndexingStatsResponseDTO"];
+export type RebuildAssetIndexesPayload = Schemas["RebuildAssetIndexesRequestDTO"];
+export type RebuildAssetIndexesResponse = Schemas["RebuildAssetIndexesResponseDTO"];
 
-type AssetIndexingTaskStatsDTO = Schemas["dto.AssetIndexingTaskStatsDTO"];
+type AssetIndexingTaskStatsDTO = Schemas["AssetIndexingTaskStatsDTO"];
 
 type AssetIndexingTaskStats = {
   indexedCount: number;
-  queuedJobs: number;
   totalCount: number;
   coverage: number;
 };
@@ -35,12 +34,10 @@ function normalizeTaskStats(
   fallbackTotal: number,
 ): AssetIndexingTaskStats {
   const indexedCount = task?.indexed_count ?? 0;
-  const queuedJobs = task?.queued_jobs ?? 0;
   const totalCount = task?.total_count ?? fallbackTotal;
 
   return {
     indexedCount,
-    queuedJobs,
     totalCount,
     coverage: totalCount > 0 ? indexedCount / totalCount : 0,
   };

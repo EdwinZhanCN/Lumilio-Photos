@@ -14,7 +14,7 @@ code-evidence:
 - desktop/README.md
 - desktop/main.go
 - deploy/compose/compose.yml
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 -->
 
 # 部署决策

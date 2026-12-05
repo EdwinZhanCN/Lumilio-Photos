@@ -20,11 +20,8 @@ const username = process.env.LUMILIO_E2E_USERNAME ?? "e2e-admin";
 const password = process.env.LUMILIO_E2E_PASSWORD ?? "Lumilio-E2E-2026!";
 
 async function fillOTP(page: Page, code: string) {
-  const inputs = page.locator('input[inputmode="numeric"]');
-  await expect(inputs).toHaveCount(6);
-  for (let index = 0; index < code.length; index += 1) {
-    await inputs.nth(index).fill(code[index] ?? "");
-  }
+  // One numeric field takes the whole code.
+  await page.locator('input[inputmode="numeric"]').fill(code);
 }
 
 async function freshCode(page: Page, secret: string, previous: string): Promise<string> {
@@ -45,7 +42,6 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   test.setTimeout(90_000);
 
   await page.goto("/bootstrap");
-  await page.getByRole("button", { name: t("auth.bootstrap.welcome.cta") }).click();
 
   await page.getByLabel(t("auth.register.username"), { exact: true }).fill(username);
   await page.getByLabel(t("auth.register.password"), { exact: true }).fill(password);
@@ -65,6 +61,9 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   const secret = setup.secret as string;
   saveBootstrapTOTP({ username, secret });
 
+  // Storage comes second; the optional security steps follow it.
+  await page.getByRole("button", { name: t("auth.bootstrap.repository.submit") }).click();
+
   const enrollmentCode = totpCode(secret);
   await fillOTP(page, enrollmentCode);
   await page.getByRole("button", { name: t("auth.register.verifyAndEnable") }).click();
@@ -73,13 +72,16 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   await page.getByRole("button", { name: t("auth.bootstrap.passkey.skip") }).click();
 
   const savedLabel = t("auth.bootstrap.recovery.savedConfirm");
-  await page.getByLabel(savedLabel, { exact: true }).check();
+  await page.getByRole("checkbox", { name: savedLabel, exact: true }).check();
   await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
-  await page.getByRole("button", { name: t("auth.bootstrap.repository.submit") }).click();
+  await page.getByRole("button", { name: t("auth.bootstrap.photos.open") }).click();
   await expect(page).toHaveURL(/\/$/);
 
-  await page.getByRole("button", { name: username }).click();
-  await page.getByRole("button", { name: t("auth.logout"), exact: true }).click();
+  await page
+    .getByRole("navigation", { name: t("shell.nav.label") })
+    .getByRole("button", { name: username, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: t("shell.account.signOut"), exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel(t("auth.login.username"), { exact: true }).fill(username);

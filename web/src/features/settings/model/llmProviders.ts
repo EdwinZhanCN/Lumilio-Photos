@@ -31,7 +31,7 @@ export function normalizeProvider(value: string | undefined): AgentProvider {
 }
 
 export function normalizeProviderDescriptors(
-  values: Schemas["dto.LLMProviderDescriptorDTO"][] | undefined,
+  values: Schemas["LLMProviderDescriptorDTO"][] | undefined,
 ): LLMProviderDescriptor[] {
   const seen = new Set<LLMProvider>();
   const normalized: LLMProviderDescriptor[] = [];

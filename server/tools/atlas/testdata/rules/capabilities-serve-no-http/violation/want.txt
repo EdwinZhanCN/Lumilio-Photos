@@ -1,0 +1,6 @@
+(fx/capability.Endpoint).ServeHTTP holds net/http.ResponseWriter
+(fx/capability.Endpoint).ServeHTTP uses net/http.ResponseWriter
+fx/capability.Listen server holds *net/http.Server
+fx/capability.Listen uses *net/http.Server
+fx/capability.Mount uses *net/http.ServeMux
+fx/capability.Mount uses net/http.Handler

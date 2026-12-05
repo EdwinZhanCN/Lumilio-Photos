@@ -1,5 +1,5 @@
 #:schema ../../schema/lumilio-server.schema.json
-# Lumilio Photos runtime manifest, schema v6.
+# Lumilio Photos runtime manifest, schema v1.
 # Docker behind the bundled same-host Caddy proxy.
 #
 # Scenario: optional Caddy HTTPS
@@ -17,7 +17,7 @@
 
 # Manifest format version. The loader accepts exactly this version and
 # never migrates an older file in place.
-schema_version = 6
+schema_version = 1
 
 # Deployment environment. Selects test-only affordances; it does not relax
 # runtime manifest validation.
@@ -93,7 +93,7 @@ file_format = "json"
 repository_audit_verbose = false
 
 [storage]
-# Portable media root holding the .lumilioroot marker and repository
+# Portable Default Storage Location holding the .lumilioroot marker and repository
 # directories. This is the mount users back up and migrate.
 path = "/data/storage"
 
@@ -111,6 +111,11 @@ interval_seconds = 300
 
 # Seconds a file must stay unmodified before it is considered complete.
 settle_seconds = 5
+
+[repository_trash]
+# Days a deleted file stays in its repository's trash before it is
+# deleted permanently.
+retention_days = 30
 
 [auth]
 # Path to the token-signing key. This is a path, never the secret itself;
@@ -166,15 +171,17 @@ discovery_enabled = true
 # so Docker deployments prefer a hub URL or static nodes.
 discovery_mdns_enabled = true
 
-# Absolute http(s) URL of a Lumen hub. May be empty when mDNS or static
-# nodes already supply the node list.
+# Absolute http(s) URL of a Home Native discovery broker. May be empty
+# when mDNS or static nodes already supply the node list.
 discovery_hub_url = ""
 
-# Explicit host:port Lumen nodes, tried regardless of discovery results.
+# Explicit host:port Home Native nodes, tried regardless of discovery
+# results.
 discovery_static_nodes = []
 
-# mDNS service type to browse.
-discovery_service_type = "_lumen._tcp"
+# DNS-SD service type to browse; Home Native nodes advertise
+# _homenative._tcp.
+discovery_service_type = "_homenative._tcp"
 
 # mDNS domain to browse.
 discovery_domain = "local"
@@ -182,29 +189,14 @@ discovery_domain = "local"
 # Label identifying this deployment in Lumen logs and node affinity.
 deployment_id = "container"
 
-# Timeout for resolving a discovered node's address.
+# Timeout for one mDNS query.
 resolve_timeout = "3s"
 
-# Timeout for opening a connection to a resolved node.
+# How long startup waits for the first node to describe its offerings.
 connect_timeout = "3s"
 
-# Shortest cooldown after a node reaches the hard-failure threshold.
-failure_cooldown_min = "10s"
-
-# Longest cooldown after repeated node failures. Must be >= the minimum.
-failure_cooldown_max = "2m"
-
-# Interval between periodic node health sweeps.
+# Interval between mDNS discovery scans.
 scan_interval = "30s"
-
-# Let the client choose chunked upload automatically by payload size.
-chunk_auto = true
-
-# Payload size in bytes above which chunking kicks in.
-chunk_threshold_bytes = 1048576
-
-# Bytes per chunk. Must be <= chunk_threshold_bytes.
-chunk_max_bytes = 262144
 
 [tools]
 # exiftool binary. A bare command is looked up on PATH; anything holding a

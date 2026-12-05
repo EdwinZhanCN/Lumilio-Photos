@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { MoveRight } from "lucide-react";
-import Modal from "@/components/ui/Modal";
+import { Alert, Dialog } from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
@@ -27,72 +26,60 @@ export default function EventMoveModal({
   const { t } = useI18n();
   const showMessage = useMessage();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) setSelectedIds([]);
+    if (open) {
+      setSelectedIds([]);
+      setFailure(null);
+    }
   }, [open]);
 
   const handleMove = async () => {
     const targetId = selectedIds[0];
     if (!targetId || isMoving) return;
+    setFailure(null);
     try {
       await onMove(targetId);
       showMessage(
         "success",
-        t("events.moveSuccess", "Moved {{count}} items to the selected Event", {
+        t("events.moveSuccess", "Moved {{count}} assets to the selected Event", {
           count: selectedCount,
         }),
       );
       onClose();
     } catch (error) {
-      showMessage(
-        "error",
-        t("events.moveError", "Failed to move media: {{message}}", {
-          message: localizeAPIProblem(error, t, t("home.errors.unknown")),
-        }),
+      setFailure(
+        localizeAPIProblem(error, t, t("events.moveError", "The assets could not be moved.")),
       );
     }
   };
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onClose={onClose}
-      size="md"
-      dismissable={!isMoving}
-      icon={<MoveRight size={20} />}
+      onOpenChange={(next) => !next && onClose()}
       title={t("events.moveTitle", "Move to another Event")}
-      footer={
-        <>
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isMoving}>
-            {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => void handleMove()}
-            disabled={selectedIds.length !== 1 || isMoving}
-          >
-            {isMoving && <span className="loading loading-spinner loading-sm" />}
-            {t("events.moveConfirm", "Move media")}
-          </button>
-        </>
-      }
+      description={t(
+        "events.moveDescription",
+        "Choose the destination for {{count}} selected assets. The files remain in their Repositories.",
+        { count: selectedCount },
+      )}
+      dismissible={!isMoving}
+      error={failure ? <Alert tone="danger">{failure}</Alert> : undefined}
+      primaryAction={{
+        label: t("events.moveConfirm", "Move assets"),
+        onClick: () => void handleMove(),
+        pending: isMoving,
+        disabled: selectedIds.length !== 1,
+      }}
+      cancelLabel={t("common.cancel", "Cancel")}
     >
-      <div className="space-y-4 p-5">
-        <p className="text-sm leading-6 text-base-content/65">
-          {t(
-            "events.moveDescription",
-            "Choose the destination for {{count}} selected items. The files remain in their Repositories.",
-            { count: selectedCount },
-          )}
-        </p>
-        <EventPicker
-          excludeIds={[currentEventId]}
-          selectedIds={selectedIds}
-          onChange={setSelectedIds}
-        />
-      </div>
-    </Modal>
+      <EventPicker
+        excludeIds={[currentEventId]}
+        selectedIds={selectedIds}
+        onChange={setSelectedIds}
+      />
+    </Dialog>
   );
 }

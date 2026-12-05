@@ -2,146 +2,191 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
+
+	"server/internal/storage/access"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
 
-func TestRepositoryAccessCoordinatorDoesNotStarveWaitingMutation(t *testing.T) {
-	coordinator := NewRepositoryAccessCoordinator()
-	repositoryID := uuid.New()
-	releaseInitialReader := coordinator.acquireRead(repositoryID)
+// A handle open during maintenance is refused at once. It never queues
+// behind the barrier: a context without a deadline would otherwise wait out
+// access.RepositoryLeaseWait.
+func TestHandleOpenFailsFastUnderTheMaintenanceBarrier(t *testing.T) {
+	repository := createRepositoryFSTestRoot(t)
+	coordinator := access.NewRepositoryAccessCoordinator()
+	factory := NewRepositoryFSFactory(coordinator, nil)
+	barrier := coordinator.EnterMaintenance(repository.RepoID)
 
-	type acquisition struct {
-		release func()
-		err     error
+	started := time.Now()
+	opened, err := factory.OpenContext(context.Background(), repository)
+	if err == nil {
+		_ = opened.Close()
+		t.Fatal("a handle opened under the maintenance barrier")
 	}
-	writerAcquired := make(chan acquisition, 1)
-	writerCtx, cancelWriter := context.WithTimeout(context.Background(), time.Second)
-	defer cancelWriter()
-	go func() {
-		release, err := coordinator.AcquireMutationsContext(writerCtx, []uuid.UUID{repositoryID})
-		writerAcquired <- acquisition{release: release, err: err}
-	}()
-	waitForRepositoryAccessWaiter(t, coordinator.lockFor(repositoryID), repositoryAccessWrite)
-	readerAcquired := make(chan acquisition, 1)
-	readerCtx, cancelReader := context.WithTimeout(context.Background(), time.Second)
-	defer cancelReader()
-	go func() {
-		release, err := coordinator.acquireReadContext(readerCtx, repositoryID)
-		readerAcquired <- acquisition{release: release, err: err}
-	}()
-
-	select {
-	case result := <-readerAcquired:
-		if result.release != nil {
-			result.release()
-		}
-		releaseInitialReader()
-		writer := <-writerAcquired
-		if writer.release != nil {
-			writer.release()
-		}
-		t.Fatalf("later reader bypassed a waiting mutation: %v", result.err)
-	case <-time.After(30 * time.Millisecond):
+	if !errors.Is(err, ErrRepositoryBusy) {
+		t.Fatalf("handle open under the barrier = %v, want ErrRepositoryBusy", err)
+	}
+	if elapsed := time.Since(started); elapsed > 100*time.Millisecond {
+		t.Fatalf("a refused handle open took %s; it must not wait", elapsed)
 	}
 
-	releaseInitialReader()
-	var writer acquisition
-	select {
-	case writer = <-writerAcquired:
-		if writer.err != nil {
-			t.Fatalf("mutation acquisition: %v", writer.err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("waiting mutation did not acquire after the initial reader released")
+	barrier.Leave()
+	opened, err = factory.OpenContext(context.Background(), repository)
+	if err != nil {
+		t.Fatalf("handle open after the barrier was left: %v", err)
 	}
+	_ = opened.Close()
+}
 
-	select {
-	case result := <-readerAcquired:
-		if result.release != nil {
-			result.release()
-		}
-		writer.release()
-		t.Fatalf("later reader acquired while the mutation was active: %v", result.err)
-	case <-time.After(30 * time.Millisecond):
-	}
-
-	writer.release()
-	select {
-	case result := <-readerAcquired:
-		if result.err != nil {
-			t.Fatalf("reader acquisition after mutation: %v", result.err)
-		}
-		result.release()
-	case <-time.After(time.Second):
-		t.Fatal("later reader did not acquire after the mutation released")
+// A row the catalog records in maintenance is the persisted barrier: the
+// open answers busy, not offline.
+func TestHandleOpenOnACatalogMaintenanceRowIsBusy(t *testing.T) {
+	repository := createRepositoryFSTestRoot(t)
+	repository.Reachability = storagestate.RepositoryReachabilityMaintenance
+	_, err := NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), nil).OpenContext(context.Background(), repository)
+	if !errors.Is(err, ErrRepositoryBusy) || errors.Is(err, ErrRepositoryOffline) {
+		t.Fatalf("open of a maintenance row = %v, want ErrRepositoryBusy only", err)
 	}
 }
 
-func waitForRepositoryAccessWaiter(t *testing.T, lock *repositoryAccessLock, mode repositoryAccessMode) {
+// The drain waits for the handles already open, and proceeds once they
+// close.
+func TestMaintenanceBarrierDrainWaitsForOpenHandlesToClose(t *testing.T) {
+	repository := createRepositoryFSTestRoot(t)
+	coordinator := access.NewRepositoryAccessCoordinator()
+	factory := NewRepositoryFSFactory(coordinator, nil)
+	first, err := factory.OpenContext(context.Background(), repository)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := factory.OpenContext(context.Background(), repository)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	barrier := coordinator.EnterMaintenance(repository.RepoID)
+	defer barrier.Leave()
+	drained := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		drained <- barrier.DrainContext(ctx)
+	}()
+	assertNotDone(t, drained, "the barrier drained while two handles were open")
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	assertNotDone(t, drained, "the barrier drained while one handle was open")
+	if err := second.Close(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-drained:
+		if err != nil {
+			t.Fatalf("drain after every handle closed: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("the barrier did not drain after every handle closed")
+	}
+}
+
+// A barrier on a Storage Location covers its children: a child refuses new
+// handles, the drain waits for a child's open handle, and a handle on any
+// Repository whose row names the Location is refused too.
+func TestStorageLocationBarrierCoversItsChildRepositories(t *testing.T) {
+	child := createRepositoryFSTestRoot(t)
+	other := createRepositoryFSTestRoot(t)
+	storageLocationID := uuid.New()
+	child.StorageLocationID = storageLocationID
+	other.StorageLocationID = storageLocationID
+	coordinator := access.NewRepositoryAccessCoordinator()
+	factory := NewRepositoryFSFactory(coordinator, nil)
+	open, err := factory.OpenContext(context.Background(), child)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	barrier := coordinator.EnterStorageLocationMaintenance(storageLocationID, child.RepoID)
+	defer barrier.Leave()
+	if _, err := factory.OpenContext(context.Background(), child); !errors.Is(err, ErrRepositoryBusy) {
+		t.Fatalf("child handle under the Location barrier = %v, want ErrRepositoryBusy", err)
+	}
+	if _, err := factory.OpenContext(context.Background(), other); !errors.Is(err, ErrRepositoryBusy) {
+		t.Fatalf("handle on a Repository in the Location = %v, want ErrRepositoryBusy", err)
+	}
+	drained := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		drained <- barrier.DrainContext(ctx)
+	}()
+	assertNotDone(t, drained, "the Location barrier drained while a child handle was open")
+	if err := open.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-drained; err != nil {
+		t.Fatalf("Location drain after the child handle closed: %v", err)
+	}
+	barrier.Leave()
+	reopened, err := factory.OpenContext(context.Background(), other)
+	if err != nil {
+		t.Fatalf("handle after the Location barrier was left: %v", err)
+	}
+	_ = reopened.Close()
+}
+
+func assertNotDone(t *testing.T, done <-chan error, message string) {
 	t.Helper()
-	deadline := time.Now().Add(time.Second)
-	for time.Now().Before(deadline) {
-		lock.mu.Lock()
-		found := false
-		for _, waiter := range lock.waiters {
-			if waiter.mode == mode {
-				found = true
-				break
-			}
-		}
-		lock.mu.Unlock()
-		if found {
-			return
-		}
-		time.Sleep(time.Millisecond)
+	select {
+	case err := <-done:
+		t.Fatalf("%s: %v", message, err)
+	case <-time.After(30 * time.Millisecond):
 	}
-	t.Fatal("repository access waiter did not enter the queue")
 }
 
-func TestRepositoryAccessCoordinatorCancelledMutationStopsBlockingReaders(t *testing.T) {
-	coordinator := NewRepositoryAccessCoordinator()
-	repositoryID := uuid.New()
-	releaseInitialReader := coordinator.acquireRead(repositoryID)
-	defer releaseInitialReader()
-
-	mutationCtx, cancelMutation := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancelMutation()
-	if release, err := coordinator.AcquireMutationsContext(mutationCtx, []uuid.UUID{repositoryID}); err == nil {
-		release()
-		t.Fatal("mutation unexpectedly acquired while a reader was active")
-	}
-
-	readerCtx, cancelReader := context.WithTimeout(context.Background(), 100*time.Millisecond)
-	defer cancelReader()
-	releaseReader, err := coordinator.acquireReadContext(readerCtx, repositoryID)
+// openHandleForTest counts one open handle on the Repository, as an open
+// RepositoryFS does, until the returned release.
+func openHandleForTest(t testing.TB, coordinator *access.RepositoryAccessCoordinator, id uuid.UUID) func() {
+	t.Helper()
+	release, err := coordinator.AdmitHandle(id)
 	if err != nil {
-		t.Fatalf("reader stayed blocked after the waiting mutation was cancelled: %v", err)
+		t.Errorf("open a repository handle: %v", err)
+		return func() {}
 	}
-	releaseReader()
+	return release
 }
 
-func TestRepositoryAccessCoordinatorCancelledReaderDoesNotLeakLease(t *testing.T) {
-	coordinator := NewRepositoryAccessCoordinator()
-	repositoryID := uuid.New()
-	releaseMutation := coordinator.AcquireMutation(repositoryID)
-
-	readerCtx, cancelReader := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancelReader()
-	if release, err := coordinator.acquireReadContext(readerCtx, repositoryID); err == nil {
-		release()
-		releaseMutation()
-		t.Fatal("reader unexpectedly acquired while a mutation was active")
-	}
-	releaseMutation()
-
-	nextCtx, cancelNext := context.WithTimeout(context.Background(), 100*time.Millisecond)
-	defer cancelNext()
-	releaseNext, err := coordinator.AcquireMutationsContext(nextCtx, []uuid.UUID{repositoryID})
+// acquireLifecycleForTest takes the Repository's lifecycle mutex for a test.
+// A mutex the test never gets is reported, and the release it returns does
+// nothing.
+func acquireLifecycleForTest(t testing.TB, coordinator *access.RepositoryAccessCoordinator, id uuid.UUID) func() {
+	t.Helper()
+	release, err := coordinator.AcquireRepositoryLifecycleContext(context.Background(), []uuid.UUID{id})
 	if err != nil {
-		t.Fatalf("cancelled reader leaked a lease: %v", err)
+		t.Errorf("acquire repository lifecycle mutex: %v", err)
+		return func() {}
 	}
-	releaseNext()
+	return release
+}
+
+// enterMaintenanceForTest runs the access half of a barrier lifecycle
+// operation: the lifecycle mutex, the barrier, and a drain of at most a
+// second. The release leaves the barrier and the mutex.
+func enterMaintenanceForTest(t testing.TB, coordinator *access.RepositoryAccessCoordinator, id uuid.UUID) func() {
+	t.Helper()
+	releaseLifecycle := acquireLifecycleForTest(t, coordinator, id)
+	barrier := coordinator.EnterMaintenance(id)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := barrier.DrainContext(ctx); err != nil {
+		t.Errorf("drain the maintenance barrier: %v", err)
+	}
+	return func() {
+		barrier.Leave()
+		releaseLifecycle()
+	}
 }

@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { Check, Search, UserRound } from "lucide-react";
+import { Search } from "lucide-react";
+import { Alert, Avatar, Checkbox, Input, RadioGroup, Skeleton } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import { assetUrls } from "@/lib/assets/assetUrls";
 import { usePeople } from "../../api/usePeople";
-import type { PersonSummaryList } from "../../model/people";
 
 type PersonPickerProps = {
   /** Person IDs to exclude from the list (e.g. the target/self). */
@@ -18,9 +18,9 @@ type PersonPickerProps = {
 };
 
 /**
- * Searchable people list with single- or multi-select, reused by the merge and
- * move-face correction flows so both share one picker mental model. Hidden
- * people are excluded unless `includeHidden` is set.
+ * Searchable list of people with single or multiple choice, shared by the
+ * merge and move-face dialogs so both have one mental model. Hidden people are
+ * left out unless `includeHidden` is set.
  */
 export default function PersonPicker({
   excludeIds = [],
@@ -31,96 +31,92 @@ export default function PersonPicker({
 }: PersonPickerProps) {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
-  const { people, isLoading } = usePeople({
-    includeHidden,
-    limit: 100,
-  });
+  const { people, isLoading, isError } = usePeople({ includeHidden, limit: 100 });
 
-  const excluded = useMemo(() => new Set(excludeIds), [excludeIds]);
-  const filtered = useMemo<PersonSummaryList>(() => {
-    const query = search.trim().toLowerCase();
-    return people.filter((person) => {
-      if (excluded.has(person.person_id ?? -1)) return false;
-      if (!query) return true;
-      return (person.name ?? "").toLowerCase().includes(query);
-    });
-  }, [people, excluded, search]);
+  const options = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const excluded = new Set(excludeIds);
+    return people
+      .filter((person) => !excluded.has(person.person_id ?? -1))
+      .filter((person) => !needle || (person.name ?? "").toLowerCase().includes(needle))
+      .map((person) => {
+        const id = person.person_id ?? 0;
+        const name = person.name || t("people.unnamed", "Unnamed");
+        return {
+          id,
+          name,
+          count: person.asset_count ?? 0,
+          label: (
+            <span className="inline-flex items-center gap-2">
+              <Avatar
+                size={24}
+                name={person.name ?? ""}
+                src={person.has_cover ? assetUrls.getPersonCoverUrl(id) : null}
+              />
+              {name}
+            </span>
+          ),
+        };
+      });
+  }, [excludeIds, people, search, t]);
 
-  const toggle = (personId: number) => {
-    if (multiSelect) {
-      onChange(
-        selectedIds.includes(personId)
-          ? selectedIds.filter((id) => id !== personId)
-          : [...selectedIds, personId],
-      );
-    } else {
-      onChange(selectedIds.includes(personId) ? [] : [personId]);
-    }
-  };
+  const countOf = (count: number) => t("people.photosCount", "{{count}} assets", { count });
 
   return (
-    <div className="space-y-3">
-      <label className="input input-bordered flex items-center gap-2">
-        <Search className="size-4 text-base-content/50" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("people.picker.searchPlaceholder", "Search people")}
-          className="grow"
-        />
-      </label>
-
-      <div className="max-h-72 space-y-1 overflow-y-auto">
+    <div className="flex flex-col gap-3">
+      <Input
+        type="search"
+        size="sm"
+        leadingIcon={<Search />}
+        aria-label={t("people.picker.searchPlaceholder", "Search people")}
+        placeholder={t("people.picker.searchPlaceholder", "Search people")}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <div className="max-h-72 overflow-y-auto">
         {isLoading ? (
-          <div className="py-6 text-center text-sm text-base-content/50">
-            {t("common.loading", "Loading…")}
+          <div className="flex flex-col gap-3" aria-busy="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-9 w-full" />
+            ))}
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="py-6 text-center text-sm text-base-content/50">
-            {t("people.picker.empty", "No matching people")}
+        ) : isError ? (
+          <Alert tone="danger">{t("people.loadError", "People could not be loaded.")}</Alert>
+        ) : options.length === 0 ? (
+          <p className="py-4 text-fg-muted">{t("people.picker.empty", "No matching people")}</p>
+        ) : multiSelect ? (
+          <div
+            className="flex flex-col gap-3"
+            role="group"
+            aria-label={t("collections.sections.people", "People")}
+          >
+            {options.map((option) => (
+              <Checkbox
+                key={option.id}
+                label={option.label}
+                description={countOf(option.count)}
+                checked={selectedIds.includes(option.id)}
+                onCheckedChange={(checked) =>
+                  onChange(
+                    checked
+                      ? [...selectedIds, option.id]
+                      : selectedIds.filter((id) => id !== option.id),
+                  )
+                }
+              />
+            ))}
           </div>
         ) : (
-          filtered.map((person) => {
-            const personId = person.person_id ?? 0;
-            const selected = selectedIds.includes(personId);
-            const coverUrl = person.cover_face_image_path
-              ? assetUrls.getPersonCoverUrl(personId)
-              : null;
-            return (
-              <button
-                key={personId}
-                type="button"
-                onClick={() => toggle(personId)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition ${
-                  selected ? "border-primary bg-primary/10" : "border-transparent hover:bg-base-200"
-                }`}
-              >
-                <span className="size-10 shrink-0 overflow-hidden rounded-full bg-base-200">
-                  {coverUrl ? (
-                    <img
-                      src={coverUrl}
-                      alt={person.name || t("people.unnamed")}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex size-full items-center justify-center">
-                      <UserRound className="size-5 text-base-content/40" />
-                    </span>
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
-                    {person.name || t("people.unnamed")}
-                  </span>
-                  <span className="block text-xs text-base-content/55">
-                    {t("people.photosCount", { count: person.asset_count ?? 0 })}
-                  </span>
-                </span>
-                {selected && <Check className="size-4 shrink-0 text-primary" />}
-              </button>
-            );
-          })
+          <RadioGroup
+            aria-label={t("collections.sections.people", "People")}
+            value={selectedIds[0] ? String(selectedIds[0]) : ""}
+            onValueChange={(next) => onChange([Number(next)])}
+            options={options.map((option) => ({
+              value: String(option.id),
+              label: option.label,
+              description: countOf(option.count),
+            }))}
+          />
         )}
       </div>
     </div>

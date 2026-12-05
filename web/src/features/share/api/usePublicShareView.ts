@@ -2,8 +2,8 @@ import { useCallback, useMemo } from "react";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-type PublicShareMetadataDTO = components["schemas"]["dto.PublicShareMetadataDTO"];
-type PublicAssetDTO = components["schemas"]["dto.PublicAssetDTO"];
+type PublicShareMetadataDTO = components["schemas"]["PublicShareMetadataDTO"];
+type PublicAssetDTO = components["schemas"]["PublicAssetDTO"];
 const PAGE_SIZE = 60;
 
 export interface PublicShareViewResult {
@@ -15,7 +15,12 @@ export interface PublicShareViewResult {
   total: number;
   isLoading: boolean;
   isLoadingMore: boolean;
+  /** The asset list failed to load (the share itself resolved). */
+  isAssetsError: boolean;
+  /** The last "load more" request failed. */
+  isLoadMoreError: boolean;
   hasMore: boolean;
+  refetchAssets: () => void;
   fetchMore: () => Promise<void>;
 }
 
@@ -82,6 +87,9 @@ export function usePublicShareView(token: string | undefined): PublicShareViewRe
     total,
     isLoading: enabled && (metadataQuery.isLoading || assetsQuery.isLoading),
     isLoadingMore: assetsQuery.isFetchingNextPage,
+    isAssetsError: assetsQuery.isError && !assetsQuery.isFetchNextPageError,
+    isLoadMoreError: assetsQuery.isFetchNextPageError,
+    refetchAssets: () => void assetsQuery.refetch(),
     hasMore: assetsQuery.hasNextPage ?? false,
     fetchMore,
   };

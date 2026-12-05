@@ -6,30 +6,32 @@ import (
 	"strings"
 
 	"server/config"
+	"server/internal/foundation/fsprivacy"
 )
 
-// EnsureRootLayout creates the default repository root and the explicitly
-// separate private cloud/backup directories. It is idempotent and is the
-// filesystem producer of the bootstrap "dirs_ready" gate.
+// EnsureRootLayout creates the explicitly separate private cloud/backup
+// directories. It is idempotent.
 //
 // It creates:
-//   - storage.path             default repository root
 //   - storage.cloud_state_path cloud provider sessions/artifacts (owner-only)
 //   - storage.backups_path     database backups (owner-only)
 //
-// The primary repository directory (<root>/primary) is NOT created here; it is
-// built with its full repository structure when the primary repository is
+// The Default Storage Location (storage.path) is NOT created here: a first
+// run creates it when it registers the default, and a registered default
+// whose folder is gone (an unplugged disk, an unmounted volume) must stay
+// absent so startup reports it offline instead of shadowing the mount point
+// with an empty folder. The primary repository directory (<storage.path>/primary)
+// is built with its full repository structure when the primary repository is
 // initialized.
 func EnsureRootLayout(cfg config.StorageConfig) error {
 	if strings.TrimSpace(cfg.Path) == "" {
-		return fmt.Errorf("storage root path is empty")
+		return fmt.Errorf("storage location path is empty")
 	}
 
 	layout := []struct {
 		path string
 		mode os.FileMode
 	}{
-		{cfg.Path, 0o755},
 		{cfg.CloudDir(), 0o700},
 		{cfg.BackupsDir(), 0o700},
 	}
@@ -39,7 +41,7 @@ func EnsureRootLayout(cfg config.StorageConfig) error {
 		}
 		// MkdirAll's mode is advisory on Windows and subject to umask on Unix, so
 		// the policy is applied explicitly rather than trusted from creation.
-		if err := applyDirectoryMode(d.path, d.mode); err != nil {
+		if err := fsprivacy.ApplyDirectoryMode(d.path, d.mode); err != nil {
 			return fmt.Errorf("protect storage layout dir %s: %w", d.path, err)
 		}
 	}

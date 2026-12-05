@@ -24,7 +24,7 @@ import {
 import { generateViewKey } from "../model/viewKey";
 import { buildAssetApiFilter, normalizeAssetSort } from "./assetViewModel";
 
-type AssetQueryRequest = components["schemas"]["dto.AssetQueryRequestDTO"];
+type AssetQueryRequest = components["schemas"]["AssetQueryRequestDTO"];
 
 type AssetsListQueryResult = {
   assets: Asset[];
@@ -57,17 +57,18 @@ function useAssetsListQuery(
     [apiFilter, definition],
   );
   const pageSize = definition.pageSize ?? 50;
+  const startOffset = Math.max(0, definition.startOffset ?? 0);
   const viewerTimeZone = useMemo(() => getViewerTimeZone(), []);
   const sortBy = definition.sortBy ?? "date_captured";
   const request = useMemo<AssetQueryRequest>(
     () => ({
       filter: apiFilter,
-      pagination: { limit: pageSize, offset: 0 },
+      pagination: { limit: pageSize, offset: startOffset },
       sort_by: normalizeAssetSort(definition.sortBy),
       stack_mode: "collapsed",
       viewer_timezone: viewerTimeZone,
     }),
-    [apiFilter, definition.sortBy, pageSize, viewerTimeZone],
+    [apiFilter, definition.sortBy, pageSize, startOffset, viewerTimeZone],
   );
   const query = useInfiniteQuery({
     queryKey: ["post", "/api/v1/assets/list", { body: request }],
@@ -81,7 +82,7 @@ function useAssetsListQuery(
     },
     enabled: autoFetch && !disabled,
     gcTime: 2 * 60 * 1000,
-    initialPageParam: 0,
+    initialPageParam: startOffset,
     getNextPageParam: (lastPage, _pages, lastPageParam) => {
       const total = lastPage?.total_visible;
       const offset = Number(lastPageParam ?? 0) || 0;

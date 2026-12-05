@@ -13,29 +13,30 @@
  * detail and mutations are owner-scoped rather than repository-scoped because
  * one identity can span repositories.
  *
- * Rename-modal tabs, face selection, and merge target are flow-local
- * interaction. No person or face collection is mirrored into Context,
- * Zustand, URL state, or browser persistence.
+ * Face selection and merge targets are dialog-local interaction. No person or
+ * face collection is mirrored into Context, Zustand, URL state, or browser
+ * persistence.
  *
  * ## Flows
  *
  * ```mermaid
  * flowchart TD
  *     COLLECTIONS["Collections people entry"] --> DETAIL["PersonDetails"]
- *     DETAIL --> HERO["identity hero"]
+ *     DETAIL --> HEADER["64 px circle, InlineEdit name, count"]
  *     DETAIL --> PHOTOS["AssetBrowser"]
- *     HERO --> MODAL["PersonRenameModal"]
- *     MODAL --> FACES["PersonFacesPanel"]
- *     MODAL --> PICKER["PersonPicker"]
- *     FACES --> CORRECT["cover / move / remove"]
- *     PICKER --> MERGE["merge people"]
+ *     DETAIL --> FACES["PersonFacesDialog"]
+ *     DETAIL --> MERGE["PersonMergeDialog"]
+ *     FACES --> PICKER["PersonPicker"]
+ *     MERGE --> PICKER
  * ```
  *
- * {@link PersonDetails} renders a collection hero and a person-constrained
- * {@link AssetBrowser}. The gallery contains photos, not face crops.
- * {@link PersonRenameModal} owns identity info, hidden state, face correction,
- * and merge tabs. {@link PersonFacesPanel} works on face crops and
- * {@link PersonPicker} selects move/merge targets.
+ * {@link PersonDetails} is a Table page: a typographic header led by the
+ * person's 64 px circle, the name edited in place, the count, then a
+ * person-constrained {@link AssetBrowser}. The gallery contains assets, not
+ * face crops. Face review is {@link PersonFacesDialog}: crops chosen by
+ * pressing, with cover, move, and remove. {@link PersonMergeDialog} folds other
+ * people into this one after a confirmation. {@link PersonPicker} is the
+ * searchable list both share.
  *
  * ## Data
  *
@@ -49,7 +50,9 @@
  * Moves and merges preserve manual assignments so a later clustering rebuild
  * cannot discard user corrections. Removing a face detaches its membership;
  * original media is never modified. The root `index.ts` exports only list,
- * rebuild, and summary contracts needed by Collections and Manage.
+ * rebuild, and summary contracts needed by Collections and Manage. The People
+ * index page itself lives in Collections and shows one sentence with a link to
+ * Processing while Person Recognition is unavailable.
  *
  * @module
  */
@@ -64,9 +67,9 @@ import type {
   useSetPersonHidden,
 } from "./api/usePeople.ts";
 import type PersonDetails from "./flows/detail/PersonDetailsFlow.tsx";
-import type PersonFacesPanel from "./flows/detail/PersonFacesPanel.tsx";
+import type PersonFacesDialog from "./flows/detail/PersonFacesDialog.tsx";
 import type PersonPicker from "./flows/detail/PersonPicker.tsx";
-import type PersonRenameModal from "./flows/detail/PersonRenameModal.tsx";
+import type PersonMergeDialog from "./flows/detail/PersonMergeDialog.tsx";
 import type { AssetBrowser } from "../assets/index.ts";
 
 export {};

@@ -4,8 +4,8 @@ import type { components } from "@/lib/http-commons/schema";
 
 type Schemas = components["schemas"];
 
-type ManagedUserDTO = Schemas["dto.ManagedUserDTO"];
-type ListUsersResponseDTO = Schemas["dto.ListUsersResponseDTO"];
+type ManagedUserDTO = Schemas["ManagedUserDTO"];
+type ListUsersResponseDTO = Schemas["ListUsersResponseDTO"];
 
 export function useUsers(
   limit = 50,

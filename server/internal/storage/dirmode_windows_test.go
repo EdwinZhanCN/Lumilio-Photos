@@ -12,7 +12,7 @@ import (
 // owner may use this directory". Windows has no POSIX mode — os.Stat reports
 // 0777 for every directory — so the meaningful property is that the DACL is
 // protected: inheritance from a permissive parent has been severed and the
-// explicit entries applyDirectoryMode wrote are the whole policy.
+// explicit entries fsprivacy.ApplyDirectoryMode wrote are the whole policy.
 func requireDirectoryIsPrivate(t *testing.T, path string) {
 	t.Helper()
 	sd, err := windows.GetNamedSecurityInfo(

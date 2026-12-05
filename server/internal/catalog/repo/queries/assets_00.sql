@@ -1,0 +1,254 @@
+-- name: CreateMediaItemForAsset :exec
+INSERT INTO media_items (
+    media_item_id,
+    owner_id,
+    repository_id,
+    media_kind,
+    primary_asset_id,
+    created_at,
+    updated_at
+) VALUES (
+    sqlc.arg('media_item_id'),
+    sqlc.narg('owner_id'),
+    sqlc.narg('repository_id'),
+    sqlc.arg('media_kind'),
+    sqlc.arg('asset_id'),
+    sqlc.arg('created_at'),
+    sqlc.arg('created_at')
+);
+
+-- name: AttachAssetToMediaItem :exec
+INSERT INTO media_item_assets (
+    asset_id,
+    media_item_id,
+    relation,
+    position,
+    created_at
+) VALUES (
+    sqlc.arg('asset_id'),
+    sqlc.arg('media_item_id'),
+    sqlc.arg('relation'),
+    0,
+    sqlc.arg('created_at')
+);
+
+-- Reconcile the component relation from metadata-confirmed facts. Relations
+-- assigned by stack/live-photo matching are never overwritten, and the update
+-- is a no-op when the stored relation already matches, so retries stay
+-- idempotent.
+-- name: ReconcileMediaItemComponentRelation :exec
+UPDATE media_item_assets
+SET relation = sqlc.arg('relation')
+WHERE asset_id = sqlc.arg('asset_id')
+  AND relation NOT IN ('live_photo_still', 'live_photo_video', 'edited_version')
+  AND relation <> sqlc.arg('relation');
+
+-- name: GetAssetByID :one
+SELECT * FROM assets
+WHERE asset_id = ?1 AND lifecycle_state = 'active';
+
+-- name: GetAssetByIDAny :one
+SELECT * FROM assets
+WHERE asset_id = ?1;
+
+-- name: GetAssetsByIDs :many
+SELECT * FROM assets
+WHERE asset_id IN (sqlc.slice('asset_ids'))
+  AND lifecycle_state = 'active';
+
+-- name: GetAssetsByIDsForOwner :many
+WITH filter_params AS (
+  SELECT CAST(sqlc.narg('asset_ids') AS TEXT) AS asset_ids_json
+)
+SELECT * FROM assets
+WHERE asset_id IN (SELECT value FROM json_each((SELECT asset_ids_json FROM filter_params)))
+  AND owner_id = sqlc.arg('owner_id')
+  AND lifecycle_state = 'active';
+
+-- name: GetAuthorizedAssetIDs :many
+WITH filter_params AS (
+  SELECT CAST(sqlc.narg('asset_ids') AS TEXT) AS asset_ids_json
+)
+SELECT asset_id FROM assets
+WHERE asset_id IN (SELECT value FROM json_each((SELECT asset_ids_json FROM filter_params)))
+  AND owner_id = sqlc.arg('owner_id')
+  AND lifecycle_state = 'active';
+
+-- name: LockAuthorizedAssetIDs :many
+WITH filter_params AS (
+  SELECT CAST(sqlc.narg('asset_ids') AS TEXT) AS asset_ids_json
+)
+SELECT asset_id FROM assets
+WHERE asset_id IN (SELECT value FROM json_each((SELECT asset_ids_json FROM filter_params)))
+  AND owner_id = sqlc.arg('owner_id')
+  AND lifecycle_state = 'active'
+;
+
+-- name: GetAssetExifRaw :one
+SELECT exif_raw FROM assets
+WHERE asset_id = ?1;
+
+-- name: GetAssetsByIDsAny :many
+SELECT * FROM assets
+WHERE asset_id IN (sqlc.slice('asset_ids'));
+
+-- name: UpdateAssetMetadata :exec
+UPDATE assets
+SET specific_metadata = ?2
+WHERE asset_id = ?1;
+
+-- name: UpdateAssetExtractedMetadata :exec
+UPDATE assets
+SET specific_metadata = sqlc.arg('specific_metadata'),
+    exif_raw = sqlc.arg('exif_raw'),
+    taken_time = CASE
+        WHEN sqlc.arg('taken_time') IS NOT NULL THEN sqlc.arg('taken_time')
+        ELSE COALESCE(taken_time, upload_time)
+    END,
+    capture_offset_minutes = COALESCE(
+        sqlc.narg('capture_offset_minutes'),
+        capture_offset_minutes
+    ),
+    gps_latitude = sqlc.narg('gps_latitude'),
+    gps_longitude = sqlc.narg('gps_longitude'),
+    gps_geohash_5 = sqlc.narg('gps_geohash_5'),
+    gps_geohash_7 = sqlc.narg('gps_geohash_7'),
+    width = COALESCE(sqlc.narg('width'), width),
+    height = COALESCE(sqlc.narg('height'), height),
+    duration = COALESCE(sqlc.narg('duration'), duration),
+    rating = COALESCE(sqlc.narg('rating'), rating)
+WHERE asset_id = sqlc.arg('asset_id');
+
+-- name: CountActiveAssetsByRepository :one
+-- Counts every non-deleted Asset with an active occurrence in the Repository,
+-- whatever its processing state, matching the removal-impact count.
+SELECT COUNT(*) as count
+FROM assets
+WHERE lifecycle_state = 'active'
+  AND EXISTS (
+    SELECT 1 FROM active_asset_occurrences occurrence
+    WHERE occurrence.asset_id = assets.asset_id
+      AND occurrence.repository_id = sqlc.arg(repository_id)
+  );
+
+-- name: CreateThumbnail :one
+INSERT INTO thumbnails (asset_id, size, artifact_fence, artifact_version, artifact_name, mime_type, repository_id, created_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CAST(unixepoch('subsec') * 1000000 AS INTEGER))
+ON CONFLICT (asset_id, size) DO UPDATE
+SET artifact_fence = EXCLUDED.artifact_fence,
+    artifact_version = EXCLUDED.artifact_version,
+    artifact_name = EXCLUDED.artifact_name,
+    mime_type = EXCLUDED.mime_type,
+    repository_id = EXCLUDED.repository_id,
+    created_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
+RETURNING *;
+
+-- name: GetThumbnailByAssetAndSize :one
+SELECT * FROM thumbnails
+WHERE asset_id = ?1 AND size = ?2;
+
+-- name: AddAssetToAlbum :exec
+INSERT INTO album_assets (asset_id, album_id, position, added_time)
+VALUES (?1, ?2, ?3, CAST(unixepoch('subsec') * 1000000 AS INTEGER))
+ON CONFLICT (asset_id, album_id) DO NOTHING;
+
+-- name: RemoveAssetFromAlbum :exec
+DELETE FROM album_assets
+WHERE asset_id = ?1 AND album_id = ?2;
+
+-- name: AddTagToAsset :exec
+INSERT INTO asset_tags (asset_id, tag_id, confidence, source)
+VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (asset_id, tag_id) DO UPDATE
+SET confidence = ?3, source = ?4;
+
+-- name: AddTagToAssetIfMissing :exec
+INSERT INTO asset_tags (asset_id, tag_id, confidence, source)
+VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (asset_id, tag_id) DO NOTHING;
+
+-- name: RemoveTagFromAsset :exec
+DELETE FROM asset_tags
+WHERE asset_id = ?1 AND tag_id = ?2;
+
+-- name: RemoveAssetTagsBySources :exec
+DELETE FROM asset_tags
+WHERE asset_id = ?1
+  AND CAST(sqlc.narg('sources') AS TEXT) LIKE '%"' || source || '"%';
+
+-- name: GetDistinctCameraModels :many
+SELECT DISTINCT json_extract(a.specific_metadata, char(36) || '.camera_model') as camera_model
+FROM assets a
+WHERE a.lifecycle_state = 'active'
+  AND json_extract(a.specific_metadata, char(36) || '.camera_model') IS NOT NULL
+  AND json_extract(a.specific_metadata, char(36) || '.camera_model') != ''
+ORDER BY camera_model;
+
+-- name: GetDistinctLenses :many
+SELECT DISTINCT json_extract(a.specific_metadata, char(36) || '.lens_model') as lens_model
+FROM assets a
+WHERE a.lifecycle_state = 'active'
+  AND json_extract(a.specific_metadata, char(36) || '.lens_model') IS NOT NULL
+  AND json_extract(a.specific_metadata, char(36) || '.lens_model') != ''
+ORDER BY lens_model;
+
+-- name: UpdateAssetRating :exec
+UPDATE assets
+SET rating = sqlc.arg('rating')
+WHERE asset_id = sqlc.arg('asset_id');
+
+-- name: UpdateAssetLike :exec
+UPDATE assets
+SET liked = sqlc.arg('liked')
+WHERE asset_id = sqlc.arg('asset_id');
+
+-- name: UpdateAssetRatingAndLike :exec
+UPDATE assets
+SET rating = sqlc.arg('rating'),
+    liked = sqlc.arg('liked')
+WHERE asset_id = sqlc.arg('asset_id');
+
+-- name: UpdateAssetDescription :exec
+-- A user edit marks the description, so re-extracted metadata never
+-- overwrites it while an extracted caption keeps following the file.
+UPDATE assets
+SET specific_metadata = json_set(
+    COALESCE(specific_metadata, '{}'),
+    char(36) || '.description',
+    sqlc.arg('description'),
+    char(36) || '.description_edited',
+    json('true')
+)
+WHERE asset_id = sqlc.arg('asset_id');
+
+-- name: GetAssetsByRating :many
+SELECT * FROM assets
+WHERE lifecycle_state = 'active'
+  AND rating = sqlc.arg('rating')
+  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
+ORDER BY upload_time DESC
+LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
+
+-- name: GetLikedAssets :many
+SELECT * FROM assets
+WHERE lifecycle_state = 'active'
+  AND liked = true
+  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
+ORDER BY upload_time DESC
+LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
+
+-- name: UpdateAssetDuration :exec
+UPDATE assets
+SET duration = ?2
+WHERE asset_id = ?1;
+
+-- name: UpdateAssetDimensions :exec
+UPDATE assets
+SET width = ?2, height = ?3
+WHERE asset_id = ?1;
+
+-- name: BulkUpdateAssetLiked :exec
+UPDATE assets
+SET liked = sqlc.arg('liked')
+WHERE CAST(sqlc.narg('asset_ids') AS TEXT) LIKE '%"' || asset_id || '"%'
+  AND lifecycle_state = 'active';

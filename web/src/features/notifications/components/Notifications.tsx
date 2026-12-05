@@ -1,7 +1,7 @@
 import { Toaster } from "./Toaster";
 
 function Notifications() {
-  return <Toaster position="bottom-left" visibleToasts={5} />;
+  return <Toaster position="bottom-center" visibleToasts={5} />;
 }
 
 export default Notifications;

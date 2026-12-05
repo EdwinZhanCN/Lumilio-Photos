@@ -1,51 +1,101 @@
 /**
  * # Monitor
  *
- * Monitor owns the admin-only `/server-monitor` operational dashboard for
- * River queues, ML indexing coverage, rebuild commands, runtime capabilities,
- * and hierarchical storage health. It observes and triggers backend work but
- * does not define task enablement, queue semantics, or repository configuration.
+ * Monitor owns the admin-only operational pages: Processing at
+ * `/settings/processing` and Lumen Intelligence at `/lumen`, which has its
+ * own sidebar entry because it is a view of the collection, not a setting
+ * (its capability switches live in Settings → AI). It
+ * observes and triggers backend work but does not define task enablement,
+ * queue semantics, or repository configuration. The route table gates both
+ * routes by role, so no page draws its own "admin only" card.
  *
  * ## State
  *
- * {@link MonitorOverview} keeps the selected queue/ML/capabilities/storage tab in the
- * `tab` URL parameter. The ML view's optional repository scope is local to the
- * route and is not persisted as browse or upload preference.
- * {@link QueueSummaryList} keeps only expanded rows and transient copied status;
- * {@link MLMonitor} keeps its confirmation dialog and missing-only/full choice.
- *
- * Queue, capability, Lumen runtime, and indexing results remain TanStack Query server state.
- * The route checks the authenticated user before monitor queries render.
+ * {@link ProcessingPage} holds only the open state of Diagnostics and of one
+ * failed file's Details dialog ({@link FailedStage}). Everything else is
+ * TanStack Query server state: the processing snapshot, a failing stage's
+ * failed files (a bounded page, grown by Show more), and the diagnostics read,
+ * which runs only while its dialog is open. {@link LumenIntelligenceView}
+ * holds the map's selection, search text, and chosen subject; none of it is
+ * persisted.
  *
  * ## Flows
  *
  * ```mermaid
  * flowchart TD
- *     ROUTE["/server-monitor"] --> ADMIN["admin gate"]
- *     ADMIN --> TABS["queue / ML / capabilities / storage"]
- *     TABS --> QUEUE["StatMonitor + QueueSummaryList"]
- *     TABS --> ML["MLMonitor"]
- *     TABS --> CAP["CapabilitiesMonitor"]
- *     TABS --> STORAGE["StorageMonitor"]
- *     STORAGE --> HISTORY["LifecycleHistory"]
- *     ML --> REPOSITORY["optional repository scope"]
- *     ML --> REBUILD["task rebuild"]
+ *     ROUTE["/settings/processing"] --> PAGE["ProcessingPage (status Ledger)"]
+ *     PAGE --> SENTENCE["status sentence"]
+ *     PAGE --> ATTENTION["attention group: FailedStage rows"]
+ *     PAGE --> PIPELINE["PipelineTable"]
+ *     PAGE --> DIAG["DiagnosticsDialog + QueueList"]
+ *     ATTENTION --> RETRY["retry stage / retry file"]
+ *     ATTENTION --> DETAILS["FailureDetails"]
  * ```
  *
- * {@link StatMonitor} and {@link QueueSummaryList} form the queue view.
- * {@link MLMonitor} combines coverage, repository options, and one confirmed
- * rebuild command. {@link CapabilitiesMonitor} is display-only; durable ML and
- * agent settings stay in Settings. {@link StorageMonitor} groups repositories
- * below their owning Storage Locations and exposes filesystem-writable capacity,
- * the server-owned safety reserve and resulting write budget, mount, risk, and
- * redacted support-bundle diagnostics in a fixed-height master-detail pane
- * whose tree and detail column scroll independently.
- * {@link LifecycleHistory} renders the durable lifecycle audit below the pane.
+ * {@link ProcessingPage} is a status Ledger. It opens with one sentence made
+ * by {@link processingSentence} from the snapshot's overview: "Everything is
+ * processed.", "12 files are waiting.", or "1 file needs attention and 12 are
+ * waiting." Files are the overview's distinct media counts, never a sum over
+ * stages (one file passes through several); Catalog updates are counted apart
+ * as updates. Work already running reads "in progress" rather than "waiting".
+ * A caption says when the snapshot was generated, and a failed refresh keeps
+ * the last numbers under a warning.
+ *
+ * The attention group exists only while a stage has failures. For each
+ * failing stage, {@link FailedStage} lists one row for the stage (how many
+ * failed, with whole-stage Retry all where the Server accepts it) and one row
+ * per failed file with its reason in plain words, Retry (for stages that
+ * reprocess a single file), and Details. If the files cannot be listed, the
+ * stage row alone still says how many failed and offers the stage retry.
+ * {@link FailureDetails} shows the stage, reason, attempts, and last attempt
+ * the Server records; it has no raw error text to show.
+ *
+ * {@link PipelineTable} follows: one row per stage with waiting, running, and
+ * failed as tabular numbers (zeros muted), a state badge only for a stage that
+ * is failing or retrying, and the stage's last activity. Diagnostics is a
+ * header action. {@link DiagnosticsDialog} holds River delivery totals and,
+ * through {@link QueueList}, each queue's remaining work, errors, and latest
+ * activity, with error samples folded below; they are labelled as delivery
+ * attempts, not file progress.
+ *
+ * The tray animation, overview tiles, grid charts, and orbit of the earlier
+ * Monitor are retired. Indexing coverage and the Lumi nodes belong to Lumen
+ * Intelligence.
+ *
+ * `useProcessingSummary` from the public entry ({@link useProcessingStatusLine}) gives the app shell's
+ * sidebar status line one state (idle, busy, attention, or unknown) with the
+ * waiting and failed counts. It shares the snapshot query, so it adds no
+ * polling, and it returns unknown without a request for non-administrators.
+ *
+ * Lumen Intelligence (`/lumen`) is a black Workbench: the map of
+ * meaning. {@link LumenIntelligenceView} draws a Canvas 2D map engine behind
+ * a renderer seam, fed by {@link useLumenMap}, beside a docked panel of real
+ * coverage and nodes from {@link useLumenFacts}. Its status sentence at the
+ * foot is true in every state: reading, all understood, no node connected.
+ * Until the Server serves positions, regions, colours, thumbnail atlases,
+ * neighbours, and an arrival feed, {@link useLumenMap} reports the map as
+ * unavailable: the canvas stays black under the sentence and no position is
+ * invented. The engine is exercised without the Server by a deterministic
+ * fixture used by tests and by the DEV-only `?preview=fixture`.
+ *
+ * Storage administration is not a Monitor tab. Storage Locations,
+ * Repositories, capacity, verification, and the lifecycle audit belong to the
+ * admin Storage route owned by `features/repositories`; Monitor reports
+ * processing health only. Keeping storage out of Monitor leaves exactly one
+ * authority for a storage fact.
  *
  * ## Data
  *
- * Queue stats and summary endpoints poll every five seconds. Queue summaries
- * include bounded error samples suitable for copied diagnostics.
+ * {@link useProcessingSummary} polls `/api/v1/admin/processing` every five
+ * seconds. Every stage has the same fields — remaining, queued, running,
+ * retrying, failed, and done for per-file stages — computed from Catalog
+ * desired/applied facts; River supplies only running and retryable
+ * deliveries. Reindex work is attributed as a source of Analysis, never a
+ * stage. {@link useProcessingStageItems} pages a stage's failed or waiting
+ * subjects with public reason codes; {@link useRetryProcessingStage} and
+ * {@link useRetryProcessingItem} re-request failures through the Catalog.
+ * {@link useProcessingDiagnostics} reads delivery diagnostics only while the
+ * dialog is open.
  * {@link useCapabilities} and {@link useLumenRuntime} poll every five seconds.
  * The public capability snapshot supplies de-sensitized task availability;
  * the administrator runtime snapshot supplies typed discovery-backend,
@@ -68,14 +118,23 @@ import type {
   useAssetIndexingStats,
   useRebuildAssetIndexes,
 } from "./api/useAssetIndexing.ts";
-import type { CapabilitiesMonitor } from "./flows/overview/CapabilitiesMonitor.tsx";
-import type { LifecycleHistory } from "./flows/overview/LifecycleHistory.tsx";
-import type { MLMonitor } from "./flows/overview/MLMonitor.tsx";
-import type MonitorOverview from "./flows/overview/MonitorOverview.tsx";
-import type { QueueSummaryList } from "./flows/overview/QueueSummaryList.tsx";
-import type { StatMonitor } from "./flows/overview/StatMonitor.tsx";
-import type { StorageMonitor } from "./flows/overview/StorageMonitor.tsx";
+import type { LumenIntelligenceView } from "./flows/lumen/LumenIntelligenceView.tsx";
+import type { useLumenMap } from "./api/useLumenMap.ts";
+import type { useLumenFacts } from "./api/useLumenFacts.ts";
+import type { DiagnosticsDialog } from "./flows/processing/DiagnosticsDialog.tsx";
+import type { FailedStage } from "./flows/processing/FailedStage.tsx";
+import type { FailureDetails } from "./flows/processing/FailureDetails.tsx";
+import type ProcessingPage from "./flows/processing/ProcessingPage.tsx";
+import type { PipelineTable } from "./flows/processing/PipelineTable.tsx";
+import type { QueueList } from "./flows/processing/QueueList.tsx";
+import type { processingSentence } from "./model/processingStatus.ts";
+import type { useProcessingStatusLine } from "./api/useProcessingStatus.ts";
 import type { useCapabilities } from "../../lib/capabilities/useCapabilities.ts";
+import type {
+  useProcessingDiagnostics,
+  useProcessingStageItems,
+  useProcessingSummary,
+  useRetryProcessingItem,
+  useRetryProcessingStage,
+} from "./api/useProcessing.ts";
 import type { useLumenRuntime } from "./api/useLumenRuntime.ts";
-
-export {};

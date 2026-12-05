@@ -1,9 +1,14 @@
 export const PREFERENCES_STORAGE_KEY = "lumilio.preferences";
-export const PREFERENCES_STORAGE_VERSION = 2 as const;
+export const PREFERENCES_STORAGE_VERSION = 3 as const;
 
 export const ASSETS_STATE_STORAGE_KEY = "lumilio.settings.assets_state";
 export const ASSETS_STATE_STORAGE_VERSION = 2 as const;
 export const LEGACY_ASSETS_STATE_STORAGE_KEY = "assets_state_v1";
+
+/** Per-tab Agent transcript (sessionStorage), bounded by the server's
+ * conversation TTL and cleared at the application session boundary. */
+export const AGENT_SESSION_STORAGE_KEY = "lumilio.agent.session";
+export const AGENT_SESSION_STORAGE_VERSION = 1 as const;
 
 export type SettingsTruthSource = "web_local_preference" | "server_runtime_capability";
 
@@ -30,7 +35,7 @@ export const SETTINGS_REGISTRY: readonly SettingRegistryEntry[] = [
   {
     path: "theme.mode",
     truthSource: "web_local_preference",
-    description: "Navbar appearance mode preference",
+    description: "Light or dark appearance used when the theme does not follow the system",
     precedence: ["user local setting", "light"],
   },
   {
@@ -38,18 +43,6 @@ export const SETTINGS_REGISTRY: readonly SettingRegistryEntry[] = [
     truthSource: "web_local_preference",
     description: "Whether theme mode follows the operating system preference",
     precedence: ["user local setting", "true"],
-  },
-  {
-    path: "theme.themes.light",
-    truthSource: "web_local_preference",
-    description: "Concrete daisyUI theme used while light mode is active",
-    precedence: ["user local setting", "lumilio"],
-  },
-  {
-    path: "theme.themes.dark",
-    truthSource: "web_local_preference",
-    description: "Concrete daisyUI theme used while dark mode is active",
-    precedence: ["user local setting", "lumilio-dark"],
   },
   {
     path: "workingRepositoryId",
@@ -77,7 +70,7 @@ export const SETTINGS_REGISTRY: readonly SettingRegistryEntry[] = [
   },
 ] as const;
 
-export type LocalSettingsOwner = "preferences_store" | "assets_legacy_migration";
+export type LocalSettingsOwner = "preferences_store" | "assets_legacy_migration" | "agent_panel";
 
 export interface LocalStorageRegistryEntry {
   key: string;
@@ -101,5 +94,13 @@ export const LOCAL_STORAGE_REGISTRY: readonly LocalStorageRegistryEntry[] = [
     owner: "assets_legacy_migration",
     legacyKeys: [LEGACY_ASSETS_STATE_STORAGE_KEY],
     description: "Retired Assets store read once to migrate browse state into the URL",
+  },
+  {
+    // Owned by features/lumilio/state/panelStore.ts, which repeats this key and version.
+    key: "lumilio.agent.panel",
+    version: 1,
+    owner: "agent_panel",
+    legacyKeys: [],
+    description: "Agent panel width, the per-device layout preference of the docked panel",
   },
 ] as const;

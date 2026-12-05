@@ -1,7 +1,7 @@
 /**
  * # Cloud
  *
- * Cloud is an API capability shared by Settings, Repositories, and Manage. It
+ * Cloud is an API capability shared by Settings and admin Storage. It
  * owns provider descriptors, authenticated cloud credentials, repository
  * bindings, explicit import runs, and the repository source-management flow.
  *
@@ -25,10 +25,12 @@
  *     IMPORT --> API
  * ```
  *
- * Settings composes provider and credential setup. After repository creation,
- * {@link CloudSourcesModal} binds one or more connected accounts (including a
- * provider-specific remote scope), renders their durable receipts, and starts,
- * cancels, or resumes repository-scoped imports.
+ * Settings composes provider and credential setup. Admin Storage opens
+ * {@link CloudSourcesModal} to bind one or more connected accounts (including a
+ * provider-specific remote scope), render their durable receipts, and start,
+ * cancel, or resume repository-scoped imports. The dialog lists each source as a
+ * ledger row with its import state and one action, keeps failures inside the
+ * dialog, and cannot be dismissed while an action is pending.
  *
  * ## Data
  *
@@ -58,5 +60,3 @@ import type {
 } from "./api/useRepositoryCloud.ts";
 import type CloudSourcesModal from "./flows/repository-sources/CloudSourcesModal.tsx";
 import type { createProviderTextResolver } from "./model/providerText.ts";
-
-export {};

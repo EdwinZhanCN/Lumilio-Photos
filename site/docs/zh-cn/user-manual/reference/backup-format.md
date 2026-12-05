@@ -11,11 +11,11 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/db/backup/backup.go
-- server/internal/db/backup/restore.go
+- server/internal/catalog/backup/backup.go
+- server/internal/catalog/backup/restore.go
 - server/internal/api/dto/backup_dto.go
 - server/internal/api/handler/backup_handler.go
-- server/internal/service/backup_service.go
+- server/internal/system/backup.go
 -->
 
 # 数据库快照格式与恢复状态

@@ -1,8 +1,7 @@
 import { useCallback, useState } from "react";
-import { ErrorBoundary } from "react-error-boundary";
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, HeartOff } from "lucide-react";
-import ErrorFallback from "@/components/ui/ErrorFallback";
+import { HeartOff } from "lucide-react";
+import { PageHeader, TablePage } from "@/components/page";
 import {
   AssetBrowser,
   AssetBrowserScope,
@@ -17,21 +16,13 @@ import { useI18n } from "@/lib/i18n";
 import { CreateShareLinkModal, createShareSelectedBulkAction } from "@/features/share";
 
 const HIDDEN_LIKED_BULK_ACTIONS = ["set-liked"] as const;
-// Module-level constant so the reference is stable across renders — an
 // Keep the page constraint stable so the browse query definition is stable.
 const LIKED_CONSTRAINT: AssetBrowseConstraint = { liked: true };
 
 const LikedContent = () => {
   const { t } = useI18n();
-  useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
-    { label: t("sidebar.collections", "Collections"), to: "/collections" },
-    {
-      label: t("collections.sections.utilities", "Utilities"),
-      to: "/collections/utilities",
-    },
-    { label: t("collections.utilities.liked.title", "Liked") },
-  ]);
+  const title = t("collections.utilities.liked.title", "Favourites");
+  useBreadcrumbs([{ label: title }]);
   const queryClient = useQueryClient();
   const showMessage = useMessage();
   const { batchUpdateAssets } = useAssetActions();
@@ -94,12 +85,11 @@ const LikedContent = () => {
   );
 
   return (
-    <>
+    <TablePage header={<PageHeader title={title} />} scroll="content">
       <AssetBrowserScope scopeId="collections:liked" basePath="/collections/liked">
         <WorkerProvider>
           <AssetBrowser
-            title={t("collections.utilities.liked.title")}
-            icon={<Heart className="h-6 w-6 text-primary" strokeWidth={1.5} />}
+            embedded
             constraint={LIKED_CONSTRAINT}
             viewKey="collections:liked"
             bulkActions={bulkActions}
@@ -113,26 +103,8 @@ const LikedContent = () => {
         sourceKind="asset_snapshot"
         assetIds={shareAssetIds ?? undefined}
       />
-    </>
+    </TablePage>
   );
 };
 
-const Liked = () => {
-  const { t } = useI18n();
-
-  return (
-    <ErrorBoundary
-      FallbackComponent={(props) => (
-        <ErrorFallback
-          code={500}
-          title={t("assets.errorFallback.something_went_wrong")}
-          {...props}
-        />
-      )}
-    >
-      <LikedContent />
-    </ErrorBoundary>
-  );
-};
-
-export default Liked;
+export default LikedContent;

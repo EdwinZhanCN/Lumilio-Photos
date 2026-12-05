@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSystemThemeMode, type ThemeMode } from "./daisyuiThemes";
+import { getSystemThemeMode, type ThemeMode } from "./themePreferences";
 
 export function useSystemThemeMode(): ThemeMode {
   const [systemThemeMode, setSystemThemeMode] = useState<ThemeMode>(getSystemThemeMode);

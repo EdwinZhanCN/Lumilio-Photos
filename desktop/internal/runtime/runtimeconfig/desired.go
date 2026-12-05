@@ -15,13 +15,13 @@ type LumenSetupStore struct{ Path string }
 
 func NewLumenSetupStore(path string) *LumenSetupStore { return &LumenSetupStore{Path: path} }
 
-func (s *LumenSetupStore) SaveSetup(_ context.Context, preset, cacheDir string) error {
+func (s *LumenSetupStore) SaveSetup(_ context.Context, setup dto.LumenSetup) error {
 	settings, err := LoadSettings(s.Path)
 	if err != nil {
 		return err
 	}
-	settings.LumenPreset = preset
-	settings.LumenCacheDir = cacheDir
+	saved := setup.Clone()
+	settings.LumenSetup = &saved
 	return SaveSettings(s.Path, settings)
 }
 

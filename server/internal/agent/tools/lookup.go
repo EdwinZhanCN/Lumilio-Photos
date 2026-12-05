@@ -71,7 +71,7 @@ func RegisterLookupPeople() {
 					continue
 				}
 				people = append(people, LookupPerson{
-					PersonID:   int(row.ClusterID),
+					PersonID:   int(row.PersonID),
 					Name:       name,
 					AssetCount: int(row.AssetCount),
 				})

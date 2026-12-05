@@ -13,8 +13,8 @@ verification_status: "verified-with-todo"
 code-evidence:
 - server/internal/agent
 - server/internal/agent/tools
-- server/internal/service/settings_service.go
-- server/internal/secretbox
+- server/internal/system/settings.go
+- server/internal/foundation/secretbox
 -->
 
 # Lumilio Agent 的隐私边界

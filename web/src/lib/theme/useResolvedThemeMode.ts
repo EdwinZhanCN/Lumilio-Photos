@@ -1,5 +1,5 @@
 import { usePreferencesStore } from "@/lib/preferences/preferences";
-import { resolveActiveThemeMode, type ThemeMode } from "./daisyuiThemes";
+import { resolveActiveThemeMode, type ThemeMode } from "./themePreferences";
 import { useSystemThemeMode } from "./useSystemThemeMode";
 
 export function useResolvedThemeMode(): ThemeMode {

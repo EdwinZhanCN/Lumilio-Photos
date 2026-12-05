@@ -36,6 +36,9 @@ Lives under `web/test/` (alias `@test`):
   and answers the cookie-session bootstrap (`/auth/csrf` + `/auth/refresh`),
   `/auth/me`, and media-token requests so the real `AuthProvider` settles to
   `user`. Pair with `renderWithProviders(ui, { auth: true })`.
+- `@test/assets` — `assetFixture` and `albumFixture` build complete contract
+  objects (every required field set); override only the facts a test
+  exercises instead of casting a partial object.
 
 ## Drive real code through the HTTP boundary
 

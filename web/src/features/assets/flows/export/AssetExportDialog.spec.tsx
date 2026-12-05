@@ -2,18 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import type { Asset } from "@/lib/assets/types";
 import { downloadOriginalPhoto } from "../../api/exportPhoto";
 import { AssetExportDialog } from "./AssetExportDialog";
+import { assetFixture } from "@test/assets";
 
-const photo: Asset = {
+const photo = assetFixture({
   asset_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
   type: "PHOTO",
   original_filename: "travel.jpg",
   width: 3000,
   height: 2000,
   specific_metadata: {},
-};
+});
 const cleanup: Array<() => void> = [];
 afterEach(() => {
   cleanup.splice(0).forEach((fn) => fn());
@@ -52,8 +52,10 @@ describe("Fullscreen photo export", () => {
     const downloads = collectDownloads();
     const close = vi.fn();
     const screen = await renderWithProviders(<AssetExportDialog asset={photo} onClose={close} />);
-    await screen.getByLabelText(t("photoExport.format"), { exact: true }).selectOptions("webp");
-    await screen.getByLabelText(t("photoExport.size"), { exact: true }).selectOptions("percent");
+    await screen.getByRole("combobox", { name: t("photoExport.format"), exact: true }).click();
+    await screen.getByRole("option", { name: "WEBP" }).click();
+    await screen.getByRole("combobox", { name: t("photoExport.size"), exact: true }).click();
+    await screen.getByRole("option", { name: t("photoExport.percent"), exact: true }).click();
     await screen.getByLabelText(t("photoExport.filename"), { exact: true }).fill("selected.name");
     await screen.getByRole("button", { name: t("photoExport.confirm"), exact: true }).click();
     await expect.element(screen.getByRole("alert")).toBeVisible();

@@ -1,10 +1,9 @@
 # Generated artifacts. `linguist-generated` keeps them out of the repository
 # language statistics and collapses them by default in pull request diffs.
-# Regenerate rather than hand-edit: see the `dto` target in the Makefile for the
+# Regenerate rather than hand-edit: see the `dto` target in Taskfile.yml for the
 # OpenAPI chain, and `wasm/` for the Rust crates behind the JS/WASM bundles.
 
-# OpenAPI: swag init -> openapi-typescript -> redocly build-docs (`make dto`)
-server/docs/docs.go             linguist-generated=true
+# OpenAPI: tools/openapi export (Huma) -> openapi-typescript -> redocly build-docs (`task dto`)
 server/docs/swagger.json        linguist-generated=true
 server/docs/swagger.yaml        linguist-generated=true
 web/src/lib/http-commons/schema.d.ts linguist-generated=true
@@ -24,3 +23,14 @@ web/src/features/*/doc.md       linguist-generated=true
 # `go test ./...` after a checkout that would otherwise convert them to CRLF.
 server/config/schema/*.json          linguist-generated=true text eol=lf
 server/config/examples/**/*.toml     linguist-generated=true text eol=lf
+
+# Desktop message catalogs and the accessors `go tool mygo generate` writes
+# from them.
+#
+# eol=lf is load-bearing here too: `task desktop:panel:check` regenerates the
+# accessors and fails on any difference, and catalog_gen.go embeds the
+# catalogs byte-for-byte. A Windows checkout would otherwise convert the
+# directory to CRLF, which the MSYS2 git of the Windows CI job then reports as
+# every line changed.
+desktop/internal/locales/**             text eol=lf
+desktop/internal/locales/catalog_gen.go linguist-generated=true text eol=lf

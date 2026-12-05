@@ -40,8 +40,8 @@ task setup
 task dev
 ```
 
-`task setup` installs the Go, Web, and documentation dependencies, ensures
-the Swag CLI is available, and installs the repository commit hook. Browser
+`task setup` installs the Go, Web, and documentation dependencies and
+installs the repository commit hook. Browser
 WASM tooling is intentionally opt-in through `task wasm:setup`. It also generates the complete development manifest under
 `.local/dev/config/server.toml`.
 
@@ -79,17 +79,18 @@ daemon.
 | `task web:dev` | Start only the Web development server |
 | `task test` | Run the repository architecture, Server, and Web gates |
 | `task server:test` | Run the Go Server tests |
+| `task server:test:volumes` | Volume-semantics tests on mounted filesystem images (CI sets `LUMILIO_VOLUME_FIXTURES`) |
 | `task web:test` | Run frontend type, lint, boundary, and unit checks |
-| `task desktop:test` | Run the Wails desktop race-test gate |
+| `task desktop:test` | Run the Desktop race-test gate |
 | `task compose:test` | Validate production and E2E Compose files |
 | `task ci:architecture` | Run the architecture, Compose, and lock CI gates |
 | `task verify:generated` | Regenerate OpenAPI, types, doc.md, config examples; fail on drift |
 | `task ci:site` | Install the documentation site with the lockfile and build it |
-| `task ci:desktop:panel` | Install and build the Desktop control-panel frontend |
-| `task ci:desktop:native` | Test Server and Desktop modules, then compile Desktop |
+| `task desktop:panel:check` | Check the Desktop Settings window's catalogs, generated accessors, and views |
+| `task ci:desktop:native` | Test Server and Desktop modules, check the Settings window, then compile Desktop |
 | `task dto` | Regenerate OpenAPI, frontend API types, and API documentation |
 | `task config:examples` | Regenerate the configuration schema and TOML examples |
-| `task lumen:record` | Start the E2E stack with fakelumen recording against a real Hub |
+| `task lumen:record` | Start the E2E stack with fakelumen recording against a real Lumi node |
 | `task dev:clean` | Delete rebuildable development indexes and logs |
 | `task dev:reset` | Delete development application state while preserving media and caches |
 | `task dev:purge` | Delete the complete development instance, including media (confirms interactively) |
@@ -112,7 +113,7 @@ task compose:test
 `task test` includes the architecture guards, `server:test`, and `web:test`; it
 does not include the desktop app or browser E2E. Follow the “Test layers”
 section in
-[FRONTEND.md](docs/FRONTEND.md) when choosing frontend test
+[web/ARCHITECTURE.md](web/ARCHITECTURE.md#test-layers) when choosing frontend test
 file names and runners. Placement:
 [lumilio-write-a-test](.agents/skills/lumilio-write-a-test/SKILL.md).
 
@@ -126,7 +127,6 @@ task server:test:ci
 task web:install:ci
 task web:test
 task ci:site
-task ci:desktop:panel
 task ci:desktop:native
 ```
 
@@ -154,6 +154,7 @@ task web:test:auth-totp
 task web:test:auth-hardening
 task web:test:video-semantic
 task web:test:backup-recovery
+task web:test:storage-recovery
 ```
 
 The matching CI E2E jobs call the same `web:*` targets. Playwright installation
@@ -176,11 +177,13 @@ Assets are hash-verified and stored only in the ignored
 `assets:reconcile` workflow (one PR per trigger); `task assets:check` is the
 CI gate that validates the lock against the pinned release.
 
-The Lumen Hub release consumed by Desktop and Compose is pinned in
-`lumen.lock.json` (Renovate updates the `release` tag in a dedicated PR;
-`task lumen:sync` refreshes the derived fields and regenerates the Desktop
-catalog `desktop/internal/lumen/release_catalog.go`, and `task lumen:check`
-verifies catalog, `SHA256SUMS`, and consumer builds in CI). See
+The Lumi release consumed by Desktop and Compose is pinned in
+`lumen.lock.json`. Renovate updates the `release` tag in a dedicated PR;
+`task lumen:sync` on that branch refreshes the derived fields, regenerates
+the Desktop catalog `desktop/internal/lumen/release_catalog.go`, and
+rewrites the Lumi `image:` lines of the compose files. `task lumen:check`
+verifies the lock, catalog, and compose images offline in CI, and
+`task lumen:verify` proves them against GitHub and GHCR. See
 `docs/lumen-catalog.md`.
 
 ## Releases
@@ -204,8 +207,13 @@ or image with its pre-upgrade database snapshot.
 
 Update generated artifacts through their source tools; never hand-edit them:
 
-- After changing backend DTOs or API annotations, run `task dto`
+- After changing a backend request or response type or an
+  `httpx.Register` operation, run `task dto`
   ([lumilio-api-contract-change](.agents/skills/lumilio-api-contract-change/SKILL.md)).
+  It exports the document Huma serves (`/api/openapi.json`, with Swagger UI
+  at `/api/docs`) to `server/docs/swagger.yaml`;
+  `go -C server run ./tools/openapi diff --base origin/dev` lists the
+  contract changes for the PR body.
 - After changing configuration profiles, schema comments, or examples, run
   `task config:examples`.
 - After changing the SQL schema or queries, run `task server:sqlc`.
@@ -216,7 +224,7 @@ Update generated artifacts through their source tools; never hand-edit them:
   fails if any of them drifted.
 
 If frontend code needs an `as` cast around an API response, the backend DTO,
-`@Success` annotation, or generated type is usually stale. Fix the contract and
+operation's response type, or generated type is usually stale. Fix the contract and
 run `task dto` instead of casting around it.
 
 ## Code and Documentation Conventions

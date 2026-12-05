@@ -17,11 +17,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Lumen runtime diagnostics retrieved successfully */
                 200: {
@@ -29,7 +25,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.LumenRuntimeDTO"];
+                        "application/json": components["schemas"]["LumenRuntimeDTO"];
                     };
                 };
             };
@@ -42,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/river/queue-summary": {
+    "/api/v1/admin/processing": {
         parameters: {
             query?: never;
             header?: never;
@@ -50,54 +46,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get queue summaries
-         * @description Get aggregated processing activity per queue, including recent error samples
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Recent error samples per queue (default: 5, max: 20) */
-                    error_limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["handler.QueueSummaryResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/river/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get job statistics
-         * @description Get aggregated statistics about jobs by state
+         * Get processing stages
+         * @description One card per processing stage in a declared unit, plus overall totals. Catalog facts, with River supplying only running and retryable deliveries; not an atomic cross-database snapshot.
          */
         get: {
             parameters: {
@@ -106,11 +56,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -118,13 +64,146 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.JobStatsResponse"];
+                        "application/json": components["schemas"]["Summary"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/processing/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get processing delivery diagnostics
+         * @description Disposable River delivery totals and per-queue summaries with recent error samples. Delivery records are not file progress.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Recent error samples per queue; a negative value is 5 and one above 20 is 20 */
+                    error_limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryStatsDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/processing/stages/{stage}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a processing stage's items
+         * @description One bounded page of a stage's failed (newest first) or queued (oldest first) subjects. Failures carry reason codes, never raw errors.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Item state */
+                    state: "failed" | "queued";
+                    /** @description Page size; a value outside 1–50 is 50 */
+                    limit?: number;
+                    /** @description Cursor from the previous page */
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Stage ID: import, scan, metadata, thumbnails, video, analysis, events, places, text_search, or backup; any other is not found */
+                    stage: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemsPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/processing/stages/{stage}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a processing stage's failures
+         * @description Re-requests at most 500 failed subjects of a stage through the Catalog. Import, Scan, and Backup are not retryable here.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Stage ID: metadata, thumbnails, video, analysis, events, places, or text_search; import, scan, and backup are not retryable, and any other is not found */
+                    stage: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RetryResult"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -151,10 +230,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Chat request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["handler.AgentChatRequest"];
+                    "application/json": components["schemas"]["AgentChatRequest"];
                 };
             };
             responses: {
@@ -173,7 +251,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -182,7 +260,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -191,7 +269,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -211,7 +289,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Agent Chat */
+        /**
+         * Cancel Agent Chat
+         * @description Terminate exactly one run of the signed-in user. Missing, stale, and cross-user runs are all not found.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -219,10 +300,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Cancel request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["handler.AgentCancelRequest"];
+                    "application/json": components["schemas"]["AgentCancelRequest"];
                 };
             };
             responses: {
@@ -232,7 +312,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.AgentCancelResponse"];
+                        "application/json": components["schemas"]["AgentCancelResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -241,7 +321,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -250,7 +330,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -259,7 +339,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -290,10 +370,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Resume request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["handler.AgentResumeRequest"];
+                    "application/json": components["schemas"]["AgentResumeRequest"];
                 };
             };
             responses: {
@@ -312,7 +391,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -321,7 +400,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Missing or stale confirmation */
@@ -330,7 +409,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -339,7 +418,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -357,7 +436,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Agent Effect Status */
+        /**
+         * Get Agent Effect Status
+         * @description Reconcile one confirmation-gated mutation after a stream failure. Missing, expired, and cross-scope effects are all not found.
+         */
         get: {
             parameters: {
                 query: {
@@ -379,7 +461,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.AgentEffectStatusResponse"];
+                        "application/json": components["schemas"]["AgentEffectStatusResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -388,7 +470,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -397,7 +479,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -406,7 +488,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -445,7 +527,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentPinDTO"][];
+                        "application/json": components["schemas"]["AgentPinDTO"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -454,7 +536,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -471,10 +553,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Pin request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateAgentPinRequest"];
+                    "application/json": components["schemas"]["CreateAgentPinRequest"];
                 };
             };
             responses: {
@@ -484,7 +565,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentPinDTO"];
+                        "application/json": components["schemas"]["AgentPinDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -493,7 +574,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -502,7 +583,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Ref not found */
@@ -511,7 +592,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -520,6 +601,67 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/pins/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Agent Pin Layout
+         * @description Persist the board grid placement for one or more pins. An entry whose pin_id is not a UUID is skipped.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAgentPinLayoutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/agent/pins/{id}": {
@@ -551,7 +693,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentPinDTO"];
+                        "application/json": components["schemas"]["AgentPinDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -560,7 +702,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -569,7 +711,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -598,7 +740,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -607,7 +749,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -616,7 +758,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -637,10 +779,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Pin update */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAgentPinRequest"];
+                    "application/json": components["schemas"]["UpdateAgentPinRequest"];
                 };
             };
             responses: {
@@ -650,7 +791,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -659,7 +800,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -668,7 +809,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -677,7 +818,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -718,7 +859,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentRefAssetsDTO"];
+                        "application/json": components["schemas"]["AgentRefAssetsDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -727,7 +868,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -736,7 +877,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -760,7 +901,7 @@ export interface paths {
         put?: never;
         /**
          * Query Agent Pin Assets
-         * @description Query a pinned widget with the same list/filter/sort semantics as the assets gallery. Snapshot-order hydration remains available through GET /agent/pins/{id}/assets.
+         * @description Query a pinned widget with the same list/filter/sort semantics as the assets gallery. Snapshot-order hydration remains available through GET /agent/pins/{id}/assets. A limit outside 1–100 is 20 and a negative offset 0.
          */
         post: {
             parameters: {
@@ -772,10 +913,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Query parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetQueryRequestDTO"];
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
                 };
             };
             responses: {
@@ -785,7 +925,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.QueryAssetsResponseDTO"];
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -794,7 +934,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -803,7 +943,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -812,7 +952,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -821,7 +961,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -830,7 +970,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -852,7 +992,7 @@ export interface paths {
         put?: never;
         /**
          * Search Agent Pin Assets
-         * @description Search a pinned widget with optional top results enhancement and filename fallback, constrained to the pin's asset set.
+         * @description Search a pinned widget with optional top results enhancement and filename fallback, constrained to the pin's asset set. A limit outside 1–100 is 20 and a negative offset 0.
          */
         post: {
             parameters: {
@@ -864,10 +1004,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Search parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SearchAssetsRequestDTO"];
+                    "application/json": components["schemas"]["SearchAssetsRequestDTO"];
                 };
             };
             responses: {
@@ -877,7 +1016,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SearchAssetsResponseDTO"];
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -886,7 +1025,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -895,7 +1034,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -904,7 +1043,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -913,7 +1052,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -922,68 +1061,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agent/pins/layout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update Agent Pin Layout
-         * @description Persist the board grid placement for one or more pins.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Layout updates */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.UpdateAgentPinLayoutRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         trace?: never;
     };
     "/api/v1/agent/refs/{id}": {
@@ -999,9 +1076,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Thread (conversation) the ref belongs to */
-                    thread_id: string;
+                    thread_id?: string;
                 };
                 header?: never;
                 path: {
@@ -1018,7 +1095,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentRefDTO"];
+                        "application/json": components["schemas"]["AgentRefDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1027,7 +1104,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Ref not found */
@@ -1036,7 +1113,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1062,9 +1139,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Thread (conversation) the ref belongs to */
-                    thread_id: string;
+                    thread_id?: string;
                     /** @description Page size (default 50, max 200) */
                     limit?: number;
                     /** @description Page offset (default 0) */
@@ -1085,7 +1162,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentRefAssetsDTO"];
+                        "application/json": components["schemas"]["AgentRefAssetsDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1094,7 +1171,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Ref not found */
@@ -1103,7 +1180,58 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/refs/{id}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hydrate music selection */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Thread ID */
+                    thread_id?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Ref ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AgentMusicRefDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1130,8 +1258,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Quick-action mode */
-                    mode?: "review" | "organize" | "analyze" | "curate";
+                    /** @description Quick-action mode: review, organize, analyze, or curate; an empty or unknown mode returns the full toolset */
+                    mode?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1145,7 +1273,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.ToolInfoResponse"][];
+                        "application/json": components["schemas"]["ToolInfoResponse"][];
                     };
                 };
             };
@@ -1183,11 +1311,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Albums retrieved successfully */
                 200: {
@@ -1195,7 +1319,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListAlbumsResponseDTO"];
+                        "application/json": components["schemas"]["ListAlbumsResponseDTO"];
                     };
                 };
                 /** @description Invalid parameters */
@@ -1204,7 +1328,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1213,7 +1337,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to retrieve albums */
@@ -1222,7 +1346,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1239,10 +1363,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Album creation data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateAlbumRequestDTO"];
+                    "application/json": components["schemas"]["CreateAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1252,7 +1375,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.GetAlbumResponseDTO"];
+                        "application/json": components["schemas"]["GetAlbumResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -1261,7 +1384,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1270,7 +1393,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to create album */
@@ -1279,7 +1402,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1314,11 +1437,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Album retrieved successfully */
                 200: {
@@ -1326,7 +1445,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.GetAlbumResponseDTO"];
+                        "application/json": components["schemas"]["GetAlbumResponseDTO"];
                     };
                 };
                 /** @description Invalid album ID */
@@ -1335,7 +1454,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1344,7 +1463,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1363,10 +1482,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Album update data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAlbumRequestDTO"];
+                    "application/json": components["schemas"]["UpdateAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1376,7 +1494,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.GetAlbumResponseDTO"];
+                        "application/json": components["schemas"]["GetAlbumResponseDTO"];
                     };
                 };
                 /** @description Invalid album ID or request data */
@@ -1385,7 +1503,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1394,7 +1512,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -1403,7 +1521,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1412,7 +1530,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to update album */
@@ -1421,7 +1539,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1441,11 +1559,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Album deleted successfully */
                 200: {
@@ -1453,7 +1567,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID */
@@ -1462,7 +1576,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1471,7 +1585,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -1480,7 +1594,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1489,7 +1603,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to delete album */
@@ -1498,7 +1612,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1532,11 +1646,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Assets retrieved successfully */
                 200: {
@@ -1544,7 +1654,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AlbumAssetsResponseDTO"];
+                        "application/json": components["schemas"]["AlbumAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid album ID */
@@ -1553,7 +1663,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1562,7 +1672,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to retrieve album assets */
@@ -1571,7 +1681,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1609,10 +1719,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Asset position in album */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.AddAssetToAlbumRequestDTO"];
+                    "application/json": components["schemas"]["AddAssetToAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1622,7 +1731,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID or asset ID */
@@ -1631,7 +1740,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1640,7 +1749,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to add asset to album */
@@ -1649,7 +1758,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1670,11 +1779,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset removed from album successfully */
                 200: {
@@ -1682,7 +1787,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID or asset ID */
@@ -1691,7 +1796,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to remove asset from album */
@@ -1700,7 +1805,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1734,10 +1839,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description New position data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAssetPositionRequestDTO"];
+                    "application/json": components["schemas"]["UpdateAssetPositionRequestDTO"];
                 };
             };
             responses: {
@@ -1747,7 +1851,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID or asset ID */
@@ -1756,7 +1860,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to update asset position */
@@ -1765,7 +1869,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1800,11 +1904,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description BioCLIP jobs queued successfully */
                 200: {
@@ -1812,7 +1912,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RebuildAlbumBioClipResponseDTO"];
+                        "application/json": components["schemas"]["RebuildAlbumBioClipResponseDTO"];
                     };
                 };
                 /** @description Invalid album or album type */
@@ -1821,7 +1921,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1830,7 +1930,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -1839,7 +1939,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1848,7 +1948,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description BioCLIP unavailable */
@@ -1857,7 +1957,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1888,11 +1988,20 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Asset file to upload | Repository UUID (uses default repository if not provided) */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/x-www-form-urlencoded": Record<string, never> | string;
-                    "multipart/form-data": Record<string, never>;
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description Asset file to upload
+                         */
+                        file: string;
+                        /**
+                         * @description Repository UUID (uses default repository if not provided)
+                         * @example 550e8400-e29b-41d4-a716-446655440000
+                         */
+                        repository_id?: string;
+                    };
                 };
             };
             responses: {
@@ -1902,656 +2011,43 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadResponseDTO"];
+                        "application/json": components["schemas"]["UploadResponseDTO"];
                     };
                 };
-                /** @description Bad request - no file provided or parse error */
+                /** @description Invalid repository ID, no repository available, or invalid request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset by ID
-         * @description Retrieve detailed information about a specific asset. Optionally include thumbnails, tags, albums, BioCLIP Species Recognition predictions, OCR Text Recognition results, Person Recognition results, and captions.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Include thumbnails */
-                    include_thumbnails?: boolean;
-                    /** @description Include tags */
-                    include_tags?: boolean;
-                    /** @description Include albums */
-                    include_albums?: boolean;
-                    /** @description Include species predictions */
-                    include_species?: boolean;
-                    /** @description Include OCR Text Recognition results */
-                    include_ocr?: boolean;
-                    /** @description Include Person Recognition results */
-                    include_faces?: boolean;
-                };
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Asset details with optional relationships */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetDetailDTO"];
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        /**
-         * Update asset metadata
-         * @description Update the specific metadata of an asset (e.g., photo EXIF data, video metadata).
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Asset metadata */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.UpdateAssetRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Asset updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID or request body */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        /**
-         * Delete asset
-         * @description Soft delete an asset by marking it as deleted. The physical file is not removed.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Asset deleted successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID format */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/albums": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get albums containing asset
-         * @description Retrieve all albums that contain a specific asset
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID (UUID format) */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Albums retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetAlbumsResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Failed to retrieve asset albums */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/albums/{albumId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add asset to album
-         * @description Associate an asset with a specific album by asset ID and album ID.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                    /**
-                     * @description Album ID
-                     * @example 123
-                     */
-                    albumId: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Asset added to album successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID or album ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/audio/web": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get web-optimized audio
-         * @description Serve the web-optimized MP3 audio version for an asset by asset ID.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Web-optimized audio file */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "audio/mpeg": Record<string, never>;
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found or not audio */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/description": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update asset description
-         * @description Update the description metadata of an asset
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Description data */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.UpdateDescriptionRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Description updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/exif": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get raw asset EXIF
-         * @description Retrieve the full exiftool JSON object stored for an asset during metadata processing.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Raw EXIF JSON */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetExifResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset or EXIF not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Export asset
-         * @description Re-encode an asset's original file to JPEG, PNG, WebP, or AVIF with optional max dimensions and quality, and stream it back as a download.
-         */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Output format (jpeg, png, webp, avif) */
-                    format: string;
-                    /** @description Quality 1-100 for lossy formats */
-                    quality?: number;
-                    /** @description Maximum output width in pixels */
-                    max_width?: number;
-                    /** @description Maximum output height in pixels */
-                    max_height?: number;
-                    /** @description Base download filename (without extension) */
-                    filename?: string;
-                };
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Encoded image */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "image/avif": Record<string, never>;
-                        "image/jpeg": Record<string, never>;
-                        "image/png": Record<string, never>;
-                        "image/webp": Record<string, never>;
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Authentication required */
+                /** @description No signed-in user owns the upload */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset or original file not found */
+                /** @description Repository not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Source image could not be encoded */
-                422: {
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2560,365 +2056,36 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository volume has insufficient space */
+                507: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assets/{id}/like": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update asset like status
-         * @description Update the like/favorite status of a specific asset
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Like data */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.UpdateLikeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Like status updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/media-item": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get logical media item
-         * @description Returns the logical media item and its RAW/JPEG, Live Photo, or edited components
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MediaItemByAssetResponseDTO"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/original": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get original file
-         * @description Serve the original file content for an asset by asset ID. Returns the file as an octet-stream.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Original file content */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/octet-stream": Record<string, never>;
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/rating": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update asset rating
-         * @description Update the rating (0-5) of a specific asset
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Rating data */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.UpdateRatingRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Rating updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/rating-and-like": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update asset rating and like status
-         * @description Update both the rating (0-5) and like/favorite status of a specific asset
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Rating and like data */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.UpdateRatingAndLikeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Rating and like status updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/reprocess": {
+    "/api/v1/assets/accept-retention": {
         parameters: {
             query?: never;
             header?: never;
@@ -2928,23 +2095,22 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reprocess asset
-         * @description Request catalog-owned analysis, derivative, transcode, and enrichment stages for an asset. Progress is reported from the receipt and desired/applied catalog state.
+         * Accept retention for held trashed Assets
+         * @description Lift the hold on the selected Assets' trashed files, or on every held file of one Repository in the caller's scope. The files then follow the configured retention counted from this acceptance; nothing is deleted now. Requires explicit confirmation.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
                 };
+                path?: never;
                 cookie?: never;
             };
-            /** @description Reprocessing tasks (optional) */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ReprocessAssetRequestDTO"];
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
                 };
             };
             responses: {
@@ -2954,7 +2120,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ReprocessAssetResponseDTO"];
+                        "application/json": components["schemas"]["AssetRetentionAcceptedDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -2963,7 +2129,25 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -2972,7 +2156,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -2981,610 +2165,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restore asset
-         * @description Restore a soft-deleted asset from Trash. The original file is not moved.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Asset restored successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID format */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/sidecar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset edit sidecar
-         * @description Retrieve the non-destructive Studio edit sidecar stored under the asset repository .lumilio directory.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Asset sidecar */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetSidecarResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        /**
-         * Update asset edit sidecar
-         * @description Store non-destructive Studio edit data under the asset repository .lumilio directory.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Sidecar payload */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.LumilioSidecarV1DTO"];
-                };
-            };
-            responses: {
-                /** @description Asset sidecar saved */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetSidecarResponseDTO"];
-                    };
-                };
-                /** @description Invalid asset ID or request body */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/stack": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset stack
-         * @description Returns the stack (group) that contains the specified asset
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.StackByAssetResponseDTO"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /**
-         * Remove asset from stack
-         * @description Removes an asset from its stack, making it standalone
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset tags
-         * @description Get all tags (manual and AI-generated) attached to an asset
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Tags retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetTagsResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Add a manual tag to an asset
-         * @description Resolve (creating if needed) a tag by name and link it to the asset with the manual source
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Tag to add */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.AddAssetTagRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Tag added successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.AssetTagDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/tags/{tagId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a tag from an asset
-         * @description Unlink a tag from an asset by tag ID
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Asset ID */
-                    id: string;
-                    /** @description Tag ID */
-                    tagId: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Tag removed successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/thumbnail": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset thumbnail
-         * @description Retrieve a specific thumbnail image for an asset by asset ID and size parameter. Returns the image file directly.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Thumbnail size */
-                    size?: "small" | "medium" | "large";
-                };
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Thumbnail image file */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "image/jpeg": Record<string, never>;
-                    };
-                };
-                /** @description Invalid asset ID or size parameter */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset or thumbnail not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/video/web": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get web-optimized video
-         * @description Serve the web-optimized MP4 video version for an asset by asset ID.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Web-optimized video file */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "video/mp4": Record<string, never>;
-                    };
-                };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found or not a video */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3606,16 +2191,28 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
-                header?: never;
+                query?: {
+                    /** @description Repository UUID (uses default repository if not provided) */
+                    repository_id?: string;
+                };
+                header?: {
+                    /** @description Client-computed content hash of the file */
+                    "X-Upload-Fingerprint"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
-            /** @description Repository UUID (uses default repository if not provided) | Single file upload - use format: single_{session_id} | Chunked file upload - use format: chunk_{session_id}_{index}_{total} */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/x-www-form-urlencoded": string | Record<string, never> | Record<string, never>;
-                    "multipart/form-data": Record<string, never>;
+                    "multipart/form-data": {
+                        /**
+                         * @description Repository UUID (uses default repository if not provided)
+                         * @example 550e8400-e29b-41d4-a716-446655440000
+                         */
+                        repository_id?: string;
+                    } & {
+                        [key: string]: string;
+                    };
                 };
             };
             responses: {
@@ -3625,16 +2222,34 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.BatchUploadResponseDTO"];
+                        "application/json": components["schemas"]["BatchUploadResponseDTO"];
                     };
                 };
-                /** @description Bad request - no files provided or parse error */
+                /** @description Invalid repository ID, no repository available, or invalid request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3643,7 +2258,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3672,11 +2296,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Upload configuration */
                 200: {
@@ -3684,7 +2304,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadConfigResponseDTO"];
+                        "application/json": components["schemas"]["UploadConfigResponseDTO"];
                     };
                 };
             };
@@ -3711,7 +2331,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description Comma-separated catalog receipt IDs */
+                    /** @description Comma-separated catalog receipt IDs, 1 to 100 */
                     receipt_ids: string;
                 };
                 header?: never;
@@ -3726,16 +2346,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadOperationStatusResponseDTO"];
+                        "application/json": components["schemas"]["UploadOperationStatusResponseDTO"];
                     };
                 };
-                /** @description Invalid receipt IDs */
+                /** @description Invalid receipt IDs, or no signed-in user */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3755,11 +2375,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Stream upload materialization status */
+        /**
+         * Stream upload materialization status
+         * @description Server-sent events: an operations event with an UploadOperationStatusResponseDTO every 500 ms, a done event with the last one once every requested receipt is terminal, a heartbeat event every 15 s, and an error event with a Problem Reference when the receipts cannot be read.
+         */
         get: {
             parameters: {
                 query: {
-                    /** @description Comma-separated catalog receipt IDs */
+                    /** @description Comma-separated catalog receipt IDs, 1 to 100 */
                     receipt_ids: string;
                 };
                 header?: never;
@@ -3775,6 +2398,15 @@ export interface paths {
                     };
                     content: {
                         "text/event-stream": string;
+                    };
+                };
+                /** @description Invalid receipt IDs */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3808,11 +2440,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Upload progress details */
                 200: {
@@ -3820,7 +2448,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadProgressResponseDTO"];
+                        "application/json": components["schemas"]["UploadProgressResponseDTO"];
                     };
                 };
             };
@@ -3850,10 +2478,94 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Upload metadata */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateUploadSessionRequestDTO"];
+                    "application/json": components["schemas"]["CreateUploadSessionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Upload session state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadSessionResponseDTO"];
+                    };
+                };
+                /** @description Invalid repository ID, no repository available, or invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository volume has insufficient space */
+                507: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/delete-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview asset deletion */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
                 };
             };
             responses: {
@@ -3863,7 +2575,152 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadSessionResponseDTO"];
+                        "application/json": components["schemas"]["AssetDeleteImpactDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/delete-permanently": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * DeleteAssetsPermanently
+         * @description Permanently unlink selected trashed files and purge their entries. Requires explicit confirmation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3889,15 +2746,17 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            /** @description Asset IDs to download */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.DownloadAssetsRequestDTO"];
+                    "application/json": components["schemas"]["DownloadAssetsRequestDTO"];
                 };
             };
             responses: {
@@ -3907,7 +2766,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/zip": Record<string, never>;
+                        "application/zip": string;
                     };
                 };
                 /** @description Invalid request */
@@ -3916,7 +2775,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Authentication required */
@@ -3925,7 +2784,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -3934,7 +2793,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset or original file not found */
@@ -3943,7 +2802,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3952,7 +2820,116 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/empty-trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * EmptyAssetTrash
+         * @description Empty the authenticated owner scope or one administrator-selected Repository. Preserves copies outside the scope.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3992,11 +2969,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Featured photos selected successfully */
                 200: {
@@ -4004,7 +2977,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FeaturedAssetsResponseDTO"];
+                        "application/json": components["schemas"]["FeaturedAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4013,7 +2986,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4022,7 +2995,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4053,11 +3026,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Filter options retrieved successfully */
                 200: {
@@ -4065,7 +3034,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.OptionsResponseDTO"];
+                        "application/json": components["schemas"]["OptionsResponseDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -4074,7 +3043,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4118,7 +3087,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FolderListResponseDTO"];
+                        "application/json": components["schemas"]["FolderListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4127,7 +3096,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4136,7 +3105,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4180,7 +3149,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FolderSummaryDTO"];
+                        "application/json": components["schemas"]["FolderSummaryDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4189,7 +3158,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4198,7 +3167,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4231,10 +3200,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Reindex request */
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["dto.RebuildAssetIndexesRequestDTO"];
+                    "application/json": components["schemas"]["RebuildAssetIndexesRequestDTO"];
                 };
             };
             responses: {
@@ -4244,7 +3212,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RebuildAssetIndexesResponseDTO"];
+                        "application/json": components["schemas"]["RebuildAssetIndexesResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4253,7 +3221,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4262,7 +3230,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4273,7 +3241,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assets/indexing/repositories": {
+    "/api/v1/assets/indexing/rebuild/{receipt_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4281,29 +3249,46 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List repositories for scope selection
-         * @description Return the shared repository registry for browse-scope/upload selectors and indexing filters. Paths are only included for admins.
+         * Get asset index rebuild status
+         * @description Report whether a rebuild receipt is pending, completed, or failed. A receipt completes only after every page was requested and every enrichment stage it requested was applied.
          */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    /** @description Rebuild receipt ID */
+                    receipt_id: string;
+                };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Repository options retrieved successfully */
+                /** @description OK */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.IndexingRepositoryListResponseDTO"];
+                        "application/json": components["schemas"]["AssetIndexingRebuildStatusDTO"];
+                    };
+                };
+                /** @description Invalid receipt ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Rebuild receipt not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4312,7 +3297,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4346,11 +3331,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Indexing stats retrieved successfully */
                 200: {
@@ -4358,7 +3339,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetIndexingStatsResponseDTO"];
+                        "application/json": components["schemas"]["AssetIndexingStatsResponseDTO"];
                     };
                 };
                 /** @description Invalid repository ID */
@@ -4367,7 +3348,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4376,7 +3357,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4403,20 +3384,16 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Number of assets to return */
+                    /** @description Number of assets to return; not above zero is 20 */
                     limit?: number;
-                    /** @description Number of assets to skip */
+                    /** @description Number of assets to skip; negative is 0 */
                     offset?: number;
                 };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Liked assets retrieved successfully */
                 200: {
@@ -4424,7 +3401,25 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetListResponseDTO"];
+                        "application/json": components["schemas"]["AssetListResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4433,7 +3428,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4457,7 +3452,7 @@ export interface paths {
         put?: never;
         /**
          * Query assets (unified endpoint)
-         * @description Unified endpoint for listing, filtering, and searching assets. Replaces separate /filter and /search endpoints.
+         * @description Unified endpoint for listing, filtering, and searching assets. Replaces separate /filter and /search endpoints. A limit outside 1–100 is 20 and a negative offset 0.
          */
         post: {
             parameters: {
@@ -4466,10 +3461,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Query parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetQueryRequestDTO"];
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
                 };
             };
             responses: {
@@ -4479,7 +3473,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.QueryAssetsResponseDTO"];
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4488,7 +3482,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4497,7 +3491,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -4506,7 +3500,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4526,7 +3520,7 @@ export interface paths {
         };
         /**
          * Get photo map points
-         * @description Return lightweight paginated photo records containing only map-related fields (asset ID, filename, times, GPS lat/lon).
+         * @description Return the located active photos, newest first, one page at a time, optionally inside a viewport.
          */
         get: {
             parameters: {
@@ -4537,24 +3531,20 @@ export interface paths {
                     offset?: number;
                     /** @description Optional repository UUID filter */
                     repository_id?: string;
-                    /** @description Viewport south latitude (-90 to 90) */
+                    /** @description Viewport south latitude (-90 to 90); the four bounds are given together or not at all */
                     south?: number;
                     /** @description Viewport north latitude (-90 to 90) */
                     north?: number;
                     /** @description Viewport west longitude (-180 to 180) */
                     west?: number;
-                    /** @description Viewport east longitude (-180 to 180) */
+                    /** @description Viewport east longitude (-180 to 180); west greater than east crosses the antimeridian */
                     east?: number;
                 };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Map points retrieved successfully */
                 200: {
@@ -4562,7 +3552,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetMapPointListResponseDTO"];
+                        "application/json": components["schemas"]["AssetMapPointListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4571,7 +3561,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4580,7 +3570,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4613,47 +3603,55 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Candidate files */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UploadPrecheckRequestDTO"];
+                    "application/json": components["schemas"]["UploadPrecheckRequestDTO"];
                 };
             };
             responses: {
-                /** @description OK */
+                /** @description Advisory candidates, in request order */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadPrecheckResponseDTO"];
+                        "application/json": components["schemas"]["UploadPrecheckResponseDTO"];
                     };
                 };
-                /** @description Bad Request */
+                /** @description Invalid repository ID, no repository available, or invalid request */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Not Found */
+                /** @description Repository not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Internal Server Error */
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
                 500: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4678,9 +3676,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Number of assets to return */
+                    /** @description Number of assets to return; not above zero is 20 */
                     limit?: number;
-                    /** @description Number of assets to skip */
+                    /** @description Number of assets to skip; negative is 0 */
                     offset?: number;
                 };
                 header?: never;
@@ -4690,11 +3688,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Assets retrieved successfully */
                 200: {
@@ -4702,7 +3696,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetListResponseDTO"];
+                        "application/json": components["schemas"]["AssetListResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -4711,7 +3705,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4720,13 +3723,222 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/remove-missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * RemoveMissingAssets
+         * @description Remove missing entries of a selection or one Repository. No files are touched; metadata is lost if no entry remains.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * RestoreAssets
+         * @description Restore selected trashed files without overwriting. Reports each renamed destination.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4744,7 +3956,7 @@ export interface paths {
         put?: never;
         /**
          * Search assets
-         * @description Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset.
+         * @description Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset. A limit outside 1–100 is 20 and a negative offset 0.
          */
         post: {
             parameters: {
@@ -4753,10 +3965,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Search parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SearchAssetsRequestDTO"];
+                    "application/json": components["schemas"]["SearchAssetsRequestDTO"];
                 };
             };
             responses: {
@@ -4766,7 +3977,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SearchAssetsResponseDTO"];
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4775,7 +3986,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Query asset not found */
@@ -4784,7 +3995,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Query asset has no Image Semantic Analysis embedding */
@@ -4793,7 +4004,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4802,7 +4013,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -4811,7 +4022,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4842,11 +4053,25 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Query image | JSON AssetFilterDTO | Page size | Page offset | KNN cap, maximum 200 | Viewer timezone */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/x-www-form-urlencoded": Record<string, never> | string | number;
-                    "multipart/form-data": Record<string, never>;
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description Query image
+                         */
+                        file: string;
+                        /** @description JSON AssetFilterDTO */
+                        filter?: string;
+                        /** @description Page size */
+                        limit?: number;
+                        /** @description Page offset */
+                        offset?: number;
+                        /** @description KNN cap, maximum 200 */
+                        top_results_limit?: number;
+                        /** @description Viewer timezone */
+                        viewer_timezone?: string;
+                    };
                 };
             };
             responses: {
@@ -4856,16 +4081,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SearchAssetsResponseDTO"];
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
                     };
                 };
-                /** @description Invalid request parameters */
+                /** @description Invalid request parameters, or an image over 256 MiB */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4874,7 +4099,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -4883,7 +4108,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4914,10 +4139,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Asset IDs to stack */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateManualStackRequestDTO"];
+                    "application/json": components["schemas"]["CreateManualStackRequestDTO"];
                 };
             };
             responses: {
@@ -4927,7 +4151,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StackDTO"];
+                        "application/json": components["schemas"]["StackDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -4936,7 +4160,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -4945,7 +4169,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4993,7 +4217,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TagSummaryListResponseDTO"];
+                        "application/json": components["schemas"]["TagSummaryListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5002,7 +4226,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5011,7 +4235,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5055,7 +4279,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TagListResponseDTO"];
+                        "application/json": components["schemas"]["TagListResponseDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -5064,7 +4288,246 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query asset timeline buckets
+         * @description Returns monthly asset counts and browse-list offsets for the active filter, sort order, stack mode, and viewer timezone.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetTimelineRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Timeline buckets retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTimelineResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TrashAssets
+         * @description Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/trash-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List held trashed Assets
+         * @description List the Assets whose trashed files are held out of automatic expiry because the Trash inherited them from a Repository opened, copied, or restored into this catalog. Scoped to the caller's own Assets unless the caller is an administrator.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Limit to one Repository */
+                    repository_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTrashHoldsDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5095,11 +4558,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset types retrieved successfully */
                 200: {
@@ -5107,7 +4566,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetTypesResponseDTO"];
+                        "application/json": components["schemas"]["AssetTypesResponseDTO"];
                     };
                 };
             };
@@ -5117,6 +4576,2300 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset by ID
+         * @description Retrieve detailed information about a specific asset. Optionally include thumbnails, tags, albums, BioCLIP Species Recognition predictions, OCR Text Recognition results, Person Recognition results, and captions.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Include thumbnails */
+                    include_thumbnails?: boolean;
+                    /** @description Include tags */
+                    include_tags?: boolean;
+                    /** @description Include albums */
+                    include_albums?: boolean;
+                    /** @description Include species predictions */
+                    include_species?: boolean;
+                    /** @description Include OCR Text Recognition results */
+                    include_ocr?: boolean;
+                    /** @description Include Person Recognition results */
+                    include_faces?: boolean;
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset details with optional relationships */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetDetailDTO"];
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        /**
+         * Update asset metadata
+         * @description Update the specific metadata of an asset (e.g., photo EXIF data, video metadata).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAssetRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Asset updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID or request body */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Delete asset
+         * @description Move every file of the asset into its Repository's trash (.lumilio/trash). The asset is hidden from browsing with its metadata kept and can be restored until the trash retention expires. Nothing moves when a Repository is offline or a file changed since the last scan.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID format */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_offline, asset_missing, or repository/conflict; no files moved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/albums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get albums containing asset
+         * @description Retrieve all albums that contain a specific asset
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Albums retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetAlbumsResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Failed to retrieve asset albums */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/albums/{albumId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add asset to album
+         * @description Associate an asset with a specific album by asset ID and album ID.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                    /** @description Album ID */
+                    albumId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset added to album successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID or album ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/audio/web": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get web-optimized audio
+         * @description Serve the web-optimized MP3 audio version for an asset by asset ID.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized audio file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "audio/mpeg": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not audio */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Get web-optimized audio
+         * @description Serve the web-optimized MP3 audio version for an asset by asset ID.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized audio file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "audio/mpeg": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not audio */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check asset availability */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update asset description
+         * @description Update the description metadata of an asset
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateDescriptionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Description updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/exif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get raw asset EXIF
+         * @description Retrieve the full exiftool JSON object stored for an asset during metadata processing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Raw EXIF JSON */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetExifResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or EXIF not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export asset
+         * @description Re-encode an asset's original file to JPEG, PNG, WebP, or AVIF with optional max dimensions and quality, and stream it back as a download.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Output format (jpeg, png, webp, avif) */
+                    format: string;
+                    /** @description Quality 1-100 for lossy formats */
+                    quality?: number;
+                    /** @description Maximum output width in pixels */
+                    max_width?: number;
+                    /** @description Maximum output height in pixels */
+                    max_height?: number;
+                    /** @description Base download filename (without extension) */
+                    filename?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Encoded image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/avif": string;
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or original file not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Source image could not be encoded */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update asset like status
+         * @description Update the like/favorite status of a specific asset
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateLikeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Like status updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/media-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get logical media item
+         * @description Returns the logical media item and its RAW/JPEG, Live Photo, or edited components
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaItemByAssetResponseDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get original file
+         * @description Serve the original file content for an asset by asset ID. Returns the file as an octet-stream.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Original file content */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Get original file
+         * @description Serve the original file content for an asset by asset ID. Returns the file as an octet-stream.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Original file content */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update asset rating
+         * @description Update the rating (0-5) of a specific asset
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRatingRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Rating updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/rating-and-like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update asset rating and like status
+         * @description Update both the rating (0-5) and like/favorite status of a specific asset
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRatingAndLikeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Rating and like status updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprocess asset
+         * @description Request catalog-owned analysis, derivative, transcode, and enrichment stages for an asset. Progress is reported from the receipt and desired/applied catalog state.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReprocessAssetRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReprocessAssetResponseDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore asset
+         * @description Move the asset's trashed files back to their original paths and show it again with its metadata. A taken path is never overwritten; the file is restored under a free sibling name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset restored; renamed destination paths are reported */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Invalid asset ID format */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_offline, asset_missing, or repository/conflict; no files moved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/sidecar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset edit sidecar
+         * @description Retrieve the non-destructive Studio edit sidecar stored under the asset repository .lumilio directory.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset sidecar */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetSidecarResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        /**
+         * Update asset edit sidecar
+         * @description Store non-destructive Studio edit data under the asset repository .lumilio directory.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LumilioSidecarV1DTO"];
+                };
+            };
+            responses: {
+                /** @description Asset sidecar saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetSidecarResponseDTO"];
+                    };
+                };
+                /** @description Invalid asset ID or request body */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/stack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset stack
+         * @description Returns the stack (group) that contains the specified asset
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StackByAssetResponseDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Remove asset from stack
+         * @description Removes an asset from its stack, making it standalone
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset tags
+         * @description Get all tags (manual and AI-generated) attached to an asset
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTagsResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add a manual tag to an asset
+         * @description Resolve (creating if needed) a tag by name and link it to the asset with the manual source
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddAssetTagRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Tag added successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTagDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/tags/{tagId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a tag from an asset
+         * @description Unlink a tag from an asset by tag ID
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                    /** @description Tag ID */
+                    tagId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tag removed successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MessageResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset thumbnail
+         * @description Retrieve a specific thumbnail image for an asset by asset ID and size parameter. Returns the image file directly.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Thumbnail size */
+                    size?: "small" | "medium" | "large" | "waveform";
+                };
+                header?: {
+                    /** @description ETag of a cached thumbnail */
+                    "If-None-Match"?: string;
+                };
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thumbnail image file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                    };
+                };
+                /** @description Cached thumbnail is current */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID or size parameter */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or thumbnail not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Get asset thumbnail
+         * @description Retrieve a specific thumbnail image for an asset by asset ID and size parameter. Returns the image file directly.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Thumbnail size */
+                    size?: "small" | "medium" | "large" | "waveform";
+                };
+                header?: {
+                    /** @description ETag of a cached thumbnail */
+                    "If-None-Match"?: string;
+                };
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thumbnail image file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                    };
+                };
+                /** @description Cached thumbnail is current */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID or size parameter */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or thumbnail not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/video/web": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get web-optimized video
+         * @description Serve the web-optimized MP4 video version for an asset by asset ID.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized video file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "video/mp4": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not a video */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Get web-optimized video
+         * @description Serve the web-optimized MP4 video version for an asset by asset ID.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized video file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "video/mp4": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not a video */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -5146,7 +6899,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.BrowserCapabilitiesDTO"];
+                        "application/json": components["schemas"]["BrowserCapabilitiesDTO"];
                     };
                 };
             };
@@ -5175,7 +6928,10 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
             requestBody?: never;
             responses: {
@@ -5185,7 +6941,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CSRFTokenDTO"];
+                        "application/json": components["schemas"]["CSRFTokenDTO"];
                     };
                 };
                 /** @description No refresh-cookie session */
@@ -5194,7 +6950,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5225,22 +6981,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Login credentials */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.LoginRequestDTO"];
+                    "application/json": components["schemas"]["LoginRequestDTO"];
                 };
             };
             responses: {
                 /** @description Login successful */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -5249,7 +7008,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid credentials */
@@ -5258,7 +7017,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -5267,7 +7026,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5276,7 +7035,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5307,10 +7066,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Username to probe */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.LoginOptionsRequestDTO"];
+                    "application/json": components["schemas"]["LoginOptionsRequestDTO"];
                 };
             };
             responses: {
@@ -5320,7 +7078,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.LoginOptionsResponseDTO"];
+                        "application/json": components["schemas"]["LoginOptionsResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -5329,7 +7087,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -5338,7 +7096,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5347,7 +7105,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5374,19 +7132,26 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description CSRF proof bound to the refresh cookie */
+                    "X-CSRF-Token"?: string;
+                };
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
             requestBody?: never;
             responses: {
                 /** @description Logout successful */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid CSRF token */
@@ -5395,7 +7160,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5404,7 +7169,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5433,11 +7198,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description User information retrieved successfully */
                 200: {
@@ -5445,7 +7206,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UserDTO"];
+                        "application/json": components["schemas"]["UserDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5454,7 +7215,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5463,7 +7224,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5494,11 +7255,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Media token issued successfully */
                 200: {
@@ -5506,7 +7263,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MediaTokenDTO"];
+                        "application/json": components["schemas"]["MediaTokenDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5515,7 +7272,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5524,7 +7281,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5555,11 +7312,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description MFA status retrieved successfully */
                 200: {
@@ -5567,7 +7320,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MFAStatusDTO"];
+                        "application/json": components["schemas"]["MFAStatusDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5576,7 +7329,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5585,7 +7338,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5616,11 +7369,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Passkeys retrieved successfully */
                 200: {
@@ -5628,7 +7377,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyListResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyListResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5637,7 +7386,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5646,7 +7395,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5654,80 +7403,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/mfa/passkeys/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete passkey
-         * @description Delete one enrolled passkey for the authenticated user.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Passkey ID */
-                    id: number;
-                };
-                cookie?: never;
-            };
-            /** @description Recent security verification token */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.PasskeyDeleteRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Passkey deleted successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.PasskeyMutationResponseDTO"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Passkey not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5753,11 +7428,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Passkey enrollment options created successfully */
                 200: {
@@ -5765,7 +7436,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyOptionsResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyOptionsResponseDTO"];
+                    };
+                };
+                /** @description TOTP is not enabled, or passkeys are unavailable for this browser origin */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5774,7 +7454,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5783,7 +7463,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5812,22 +7492,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Passkey enrollment verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyEnrollmentVerifyRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyEnrollmentVerifyRequestDTO"];
                 };
             };
             responses: {
                 /** @description Passkey enrolled successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyEnrollmentResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyEnrollmentResponseDTO"];
                     };
                 };
                 /** @description Invalid or expired challenge */
@@ -5836,7 +7519,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5845,7 +7528,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5854,12 +7537,89 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete passkey
+         * @description Delete one enrolled passkey for the authenticated user.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Passkey ID */
+                    id: number;
+                };
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyDeleteRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Passkey deleted successfully */
+                200: {
+                    headers: {
+                        "Set-Cookie"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyMutationResponseDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Passkey not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5883,22 +7643,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Recovery code regeneration payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.RegenerateRecoveryCodesRequestDTO"];
+                    "application/json": components["schemas"]["RegenerateRecoveryCodesRequestDTO"];
                 };
             };
             responses: {
                 /** @description Recovery codes regenerated successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RecoveryCodesResponseDTO"];
+                        "application/json": components["schemas"]["RecoveryCodesResponseDTO"];
                     };
                 };
                 /** @description MFA is not enabled */
@@ -5907,7 +7670,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized or incorrect password */
@@ -5916,7 +7679,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5925,7 +7688,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5954,22 +7717,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Disable TOTP payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.DisableTOTPRequestDTO"];
+                    "application/json": components["schemas"]["DisableTOTPRequestDTO"];
                 };
             };
             responses: {
                 /** @description TOTP disabled successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MFAStatusDTO"];
+                        "application/json": components["schemas"]["MFAStatusDTO"];
                     };
                 };
                 /** @description MFA is not enabled */
@@ -5978,7 +7744,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized or incorrect password */
@@ -5987,7 +7753,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5996,7 +7762,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6025,22 +7791,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description TOTP enable payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EnableTOTPRequestDTO"];
+                    "application/json": components["schemas"]["EnableTOTPRequestDTO"];
                 };
             };
             responses: {
                 /** @description TOTP enabled successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RecoveryCodesResponseDTO"];
+                        "application/json": components["schemas"]["RecoveryCodesResponseDTO"];
                     };
                 };
                 /** @description Invalid setup token or verification code */
@@ -6049,7 +7818,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6058,7 +7827,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6067,7 +7836,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6098,10 +7867,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Security verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.TOTPSetupRequestDTO"];
+                    "application/json": components["schemas"]["TOTPSetupRequestDTO"];
                 };
             };
             responses: {
@@ -6111,7 +7879,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TOTPSetupResponseDTO"];
+                        "application/json": components["schemas"]["TOTPSetupResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6120,7 +7888,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6129,7 +7897,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6158,22 +7926,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description MFA verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.VerifyMFARequestDTO"];
+                    "application/json": components["schemas"]["VerifyMFARequestDTO"];
                 };
             };
             responses: {
                 /** @description MFA verification successful */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6182,7 +7953,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid or expired MFA challenge */
@@ -6191,7 +7962,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -6200,7 +7971,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6209,7 +7980,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6240,10 +8011,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Username for passkey login */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyOptionsRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyOptionsRequestDTO"];
                 };
             };
             responses: {
@@ -6253,7 +8023,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyOptionsResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyOptionsResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6262,7 +8032,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid credentials */
@@ -6271,7 +8041,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -6280,7 +8050,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6289,7 +8059,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6318,22 +8088,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Passkey login verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyVerifyRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyVerifyRequestDTO"];
                 };
             };
             responses: {
                 /** @description Passkey login verified successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6342,7 +8115,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid credentials */
@@ -6351,7 +8124,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -6360,7 +8133,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6369,7 +8142,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6398,22 +8171,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Password change payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CompleteRequiredPasswordChangeRequestDTO"];
+                    "application/json": components["schemas"]["CompleteRequiredPasswordChangeRequestDTO"];
                 };
             };
             responses: {
                 /** @description Password changed and session issued */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid password */
@@ -6422,7 +8198,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid or expired password change token */
@@ -6431,7 +8207,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6440,7 +8216,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6467,19 +8243,26 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description CSRF proof bound to the refresh cookie */
+                    "X-CSRF-Token"?: string;
+                };
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
             requestBody?: never;
             responses: {
                 /** @description Token refreshed successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid or expired refresh token */
@@ -6488,7 +8271,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid CSRF token */
@@ -6497,7 +8280,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -6506,7 +8289,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6515,7 +8298,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6544,22 +8327,25 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Registration data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.RegistrationStartRequestDTO"];
+                    "application/json": components["schemas"]["RegistrationStartRequestDTO"];
                 };
             };
             responses: {
                 /** @description Account created successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6568,7 +8354,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description User already exists */
@@ -6577,7 +8363,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6586,7 +8372,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6617,10 +8403,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Security verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SecurityVerificationRequestDTO"];
+                    "application/json": components["schemas"]["SecurityVerificationRequestDTO"];
                 };
             };
             responses: {
@@ -6630,7 +8415,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SecurityVerificationResponseDTO"];
+                        "application/json": components["schemas"]["SecurityVerificationResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6639,7 +8424,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid security verification */
@@ -6648,7 +8433,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6677,11 +8462,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Capabilities retrieved successfully */
                 200: {
@@ -6689,7 +8470,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CapabilitiesResponseDTO"];
+                        "application/json": components["schemas"]["CapabilitiesResponseDTO"];
                     };
                 };
             };
@@ -6722,10 +8503,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Prompts and threshold */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ClassifierPreviewRequestDTO"];
+                    "application/json": components["schemas"]["ClassifierPreviewRequestDTO"];
                 };
             };
             responses: {
@@ -6735,7 +8515,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ClassifierPreviewResponseDTO"];
+                        "application/json": components["schemas"]["ClassifierPreviewResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6744,7 +8524,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6753,7 +8533,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6762,7 +8542,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Classification unavailable */
@@ -6771,7 +8551,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6808,7 +8588,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListCloudCredentialsResponse"];
+                        "application/json": components["schemas"]["ListCloudCredentialsResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6817,7 +8597,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6826,7 +8606,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6843,10 +8623,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Cloud credential */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateCloudCredentialRequest"];
+                    "application/json": components["schemas"]["CreateCloudCredentialRequest"];
                 };
             };
             responses: {
@@ -6856,7 +8635,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateCloudCredentialResponse"];
+                        "application/json": components["schemas"]["CreateCloudCredentialResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -6865,7 +8644,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6874,7 +8653,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -6883,7 +8662,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6892,7 +8671,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6935,7 +8714,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -6944,7 +8723,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6953,7 +8732,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -6962,7 +8741,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6971,7 +8750,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7004,10 +8783,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Challenge inputs */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.VerifyCloudAuthChallengeRequest"];
+                    "application/json": components["schemas"]["VerifyCloudAuthChallengeRequest"];
                 };
             };
             responses: {
@@ -7017,7 +8795,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.VerifyCloudAuthChallengeResponse"];
+                        "application/json": components["schemas"]["VerifyCloudAuthChallengeResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -7026,7 +8804,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7035,7 +8813,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -7044,7 +8822,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7053,7 +8831,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7095,7 +8873,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -7104,7 +8882,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7113,7 +8891,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -7122,7 +8900,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7131,7 +8909,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7165,10 +8943,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Reconnect inputs */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ReconnectCloudCredentialRequest"];
+                    "application/json": components["schemas"]["ReconnectCloudCredentialRequest"];
                 };
             };
             responses: {
@@ -7178,7 +8955,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateCloudCredentialResponse"];
+                        "application/json": components["schemas"]["CreateCloudCredentialResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -7187,7 +8964,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7196,7 +8973,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -7205,7 +8982,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7214,7 +8991,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7254,7 +9031,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CloudImportRunDTO"];
+                        "application/json": components["schemas"]["CloudImportRunDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -7263,7 +9040,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7272,7 +9049,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Import run belongs to another user */
@@ -7281,7 +9058,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7290,7 +9067,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7331,7 +9108,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CloudImportRunDTO"];
+                        "application/json": components["schemas"]["CloudImportRunDTO"];
                     };
                 };
             };
@@ -7370,7 +9147,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StartCloudImportResponse"];
+                        "application/json": components["schemas"]["StartCloudImportResponse"];
                     };
                 };
             };
@@ -7407,7 +9184,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListCloudProvidersResponse"];
+                        "application/json": components["schemas"]["ListCloudProvidersResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7416,7 +9193,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7425,7 +9202,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7466,7 +9243,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7497,10 +9274,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Repository to scan */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.DetectDuplicatesRequestDTO"];
+                    "application/json": components["schemas"]["DetectDuplicatesRequestDTO"];
                 };
             };
             responses: {
@@ -7510,7 +9286,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DetectDuplicatesResponseDTO"];
+                        "application/json": components["schemas"]["DetectDuplicatesResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -7519,7 +9295,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -7528,7 +9304,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7555,9 +9331,9 @@ export interface paths {
                 query?: {
                     /** @description Repository UUID */
                     repository_id?: string;
-                    /** @description pending | merged | dismissed (defaults to pending) */
-                    status?: string;
-                    /** @description Page size */
+                    /** @description Group status; defaults to pending */
+                    status?: "pending" | "merged" | "dismissed";
+                    /** @description Page size (1-100) */
                     limit?: number;
                     /** @description Page offset */
                     offset?: number;
@@ -7566,11 +9342,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -7578,7 +9350,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListDuplicateGroupsResponseDTO"];
+                        "application/json": components["schemas"]["ListDuplicateGroupsResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -7587,7 +9359,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -7596,7 +9368,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7630,11 +9402,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -7642,7 +9410,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DuplicateGroupDTO"];
+                        "application/json": components["schemas"]["DuplicateGroupDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -7651,7 +9419,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7687,11 +9455,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -7699,7 +9463,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -7708,7 +9472,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -7717,7 +9481,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7744,17 +9508,19 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Optional key that makes a retried merge one trash request */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     /** @description Duplicate group UUID */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Merge configuration */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MergeDuplicateGroupRequestDTO"];
+                    "application/json": components["schemas"]["MergeDuplicateGroupRequestDTO"];
                 };
             };
             responses: {
@@ -7764,7 +9530,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MergeDuplicateGroupResponseDTO"];
+                        "application/json": components["schemas"]["MergeDuplicateGroupResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -7773,7 +9539,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -7782,7 +9548,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -7791,7 +9557,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -7800,7 +9566,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7832,11 +9607,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -7844,7 +9615,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DuplicateSummaryDTO"];
+                        "application/json": components["schemas"]["DuplicateSummaryDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -7853,7 +9624,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -7862,7 +9633,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7910,7 +9681,163 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventListPageDTO"];
+                        "application/json": components["schemas"]["EventListPageDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Events */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EventMergeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild Events */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EventRebuildRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRebuildAcceptedDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/rebuild/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set Event rebuild state */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EventRebuildStateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/events/rebuild/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event rebuild status */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
                     };
                 };
             };
@@ -7952,7 +9879,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventDetailDTO"];
+                        "application/json": components["schemas"]["EventDetailDTO"];
                     };
                 };
             };
@@ -7973,10 +9900,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Event changes */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventPatchRequestDTO"];
+                    "application/json": components["schemas"]["EventPatchRequestDTO"];
                 };
             };
             responses: {
@@ -7986,7 +9912,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -8024,7 +9950,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventAssetsPageDTO"];
+                        "application/json": components["schemas"]["EventAssetsPageDTO"];
                     };
                 };
             };
@@ -8057,10 +9983,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Assets to add */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventAddMembersRequestDTO"];
+                    "application/json": components["schemas"]["EventAddMembersRequestDTO"];
                 };
             };
             responses: {
@@ -8070,7 +9995,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -8112,7 +10037,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -8148,7 +10073,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRelationsResponseDTO"];
+                        "application/json": components["schemas"]["EventRelationsResponseDTO"];
                     };
                 };
             };
@@ -8181,10 +10106,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Share options */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventShareRequestDTO"];
+                    "application/json": components["schemas"]["EventShareRequestDTO"];
                 };
             };
             responses: {
@@ -8194,7 +10118,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateShareLinkResponseDTO"];
+                        "application/json": components["schemas"]["CreateShareLinkResponseDTO"];
                     };
                 };
             };
@@ -8225,10 +10149,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Split request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventSplitRequestDTO"];
+                    "application/json": components["schemas"]["EventSplitRequestDTO"];
                 };
             };
             responses: {
@@ -8238,170 +10161,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/merge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Merge Events */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Merge request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.EventMergeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/rebuild": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rebuild Events */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Rebuild options */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.EventRebuildRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Accepted */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.EventRebuildAcceptedDTO"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/rebuild/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Set Event rebuild state */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Rebuild state */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.EventRebuildStateRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.EventRebuildStatusDTO"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/events/rebuild/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Event rebuild status */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.EventRebuildStatusDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8417,7 +10181,7 @@ export interface paths {
         };
         /**
          * Health check
-         * @description Check if the server is healthy
+         * @description Report that the server is serving, with its product version.
          */
         get: {
             parameters: {
@@ -8426,11 +10190,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Server is healthy */
                 200: {
@@ -8438,7 +10198,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.HealthResponse"];
+                        "application/json": components["schemas"]["HealthResponse"];
                     };
                 };
             };
@@ -8451,241 +10211,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/host-actions": {
+    "/api/v1/health/live": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List unfinished native host actions */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"][];
-                    };
-                };
-            };
-        };
-        put?: never;
         /**
-         * Request a native host storage action
-         * @description Creates a persistent, expiring task. Filesystem paths and approval nonces never enter this HTTP request or response.
+         * Liveness probe
+         * @description Report that the process is serving HTTP. The origin policy does not apply, so a probe may use any Host.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Stable request identifier */
-                    "Idempotency-Key"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Native host action */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.CreateHostActionRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/host-actions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get native host action */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
-                path: {
-                    /** @description Host action ID */
-                    id: string;
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
+                /** @description Server is live */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/json": components["schemas"]["ProbeResponse"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
-        /** Cancel native host action */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Host action ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/host-actions/{id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resolve native host action conflict */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Host action ID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Recovery decision */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.ResolveHostActionRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/host-actions/native-capability": {
+    "/api/v1/health/ready": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get native host capability */
+        /**
+         * Readiness probe
+         * @description Report that the server accepts requests. The origin policy does not apply, so a probe may use any Host.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -8695,13 +10270,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
+                /** @description Server is ready */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.NativeHostCapabilityDTO"];
+                        "application/json": components["schemas"]["ProbeResponse"];
                     };
                 };
             };
@@ -8741,11 +10316,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Location clusters retrieved successfully */
                 200: {
@@ -8753,7 +10324,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.LocationClusterListResponseDTO"];
+                        "application/json": components["schemas"]["LocationClusterListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -8762,7 +10333,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8771,7 +10342,73 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List named places
+         * @description Return paginated named places grouped from reverse-geocoded location clusters, each with a cover asset and count.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size (1-500) */
+                    limit?: number;
+                    /** @description Page offset */
+                    offset?: number;
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                    /** @description Optional place name search query */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Named places retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlaceListResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8804,10 +10441,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Rebuild request */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.RebuildLocationClustersRequestDTO"];
+                    "application/json": components["schemas"]["RebuildLocationClustersRequestDTO"];
                 };
             };
             responses: {
@@ -8817,7 +10453,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RebuildLocationClustersResponseDTO"];
+                        "application/json": components["schemas"]["RebuildLocationClustersResponseDTO"];
                     };
                 };
                 /** @description Invalid request body */
@@ -8826,7 +10462,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8835,7 +10471,1051 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/albums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List music albums */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Search album title */
+                    query?: string;
+                    /** @description Only favorite albums */
+                    favorites_only?: boolean;
+                    /** @description Maximum number of results */
+                    limit?: number;
+                    /** @description Number of results to skip */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicAlbumPageDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create music album */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicAlbumCreateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicAlbumDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/albums/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get music album */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Album UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicAlbumDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update music album */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Album UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicAlbumPatchRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicAlbumDTO"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/music/artists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List music artists */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only favorite artists */
+                    favorites_only?: boolean;
+                    /** @description Search artist name */
+                    query?: string;
+                    /** @description Maximum number of results */
+                    limit?: number;
+                    /** @description Number of results to skip */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicArtistPageDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/artists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get music artist */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Artist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicArtistDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update music artist */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Artist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicArtistPatchRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicArtistDTO"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/music/playback-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create music playback session */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicPlaybackSourceRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaybackSessionDTO"];
+                    };
+                };
+                /** @description Request Entity Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playback-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Expire playback session */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Session UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playback-sessions/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List playback entries */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Maximum number of results */
+                    limit?: number;
+                    /** @description Number of results to skip */
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Session UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaybackPageDTO"];
+                    };
+                };
+                /** @description Gone */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List music playlists */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Maximum number of results */
+                    limit?: number;
+                    /** @description Number of results to skip */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaylistPageDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create music playlist */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicPlaylistCreateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaylistDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playlists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get music playlist */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaylistDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete music playlist */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update music playlist */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicPlaylistPatchRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaylistDTO"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/music/playlists/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List music playlist entries */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaylistEntriesResponseDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add music playlist entry */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicPlaylistEntryCreateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicPlaylistEntryDTO"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playlists/{id}/entries/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder music playlist */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicPlaylistReorderRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playlists/{id}/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove music playlist entry */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Expected playlist revision */
+                    revision?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                    /** @description Entry UUID */
+                    entryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List music tracks */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Search title, artist, album, or filename */
+                    query?: string;
+                    /** @description Sort by title, artist, album, or track */
+                    sort?: string;
+                    /** @description Only liked tracks */
+                    liked_only?: boolean;
+                    /** @description Filter by artist identity */
+                    artist_id?: string;
+                    /** @description Maximum number of results */
+                    limit?: number;
+                    /** @description Number of results to skip */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicTrackPageDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/tracks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get music track */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicTrackDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update music track */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicTrackPatchRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicTrackDTO"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/music/tracks/{id}/album": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign music album to track */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicAlbumAssignmentRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/tracks/{id}/designation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set music track designation */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicDesignationRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicTrackDTO"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/tracks/{id}/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get local track lyrics */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicLyricsDTO"];
+                    };
+                };
+            };
+        };
+        /** Save local track lyrics */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicLyricsDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicLyricsDTO"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/tracks/{id}/reset-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset music track overrides */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Track UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MusicTrackDTO"];
                     };
                 };
             };
@@ -8881,7 +11561,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListPeopleResponseDTO"];
+                        "application/json": components["schemas"]["ListPeopleResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -8890,7 +11570,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8899,13 +11579,82 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild people clusters
+         * @description Rebuild recognized people for the selected repository scope using HDBSCAN over face embeddings.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description People clusters rebuilt successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceClusterRebuildResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -8944,7 +11693,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonDetailDTO"];
+                        "application/json": components["schemas"]["PersonDetailDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -8953,7 +11702,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -8962,7 +11711,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8971,7 +11720,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8995,10 +11744,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Person update payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdatePersonRequestDTO"];
+                    "application/json": components["schemas"]["UpdatePersonRequestDTO"];
                 };
             };
             responses: {
@@ -9008,7 +11756,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonDetailDTO"];
+                        "application/json": components["schemas"]["PersonDetailDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9017,7 +11765,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -9026,7 +11774,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9035,7 +11783,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9065,10 +11813,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Asset query parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetQueryRequestDTO"];
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
                 };
             };
             responses: {
@@ -9078,7 +11825,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.QueryAssetsResponseDTO"];
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9087,7 +11834,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -9096,7 +11843,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9105,7 +11852,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -9114,7 +11861,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9141,6 +11888,8 @@ export interface paths {
                 query?: {
                     /** @description Optional repository UUID filter */
                     repository_id?: string;
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                 };
                 header?: never;
                 path: {
@@ -9157,8 +11906,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/webp": Record<string, never>;
+                        "image/webp": string;
                     };
+                };
+                /** @description The crop matches If-None-Match */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Invalid request parameters */
                 400: {
@@ -9166,7 +11922,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -9175,7 +11931,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person cover not found */
@@ -9184,7 +11940,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9193,7 +11949,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9212,10 +11977,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Cover payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SetPersonCoverRequestDTO"];
+                    "application/json": components["schemas"]["SetPersonCoverRequestDTO"];
                 };
             };
             responses: {
@@ -9225,7 +11989,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9234,7 +11998,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person or face not found */
@@ -9243,7 +12007,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9252,7 +12016,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9290,7 +12054,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRelationsResponseDTO"];
+                        "application/json": components["schemas"]["EventRelationsResponseDTO"];
                     };
                 };
             };
@@ -9339,7 +12103,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListPersonFacesResponseDTO"];
+                        "application/json": components["schemas"]["ListPersonFacesResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9348,7 +12112,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -9357,7 +12121,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9366,7 +12130,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9395,6 +12159,8 @@ export interface paths {
                 query?: {
                     /** @description Optional repository UUID filter */
                     repository_id?: string;
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                 };
                 header?: never;
                 path: {
@@ -9413,8 +12179,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/webp": Record<string, never>;
+                        "image/webp": string;
                     };
+                };
+                /** @description The crop matches If-None-Match */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Invalid request parameters */
                 400: {
@@ -9422,7 +12195,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -9431,7 +12204,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Face crop not found */
@@ -9440,7 +12213,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9449,7 +12222,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9487,10 +12269,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Move payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MoveFaceRequestDTO"];
+                    "application/json": components["schemas"]["MoveFaceRequestDTO"];
                 };
             };
             responses: {
@@ -9500,7 +12281,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9509,7 +12290,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person or face not found */
@@ -9518,7 +12299,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9527,7 +12308,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9571,7 +12352,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9580,7 +12361,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person or face not found */
@@ -9589,7 +12370,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9598,7 +12379,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9631,10 +12412,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Hidden payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SetPersonHiddenRequestDTO"];
+                    "application/json": components["schemas"]["SetPersonHiddenRequestDTO"];
                 };
             };
             responses: {
@@ -9644,7 +12424,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9653,7 +12433,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -9662,7 +12442,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9671,7 +12451,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9706,10 +12486,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Merge payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MergePeopleRequestDTO"];
+                    "application/json": components["schemas"]["MergePeopleRequestDTO"];
                 };
             };
             responses: {
@@ -9719,7 +12498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9728,7 +12507,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -9737,7 +12516,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9746,7 +12525,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9786,82 +12565,13 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRelationsResponseDTO"];
+                        "application/json": components["schemas"]["EventRelationsResponseDTO"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/people/rebuild": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rebuild people clusters
-         * @description Rebuild recognized people for the selected repository scope using HDBSCAN over face embeddings.
-         */
-        post: {
-            parameters: {
-                query?: {
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description People clusters rebuilt successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.FaceClusterRebuildResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -9894,10 +12604,11 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Cache-Control"?: string;
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PublicShareMetadataDTO"];
+                        "application/json": components["schemas"]["PublicShareMetadataDTO"];
                     };
                 };
                 /** @description Share not found or no longer available */
@@ -9906,13 +12617,78 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/shares/{token}/assets/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List public share assets
+         * @description Browse a public share's assets in date order. v1 is browse-only: no filter/search/sort.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Share token */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PublicShareAssetListRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicShareAssetListResponseDTO"];
+                    };
+                };
+                /** @description Share not found or no longer available */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -9950,7 +12726,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/octet-stream": Record<string, never>;
+                        "application/octet-stream": string;
                     };
                 };
                 /** @description Original downloads are not enabled for this share */
@@ -9959,7 +12735,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not found */
@@ -9968,7 +12744,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10015,7 +12800,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/jpeg": Record<string, never>;
+                        "image/jpeg": string;
                     };
                 };
                 /** @description Not found */
@@ -10024,7 +12809,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10050,7 +12844,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
                 header?: never;
                 path: {
                     /** @description Share token */
@@ -10068,8 +12865,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "audio/mpeg": Record<string, never>;
+                        "audio/mpeg": string;
                     };
+                };
+                /** @description Temporary Redirect */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not found */
                 404: {
@@ -10077,7 +12881,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10103,7 +12916,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
                 header?: never;
                 path: {
                     /** @description Share token */
@@ -10121,8 +12937,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "video/mp4": Record<string, never>;
+                        "video/mp4": string;
                     };
+                };
+                /** @description Temporary Redirect */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not found */
                 404: {
@@ -10130,78 +12953,22 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/shares/{token}/assets/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * List public share assets
-         * @description Browse a public share's assets in date order. v1 is browse-only: no filter/search/sort.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Share token */
-                    token: string;
-                };
-                cookie?: never;
-            };
-            /** @description Pagination */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.PublicShareAssetListRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.PublicShareAssetListResponseDTO"];
-                    };
-                };
-                /** @description Share not found or no longer available */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -10231,10 +12998,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Optional asset ID subset */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.PublicShareDownloadRequestDTO"];
+                    "application/json": components["schemas"]["PublicShareDownloadRequestDTO"];
                 };
             };
             responses: {
@@ -10244,7 +13010,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/zip": Record<string, never>;
+                        "application/zip": string;
                     };
                 };
                 /** @description Downloads are not enabled for this share */
@@ -10253,7 +13019,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not found */
@@ -10262,233 +13028,12 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List repositories
-         * @description Return all registered repositories.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repositories retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.ListRepositoriesResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Create repository
-         * @description Create a repository in an explicit direct-child storage folder below a registered Storage Location. Empty root_id selects the configured default. Existing .lumiliorepo targets are returned as structured recovery facts and are never opened implicitly.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Repository name */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.CreateRepositoryRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Repository created successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.CreateRepositoryResponseDTO"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Repository identity conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryConflictProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get repository
-         * @description Return a single repository.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repository retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryDTO"];
-                    };
-                };
-                /** @description Repository not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /**
-         * Remove repository registration
-         * @description Remove a non-primary repository and its catalog/index/task state after an exact repository-name confirmation. Original media, marker, and private files remain on disk.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Exact repository-name confirmation */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.RemoveRepositoryRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Repository registration removed successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
-                    };
-                };
-                /** @description Invalid confirmation */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Repository not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Primary or busy repository */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -10523,7 +13068,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryCloudStatusDTO"];
+                        "application/json": components["schemas"]["RepositoryCloudStatusDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -10532,7 +13077,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -10541,7 +13086,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -10550,7 +13095,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10586,10 +13131,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Cloud source selection */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.StartRepositoryCloudImportRequest"];
+                    "application/json": components["schemas"]["StartRepositoryCloudImportRequest"];
                 };
             };
             responses: {
@@ -10599,7 +13143,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StartCloudImportResponse"];
+                        "application/json": components["schemas"]["StartCloudImportResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -10608,7 +13152,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -10617,7 +13161,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -10626,7 +13170,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10660,10 +13213,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Cloud source */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.BindRepositoryCloudSourceRequest"];
+                    "application/json": components["schemas"]["BindRepositoryCloudSourceRequest"];
                 };
             };
             responses: {
@@ -10673,405 +13225,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StartCloudImportResponse"];
+                        "application/json": components["schemas"]["StartCloudImportResponse"];
                     };
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/removal-impact": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Preview repository removal
-         * @description Return the catalog, album, queued-work, and private-state impact of removing a non-primary repository registration. Files on disk are always preserved.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repository removal impact */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryRemovalImpactDTO"];
-                    };
-                };
-                /** @description Repository not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/rename": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rename repository
-         * @description Change the display name without changing identity, path, storage strategy, duplicate handling, owner, role, or root.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description New display name */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.RenameRepositoryRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/scan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue repository scan
-         * @description Queue a manual scan for a repository free workspace.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Scan request */
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.RepositoryScanRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Repository scan queued successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanQueuedDTO"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/scans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List repository scans
-         * @description List recent scan runs for a repository.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Limit */
-                    limit?: number;
-                    /** @description Offset */
-                    offset?: number;
-                };
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repository scan runs retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunListDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/scans/{operation_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get repository scan operation
-         * @description Return one durable Repository scan operation by immutable operation ID.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                    /** @description Scan operation UUID */
-                    operation_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repository scan operation retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunDTO"];
-                    };
-                };
-                /** @description Scan operation not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/scans/{operation_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel repository scan operation
-         * @description Request cancellation of one exact Repository scan. Previously valid files remain available until a later authoritative verification proves absence.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                    /** @description Scan operation UUID */
-                    operation_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repository scan cancellation requested */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunDTO"];
-                    };
-                };
-                /** @description Scan operation not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/{id}/scans/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get latest repository scan
-         * @description Return the latest scan run for a repository.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Latest repository scan retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunDTO"];
-                    };
-                };
-                /** @description No scan run found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11109,7 +13267,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AutoDetectStacksResponseDTO"];
+                        "application/json": components["schemas"]["AutoDetectStacksResponseDTO"];
                     };
                 };
             };
@@ -11120,120 +13278,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/repositories/lifecycle-audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List repository lifecycle audit events */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Maximum events (1-200) */
-                    limit?: number;
-                    /** @description Pagination offset */
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.ListLifecycleAuditEventsResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/storage-diagnostics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Storage Location and repository diagnostics */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.StorageDiagnosticsResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repositories/storage-support-bundle": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download a path-redacted storage support bundle */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.StorageSupportBundleDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repository-candidates": {
+    "/api/v1/settings/backup-restores/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -11241,8 +13286,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List repository candidates
-         * @description Returns bounded direct-child facts for standalone and Docker workflows without accepting arbitrary filesystem paths.
+         * Get latest database restore operation
+         * @description Return the latest durable restore receipt, if one exists.
          */
         get: {
             parameters: {
@@ -11253,249 +13298,47 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
+                /** @description Latest restore operation */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListRepositoryCandidatesResponseDTO"];
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
                     };
                 };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repository-candidates/open": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Open repository candidate
-         * @description Opens a valid .lumiliorepo by portable directory name. Prior repository-private state is isolated before an authoritative initial scan.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Stable request identifier */
-                    "Idempotency-Key"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Repository candidate */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.OpenRepositoryCandidateRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
+                /** @description Unauthorized */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryDTO"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryConflictProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repository-candidates/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resolve repository candidate identity
-         * @description Resolves a same-identity direct child using user-facing decisions; no arbitrary filesystem path is accepted.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Stable request identifier */
-                    "Idempotency-Key"?: string;
-                };
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Repository candidate decision */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.ResolveRepositoryCandidateRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RepositoryDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repository-roots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Storage Locations
-         * @description Return registered repository roots with their current reachability. Filesystem paths are admin-only through this route.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Storage Locations retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.ListRepositoryRootsResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/repository-roots/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove Storage Location registration
-         * @description Remove an empty, idle external Storage Location from Lumilio. The directory, .lumilioroot marker, and every disk file are preserved.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Storage Location UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Storage Location registration removed successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
-                    };
-                };
-                /** @description Storage Location not found */
+                /** @description No restore operation exists */
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Default, non-empty, or busy Storage Location */
-                409: {
+                /** @description Restore operation could not be read */
+                500: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11530,7 +13373,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RestoreOperationDTO"];
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11539,7 +13382,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore operation not found */
@@ -11548,7 +13391,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore operation could not be read */
@@ -11557,73 +13400,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/backup-restores/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get latest database restore operation
-         * @description Return the latest durable restore receipt, if one exists.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Latest restore operation */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.RestoreOperationDTO"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description No restore operation exists */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Restore operation could not be read */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11662,7 +13439,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.BackupListDTO"];
+                        "application/json": components["schemas"]["BackupListDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11671,7 +13448,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11680,7 +13457,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11705,7 +13482,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11714,7 +13491,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11723,7 +13500,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11766,7 +13543,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid backup name */
@@ -11775,7 +13552,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11784,7 +13561,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11793,7 +13570,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11832,7 +13609,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/octet-stream": Record<string, never>;
+                        "application/octet-stream": string;
                     };
                 };
                 /** @description Invalid backup name */
@@ -11841,7 +13618,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11850,7 +13627,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Backup not found */
@@ -11859,7 +13636,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11903,7 +13680,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RestoreOperationDTO"];
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
                     };
                 };
                 /** @description Invalid backup name */
@@ -11912,7 +13689,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11921,7 +13698,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Another restore is already in progress */
@@ -11930,7 +13707,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore could not be staged */
@@ -11939,7 +13716,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11976,7 +13753,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RuntimeInfoDTO"];
+                        "application/json": components["schemas"]["RuntimeInfoDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11985,7 +13762,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12016,11 +13793,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description System settings retrieved successfully */
                 200: {
@@ -12028,7 +13801,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SystemSettingsDTO"];
+                        "application/json": components["schemas"]["SystemSettingsDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12037,7 +13810,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12046,7 +13819,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12067,10 +13840,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description System settings patch */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateSystemSettingsDTO"];
+                    "application/json": components["schemas"]["UpdateSystemSettingsDTO"];
                 };
             };
             responses: {
@@ -12080,7 +13852,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SystemSettingsDTO"];
+                        "application/json": components["schemas"]["SystemSettingsDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -12089,7 +13861,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12098,7 +13870,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12107,7 +13879,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12134,10 +13906,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description LLM settings draft */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ValidateLLMSettingsRequestDTO"];
+                    "application/json": components["schemas"]["ValidateLLMSettingsRequestDTO"];
                 };
             };
             responses: {
@@ -12147,7 +13918,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ValidateLLMSettingsResponseDTO"];
+                        "application/json": components["schemas"]["ValidateLLMSettingsResponseDTO"];
                     };
                 };
                 /** @description LLM validation failed */
@@ -12156,7 +13927,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12165,11 +13936,216 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/primary-repository": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create primary repository during setup
+         * @description Create the single primary repository when first-run setup has not completed. Returns 409 once setup is complete.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetupPrimaryRepositoryRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreateRepositoryResponseDTO"];
+                    };
+                };
+                /** @description Setup already completed, Repository conflict, or typed storage refusal */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryCreateProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/primary-repository/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt the existing Primary Repository during setup
+         * @description Explicitly register the compatible, unregistered Repository found at the Default Storage Location's primary/ folder as this catalog's Primary Repository, keeping its identity and originals. The command binds to the setup primary target review: the expected Repository identity, the assessment token, and every reported risk acknowledged. Private state (Trash, Studio records, asset sidecars, unfinished uploads, interrupted writes, unknown files) is preserved by class under a recovery receipt; the initial scan restores each Asset's rating, liked flag, and user tags from its asset sidecar on proven content, while Albums, People, Events, and share links return only from a catalog backup. A missing layout is completed with empty directories only. Returns 409 once setup is complete, when the target is not adoptable, or with a typed storage refusal.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdoptPrimaryRepositoryRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdoptPrimaryRepositoryResponseDTO"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Setup already completed, target not adoptable, layout obstructed, Repository conflict, or typed storage refusal */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/primary-target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review the Primary Repository setup target
+         * @description Read-only review for the authenticated administrator while first-run setup has not completed: the configured Default Storage Location and its root marker, and the state of its primary/ folder with the actions setup may take (create, adopt the compatible Repository already there, or start fresh elsewhere), the risks to acknowledge, the token those acknowledgements bind to, and the private state an adoption would preserve. Nothing is written. Once setup is complete only setup_complete is reported.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SetupPrimaryTargetDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12185,7 +14161,7 @@ export interface paths {
         };
         /**
          * Get system setup status
-         * @description Report whether the first owner and primary repository have been created.
+         * @description Report whether the first owner and primary repository have been created. Public and phase-only: it never carries a host path, a marker reading, or a review token; those are the authenticated setup primary target.
          */
         get: {
             parameters: {
@@ -12202,7 +14178,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SetupStatusDTO"];
+                        "application/json": components["schemas"]["SetupStatusDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -12211,7 +14187,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12250,7 +14226,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListShareLinksResponseDTO"];
+                        "application/json": components["schemas"]["ListShareLinksResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12259,7 +14235,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12276,10 +14252,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Share link creation data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateShareLinkRequestDTO"];
+                    "application/json": components["schemas"]["CreateShareLinkRequestDTO"];
                 };
             };
             responses: {
@@ -12289,7 +14264,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateShareLinkResponseDTO"];
+                        "application/json": components["schemas"]["CreateShareLinkResponseDTO"];
                     };
                 };
                 /** @description Invalid request or source */
@@ -12298,7 +14273,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12307,7 +14282,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to create share link */
@@ -12316,7 +14291,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12356,7 +14331,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ShareLinkDTO"];
+                        "application/json": components["schemas"]["ShareLinkDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12365,7 +14340,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -12374,7 +14349,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12403,7 +14378,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Share link must be expired or revoked first */
@@ -12412,7 +14387,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12421,7 +14396,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -12430,7 +14405,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12451,10 +14426,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Share link update */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateShareLinkRequestDTO"];
+                    "application/json": components["schemas"]["UpdateShareLinkRequestDTO"];
                 };
             };
             responses: {
@@ -12464,7 +14438,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ShareLinkDTO"];
+                        "application/json": components["schemas"]["ShareLinkDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -12473,7 +14447,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12482,7 +14456,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -12491,7 +14465,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12529,7 +14503,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ShareLinkDTO"];
+                        "application/json": components["schemas"]["ShareLinkDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12538,7 +14512,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -12547,7 +14521,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12572,31 +14546,18 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /**
-                     * @description Scientific name
-                     * @example "Rucervus duvaucelii"
-                     */
+                    /** @description Scientific name */
                     scientific_name?: string;
-                    /**
-                     * @description Common name fallback
-                     * @example "Barasingha"
-                     */
+                    /** @description Common name fallback */
                     common_name?: string;
-                    /**
-                     * @description iNaturalist locale for localized common names and wiki summaries
-                     * @example "zh"
-                     */
+                    /** @description iNaturalist locale for localized common names and wiki summaries */
                     locale?: string;
                 };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Species reference retrieved successfully */
                 200: {
@@ -12604,7 +14565,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SpeciesReferenceResponseDTO"];
+                        "application/json": components["schemas"]["SpeciesReferenceResponseDTO"];
                     };
                 };
                 /** @description Invalid query */
@@ -12613,7 +14574,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Species reference not found */
@@ -12622,7 +14583,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12631,7 +14592,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12673,7 +14634,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.AvailableYearsResponse"];
+                        "application/json": components["schemas"]["AvailableYearsResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -12682,7 +14643,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -12691,7 +14652,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12735,7 +14696,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.CameraLensStatsResponse"];
+                        "application/json": components["schemas"]["CameraLensStatsResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -12744,7 +14705,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -12753,7 +14714,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12803,7 +14764,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.HeatmapResponse"];
+                        "application/json": components["schemas"]["HeatmapResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -12812,7 +14773,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -12821,7 +14782,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12863,7 +14824,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.FocalLengthDistributionResponse"];
+                        "application/json": components["schemas"]["FocalLengthDistributionResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -12872,7 +14833,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -12881,7 +14842,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12925,7 +14886,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.TimeDistributionResponse"];
+                        "application/json": components["schemas"]["TimeDistributionResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -12934,7 +14895,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -12943,7 +14904,1681 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assess a Repository create target
+         * @description Read-only review of the direct-child folder a create command would use below a registered Storage Location: support, typed refusal, the risks the administrator must acknowledge, and the token those acknowledgements are bound to. Capacity changes keep the token valid; a changed mount, marker, or risk set invalidates it. No path is accepted or returned.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StorageAssessmentRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageAssessmentDTO"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Storage Location or storage folder conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryConflictProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List repository lifecycle audit events */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Maximum events (1-200) */
+                    limit?: number;
+                    /** @description Pagination offset */
+                    offset?: number;
+                    /** @description Only events about this target type */
+                    target_type?: string;
+                    /** @description Only events about this target */
+                    target_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListLifecycleAuditEventsResponseDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List repository candidates
+         * @description Returns bounded direct-child facts for standalone and Docker workflows without accepting arbitrary filesystem paths.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListRepositoryCandidatesResponseDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/candidates/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open repository candidate
+         * @description Opens a valid .lumiliorepo by portable directory name. Prior repository-private state is preserved by class under a recovery receipt (Trash held, Studio records reassociated on proven content, staging and interrupted writes kept for export) before an authoritative initial scan, which restores each Asset's rating, liked flag, and user tags from its asset sidecar on proven content. Albums, People, Events, and share links return only from a catalog backup.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpenRepositoryCandidateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Confirmation required, stale assessment, typed storage refusal, Repository conflict, or a Repository command refusal */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryCandidateProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/candidates/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve repository candidate identity
+         * @description Resolves a same-identity direct child using user-facing decisions; no arbitrary filesystem path is accepted.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResolveRepositoryCandidateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Confirmation required, stale assessment, typed storage refusal, Repository conflict, or a Repository command refusal */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryCandidateProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Storage Location and repository diagnostics */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageDiagnosticsResponseDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/locations/{id}/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach Storage Location registration
+         * @description Remove an empty, idle external Storage Location from Lumilio. Original files are preserved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    /** @description Storage Location UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/locations/{id}/detach-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Storage Location detach impact */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Storage Location UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageLocationRemovalImpactDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/native-capability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get native host capability */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NativeHostCapabilityDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/native-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List unfinished native host actions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostActionDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Request a native host storage action
+         * @description Creates a persistent, expiring task. Filesystem paths and approval nonces never enter this HTTP request or response.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateHostActionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostActionDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/native-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get native host action */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Host action ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostActionDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/native-tasks/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel native host action */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Host action ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostActionDTO"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/native-tasks/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve native host action conflict
+         * @description Applies an explicit recovery decision after a native selection exposed an identity conflict.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Host action ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResolveHostActionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HostActionDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create repository
+         * @description Create a repository in an explicit direct-child storage folder below a registered Storage Location. Empty storage_location_id selects the configured default. Existing .lumiliorepo targets are returned as structured recovery facts and are never opened implicitly.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateRepositoryRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Repository created successfully */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreateRepositoryResponseDTO"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository conflict or typed storage refusal (confirmation required, stale assessment, unsupported filesystem, not a mounted volume, observation unknown, permission denied, materialization required) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryCreateProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach repository registration
+         * @description Remove a non-primary repository registration after an exact repository-name confirmation. Original media remains on disk.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RemoveRepositoryRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DetachRepositoryResponseDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Action withheld by the role-aware policy (the Primary is protected), Repository busy, or a reused Idempotency-Key with another payload */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryCommandProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/detach-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview repository detach impact */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryRemovalImpactDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get repository recovery inventory
+         * @description Return the recovery receipts of a Repository, every preserved private file that awaits or had a decision, and the inherited Trash still held out of automatic expiry. Paths are relative to the Repository's private workspace.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryRecoveryDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/recovery/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a recovery item
+         * @description Remove one preserved private file from disk and record the decision in the Repository's recovery receipt. Reassociated Studio records are live state and cannot be deleted here.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                    /** @description Recovery item UUID */
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryRecoveryItemDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The item is not deletable from the inventory */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/recovery/items/{item}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a recovery item
+         * @description Download the bytes of one preserved private file (uncommitted staging, an unknown file, or an unproven Studio record) as an attachment. The item is unchanged.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                    /** @description Recovery item UUID */
+                    item: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rename repository
+         * @description Change the display name without changing identity, path, storage strategy, duplicate handling, owner, role, or root.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RenameRepositoryRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Idempotency-Key"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RenameRepositoryResponseDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Action withheld by the role-aware policy, Repository busy, ownership held elsewhere, identity mismatch, or a reused Idempotency-Key with another payload */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RepositoryCommandProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List repository scans
+         * @description List recent scan runs for a repository.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Limit */
+                    limit?: number;
+                    /** @description Offset */
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Repository scan runs retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryScanRunListDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Queue repository scan
+         * @description Queue a full scan of a repository. A request joins a scan that is already queued.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Repository scan queued successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryScanQueuedDTO"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/verifications/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get latest repository scan
+         * @description Return the latest scan run for a repository.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest repository scan retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
+                    };
+                };
+                /** @description No scan run found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/verifications/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get repository scan operation
+         * @description Return one durable Repository scan operation by immutable operation ID.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                    /** @description Scan operation UUID */
+                    operation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Repository scan operation retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
+                    };
+                };
+                /** @description Scan operation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/verifications/{operation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel repository scan operation
+         * @description Request cancellation of one exact Repository scan. A queued scan ends at once; a running scan stops at its next turn and marks nothing further missing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                    /** @description Scan operation UUID */
+                    operation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Repository scan cancellation requested */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
+                    };
+                };
+                /** @description Scan operation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/support-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a path-redacted storage support bundle */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageSupportBundleDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List storage targets
+         * @description Return repository selectors with read and upload admission. Omits paths, Storage Locations, capacity, and verification.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageTargetsResponseDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get admin storage view
+         * @description Return Storage Locations, repositories, and capacity groups for administration.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorageViewResponseDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12979,11 +16614,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Users retrieved successfully */
                 200: {
@@ -12991,7 +16622,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListUsersResponseDTO"];
+                        "application/json": components["schemas"]["ListUsersResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13000,7 +16631,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -13009,7 +16640,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13018,205 +16649,13 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update user
-         * @description Update user identity, role, status, and avatar fields as an administrator.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description User ID */
-                    id: number;
-                };
-                cookie?: never;
-            };
-            /** @description User update payload */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["dto.AdminUpdateUserRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description User updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.UserDTO"];
-                    };
-                };
-                /** @description Invalid request data */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description User not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description User already exists */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/users/{id}/reset-access": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reset user access
-         * @description Generate a temporary password, require a password change on next login, invalidate existing sessions, and clear passkeys, TOTP, and recovery codes for a user.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description User ID */
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description User access reset successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["dto.ResetAccessResponseDTO"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description User not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
-                    };
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -13247,10 +16686,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Password change payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ChangePasswordRequestDTO"];
+                    "application/json": components["schemas"]["ChangePasswordRequestDTO"];
                 };
             };
             responses: {
@@ -13260,7 +16698,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request data */
@@ -13269,7 +16707,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Current password is incorrect */
@@ -13278,7 +16716,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13287,7 +16725,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13318,10 +16756,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Profile update payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateOwnProfileRequestDTO"];
+                    "application/json": components["schemas"]["UpdateOwnProfileRequestDTO"];
                 };
             };
             responses: {
@@ -13331,7 +16768,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UserDTO"];
+                        "application/json": components["schemas"]["UserDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -13340,7 +16777,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13349,7 +16786,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13358,111 +16795,223 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
         };
         trace?: never;
     };
+    "/api/v1/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update user
+         * @description Update user identity, role, status, and avatar fields as an administrator.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description User ID */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminUpdateUserRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description User updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDTO"];
+                    };
+                };
+                /** @description Invalid request data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description User already exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/users/{id}/reset-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset user access
+         * @description Generate a temporary password, require a password change on next login, invalidate existing sessions, and clear passkeys, TOTP, and recovery codes for a user.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description User ID */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description User access reset successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResetAccessResponseDTO"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description User not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        "api.ProblemResponse": components["schemas"]["api.AboutBlankProblem"] | components["schemas"]["api.AgentOperationFailedProblem"] | components["schemas"]["api.AuthAuthenticationRequiredProblem"] | components["schemas"]["api.AuthInvalidCredentialsProblem"] | components["schemas"]["api.AuthMfaInvalidProblem"] | components["schemas"]["api.AuthPasskeyUnavailableProblem"] | components["schemas"]["api.AuthPermissionDeniedProblem"] | components["schemas"]["api.AuthRateLimitedProblem"] | components["schemas"]["api.AuthSessionExpiredProblem"] | components["schemas"]["api.AuthUntrustedOriginProblem"] | components["schemas"]["api.BackupRestoreFailedProblem"] | components["schemas"]["api.BootstrapAppNotInitializedProblem"] | components["schemas"]["api.CloudImportFailedProblem"] | components["schemas"]["api.LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["api.MediaImageEmbeddingMissingProblem"] | components["schemas"]["api.MediaInvalidRequestProblem"] | components["schemas"]["api.RepositoryConflictProblem"] | components["schemas"]["api.RepositoryScanFailedProblem"] | components["schemas"]["api.RepositoryScanIncompleteProblem"] | components["schemas"]["api.RepositoryUnavailableProblem"] | components["schemas"]["api.ServiceUnavailableProblem"] | components["schemas"]["api.StorageConfirmationRequiredProblem"] | components["schemas"]["api.StorageHostActionExpiredProblem"] | components["schemas"]["api.StorageHostActionFailedProblem"] | components["schemas"]["api.UploadProcessingFailedProblem"];
-        "api.RepositoryConflictProblemResponse": {
-            actions?: string[];
-            conflict_type: string;
+        AboutBlankProblem: {
             /** Format: uri */
             instance: string;
-            repository_id?: string;
-            /** @constant */
-            status: 409;
+            status: number;
             /**
-             * Format: uri
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
-            type: "https://lumilio.org/problems/repository/conflict";
+            type: "about:blank";
         };
-        "api.SuccessResponse": {
-            /** @example Operation completed successfully */
-            message?: string;
-        };
-        "core.EffectReceipt": {
-            album_id?: number;
-            already_committed?: boolean;
-            count?: number;
-            effect_id?: string;
-            message?: string;
-            status?: string;
-            tool_name?: string;
-        };
-        /** @enum {string} */
-        "dbtypes.AssetType": "PHOTO" | "VIDEO" | "AUDIO";
-        "dbtypes.AudioSpecificMetadata": {
-            /** @example Album Title */
-            album?: string;
-            /** @example John Doe */
-            artist?: string;
-            /** @example 128000 */
-            bitrate?: number;
-            /** @example 2 */
-            channels?: number;
-            /** @example AAC */
-            codec?: string;
-            /** @example Song Description */
-            description?: string;
-            /** @example Pop */
-            genre?: string;
-            /** @example 44100 */
-            sample_rate?: number;
-            /** @example Song Title */
-            title?: string;
-            /** @example 2023 */
-            year?: number;
-        };
-        "dbtypes.PhotoSpecificMetadata": {
-            camera_make?: string;
-            camera_model?: string;
-            content_identifier?: string;
-            description?: string;
-            exposure_compensation?: number;
-            exposure_time?: string;
-            f_number?: number;
-            focal_length?: number;
-            is_raw?: boolean;
-            iso_speed?: number;
-            lens_model?: string;
-        };
-        "dbtypes.SpeciesPredictionMeta": {
-            /** @description 物种标签 */
-            label?: string;
-            /** @description 置信度分数 */
-            score?: number;
-        };
-        "dbtypes.VideoSpecificMetadata": {
-            /** @example 1000000 */
-            bitrate?: number;
-            /** @example Canon */
-            camera_make?: string;
-            /** @example Canon EOS 5D Mark IV */
-            camera_model?: string;
-            /** @example H.264 */
-            codec?: string;
-            content_identifier?: string;
-            /** @example A beautiful sunset over the ocean */
-            description?: string;
-            /** @example 30 */
-            frame_rate?: number;
-        };
-        "dto.AddAssetTagRequestDTO": {
+        AddAssetTagRequestDTO: {
             /** @example vacation */
             tag_name: string;
         };
-        "dto.AddAssetToAlbumRequestDTO": {
-            position?: number;
+        AddAssetToAlbumRequestDTO: {
+            /** Format: int32 */
+            position?: number | null;
         };
-        "dto.AdminUpdateUserRequestDTO": {
+        AdminUpdateUserRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             avatar_asset_id?: string;
             /** @example Alex Chen */
@@ -13477,289 +17026,521 @@ export interface components {
             /** @example alex */
             username?: string;
         };
-        "dto.AgentDateRangeDTO": {
-            from?: string;
-            to?: string;
+        AdmissionDecisionDTO: {
+            /** @example true */
+            allowed: boolean;
+            /**
+             * @example [
+             *       "offline",
+             *       "paused"
+             *     ]
+             */
+            reasons: string[];
         };
-        "dto.AgentFacetBucket": {
+        AdoptPrimaryRepositoryRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            expected_repository_id: string;
+        };
+        AdoptPrimaryRepositoryResponseDTO: {
+            acknowledged_risks: string[];
+            /**
+             * @example [
+             *       ".lumilio"
+             *     ]
+             */
+            layout_repaired?: string[];
+            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            recovery_receipt_id?: string;
+            replayed: boolean;
+            repository: components["schemas"]["RepositoryDTO"];
+        };
+        AgentCancelRequest: {
+            /** Format: uuid */
+            run_id: string;
+            thread_id: string;
+        };
+        AgentCancelResponse: {
+            run_id: string;
+            /** @enum {string} */
+            status: "cancel_requested" | "cancelled" | "completed" | "failed";
+            thread_id: string;
+        };
+        AgentChatRequest: {
+            context?: components["schemas"]["ContextItem"][];
+            mentions?: components["schemas"]["MentionItem"][];
+            /** @enum {string} */
+            mode: "free" | "review" | "organize" | "analyze" | "curate";
+            query: string;
+            thread_id?: string;
+        };
+        AgentDateRangeDTO: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+        };
+        AgentEffectStatusResponse: {
+            effect_id: string;
+            receipt?: components["schemas"]["EffectReceipt"];
+            /** @enum {string} */
+            status: "pending" | "committed" | "rejected" | "cancelled" | "failed";
+        };
+        AgentFacetBucket: {
             /** @example 2025-04 */
-            bucket?: string;
-            /** @example 12 */
-            count?: number;
+            bucket: string;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            count: number;
         };
-        "dto.AgentNameCountDTO": {
-            /** @example 42 */
-            count?: number;
+        AgentMusicRefDTO: {
+            /** Format: int64 */
+            total: number;
+            tracks: components["schemas"]["MusicTrackDTO"][];
+            truncated: boolean;
+        };
+        AgentNameCountDTO: {
+            /**
+             * Format: int64
+             * @example 42
+             */
+            count: number;
             /** @example Kyoto */
-            name?: string;
+            name: string;
         };
-        "dto.AgentPinDTO": {
-            /** @example 24 */
-            count?: number;
-            created_at?: string;
-            facets?: components["schemas"]["dto.AgentRefFacetsDTO"];
+        AgentOperationFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/agent/operation-failed";
+        };
+        AgentOperationFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/agent/operation-failed";
+        };
+        AgentPinDTO: {
+            /**
+             * Format: int64
+             * @example 24
+             */
+            count: number;
+            /** Format: date-time */
+            created_at: string;
+            facets?: components["schemas"]["AgentRefFacetsDTO"];
             fallback_reason?: string;
             /** @enum {string} */
             hydration_source?: "live_replay" | "frozen_snapshot" | "frozen_fallback";
+            /** Format: date-time */
             last_successful_refresh_at?: string;
-            layout?: components["schemas"]["dto.AgentPinLayoutDTO"];
+            layout: components["schemas"]["AgentPinLayoutDTO"];
             /**
              * @example frozen
              * @enum {string}
              */
-            mode?: "frozen" | "live";
+            mode: "frozen" | "live";
             /** @example 7d4df41e-9aa2-4d44-9a3d-111111111111 */
-            pin_id?: string;
+            pin_id: string;
             summary?: string;
             /** @example Kyoto 2025 */
-            title?: string;
+            title: string;
             truncated?: boolean;
             /** @example cover_card */
-            widget?: string;
+            widget: string;
         };
-        "dto.AgentPinLayoutDTO": {
-            /** @example 4 */
+        AgentPinLayoutDTO: {
+            /**
+             * Format: int64
+             * @example 4
+             */
             h?: number;
-            /** @example 4 */
+            /**
+             * Format: int64
+             * @example 4
+             */
             w?: number;
-            /** @example 0 */
+            /**
+             * Format: int64
+             * @example 0
+             */
             x?: number;
-            /** @example 0 */
+            /**
+             * Format: int64
+             * @example 0
+             */
             y?: number;
         };
-        "dto.AgentPinLayoutItemDTO": {
+        AgentPinLayoutItemDTO: {
+            /** Format: int64 */
             h?: number;
             pin_id: string;
+            /** Format: int64 */
             w?: number;
+            /** Format: int64 */
             x?: number;
+            /** Format: int64 */
             y?: number;
         };
-        "dto.AgentQualityStatsDTO": {
-            /** @example 5.1 */
-            p25?: number;
-            /** @example 5.7 */
-            p50?: number;
-            /** @example 6.3 */
-            p75?: number;
-            /** @example 7 */
-            p90?: number;
-            /** @example 318 */
-            scored?: number;
-            /** @example 2 */
-            unscored?: number;
+        AgentQualityStatsDTO: {
+            /**
+             * Format: double
+             * @example 5.1
+             */
+            p25: number;
+            /**
+             * Format: double
+             * @example 5.7
+             */
+            p50: number;
+            /**
+             * Format: double
+             * @example 6.3
+             */
+            p75: number;
+            /**
+             * Format: double
+             * @example 7
+             */
+            p90: number;
+            /**
+             * Format: int64
+             * @example 318
+             */
+            scored: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            unscored: number;
         };
-        "dto.AgentRefAssetsDTO": {
-            assets?: components["schemas"]["dto.AssetDTO"][];
-            pagination?: components["schemas"]["dto.PaginationDTO"];
-            /** @example 97 */
-            total?: number;
+        AgentRefAssetsDTO: {
+            assets: components["schemas"]["AssetDTO"][];
+            pagination: components["schemas"]["PaginationDTO"];
+            /**
+             * Format: int64
+             * @example 97
+             */
+            total: number;
         };
-        "dto.AgentRefDTO": {
-            /** @example 97 */
-            count?: number;
-            created_at?: string;
-            facets?: components["schemas"]["dto.AgentRefFacetsDTO"];
+        AgentRefDTO: {
+            /**
+             * Format: int64
+             * @example 97
+             */
+            count: number;
+            /** Format: date-time */
+            created_at: string;
+            facets?: components["schemas"]["AgentRefFacetsDTO"];
             /** @example combine */
             op?: string;
             /** @example r3_kyoto */
-            ref_id?: string;
+            ref_id: string;
             truncated?: boolean;
         };
-        "dto.AgentRefFacetsDTO": {
-            cameras?: components["schemas"]["dto.AgentNameCountDTO"][];
-            count?: number;
-            date_range?: components["schemas"]["dto.AgentDateRangeDTO"];
-            focal_lengths?: components["schemas"]["dto.AgentNameCountDTO"][];
-            histogram?: components["schemas"]["dto.AgentFacetBucket"][];
+        AgentRefFacetsDTO: {
+            cameras?: components["schemas"]["AgentNameCountDTO"][];
+            /** Format: int64 */
+            count: number;
+            date_range?: components["schemas"]["AgentDateRangeDTO"];
+            focal_lengths?: components["schemas"]["AgentNameCountDTO"][];
+            histogram?: components["schemas"]["AgentFacetBucket"][];
             /**
              * @example day
              * @enum {string}
              */
             histogram_granularity?: "hour" | "day" | "month" | "year";
-            lenses?: components["schemas"]["dto.AgentNameCountDTO"][];
+            lenses?: components["schemas"]["AgentNameCountDTO"][];
+            /** Format: int64 */
             liked_count?: number;
-            quality?: components["schemas"]["dto.AgentQualityStatsDTO"];
+            quality?: components["schemas"]["AgentQualityStatsDTO"];
             rating_dist?: number[];
-            top_people?: components["schemas"]["dto.AgentNameCountDTO"][];
-            top_places?: components["schemas"]["dto.AgentNameCountDTO"][];
+            top_people?: components["schemas"]["AgentNameCountDTO"][];
+            top_places?: components["schemas"]["AgentNameCountDTO"][];
             types?: {
                 [key: string]: number;
             };
         };
-        "dto.AlbumAssetDTO": {
+        AgentResumeRequest: {
+            targets: {
+                [key: string]: unknown;
+            };
+            thread_id: string;
+        };
+        AlbumAssetDTO: {
+            /** Format: date-time */
             added_time?: string;
-            asset_id?: string;
+            asset_id: string;
+            /** Format: int32 */
             capture_offset_minutes?: number;
-            content_id?: string;
-            deleted_at?: string;
-            duration?: number;
+            content_id: string;
+            /** Format: double */
+            duration: number | null;
+            /** Format: int64 */
             file_size?: number;
+            /** Format: double */
             gps_latitude?: number;
+            /** Format: double */
             gps_longitude?: number;
             hash?: string;
-            height?: number;
-            is_deleted?: boolean;
+            /** Format: int32 */
+            height: number | null;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
             liked?: boolean;
-            mime_type?: string;
-            original_filename?: string;
-            owner_id?: number;
+            mime_type: string;
+            original_filename: string;
+            /** Format: int32 */
+            owner_id: number | null;
+            /** Format: int32 */
             position?: number;
+            /** Format: int32 */
             rating?: number;
-            species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
-            status?: number[];
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
+            /** Format: date-time */
             taken_time?: string;
-            type?: string;
-            upload_time?: string;
-            width?: number;
+            type: string;
+            /** Format: date-time */
+            upload_time: string;
+            /** Format: int32 */
+            width: number | null;
         };
-        "dto.AlbumAssetsResponseDTO": {
-            album_id?: number;
-            assets?: components["schemas"]["dto.AlbumAssetDTO"][];
-            count?: number;
+        AlbumAssetsResponseDTO: {
+            /** Format: int64 */
+            album_id: number;
+            assets: components["schemas"]["AlbumAssetDTO"][];
+            /** Format: int64 */
+            count: number;
         };
-        "dto.AssetAlbumDTO": {
+        AssetAlbumDTO: {
+            /** Format: date-time */
             added_time?: string;
-            album_id?: number;
-            album_name?: string;
-            album_type?: string;
-            asset_count?: number;
-            cover_asset_id?: string;
-            created_at?: string;
-            description?: string;
+            /** Format: int32 */
+            album_id: number;
+            album_name: string;
+            album_type: string;
+            /** Format: int64 */
+            asset_count: number;
+            cover_asset_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
             display_cover_asset_id?: string;
+            /** Format: int32 */
             position?: number;
-            updated_at?: string;
-            user_id?: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
+            user_id: number;
         };
-        "dto.AssetAlbumRefDTO": {
+        AssetAlbumRefDTO: {
+            /** Format: date-time */
             added_time?: string;
-            album_id?: number;
-            album_name?: string;
+            /** Format: int32 */
+            album_id: number;
+            album_name: string;
+            /** Format: int32 */
             position?: number;
         };
-        "dto.AssetAlbumsResponseDTO": {
-            albums?: components["schemas"]["dto.AssetAlbumDTO"][];
-            asset_id?: string;
-            count?: number;
+        AssetAlbumsResponseDTO: {
+            albums: components["schemas"]["AssetAlbumDTO"][];
+            asset_id: string;
+            /** Format: int64 */
+            count: number;
         };
-        "dto.AssetDTO": {
-            asset_id?: string;
+        AssetDTO: {
+            asset_id: string;
+            /** Format: int32 */
             capture_offset_minutes?: number;
-            content_id?: string;
-            deleted_at?: string;
-            duration?: number;
+            content_id: string;
+            /** Format: double */
+            duration: number | null;
+            /** Format: int64 */
             file_size?: number;
+            /** Format: double */
             gps_latitude?: number;
+            /** Format: double */
             gps_longitude?: number;
             hash?: string;
-            height?: number;
-            is_deleted?: boolean;
+            /** Format: int32 */
+            height: number | null;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
             liked?: boolean;
-            mime_type?: string;
-            original_filename?: string;
-            owner_id?: number;
+            mime_type: string;
+            original_filename: string;
+            /** Format: int32 */
+            owner_id: number | null;
+            /** Format: int32 */
             rating?: number;
-            species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
-            status?: number[];
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
+            /** Format: date-time */
             taken_time?: string;
-            type?: string;
-            upload_time?: string;
-            width?: number;
+            type: string;
+            /** Format: date-time */
+            upload_time: string;
+            /** Format: int32 */
+            width: number | null;
         };
-        "dto.AssetDetailDTO": {
-            albums?: components["schemas"]["dto.AssetAlbumRefDTO"][];
-            asset_id?: string;
+        AssetDeleteImpactDTO: {
+            /** Format: int64 */
+            assets: number;
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            files: number;
+            repositories: components["schemas"]["AssetImpactRepositoryDTO"][];
+            /** Format: int64 */
+            retention_days: number;
+        };
+        AssetDetailDTO: {
+            albums?: components["schemas"]["AssetAlbumRefDTO"][];
+            asset_id: string;
+            /** Format: int32 */
             capture_offset_minutes?: number;
-            content_id?: string;
-            deleted_at?: string;
-            duration?: number;
-            face_result?: components["schemas"]["dto.AssetFaceResultDTO"];
+            content_id: string;
+            /** Format: double */
+            duration: number | null;
+            face_result?: components["schemas"]["AssetFaceResultDTO"];
+            /** Format: int64 */
             file_size?: number;
+            /** Format: double */
             gps_latitude?: number;
+            /** Format: double */
             gps_longitude?: number;
             hash?: string;
-            height?: number;
-            is_deleted?: boolean;
+            /** Format: int32 */
+            height: number | null;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
             liked?: boolean;
-            mime_type?: string;
-            ocr_result?: components["schemas"]["dto.AssetOCRResultDTO"];
-            original_filename?: string;
-            owner_id?: number;
+            mime_type: string;
+            ocr_result?: components["schemas"]["AssetOCRResultDTO"];
+            original_filename: string;
+            /** Format: int32 */
+            owner_id: number | null;
+            /** Format: int32 */
             rating?: number;
-            species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
-            status?: number[];
-            tags?: components["schemas"]["dto.AssetTagDTO"][];
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
+            tags?: components["schemas"]["AssetTagDTO"][];
+            /** Format: date-time */
             taken_time?: string;
-            thumbnails?: components["schemas"]["dto.AssetThumbnailDTO"][];
-            type?: string;
-            upload_time?: string;
-            width?: number;
+            thumbnails?: components["schemas"]["AssetThumbnailDTO"][];
+            type: string;
+            /** Format: date-time */
+            upload_time: string;
+            /** Format: int32 */
+            width: number | null;
         };
-        "dto.AssetExifResponseDTO": {
-            asset_id?: string;
-            exif_raw?: Record<string, never>;
+        AssetExifResponseDTO: {
+            asset_id: string;
+            exif_raw: {
+                [key: string]: unknown;
+            };
         };
-        "dto.AssetFaceItemDTO": {
+        AssetFaceItemDTO: {
             age_group?: string;
             bounding_box?: Record<string, never>;
+            /** Format: int32 */
             cluster_id?: number;
             cluster_name?: string;
+            /** Format: double */
             confidence?: number;
             ethnicity?: string;
             expression?: string;
             face_id?: string;
             gender?: string;
-            id?: number;
+            /** Format: int64 */
+            id: number;
             is_primary?: boolean;
         };
-        "dto.AssetFaceResultDTO": {
+        AssetFaceResultDTO: {
+            /** Format: date-time */
             created_at?: string;
-            faces?: components["schemas"]["dto.AssetFaceItemDTO"][];
-            model_id?: string;
+            faces: components["schemas"]["AssetFaceItemDTO"][];
+            model_id: string;
+            /** Format: int32 */
             processing_time_ms?: number;
+            /** Format: int32 */
             total_faces?: number;
+            /** Format: date-time */
             updated_at?: string;
         };
-        /** @description Unified filter options */
-        "dto.AssetFilterDTO": {
-            /** @example 123 */
+        AssetFilterDTO: {
+            /**
+             * Format: int64
+             * @example 123
+             */
             album_id?: number;
             /** @example Canon EOS R5 */
             camera_model?: string;
-            date?: components["schemas"]["dto.DateRangeDTO"];
+            date?: components["schemas"]["DateRangeDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             event_id?: string;
-            filename?: components["schemas"]["dto.FilenameFilterDTO"];
+            filename?: components["schemas"]["FilenameFilterDTO"];
             /** @example inbox/2026/05 */
             folder_path?: string;
-            /**
-             * @description FolderRecursive controls whether FolderPath matches descendants (default true) or direct contents only.
-             * @example true
-             */
+            /** @example true */
             folder_recursive?: boolean;
-            /** @example false */
-            is_deleted?: boolean;
             /** @example EF 50mm f/1.8 */
             lens?: string;
+            /**
+             * @example active
+             * @enum {string}
+             */
+            lifecycle_state?: "active" | "missing" | "trashed";
             /** @example true */
             liked?: boolean;
-            location?: components["schemas"]["dto.LocationBBoxDTO"];
-            media_item?: components["schemas"]["dto.MediaItemFilterDTO"];
-            /** @example 123 */
+            location?: components["schemas"]["LocationBBoxDTO"];
+            media_item?: components["schemas"]["MediaItemFilterDTO"];
+            /**
+             * Format: int32
+             * @example 123
+             */
             owner_id?: number;
-            /** @example 42 */
+            /**
+             * Format: int32
+             * @example 42
+             */
             person_id?: number;
-            /** @example 5 */
+            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
+            place_key?: string;
+            /**
+             * Format: int64
+             * @example 5
+             */
             rating?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            stack?: components["schemas"]["dto.StackFilterDTO"];
+            stack?: components["schemas"]["StackFilterDTO"];
             /** @example document */
             tag_name?: string;
             tag_names?: string[];
@@ -13771,7 +17552,6 @@ export interface components {
              */
             type?: "PHOTO" | "VIDEO" | "AUDIO";
             /**
-             * @description Multiple asset types
              * @example [
              *       "PHOTO",
              *       "VIDEO"
@@ -13779,88 +17559,214 @@ export interface components {
              */
             types?: string[];
         };
-        "dto.AssetIndexingStatsResponseDTO": {
-            /** @example 2400 */
-            photo_total?: number;
-            /** @example 1 */
-            reindex_jobs?: number;
-            tasks?: components["schemas"]["dto.AssetIndexingTaskSetStatsDTO"];
-            /** @example 120 */
-            video_total?: number;
+        AssetImpactRepositoryDTO: {
+            id: string;
+            name: string;
         };
-        "dto.AssetIndexingTaskSetStatsDTO": {
-            bioclip?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            face?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            ocr?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            semantic?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            video_semantic?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
+        AssetIndexingRebuildStatusDTO: {
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id: string;
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            state: "pending" | "completed" | "failed";
+            /** @example attempts_exhausted */
+            terminal_error?: string;
         };
-        "dto.AssetIndexingTaskStatsDTO": {
-            /** @example 1200 */
-            indexed_count?: number;
-            /** @example 12 */
-            queued_jobs?: number;
-            /** @example 2400 */
-            total_count?: number;
+        AssetIndexingStatsResponseDTO: {
+            /**
+             * Format: int64
+             * @example 2400
+             */
+            photo_total: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            reindex_jobs: number;
+            tasks: components["schemas"]["AssetIndexingTaskSetStatsDTO"];
+            /**
+             * Format: int64
+             * @example 120
+             */
+            video_total: number;
         };
-        "dto.AssetListResponseDTO": {
-            assets?: components["schemas"]["dto.AssetDTO"][];
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 150 */
+        AssetIndexingTaskSetStatsDTO: {
+            bioclip: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            face: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            ocr: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            semantic: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            video_semantic: components["schemas"]["AssetIndexingTaskStatsDTO"];
+        };
+        AssetIndexingTaskStatsDTO: {
+            /**
+             * Format: int64
+             * @example 1200
+             */
+            indexed_count: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            queued_jobs: number;
+            /**
+             * Format: int64
+             * @example 2400
+             */
+            total_count: number;
+        };
+        AssetLifecycleResultDTO: {
+            /** Format: int64 */
+            assets: number;
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            entries: number;
+            /** Format: int64 */
+            files: number;
+            renamed: components["schemas"]["AssetRestoredPathDTO"][];
+        };
+        AssetListResponseDTO: {
+            assets: components["schemas"]["AssetDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 150
+             */
             total?: number;
         };
-        "dto.AssetMapPointDTO": {
+        AssetMapPointDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /** @example 37.7749 */
-            gps_latitude?: number;
-            /** @example -122.4194 */
-            gps_longitude?: number;
+            asset_id: string;
+            /**
+             * Format: double
+             * @example 37.7749
+             */
+            gps_latitude: number;
+            /**
+             * Format: double
+             * @example -122.4194
+             */
+            gps_longitude: number;
             /** @example IMG_1234.HEIC */
-            original_filename?: string;
-            /** @example 2026-02-09T08:30:00Z */
+            original_filename: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-09T08:30:00Z
+             */
             taken_time?: string;
-            /** @example 2026-02-10T12:00:00Z */
-            upload_time?: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-10T12:00:00Z
+             */
+            upload_time: string;
         };
-        "dto.AssetMapPointListResponseDTO": {
-            /** @example 1000 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            points?: components["schemas"]["dto.AssetMapPointDTO"][];
-            /** @example 1500 */
+        AssetMapPointListResponseDTO: {
+            /**
+             * Format: int64
+             * @example 1000
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            points: components["schemas"]["AssetMapPointDTO"][];
+            /**
+             * Format: int64
+             * @example 1500
+             */
             total?: number;
         };
-        "dto.AssetOCRResultDTO": {
+        AssetMissingProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/missing";
+        };
+        AssetMissingProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/missing";
+        };
+        AssetOCRResultDTO: {
+            /** Format: date-time */
             created_at?: string;
-            model_id?: string;
+            model_id: string;
+            /** Format: int32 */
             processing_time_ms?: number;
-            text_items?: components["schemas"]["dto.AssetOCRTextItemDTO"][];
+            text_items: components["schemas"]["AssetOCRTextItemDTO"][];
+            /** Format: int32 */
             total_count?: number;
+            /** Format: date-time */
             updated_at?: string;
         };
-        "dto.AssetOCRTextItemDTO": {
+        AssetOCRTextItemDTO: {
+            /** Format: double */
             area_pixels?: number;
             bounding_box?: Record<string, never>;
+            /** Format: double */
             confidence?: number;
-            id?: number;
-            text_content?: string;
+            /** Format: int64 */
+            id: number;
+            text_content: string;
+            /** Format: int32 */
             text_length?: number;
         };
-        "dto.AssetQueryRequestDTO": {
-            filter?: components["schemas"]["dto.AssetFilterDTO"];
-            pagination?: components["schemas"]["dto.PaginationDTO"];
+        AssetOfflineProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
             /**
-             * @description Search keyword (optional)
-             * @example sunset photo
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
+            type: "https://lumilio.org/problems/asset/offline";
+        };
+        AssetOfflineProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/offline";
+        };
+        AssetPurgeRequestDTO: {
+            asset_ids?: string[];
+            /** @description Must be true */
+            confirm: boolean;
+            repository_id?: string;
+        };
+        AssetQueryRequestDTO: {
+            filter?: components["schemas"]["AssetFilterDTO"];
+            pagination?: components["schemas"]["PaginationDTO"];
+            /** @example sunset photo */
             query?: string;
             /**
-             * @description "filename" (default) | "semantic"
              * @example filename
              * @enum {string}
              */
@@ -13878,269 +17784,715 @@ export interface components {
             /** @example America/New_York */
             viewer_timezone?: string;
         };
-        "dto.AssetSidecarResponseDTO": {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /** @example true */
-            exists?: boolean;
-            sidecar?: components["schemas"]["dto.LumilioSidecarV1DTO"];
+        AssetRestoredPathDTO: {
+            asset_id: string;
+            original_path: string;
+            restored_path: string;
         };
-        "dto.AssetTagDTO": {
-            confidence?: number;
+        AssetRetentionAcceptedDTO: {
             /**
-             * @description Source identifies who created the tag link, e.g. "manual" for
-             *     user-added tags or "zeroshot" for AI-generated ones. Manual tags are
-             *     the only ones the UI lets the user remove.
+             * Format: int64
+             * @example 3
              */
+            entries: number;
+        };
+        AssetSelectionDTO: {
+            asset_ids: string[];
+        };
+        AssetSidecarResponseDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id: string;
+            /** @example true */
+            exists: boolean;
+            sidecar: components["schemas"]["LumilioSidecarV1DTO"];
+        };
+        AssetStatusDTO: {
+            /**
+             * @example processing
+             * @enum {string}
+             */
+            state: "processing" | "completed" | "failed";
+        };
+        AssetTagDTO: {
+            /** Format: double */
+            confidence?: number;
             source?: string;
-            tag_id?: number;
-            tag_name?: string;
+            /** Format: int32 */
+            tag_id: number;
+            tag_name: string;
         };
-        "dto.AssetTagsResponseDTO": {
-            tags?: components["schemas"]["dto.AssetTagDTO"][];
+        AssetTagsResponseDTO: {
+            tags: components["schemas"]["AssetTagDTO"][];
         };
-        "dto.AssetThumbnailDTO": {
-            mime_type?: string;
-            size?: string;
-            storage_path?: string;
-            thumbnail_id?: string;
+        AssetThumbnailDTO: {
+            mime_type: string;
+            size: string;
+            /** Format: int64 */
+            thumbnail_id: number;
         };
-        "dto.AssetTypesResponseDTO": {
-            types?: components["schemas"]["dbtypes.AssetType"][];
+        AssetTimelineBucketDTO: {
+            /**
+             * Format: int64
+             * @example 142
+             */
+            count: number;
+            /** @example 2025-11 */
+            month: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
         };
-        "dto.AuthResponseDTO": {
+        AssetTimelineRequestDTO: {
+            filter?: components["schemas"]["AssetFilterDTO"];
+            /** @example sunset photo */
+            query?: string;
+            /**
+             * @example filename
+             * @enum {string}
+             */
+            search_type?: "filename" | "semantic";
+            /**
+             * @example date_captured
+             * @enum {string}
+             */
+            sort_by?: "recently_added" | "date_captured";
+            /**
+             * @example collapsed
+             * @enum {string}
+             */
+            stack_mode?: "collapsed" | "expanded";
+            /** @example America/New_York */
+            viewer_timezone?: string;
+        };
+        AssetTimelineResponseDTO: {
+            buckets: components["schemas"]["AssetTimelineBucketDTO"][];
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            total_visible: number;
+        };
+        AssetTrashHoldsDTO: {
+            asset_ids: string[];
+            /**
+             * Format: int64
+             * @example 3
+             */
+            count: number;
+        };
+        AssetTrashedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/trashed";
+        };
+        AssetTrashedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/trashed";
+        };
+        AssetTypesResponseDTO: {
+            types: ("PHOTO" | "VIDEO" | "AUDIO")[];
+        };
+        AudioSpecificMetadata: {
+            /** @example Album Title */
+            album?: string;
+            /** @example John Doe */
+            album_artist?: string;
+            album_artist_ids?: string[];
+            album_artists?: string[];
+            /** @example John Doe */
+            artist?: string;
+            artist_ids?: string[];
+            artists?: string[];
+            /**
+             * Format: int64
+             * @example 128000
+             */
+            bitrate?: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            channels?: number;
+            /** @example AAC */
+            codec?: string;
+            compilation?: boolean;
+            /** @example Song Description */
+            description?: string;
+            /** Format: int64 */
+            disc_number?: number;
+            /** Format: int64 */
+            disc_total?: number;
+            edition?: string;
+            /** @example Pop */
+            genre?: string;
+            release_date?: string;
+            release_id?: string;
+            release_precision?: string;
+            /**
+             * Format: int64
+             * @example 44100
+             */
+            sample_rate?: number;
+            /** @example Song Title */
+            title?: string;
+            /** Format: int64 */
+            track_number?: number;
+            /** Format: int64 */
+            track_total?: number;
+            /**
+             * Format: int64
+             * @example 2023
+             */
+            year?: number;
+        };
+        AuthAuthenticationRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/authentication-required";
+        };
+        AuthAuthenticationRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/authentication-required";
+        };
+        AuthInvalidCredentialsProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/invalid-credentials";
+        };
+        AuthInvalidCredentialsProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/invalid-credentials";
+        };
+        AuthMfaInvalidProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/mfa-invalid";
+        };
+        AuthMfaInvalidProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/mfa-invalid";
+        };
+        AuthPasskeyUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 400;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/passkey-unavailable";
+        };
+        AuthPasskeyUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/passkey-unavailable";
+        };
+        AuthPermissionDeniedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 403;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/permission-denied";
+        };
+        AuthPermissionDeniedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/permission-denied";
+        };
+        AuthRateLimitedProblem: {
+            /** Format: uri */
+            instance: string;
+            retry_after_seconds: number;
+            /** @constant */
+            status: 429;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/rate-limited";
+        };
+        AuthRateLimitedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retry_after_seconds: number;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/rate-limited";
+        };
+        AuthResponseDTO: {
             bootstrap_admin?: boolean;
             csrfToken?: string;
+            /** Format: date-time */
             expiresAt?: string;
             mfa_methods?: string[];
             mfa_token?: string;
             password_change_token?: string;
-            requires_mfa?: boolean;
-            requires_password_change?: boolean;
+            requires_mfa: boolean;
+            requires_password_change: boolean;
             token?: string;
-            user?: components["schemas"]["dto.UserDTO"];
+            user?: components["schemas"]["UserDTO"];
         };
-        "dto.AutoDetectStacksResponseDTO": {
-            repository_id?: string;
-            stacks_created?: number;
+        AuthSessionExpiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/session-expired";
         };
-        "dto.BackupEntryDTO": {
+        AuthSessionExpiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/session-expired";
+        };
+        AuthUntrustedOriginProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 403;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/untrusted-origin";
+        };
+        AuthUntrustedOriginProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/untrusted-origin";
+        };
+        AutoDetectStacksResponseDTO: {
+            repository_id: string;
+            /** Format: int64 */
+            stacks_created: number;
+        };
+        AvailableYearsResponse: {
+            years: number[];
+        };
+        BackupEntryDTO: {
             /** @example 1.2.3 */
-            app_version?: string;
-            created_at?: string;
+            app_version: string;
+            /** Format: date-time */
+            created_at: string;
             /** @example 20260711T020000.000000Z-library.sqlite3 */
-            name?: string;
-            restore_point?: boolean;
-            /** @example 1048576 */
-            size_bytes?: number;
+            name: string;
+            restore_point: boolean;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size_bytes: number;
             /** @example 3.50.4 */
-            sqlite_version?: string;
+            sqlite_version: string;
         };
-        "dto.BackupListDTO": {
-            backups?: components["schemas"]["dto.BackupEntryDTO"][];
+        BackupListDTO: {
+            backups: components["schemas"]["BackupEntryDTO"][];
         };
-        "dto.BackupSettingsDTO": {
-            enabled?: boolean;
-            /** @example 24 */
-            interval_hours?: number;
-            /** @example 14 */
-            keep_last?: number;
+        BackupRestoreFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/backup/restore-failed";
         };
-        "dto.BatchUploadResponseDTO": {
-            results?: components["schemas"]["dto.BatchUploadResultDTO"][];
+        BackupRestoreFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/backup/restore-failed";
         };
-        "dto.BatchUploadResultDTO": {
-            content_hash?: string;
+        BackupSettingsDTO: {
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @example 24
+             */
+            interval_hours: number;
+            /**
+             * Format: int32
+             * @example 14
+             */
+            keep_last: number;
+        };
+        BatchUploadResponseDTO: {
+            results: components["schemas"]["BatchUploadResultDTO"][];
+        };
+        BatchUploadResultDTO: {
+            content_hash: string;
             file_name?: string;
             message?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             receipt_id?: string;
             session_id?: string;
+            /** Format: int64 */
             size?: number;
             status?: string;
-            success?: boolean;
+            success: boolean;
         };
-        "dto.BindRepositoryCloudSourceRequest": {
+        BindRepositoryCloudSourceRequest: {
+            /** Format: uuid */
             credential_id: string;
             remote_scope?: {
                 [key: string]: string;
             };
         };
-        "dto.BrowseItemDTO": {
-            /** @example 12500 */
+        BootstrapAppNotInitializedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
+        };
+        BootstrapAppNotInitializedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
+        };
+        BrowseItemDTO: {
+            /**
+             * Format: int32
+             * @example 12500
+             */
             best_ts_ms?: number;
             /** @example media:550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            media_item?: components["schemas"]["dto.BrowseMediaItemDTO"];
-            stack?: components["schemas"]["dto.BrowseStackDTO"];
+            id: string;
+            media_item?: components["schemas"]["BrowseMediaItemDTO"];
+            stack?: components["schemas"]["BrowseStackDTO"];
             /**
              * @example media_item
              * @enum {string}
              */
-            type?: "media_item" | "stack";
+            type: "media_item" | "stack";
         };
-        "dto.BrowseMediaItemDTO": {
-            composition?: components["schemas"]["dto.MediaCompositionDTO"];
+        BrowseMediaItemDTO: {
+            composition: components["schemas"]["MediaCompositionDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            media_item_id?: string;
+            media_item_id: string;
             /**
              * @example photo
              * @enum {string}
              */
-            media_kind?: "photo" | "video" | "audio";
-            primary_asset?: components["schemas"]["dto.AssetDTO"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
+            media_kind: "photo" | "video" | "audio";
+            primary_asset: components["schemas"]["AssetDTO"];
+            stack?: components["schemas"]["StackPreviewDTO"];
         };
-        "dto.BrowseStackDTO": {
-            cover?: components["schemas"]["dto.BrowseMediaItemDTO"];
-            matched_members?: components["schemas"]["dto.BrowseStackMemberDTO"][];
-            members?: components["schemas"]["dto.BrowseStackMemberDTO"][];
+        BrowseStackDTO: {
+            cover: components["schemas"]["BrowseMediaItemDTO"];
+            matched_members?: components["schemas"]["BrowseStackMemberDTO"][];
+            members: components["schemas"]["BrowseStackMemberDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            stack_id?: string;
+            stack_id: string;
             /**
              * @example burst
              * @enum {string}
              */
-            stack_kind?: "burst" | "manual";
+            stack_kind: "burst" | "manual";
         };
-        "dto.BrowseStackMemberDTO": {
+        BrowseStackMemberDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            media_item_id?: string;
+            media_item_id: string;
             /** @example 550e8400-e29b-41d4-a716-446655440001 */
-            primary_asset_id?: string;
+            primary_asset_id: string;
         };
-        "dto.BrowserCapabilitiesDTO": {
+        BrowserCapabilitiesDTO: {
             /** @example http://192.168.1.20:6680 */
-            current_origin?: string;
+            current_origin: string;
             /** @example true */
-            insecure_transport?: boolean;
+            insecure_transport: boolean;
             /** @example false */
-            passkey_available?: boolean;
+            passkey_available: boolean;
             /** @enum {string} */
             passkey_unavailable_reason?: "disabled" | "secure_origin_required" | "domain_required" | "invalid_request_origin";
         };
-        "dto.CSRFTokenDTO": {
-            csrfToken?: string;
+        CSRFTokenDTO: {
+            csrfToken: string;
         };
-        "dto.CapabilitiesResponseDTO": {
-            llm?: components["schemas"]["dto.LLMCapabilitiesDTO"];
-            ml?: components["schemas"]["dto.MLCapabilitiesDTO"];
+        CameraLensCombination: {
+            camera_model: string;
+            /** Format: int64 */
+            count: number;
+            lens_model: string;
         };
-        "dto.ChangePasswordRequestDTO": {
+        CameraLensStatsResponse: {
+            data: components["schemas"]["CameraLensCombination"][];
+            /** Format: int64 */
+            total: number;
+        };
+        CapabilitiesResponseDTO: {
+            llm: components["schemas"]["LLMCapabilitiesDTO"];
+            ml: components["schemas"]["MLCapabilitiesDTO"];
+        };
+        ChangePasswordRequestDTO: {
             current_password: string;
             new_password: string;
         };
-        "dto.ClassifierPreviewMatchDTO": {
-            asset_id?: string;
-            score?: number;
+        ClassifierPreviewMatchDTO: {
+            asset_id: string;
+            /** Format: double */
+            score: number;
         };
-        "dto.ClassifierPreviewRequestDTO": {
+        ClassifierPreviewRequestDTO: {
+            /** Format: int64 */
             limit?: number;
             negative_prompts?: string[];
+            /** @description At least one prompt; none may be empty */
             positive_prompts: string[];
+            /** Format: double */
             threshold?: number;
         };
-        "dto.ClassifierPreviewResponseDTO": {
-            count?: number;
-            matches?: components["schemas"]["dto.ClassifierPreviewMatchDTO"][];
+        ClassifierPreviewResponseDTO: {
+            /** Format: int64 */
+            count: number;
+            matches: components["schemas"]["ClassifierPreviewMatchDTO"][];
         };
-        "dto.CloudAuthChallengeDTO": {
+        CloudAuthChallengeDTO: {
             /** @example cloudProvider.icloud.challenge.sms.description */
-            description?: string;
-            fields?: components["schemas"]["dto.CloudProviderFieldDTO"][];
+            description: string;
+            fields: components["schemas"]["CloudProviderFieldDTO"][];
             params?: {
                 [key: string]: string;
             };
             /** @example cloudProvider.icloud.challenge.sms.title */
-            title?: string;
+            title: string;
             /** @example verification_code */
-            type?: string;
+            type: string;
         };
-        "dto.CloudCredentialDTO": {
-            created_at?: string;
+        CloudCredentialDTO: {
+            /** Format: date-time */
+            created_at: string;
             /** @example Personal cloud account */
-            display_name?: string;
+            display_name: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
+            id: string;
             /** @example u***r@example.com */
-            masked_identity?: string;
-            /** @example 123 */
-            owner_id?: number;
+            masked_identity: string;
+            /**
+             * Format: int32
+             * @example 123
+             */
+            owner_id: number;
             /** @example icloud */
-            provider?: string;
+            provider: string;
             /** @example cloudProvider.icloud.title */
-            provider_title?: string;
+            provider_title: string;
             public_config?: {
                 [key: string]: string;
             };
             /** @example connected */
-            status?: string;
-            updated_at?: string;
+            status: string;
+            /** Format: date-time */
+            updated_at: string;
         };
-        "dto.CloudImportRunDTO": {
-            created_at?: string;
+        CloudImportFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/cloud/import-failed";
+        };
+        CloudImportFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/cloud/import-failed";
+        };
+        CloudImportRunDTO: {
+            /** Format: date-time */
+            created_at: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            credential_id?: string;
-            /** @example 80 */
-            downloaded_count?: number;
-            /** @example 5 */
-            failed_count?: number;
+            credential_id: string;
+            /**
+             * Format: int64
+             * @example 80
+             */
+            downloaded_count: number;
+            /**
+             * Format: int64
+             * @example 5
+             */
+            failed_count: number;
+            /** Format: date-time */
             finished_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example 75 */
-            imported_count?: number;
-            /** @example 123 */
-            owner_id?: number;
-            problem?: components["schemas"]["api.ProblemReference"];
+            id: string;
+            /**
+             * Format: int64
+             * @example 75
+             */
+            imported_count: number;
+            /**
+             * Format: int32
+             * @example 123
+             */
+            owner_id: number;
+            problem?: components["schemas"]["ProblemReference"];
             /** @example icloud */
-            provider?: string;
+            provider: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example 40 */
-            skipped_count?: number;
+            repository_id: string;
+            /**
+             * Format: int64
+             * @example 40
+             */
+            skipped_count: number;
+            /** Format: date-time */
             started_at?: string;
             /** @example running */
-            status?: string;
-            /** @example 120 */
-            total_seen?: number;
-            updated_at?: string;
+            status: string;
+            /**
+             * Format: int64
+             * @example 120
+             */
+            total_seen: number;
+            /** Format: date-time */
+            updated_at: string;
         };
-        "dto.CloudProviderDTO": {
-            challenge_fields?: components["schemas"]["dto.CloudProviderFieldDTO"][];
+        CloudProviderDTO: {
+            challenge_fields?: components["schemas"]["CloudProviderFieldDTO"][];
             /** @example cloudProvider.icloud.description */
-            description?: string;
-            form_fields?: components["schemas"]["dto.CloudProviderFieldDTO"][];
+            description: string;
+            form_fields: components["schemas"]["CloudProviderFieldDTO"][];
             /** @example icloud */
-            id?: string;
+            id: string;
             security_note?: string;
             /** @example enabled */
-            status?: string;
+            status: string;
             /** @example cloudProvider.icloud.title */
-            title?: string;
+            title: string;
         };
-        "dto.CloudProviderFieldDTO": {
+        CloudProviderFieldDTO: {
             /** @example username */
             autocomplete?: string;
             help_text?: string;
             /** @example cloudProvider.icloud.field.username */
-            label?: string;
+            label: string;
             /** @example username */
-            name?: string;
-            options?: components["schemas"]["dto.Option"][];
+            name: string;
+            options?: components["schemas"]["Option"][];
             /** @example you@example.com */
             placeholder?: string;
             /** @example true */
-            required?: boolean;
+            required: boolean;
             /** @example email */
-            type?: string;
+            type: string;
         };
-        "dto.CompleteRequiredPasswordChangeRequestDTO": {
+        CompleteRequiredPasswordChangeRequestDTO: {
             new_password: string;
             password_change_token: string;
         };
-        "dto.CreateAgentPinRequest": {
-            layout?: components["schemas"]["dto.AgentPinLayoutDTO"];
+        ContextItem: {
+            asset_ids?: string[];
+            label?: string;
+            type?: string;
+        };
+        CreateAgentPinRequest: {
+            layout?: components["schemas"]["AgentPinLayoutDTO"];
             /** @enum {string} */
             mode?: "frozen" | "live";
             ref_id: string;
@@ -14149,14 +18501,14 @@ export interface components {
             /** @example cover_card */
             widget?: string;
         };
-        "dto.CreateAlbumRequestDTO": {
+        CreateAlbumRequestDTO: {
             album_name: string;
-            /** @enum {string} */
-            album_type?: "default" | "bio";
-            cover_asset_id?: string;
-            description?: string;
+            /** @description default or bio */
+            album_type?: string;
+            cover_asset_id?: string | null;
+            description?: string | null;
         };
-        "dto.CreateCloudCredentialRequest": {
+        CreateCloudCredentialRequest: {
             /** @example Personal cloud account */
             display_name?: string;
             inputs: {
@@ -14165,16 +18517,22 @@ export interface components {
             /** @example icloud */
             provider: string;
         };
-        "dto.CreateCloudCredentialResponse": {
+        CreateCloudCredentialResponse: {
             /** @example connected */
-            auth_status?: string;
-            challenge?: components["schemas"]["dto.CloudAuthChallengeDTO"];
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+            auth_status: string;
+            challenge?: components["schemas"]["CloudAuthChallengeDTO"];
+            credential: components["schemas"]["CloudCredentialDTO"];
         };
-        "dto.CreateHostActionRequestDTO": {
-            /** @example 0 */
+        CreateHostActionRequestDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
             expected_version?: number;
-            /** @example 600 */
+            /**
+             * Format: int64
+             * @example 600
+             */
             expires_in_seconds?: number;
             /**
              * @example open_repository
@@ -14187,65 +18545,58 @@ export interface components {
             purpose?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            root_id?: string;
             /** @example web-session-4d4d */
             session_id?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
         };
-        "dto.CreateManualStackRequestDTO": {
+        CreateManualStackRequestDTO: {
             /**
              * @example [
              *       "550e8400-e29b-41d4-a716-446655440000",
              *       "550e8400-e29b-41d4-a716-446655440001"
              *     ]
              */
-            asset_ids?: string[];
+            asset_ids: string[];
         };
-        "dto.CreateRepositoryRequestDTO": {
+        CreateRepositoryRequestDTO: {
             /**
-             * @description DirectoryName is the single direct-child folder segment below the selected
-             *     Storage Location. It is required for regular repositories and omitted for
-             *     the primary repository, whose folder is always "primary".
-             * @example family-photos
+             * @example [
+             *       "removable_storage",
+             *       "non_default_location"
+             *     ]
              */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example family-photos */
             directory_name?: string;
-            /**
-             * @description Name is the mutable repository display name and is independent of its
-             *     stable on-disk folder.
-             * @example Family Photos
-             */
+            /** @example Family Photos */
             name: string;
-            risk_confirmation?: boolean;
-            /**
-             * @example regular
-             * @enum {string}
-             */
-            role?: "primary" | "regular";
-            /**
-             * @description RootID identifies a registered Storage Location. Empty selects the
-             *     configured default location. Clients never submit an arbitrary root path.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            root_id?: string;
-            /**
-             * @example date
-             * @enum {string}
-             */
-            storage_strategy?: "date" | "flat" | "cas";
+            /** @example regular */
+            role?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+            /** @example date */
+            storage_strategy?: string;
         };
-        "dto.CreateRepositoryResponseDTO": {
-            repository?: components["schemas"]["dto.RepositoryDTO"];
+        CreateRepositoryResponseDTO: {
             /**
-             * @description Warnings are non-fatal notes about the chosen location, such as it being
-             *     inside a cloud-sync folder. The repository was created regardless.
+             * @example [
+             *       "removable_storage"
+             *     ]
              */
-            warnings?: string[];
+            acknowledged_risks?: string[];
+            repository: components["schemas"]["RepositoryDTO"];
         };
-        "dto.CreateShareLinkRequestDTO": {
+        CreateShareLinkRequestDTO: {
             allow_download?: boolean;
             asset_ids?: string[];
             description?: string;
-            /** @example 30 */
+            /**
+             * Format: int64
+             * @example 30
+             */
             expires_in_days?: number;
             include_originals?: boolean;
             /** @enum {string} */
@@ -14253,283 +18604,427 @@ export interface components {
             source_ref?: string;
             title: string;
         };
-        "dto.CreateShareLinkResponseDTO": {
-            allow_download?: boolean;
-            asset_count?: number;
-            created_at?: string;
+        CreateShareLinkResponseDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
             description?: string;
-            expires_at?: string;
-            include_originals?: boolean;
+            /** Format: date-time */
+            expires_at: string;
+            include_originals: boolean;
+            /** Format: date-time */
             last_viewed_at?: string;
+            /** Format: date-time */
             revoked_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            share_id?: string;
+            share_id: string;
             /** @enum {string} */
-            source_kind?: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
+            source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
             source_ref?: string;
             /** @enum {string} */
-            status?: "active" | "revoked";
-            title?: string;
+            status: "active" | "revoked";
+            title: string;
             /** @example 7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0 */
-            token?: string;
-            updated_at?: string;
-            view_count?: number;
+            token: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            view_count: number;
         };
-        "dto.CreateUploadSessionRequestDTO": {
+        CreateUploadSessionRequestDTO: {
             client_fingerprint?: string;
             content_type?: string;
             filename: string;
             repository_id?: string;
             session_id?: string;
+            /** Format: int64 */
             total_chunks: number;
+            /** Format: int64 */
             total_size: number;
         };
-        "dto.DateRangeDTO": {
+        DateRangeDTO: {
+            /** Format: date-time */
             from?: string;
+            /** Format: date-time */
             to?: string;
         };
-        "dto.DetectDuplicatesRequestDTO": {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+        DeliveryStatsDTO: {
+            /** Format: int64 */
+            available: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            discarded: number;
+            queues: components["schemas"]["QueueSummaryDTO"][];
+            /** Format: int64 */
+            retryable: number;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            scheduled: number;
+        };
+        DetachRepositoryResponseDTO: {
+            /** @example true */
+            files_preserved: boolean;
+            operation: components["schemas"]["LifecycleReceiptDTO"];
+        };
+        DetectDuplicatesRequestDTO: {
+            /**
+             * Format: uuid
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
             repository_id: string;
         };
-        "dto.DetectDuplicatesResponseDTO": {
-            /** @example 18 */
-            assets_affected?: number;
-            /** @example 4 */
-            exact_groups?: number;
-            /** @example 2026-05-12T08:23:45Z */
-            generated_at?: string;
-            /** @example 7 */
-            groups?: number;
-            /** @example 1 */
-            mixed_groups?: number;
-            /** @example 2 */
-            phash_groups?: number;
+        DetectDuplicatesResponseDTO: {
+            /**
+             * Format: int64
+             * @example 18
+             */
+            assets_affected: number;
+            /**
+             * Format: int64
+             * @example 4
+             */
+            exact_groups: number;
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:23:45Z
+             */
+            generated_at: string;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            groups: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            mixed_groups: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            phash_groups: number;
         };
-        "dto.DisableTOTPRequestDTO": {
+        DisableTOTPRequestDTO: {
             security_token: string;
         };
-        "dto.DownloadAssetsRequestDTO": {
-            /**
-             * @example [
-             *       "550e8400-e29b-41d4-a716-446655440000",
-             *       "550e8400-e29b-41d4-a716-446655440001"
-             *     ]
-             */
+        DownloadAssetsRequestDTO: {
             asset_ids: string[];
         };
-        "dto.DuplicateAssetDTO": {
-            asset?: components["schemas"]["dto.AssetDTO"];
-            /** @example 6291456 */
-            file_size?: number;
+        DuplicateAssetDTO: {
+            asset: components["schemas"]["AssetDTO"];
+            /**
+             * Format: int64
+             * @example 6291456
+             */
+            file_size: number;
             /**
              * @example keeper
              * @enum {string}
              */
-            role?: "keeper" | "duplicate" | "candidate";
+            role: "keeper" | "duplicate" | "candidate";
         };
-        "dto.DuplicateEdgeDTO": {
+        DuplicateEdgeDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id_a?: string;
+            asset_id_a: string;
             /** @example 660e8400-e29b-41d4-a716-446655440001 */
-            asset_id_b?: string;
-            /** @example 1 */
-            confidence?: number;
-            /** @example 0 */
-            distance?: number;
+            asset_id_b: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            confidence: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            distance: number;
             /**
              * @example exact
              * @enum {string}
              */
-            method?: "exact" | "phash";
+            method: "exact" | "phash";
         };
-        "dto.DuplicateGroupDTO": {
-            /** @example 3 */
-            asset_count?: number;
-            assets?: components["schemas"]["dto.DuplicateAssetDTO"][];
-            /** @example 2026-05-12T08:23:45Z */
-            detected_at?: string;
+        DuplicateGroupDTO: {
+            /**
+             * Format: int32
+             * @example 3
+             */
+            asset_count: number;
+            assets: components["schemas"]["DuplicateAssetDTO"][];
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:23:45Z
+             */
+            detected_at: string;
             /** @example duplicates-v2 */
-            detection_version?: string;
-            edges?: components["schemas"]["dto.DuplicateEdgeDTO"][];
+            detection_version: string;
+            edges?: components["schemas"]["DuplicateEdgeDTO"][];
             /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
-            group_id?: string;
+            group_id: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             keeper_asset_id?: string;
             /**
              * @example mixed
              * @enum {string}
              */
-            method?: "exact" | "phash" | "mixed";
+            method: "exact" | "phash" | "mixed";
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             recommended_keeper_asset_id?: string;
-            /** @example 10485760 */
-            recoverable_bytes?: number;
+            /**
+             * Format: int64
+             * @example 10485760
+             */
+            recoverable_bytes: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example 2026-05-12T08:25:00Z */
+            repository_id: string;
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:25:00Z
+             */
             resolved_at?: string;
             /**
              * @example pending
              * @enum {string}
              */
-            status?: "pending" | "merged" | "dismissed";
-            /** @example 15728640 */
-            total_size?: number;
+            status: "pending" | "merged" | "dismissed";
+            /**
+             * Format: int64
+             * @example 15728640
+             */
+            total_size: number;
         };
-        "dto.DuplicateSummaryDTO": {
-            /** @example 0 */
-            dismissed_groups?: number;
-            /** @example 2026-05-12T08:23:45Z */
+        DuplicateSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            dismissed_groups: number;
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:23:45Z
+             */
             last_detected_at?: string;
-            /** @example 2 */
-            merged_groups?: number;
-            /** @example 18 */
-            pending_assets?: number;
-            /** @example 7 */
-            pending_groups?: number;
-            /** @example 11 */
-            recoverable_assets?: number;
-            /** @example 68157440 */
-            recoverable_bytes?: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            merged_groups: number;
+            /**
+             * Format: int64
+             * @example 18
+             */
+            pending_assets: number;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            pending_groups: number;
+            /**
+             * Format: int64
+             * @example 11
+             */
+            recoverable_assets: number;
+            /**
+             * Format: int64
+             * @example 68157440
+             */
+            recoverable_bytes: number;
         };
-        "dto.EnableTOTPRequestDTO": {
+        EffectReceipt: {
+            /** Format: int64 */
+            album_id?: number;
+            already_committed?: boolean;
+            /** Format: int64 */
+            count: number;
+            effect_id: string;
+            message: string;
+            playlist_id?: string;
+            status: string;
+            tool_name: string;
+        };
+        EnableTOTPRequestDTO: {
             code: string;
             setup_token: string;
         };
-        "dto.EventAddMembersRequestDTO": {
+        EventAddMembersRequestDTO: {
             asset_ids: string[];
         };
-        "dto.EventAssetDTO": {
-            asset_id?: string;
-            media_item_id?: string;
-            position?: number;
+        EventAssetDTO: {
+            asset_id: string;
+            media_item_id: string;
+            /** Format: int64 */
+            position: number;
         };
-        "dto.EventAssetsPageDTO": {
-            assets?: components["schemas"]["dto.EventAssetDTO"][];
+        EventAssetsPageDTO: {
+            assets: components["schemas"]["EventAssetDTO"][];
             next_cursor?: string;
-            omitted_members?: number;
+            /** Format: int64 */
+            omitted_members: number;
         };
-        "dto.EventDetailDTO": {
-            algorithm_version?: string;
-            canonical_media_count?: number;
+        EventDetailDTO: {
+            algorithm_version: string;
+            /** Format: int64 */
+            canonical_media_count: number;
             cover_asset_id?: string;
             cover_media_item_id?: string;
-            displayable_count?: number;
-            end_at?: number;
+            /** Format: int64 */
+            displayable_count: number;
+            /** Format: int64 */
+            end_at: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            event_id?: string;
-            is_hidden?: boolean;
-            media_count?: number;
-            pending_rebuild?: boolean;
-            projected_media_count?: number;
+            event_id: string;
+            is_hidden: boolean;
+            /** Format: int64 */
+            media_count: number;
+            pending_rebuild: boolean;
+            /** Format: int64 */
+            projected_media_count: number;
             redirected_from?: string;
-            start_at?: number;
+            /** Format: int64 */
+            start_at: number;
             timezone?: string;
             title_override?: string;
         };
-        "dto.EventListPageDTO": {
-            events?: components["schemas"]["dto.EventSummaryDTO"][];
+        EventListPageDTO: {
+            events: components["schemas"]["EventSummaryDTO"][];
             next_cursor?: string;
         };
-        "dto.EventMergeRequestDTO": {
+        EventMergeRequestDTO: {
             event_ids: string[];
             survivor_event_id: string;
         };
-        "dto.EventMutationResponseDTO": {
-            event?: components["schemas"]["dto.EventSummaryDTO"];
-            pending_rebuild?: boolean;
+        EventMutationResponseDTO: {
+            event: components["schemas"]["EventSummaryDTO"];
+            pending_rebuild: boolean;
         };
-        "dto.EventPatchRequestDTO": {
+        EventPatchRequestDTO: {
             clear_cover_override?: boolean;
             clear_title_override?: boolean;
-            cover_media_item_id?: string;
-            is_hidden?: boolean;
-            title_override?: string;
+            cover_media_item_id?: string | null;
+            is_hidden?: boolean | null;
+            title_override?: string | null;
         };
-        "dto.EventRebuildAcceptedDTO": {
-            owner_id?: number;
-            requested_revision?: number;
-            run_id?: string;
+        EventRebuildAcceptedDTO: {
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
+            requested_revision: number;
+            run_id: string;
         };
-        "dto.EventRebuildRequestDTO": {
-            owner_id?: number;
+        EventRebuildRequestDTO: {
+            /** Format: int32 */
+            owner_id?: number | null;
         };
-        "dto.EventRebuildStateRequestDTO": {
-            owner_id?: number;
+        EventRebuildStateRequestDTO: {
+            /** Format: int32 */
+            owner_id?: number | null;
             paused?: boolean;
         };
-        "dto.EventRebuildStatusDTO": {
-            algorithm_version?: string;
-            initialized?: boolean;
+        EventRebuildStatusDTO: {
+            algorithm_version: string;
+            initialized: boolean;
             last_error_code?: string;
             last_failure_run_id?: string;
             last_success_run_id?: string;
-            paused?: boolean;
-            pending?: boolean;
-            pending_ranges?: number;
-            published_revision?: number;
+            paused: boolean;
+            pending: boolean;
+            /** Format: int64 */
+            pending_ranges: number;
+            /** Format: int64 */
+            published_revision: number;
             queued_run_id?: string;
-            revision?: number;
+            /** Format: int64 */
+            revision: number;
             running_run_id?: string;
-            source_revision?: number;
+            /** Format: int64 */
+            source_revision: number;
         };
-        "dto.EventRelationsResponseDTO": {
-            complete?: boolean;
-            relations?: components["schemas"]["event.ResourceRelation"][];
-            source_version?: string;
+        EventRelationsResponseDTO: {
+            complete: boolean;
+            relations: components["schemas"]["ResourceRelation"][];
+            source_version: string;
         };
-        "dto.EventShareRequestDTO": {
+        EventShareRequestDTO: {
             allow_download?: boolean;
             description?: string;
+            /** Format: int64 */
             expires_in_days?: number;
             include_originals?: boolean;
             title: string;
         };
-        "dto.EventSplitRequestDTO": {
+        EventSplitRequestDTO: {
             before_media_item_id: string;
         };
-        "dto.EventSummaryDTO": {
-            canonical_media_count?: number;
+        EventSummaryDTO: {
+            /** Format: int64 */
+            canonical_media_count: number;
             cover_asset_id?: string;
             cover_media_item_id?: string;
-            displayable_count?: number;
-            end_at?: number;
+            /** Format: int64 */
+            displayable_count: number;
+            /** Format: int64 */
+            end_at: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            event_id?: string;
-            is_hidden?: boolean;
-            media_count?: number;
-            projected_media_count?: number;
+            event_id: string;
+            is_hidden: boolean;
+            /** Format: int64 */
+            media_count: number;
+            /** Format: int64 */
+            projected_media_count: number;
             redirected_from?: string;
-            start_at?: number;
+            /** Format: int64 */
+            start_at: number;
             timezone?: string;
             title_override?: string;
         };
-        "dto.FaceClusterRebuildResponseDTO": {
-            algorithm?: string;
-            candidate_faces?: number;
-            clustered_faces?: number;
-            clusters_created?: number;
-            clusters_reused?: number;
-            clusters_total?: number;
-            duration_ms?: number;
-            noise_faces?: number;
+        FaceClusterRebuildResponseDTO: {
+            algorithm: string;
+            /** Format: int64 */
+            candidate_faces: number;
+            /** Format: int64 */
+            clustered_faces: number;
+            /** Format: int64 */
+            clusters_created: number;
+            /** Format: int64 */
+            clusters_reused: number;
+            /** Format: int64 */
+            clusters_total: number;
+            /** Format: int64 */
+            duration_ms: number;
+            /** Format: int64 */
+            noise_faces: number;
             repository_id?: string;
         };
-        "dto.FeaturedAssetsResponseDTO": {
-            assets?: components["schemas"]["dto.AssetDTO"][];
-            /** @example 240 */
-            candidate_count?: number;
-            /** @example 8 */
-            count?: number;
-            /** @example 2026-02-10T12:00:00Z */
-            generated_at_time?: string;
+        FeaturedAssetsResponseDTO: {
+            assets: components["schemas"]["AssetDTO"][];
+            /**
+             * Format: int64
+             * @example 240
+             */
+            candidate_count: number;
+            /**
+             * Format: int64
+             * @example 8
+             */
+            count: number;
+            /**
+             * Format: date-time
+             * @example 2026-02-10T12:00:00Z
+             */
+            generated_at_time: string;
             /** @example 2026-02-10 */
-            seed?: string;
+            seed: string;
             /** @example weighted_aes_v1 */
-            strategy?: string;
+            strategy: string;
         };
-        "dto.FilenameFilterDTO": {
+        FilenameFilterDTO: {
             /**
              * @example starts_with
              * @enum {string}
@@ -14538,60 +19033,107 @@ export interface components {
             /** @example IMG_ */
             value?: string;
         };
-        "dto.FolderListResponseDTO": {
-            folders?: components["schemas"]["dto.FolderSummaryDTO"][];
-            parent_path?: string;
+        FocalLengthBucket: {
+            /** Format: int64 */
+            count: number;
+            /** Format: double */
+            focal_length: number;
         };
-        "dto.FolderSummaryDTO": {
-            /** @example 128 */
-            asset_count?: number;
-            /** @example 0 */
-            audio_count?: number;
+        FocalLengthDistributionResponse: {
+            data: components["schemas"]["FocalLengthBucket"][];
+            /** Format: int64 */
+            total: number;
+        };
+        FolderListResponseDTO: {
+            folders: components["schemas"]["FolderSummaryDTO"][];
+            parent_path: string;
+        };
+        FolderSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 128
+             */
+            asset_count: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            audio_count: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             cover_asset_id?: string;
+            /** Format: date-time */
             date_end?: string;
+            /** Format: date-time */
             date_start?: string;
-            /** @example 3 */
-            depth?: number;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            depth: number;
             /** @example 05 */
-            display_name?: string;
+            display_name: string;
             /** @example inbox/2026/05 */
-            folder_path?: string;
-            /** @example 110 */
-            photo_count?: number;
+            folder_path: string;
+            /**
+             * Format: int64
+             * @example 110
+             */
+            photo_count: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
+            repository_id: string;
             /** @example Primary Repository */
-            repository_name?: string;
-            /** @example 18 */
-            video_count?: number;
+            repository_name: string;
+            /**
+             * Format: int64
+             * @example 18
+             */
+            video_count: number;
         };
-        "dto.GeocodingSettingsDTO": {
+        GeocodingSettingsDTO: {
             /** @example en */
-            language?: string;
+            language: string;
             /** @example https://nominatim.openstreetmap.org/reverse */
-            nominatim_endpoint?: string;
+            nominatim_endpoint: string;
             /**
              * @example disabled
              * @enum {string}
              */
-            provider?: "disabled" | "nominatim";
+            provider: "disabled" | "nominatim";
             /** @example Lumilio-Photos/1.0 */
-            user_agent?: string;
+            user_agent: string;
         };
-        "dto.GetAlbumResponseDTO": {
-            album_id?: number;
-            album_name?: string;
-            album_type?: string;
-            asset_count?: number;
-            cover_asset_id?: string;
-            created_at?: string;
-            description?: string;
+        GetAlbumResponseDTO: {
+            /** Format: int32 */
+            album_id: number;
+            album_name: string;
+            album_type: string;
+            /** Format: int64 */
+            asset_count: number;
+            cover_asset_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
             display_cover_asset_id?: string;
-            updated_at?: string;
-            user_id?: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
+            user_id: number;
         };
-        "dto.HostActionConflictDTO": {
+        HealthResponse: {
+            /** @example ok */
+            status: string;
+            /** @example 26.1.0 */
+            version: string;
+        };
+        HeatmapResponse: {
+            data: components["schemas"]["HeatmapValue"][];
+        };
+        HeatmapValue: {
+            /** Format: int64 */
+            count: number;
+            date: string;
+        };
+        HostActionConflictDTO: {
             /**
              * @example [
              *       "add_separate"
@@ -14600,469 +19142,694 @@ export interface components {
             allowed_resolutions?: string[];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
             risk_warnings?: string[];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            root_id?: string;
-            /** @example repository_identity */
-            type?: string;
+            storage_location_id?: string;
+            /**
+             * @example repository_identity
+             * @enum {string}
+             */
+            type: "repository_identity" | "storage_location_identity" | "storage_risk";
         };
-        "dto.HostActionDTO": {
+        HostActionDTO: {
             /** @example web:user:1 */
-            actor?: string;
+            actor: string;
+            /** Format: date-time */
             completed_at?: string;
-            created_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
             expected_version?: number;
-            expires_at?: string;
+            /** Format: date-time */
+            expires_at: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
+            id: string;
             /** @example open_repository */
-            kind?: string;
+            kind: string;
             /** @example External Archive */
             name?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             /** @example Open an existing photo repository */
             purpose?: string;
+            refusal?: components["schemas"]["HostActionRefusalDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             /** @example web-host-action-4d4d */
-            request_id?: string;
-            result?: components["schemas"]["dto.HostActionResultDTO"];
+            request_id: string;
+            result?: components["schemas"]["HostActionResultDTO"];
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            status: "pending" | "running" | "needs_decision" | "succeeded" | "failed" | "cancelled" | "expired";
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            root_id?: string;
-            /** @example pending */
-            status?: string;
-            updated_at?: string;
+            storage_location_id?: string;
+            /** Format: date-time */
+            updated_at: string;
         };
-        "dto.HostActionResultDTO": {
-            conflict?: components["schemas"]["dto.HostActionConflictDTO"];
+        HostActionRefusalDTO: {
+            /**
+             * @example reconnect
+             * @enum {string}
+             */
+            action: "verify" | "rename" | "detach" | "reconnect";
+            /**
+             * @example [
+             *       "default_configuration"
+             *     ]
+             */
+            alternatives?: string[];
+            /**
+             * @example [
+             *       "primary_protected"
+             *     ]
+             */
+            blockers?: string[];
+        };
+        HostActionResultDTO: {
+            conflict?: components["schemas"]["HostActionConflictDTO"];
             /** @example External Archive */
             name?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            root_id?: string;
+            storage_location_id?: string;
         };
-        "dto.IndexingRepositoryListResponseDTO": {
-            repositories?: components["schemas"]["dto.IndexingRepositoryOptionDTO"][];
+        Item: {
+            asset_id?: string;
+            /** Format: int64 */
+            attempts?: number;
+            label: string;
+            /** @enum {string} */
+            reason_code?: "unsupported_media" | "processing_retry_exhausted" | "processing_failed";
+            subject_id: string;
+            /** Format: date-time */
+            updated_at: string;
         };
-        "dto.IndexingRepositoryOptionDTO": {
-            /** @example idle */
-            activity?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example false */
-            is_primary?: boolean;
-            /** @example Family Repository */
-            name?: string;
-            /**
-             * @description Path is only populated for admin callers; repository filesystem
-             *     locations are never exposed to regular users.
-             * @example /Volumes/Media/Photos
-             */
-            path?: string;
-            /** @example low_space */
-            pause_reason?: string;
-            /**
-             * @description Reachability lets a selector keep an unreachable repository visible as a
-             *     browse filter while refusing it as an upload target. Activity is separate
-             *     so scanning never masks storage availability.
-             * @example active
-             */
-            reachability?: string;
-            /** @example regular */
-            role?: string;
-            /**
-             * @description RootID identifies the parent Storage Location so clients can derive an
-             *     effective state with parent reachability taking priority.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            root_id?: string;
+        ItemsPage: {
+            items: components["schemas"]["Item"][];
+            next_cursor?: string;
         };
-        "dto.LLMCapabilitiesDTO": {
-            agent_enabled?: boolean;
+        LLMCapabilitiesDTO: {
+            agent_enabled: boolean;
             /**
              * @example ready
              * @enum {string}
              */
-            availability?: "disabled" | "not_configured" | "ready";
-            configured?: boolean;
+            availability: "disabled" | "not_configured" | "ready";
+            configured: boolean;
             /** @example gpt-4.1-mini */
             model_name?: string;
             /** @example openai */
             provider?: string;
         };
-        "dto.LLMProviderDescriptorDTO": {
-            api_key_required?: boolean;
-            base_url_required?: boolean;
+        LLMProviderDescriptorDTO: {
+            api_key_required: boolean;
+            base_url_required: boolean;
             /** @example openai */
-            id?: string;
+            id: string;
         };
-        "dto.LLMSettingsDTO": {
-            agent_enabled?: boolean;
-            api_key_configured?: boolean;
+        LLMSettingsDTO: {
+            agent_enabled: boolean;
+            api_key_configured: boolean;
             /** @example https://api.openai.com/v1 */
             base_url?: string;
             /** @example gpt-4.1-mini */
-            model_name?: string;
+            model_name: string;
             /** @example openai */
-            provider?: string;
-            supported_providers?: components["schemas"]["dto.LLMProviderDescriptorDTO"][];
+            provider: string;
+            supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
         };
-        "dto.LifecycleAuditEventDTO": {
-            action?: string;
-            actor?: string;
+        LifecycleAuditEventDTO: {
+            action: string;
+            actor: string;
+            /** Format: int32 */
             actor_user_id?: number;
-            confirmation_type?: string;
+            confirmation_type: string;
             details?: Record<string, never>;
-            event_id?: string;
+            event_id: string;
             failure_stage?: string;
             host_instance_id?: string;
             new_path?: string;
-            occurred_at?: string;
+            /** Format: date-time */
+            occurred_at: string;
             old_path?: string;
             operation_id?: string;
             request_id?: string;
-            result?: string;
-            source?: string;
+            result: string;
+            source: string;
             target_id?: string;
-            target_type?: string;
+            target_type: string;
         };
-        "dto.ListAlbumsResponseDTO": {
-            albums?: components["schemas"]["dto.GetAlbumResponseDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
+        LifecycleReceiptDTO: {
+            /**
+             * @example rename_repository
+             * @enum {string}
+             */
+            kind: "rename_repository" | "detach_repository";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            operation_id: string;
+            /** @example false */
+            replayed: boolean;
+            /** @example 3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10 */
+            request_id: string;
+            /**
+             * @example completed
+             * @enum {string}
+             */
+            status: "completed";
         };
-        "dto.ListCloudCredentialsResponse": {
-            credentials?: components["schemas"]["dto.CloudCredentialDTO"][];
+        ListAlbumsResponseDTO: {
+            albums: components["schemas"]["GetAlbumResponseDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
         };
-        "dto.ListCloudProvidersResponse": {
-            providers?: components["schemas"]["dto.CloudProviderDTO"][];
+        ListCloudCredentialsResponse: {
+            credentials: components["schemas"]["CloudCredentialDTO"][];
         };
-        "dto.ListDuplicateGroupsResponseDTO": {
-            groups?: components["schemas"]["dto.DuplicateGroupDTO"][];
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 7 */
-            total?: number;
+        ListCloudProvidersResponse: {
+            providers: components["schemas"]["CloudProviderDTO"][];
         };
-        "dto.ListLifecycleAuditEventsResponseDTO": {
-            events?: components["schemas"]["dto.LifecycleAuditEventDTO"][];
+        ListDuplicateGroupsResponseDTO: {
+            groups: components["schemas"]["DuplicateGroupDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            total: number;
         };
-        "dto.ListPeopleResponseDTO": {
-            limit?: number;
-            offset?: number;
-            people?: components["schemas"]["dto.PersonSummaryDTO"][];
-            total?: number;
+        ListLifecycleAuditEventsResponseDTO: {
+            events: components["schemas"]["LifecycleAuditEventDTO"][];
         };
-        "dto.ListPersonFacesResponseDTO": {
-            faces?: components["schemas"]["dto.PersonFaceDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
+        ListPeopleResponseDTO: {
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            people: components["schemas"]["PersonSummaryDTO"][];
+            /** Format: int64 */
+            total: number;
         };
-        "dto.ListRepositoriesResponseDTO": {
-            repositories?: components["schemas"]["dto.RepositoryDTO"][];
+        ListPersonFacesResponseDTO: {
+            faces: components["schemas"]["PersonFaceDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
         };
-        "dto.ListRepositoryCandidatesResponseDTO": {
-            candidates?: components["schemas"]["dto.RepositoryCandidateDTO"][];
+        ListRepositoryCandidatesResponseDTO: {
+            candidates: components["schemas"]["RepositoryCandidateDTO"][];
         };
-        "dto.ListRepositoryRootsResponseDTO": {
-            roots?: components["schemas"]["dto.RepositoryRootDTO"][];
+        ListShareLinksResponseDTO: {
+            items: components["schemas"]["ShareLinkDTO"][];
         };
-        "dto.ListShareLinksResponseDTO": {
-            items?: components["schemas"]["dto.ShareLinkDTO"][];
+        ListUsersResponseDTO: {
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+            users: components["schemas"]["ManagedUserDTO"][];
         };
-        "dto.ListUsersResponseDTO": {
-            limit?: number;
-            offset?: number;
-            total?: number;
-            users?: components["schemas"]["dto.ManagedUserDTO"][];
+        LocationBBoxDTO: {
+            /**
+             * Format: double
+             * @example -122.3
+             */
+            east: number;
+            /**
+             * Format: double
+             * @example 37.9
+             */
+            north: number;
+            /**
+             * Format: double
+             * @example 37.7
+             */
+            south: number;
+            /**
+             * Format: double
+             * @example -122.5
+             */
+            west: number;
         };
-        "dto.LocationBBoxDTO": {
-            /** @example -122.3 */
-            east?: number;
-            /** @example 37.9 */
-            north?: number;
-            /** @example 37.7 */
-            south?: number;
-            /** @example -122.5 */
-            west?: number;
-        };
-        "dto.LocationClusterDTO": {
-            /** @example 37.7749 */
-            centroid_latitude?: number;
-            /** @example -122.4194 */
-            centroid_longitude?: number;
+        LocationClusterDTO: {
+            /**
+             * Format: double
+             * @example 37.7749
+             */
+            centroid_latitude: number;
+            /**
+             * Format: double
+             * @example -122.4194
+             */
+            centroid_longitude: number;
             /** @example San Francisco */
             city?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            cluster_id?: string;
+            cluster_id: string;
             /** @example United States */
             country?: string;
             /** @example resolved */
-            geocode_status?: string;
-            /** @example 2026-02-10T12:00:00Z */
+            geocode_status: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-10T12:00:00Z
+             */
             geocoded_at?: string;
             /** @example 9q8yyk8 */
-            geohash?: string;
+            geohash: string;
             /** @example San Francisco, California, United States */
             label?: string;
-            /** @example 42 */
-            photo_count?: number;
-            /** @example 7 */
-            precision?: number;
+            /**
+             * Format: int32
+             * @example 42
+             */
+            photo_count: number;
+            /**
+             * Format: int32
+             * @example 7
+             */
+            precision: number;
             /** @example nominatim */
             provider?: string;
             /** @example California */
             region?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
+            repository_id: string;
         };
-        "dto.LocationClusterListResponseDTO": {
-            clusters?: components["schemas"]["dto.LocationClusterDTO"][];
-            /** @example 100 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 150 */
+        LocationClusterListResponseDTO: {
+            clusters: components["schemas"]["LocationClusterDTO"][];
+            /**
+             * Format: int64
+             * @example 100
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 150
+             */
             total?: number;
         };
-        "dto.LoginOptionsRequestDTO": {
+        LoginOptionsRequestDTO: {
             username: string;
         };
-        "dto.LoginOptionsResponseDTO": {
+        LoginOptionsResponseDTO: {
             /** @example false */
-            passkey?: boolean;
+            passkey: boolean;
             /** @example true */
-            password?: boolean;
+            password: boolean;
         };
-        "dto.LoginRequestDTO": {
+        LoginRequestDTO: {
             password: string;
             username: string;
         };
-        "dto.LumenBackendStatusDTO": {
-            consecutive_failures?: number;
+        LumenBackendStatusDTO: {
+            /** Format: int64 */
+            consecutive_failures: number;
             last_error_code?: string;
             /** @enum {string} */
             last_outcome?: "success" | "failed" | "timed_out" | "cancelled";
+            /** Format: date-time */
             last_scan_completed_at?: string;
+            /** Format: date-time */
             last_scan_started_at?: string;
+            /** Format: date-time */
             last_scan_succeeded_at?: string;
-            matched_count?: number;
+            /** Format: int64 */
+            matched_count: number;
+            /** Format: date-time */
             next_scan_at?: string;
-            rejected_count?: number;
-            source?: string;
+            /** Format: int64 */
+            rejected_count: number;
+            source: string;
             /** @enum {string} */
-            state?: "disabled" | "starting" | "healthy" | "degraded";
+            state: "disabled" | "starting" | "healthy" | "degraded";
         };
-        "dto.LumenNodeRuntimeDTO": {
+        LumenImageSemanticAnalysisUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
+        };
+        LumenImageSemanticAnalysisUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
+        };
+        LumenNodeRuntimeDTO: {
             /** @enum {string} */
-            compatibility?: "pending" | "compatible" | "incompatible";
-            endpoint?: string;
+            compatibility: "pending" | "compatible" | "incompatible";
+            endpoint: string;
             error_code?: string;
-            id?: string;
+            id: string;
+            /** Format: date-time */
             last_observed_at?: string;
-            runtime?: string;
-            sources?: string[];
-            tasks?: components["schemas"]["dto.LumenNodeTaskDTO"][];
+            sources: string[];
+            tasks: components["schemas"]["LumenNodeTaskDTO"][];
             /** @enum {string} */
-            transport?: "connecting" | "ready" | "unavailable";
-            updated_at?: string;
+            transport: "connecting" | "ready" | "unavailable";
             version?: string;
         };
-        "dto.LumenNodeTaskDTO": {
-            service?: string;
-            task?: string;
-        };
-        "dto.LumenRuntimeCountsDTO": {
-            active?: number;
-            connecting?: number;
-            discovered?: number;
-            incompatible?: number;
-            pending?: number;
-            unavailable?: number;
-        };
-        "dto.LumenRuntimeDTO": {
-            backends?: components["schemas"]["dto.LumenBackendStatusDTO"][];
-            captured_at?: string;
-            counts?: components["schemas"]["dto.LumenRuntimeCountsDTO"];
+        LumenNodeTaskDTO: {
+            model: string;
             /** @enum {string} */
-            discovery_state?: "disabled" | "starting" | "healthy" | "degraded";
-            nodes?: components["schemas"]["dto.LumenNodeRuntimeDTO"][];
+            task: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
         };
-        "dto.LumilioSidecarSourceDTO": {
-            /** @example 1048576 */
-            file_size?: number;
+        LumenRuntimeCountsDTO: {
+            /** Format: int64 */
+            active: number;
+            /** Format: int64 */
+            connecting: number;
+            /** Format: int64 */
+            discovered: number;
+            /** Format: int64 */
+            incompatible: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            unavailable: number;
+        };
+        LumenRuntimeDTO: {
+            backends: components["schemas"]["LumenBackendStatusDTO"][];
+            /** Format: date-time */
+            captured_at: string;
+            counts: components["schemas"]["LumenRuntimeCountsDTO"];
+            /** @enum {string} */
+            discovery_state: "disabled" | "starting" | "healthy" | "degraded";
+            nodes: components["schemas"]["LumenNodeRuntimeDTO"][];
+        };
+        LumilioSidecarSourceDTO: {
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            file_size: number;
             /** @example abcd1234567890 */
             hash?: string;
-            /** @example 4000 */
+            /**
+             * Format: int32
+             * @example 4000
+             */
             height?: number;
             /** @example image/jpeg */
-            mime_type?: string;
+            mime_type: string;
             /** @example IMG_0001.jpg */
-            original_filename?: string;
+            original_filename: string;
             /** @example inbox/2026/05/IMG_0001.jpg */
-            storage_path?: string;
-            /** @example 6000 */
+            storage_path: string;
+            /**
+             * Format: int32
+             * @example 6000
+             */
             width?: number;
         };
-        "dto.LumilioSidecarV1DTO": {
-            adjustments?: components["schemas"]["dto.StudioEditAdjustmentsDTO"];
+        LumilioSidecarV1DTO: {
+            adjustments: components["schemas"]["StudioEditAdjustmentsDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            canvas?: components["schemas"]["dto.StudioCanvasDTO"];
-            layers?: components["schemas"]["dto.StudioLayerDTO"][];
-            source?: components["schemas"]["dto.LumilioSidecarSourceDTO"];
-            /** @example 2026-05-26T10:00:00Z */
-            updated_at?: string;
-            /** @example 1 */
-            version?: number;
+            asset_id: string;
+            canvas?: components["schemas"]["StudioCanvasDTO"];
+            layers?: components["schemas"]["StudioLayerDTO"][];
+            source: components["schemas"]["LumilioSidecarSourceDTO"];
+            /**
+             * Format: date-time
+             * @example 2026-05-26T10:00:00Z
+             */
+            updated_at: string;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            version: number;
         };
-        "dto.MFAStatusDTO": {
+        MFAStatusDTO: {
             available_methods?: string[];
-            passkey_count?: number;
+            /** Format: int64 */
+            passkey_count: number;
+            /** Format: date-time */
             recovery_codes_generated_at?: string;
-            recovery_codes_remaining?: number;
-            session?: components["schemas"]["dto.AuthResponseDTO"];
-            totp_enabled?: boolean;
+            /** Format: int64 */
+            recovery_codes_remaining: number;
+            session?: components["schemas"]["AuthResponseDTO"];
+            totp_enabled: boolean;
         };
-        "dto.MLCapabilitiesDTO": {
-            /** @example 1 */
-            active_node_count?: number;
-            /** @example 0 */
-            connecting_node_count?: number;
-            /** @example 2 */
-            discovered_node_count?: number;
+        MLCapabilitiesDTO: {
+            /**
+             * Format: int64
+             * @example 1
+             */
+            active_node_count: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            connecting_node_count: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            discovered_node_count: number;
             /**
              * @example healthy
              * @enum {string}
              */
-            discovery_state?: "disabled" | "starting" | "healthy" | "degraded";
-            /** @example 0 */
-            incompatible_node_count?: number;
-            /** @example 1 */
-            pending_node_count?: number;
-            tasks?: components["schemas"]["dto.MLTaskSetDTO"];
-            /** @example 0 */
-            unavailable_node_count?: number;
+            discovery_state: "disabled" | "starting" | "healthy" | "degraded";
+            /**
+             * Format: int64
+             * @example 0
+             */
+            incompatible_node_count: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            pending_node_count: number;
+            tasks: components["schemas"]["MLTaskSetDTO"];
+            /**
+             * Format: int64
+             * @example 0
+             */
+            unavailable_node_count: number;
         };
-        "dto.MLSettingsDTO": {
-            bioclip_enabled?: boolean;
-            face_enabled?: boolean;
-            ocr_enabled?: boolean;
-            semantic_enabled?: boolean;
-            /** @example 300 */
-            video_long_threshold_seconds?: number;
-            /** @example 8 */
-            video_max_frames?: number;
-            /** @example 0.4 */
-            video_scene_threshold?: number;
-            video_semantic_enabled?: boolean;
+        MLSettingsDTO: {
+            bioclip_enabled: boolean;
+            face_enabled: boolean;
+            ocr_enabled: boolean;
+            semantic_enabled: boolean;
+            /**
+             * Format: int32
+             * @example 300
+             */
+            video_long_threshold_seconds: number;
+            /**
+             * Format: int32
+             * @example 8
+             */
+            video_max_frames: number;
+            /**
+             * Format: double
+             * @example 0.4
+             */
+            video_scene_threshold: number;
+            video_semantic_enabled: boolean;
         };
-        "dto.MLTaskCapabilityDTO": {
-            available?: boolean;
-            enabled?: boolean;
+        MLTaskCapabilityDTO: {
+            available: boolean;
+            enabled: boolean;
         };
-        "dto.MLTaskSetDTO": {
-            bioclip_classify?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            face_recognition?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            ocr?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            semantic_image_embed?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            semantic_text_embed?: components["schemas"]["dto.MLTaskCapabilityDTO"];
+        MLTaskSetDTO: {
+            bioclip_classify: components["schemas"]["MLTaskCapabilityDTO"];
+            face_recognition: components["schemas"]["MLTaskCapabilityDTO"];
+            ocr: components["schemas"]["MLTaskCapabilityDTO"];
+            semantic_image_embed: components["schemas"]["MLTaskCapabilityDTO"];
+            semantic_text_embed: components["schemas"]["MLTaskCapabilityDTO"];
         };
-        "dto.ManagedUserDTO": {
-            album_count?: number;
-            asset_count?: number;
+        ManagedUserDTO: {
+            /** Format: int64 */
+            album_count: number;
+            /** Format: int64 */
+            asset_count: number;
             avatar_asset_id?: string;
-            created_at?: string;
-            display_name?: string;
-            is_active?: boolean;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            is_active: boolean;
+            /** Format: date-time */
             last_login?: string;
-            permissions?: string[];
-            role?: string;
-            updated_at?: string;
-            user_id?: number;
-            username?: string;
+            permissions: string[];
+            role: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            user_id: number;
+            username: string;
         };
-        /**
-         * @example jpeg_raw
-         * @enum {string}
-         */
-        "dto.MediaComposition": "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo" | "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
-        "dto.MediaCompositionDTO": {
-            /** @example 2 */
-            component_count?: number;
+        MediaCompositionDTO: {
+            /**
+             * Format: int64
+             * @example 2
+             */
+            component_count: number;
             /** @example false */
-            has_edited?: boolean;
+            has_edited: boolean;
             /** @example true */
-            has_jpeg?: boolean;
+            has_jpeg: boolean;
             /** @example false */
-            has_live_motion?: boolean;
+            has_live_motion: boolean;
             /** @example true */
-            has_raw?: boolean;
+            has_raw: boolean;
         };
-        "dto.MediaItemByAssetResponseDTO": {
-            asset_id?: string;
-            media_item?: components["schemas"]["dto.MediaItemDTO"];
+        MediaImageEmbeddingMissingProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/image-embedding-missing";
         };
-        "dto.MediaItemComponentDTO": {
-            asset_id?: string;
-            position?: number;
+        MediaImageEmbeddingMissingProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/image-embedding-missing";
+        };
+        MediaInvalidRequestProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 422;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/invalid-request";
+        };
+        MediaInvalidRequestProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/invalid-request";
+        };
+        MediaItemByAssetResponseDTO: {
+            asset_id: string;
+            media_item: components["schemas"]["MediaItemDTO"];
+        };
+        MediaItemComponentDTO: {
+            asset_id: string;
+            /** Format: int32 */
+            position: number;
             /** @enum {string} */
-            relation?: "raw_original" | "jpeg_original" | "edited_version" | "alternative" | "live_photo_still" | "live_photo_video";
+            relation: "raw_original" | "jpeg_original" | "edited_version" | "alternative" | "live_photo_still" | "live_photo_video";
         };
-        "dto.MediaItemDTO": {
-            components?: components["schemas"]["dto.MediaItemComponentDTO"][];
-            media_item_id?: string;
+        MediaItemDTO: {
+            components: components["schemas"]["MediaItemComponentDTO"][];
+            media_item_id: string;
             /** @enum {string} */
-            media_kind?: "photo" | "video" | "audio" | "live_photo";
-            primary_asset_id?: string;
+            media_kind: "photo" | "video" | "audio" | "live_photo";
+            primary_asset_id: string;
         };
-        "dto.MediaItemFilterDTO": {
-            composition?: components["schemas"]["dto.MediaComposition"];
+        MediaItemFilterDTO: {
+            /**
+             * @example jpeg_raw
+             * @enum {string}
+             */
+            composition?: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
         };
-        "dto.MediaTokenDTO": {
-            expires_at?: string;
-            token?: string;
+        MediaTokenDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            token: string;
         };
-        "dto.MergeDuplicateGroupRequestDTO": {
+        MentionItem: {
+            id?: string;
+            label?: string;
+            type?: string;
+        };
+        MergeDuplicateGroupRequestDTO: {
             /**
              * @example [
              *       "660e8400-e29b-41d4-a716-446655440001"
              *     ]
              */
             duplicate_asset_ids?: string[];
+            /**
+             * Format: uuid
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            keeper_asset_id: string;
+            policy?: components["schemas"]["MergeDuplicatePolicyDTO"];
+        };
+        MergeDuplicateGroupResponseDTO: {
+            /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
+            group_id: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             keeper_asset_id: string;
-            policy?: components["schemas"]["dto.MergeDuplicatePolicyDTO"];
-        };
-        "dto.MergeDuplicateGroupResponseDTO": {
-            /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
-            group_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            keeper_asset_id?: string;
             /**
              * @example [
              *       "660e8400-e29b-41d4-a716-446655440001"
              *     ]
              */
-            merged_duplicates?: string[];
-            /** @example 10485760 */
-            recovered_bytes?: number;
+            merged_duplicates: string[];
+            /**
+             * Format: int64
+             * @example 10485760
+             */
+            recovered_bytes: number;
         };
-        "dto.MergeDuplicatePolicyDTO": {
+        MergeDuplicatePolicyDTO: {
             /** @example true */
             albums?: boolean;
             /** @example true */
             description?: boolean;
-            /**
-             * @description Faces re-parents face_items onto the keeper. Only applied for exact
-             *     duplicate groups (the service enforces this constraint).
-             * @example false
-             */
+            /** @example false */
             faces?: boolean;
             /** @example true */
             liked?: boolean;
@@ -15071,208 +19838,726 @@ export interface components {
             /** @example true */
             tags?: boolean;
         };
-        "dto.MergePeopleRequestDTO": {
+        MergePeopleRequestDTO: {
             source_person_ids: number[];
         };
-        "dto.MessageResponseDTO": {
+        MessageResponseDTO: {
             /** @example Operation completed successfully */
-            message?: string;
+            message: string;
         };
-        "dto.MoveFaceRequestDTO": {
+        MoveFaceRequestDTO: {
+            /**
+             * Format: int32
+             * @description Person to move the face to; never 0 or the source person
+             */
             target_person_id: number;
         };
-        "dto.NativeHostCapabilityDTO": {
-            available?: boolean;
+        MusicAlbumAssignmentRequestDTO: {
+            /** @description Album UUID; absent or an empty string clears the album */
+            album_id?: string;
+            /** Format: int64 */
+            revision?: number;
         };
-        "dto.OpenRepositoryCandidateRequestDTO": {
-            /**
-             * @description DirectoryName is a portable direct-child folder segment below the
-             *     configured default Storage Location, never an arbitrary host path.
-             * @example family-archive
-             */
-            directory_name: string;
-            risk_confirmation?: boolean;
+        MusicAlbumCreateRequestDTO: {
+            artist_names?: string[];
+            /** @description Cover asset UUID; an empty string sets none */
+            cover_asset_id?: string;
+            edition?: string;
+            release_date?: string;
+            release_precision?: string;
+            title: string;
         };
-        "dto.Option": {
-            /** @example Global */
-            label?: string;
-            /** @example com */
-            value?: string;
-        };
-        "dto.OptionsResponseDTO": {
-            camera_models?: string[];
-            lenses?: string[];
-        };
-        /** @description limit, offset */
-        "dto.PaginationDTO": {
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-        };
-        "dto.PasskeyCredentialSummaryDTO": {
-            created_at?: string;
-            label?: string;
-            last_used_at?: string;
-            passkey_id?: number;
-            transports?: string[];
-        };
-        "dto.PasskeyDeleteRequestDTO": {
-            security_token: string;
-        };
-        "dto.PasskeyEnrollmentResponseDTO": {
-            credential?: components["schemas"]["dto.PasskeyCredentialSummaryDTO"];
-            session?: components["schemas"]["dto.AuthResponseDTO"];
-        };
-        "dto.PasskeyEnrollmentVerifyRequestDTO": {
-            challenge_token: string;
-            credential: unknown;
-            security_token: string;
-        };
-        "dto.PasskeyListResponseDTO": {
-            credentials?: components["schemas"]["dto.PasskeyCredentialSummaryDTO"][];
-            total?: number;
-        };
-        "dto.PasskeyMutationResponseDTO": {
-            session?: components["schemas"]["dto.AuthResponseDTO"];
-            status?: components["schemas"]["dto.MFAStatusDTO"];
-        };
-        "dto.PasskeyOptionsRequestDTO": {
-            username?: string;
-        };
-        "dto.PasskeyOptionsResponseDTO": {
-            challenge_token?: string;
-            options?: unknown;
-        };
-        "dto.PasskeyVerifyRequestDTO": {
-            challenge_token: string;
-            credential: unknown;
-        };
-        "dto.PersonCorrectionResponseDTO": {
-            person?: components["schemas"]["dto.PersonDetailDTO"];
-        };
-        "dto.PersonDetailDTO": {
-            asset_count?: number;
-            cover_face_image_path?: string;
-            created_at?: string;
-            hidden_at?: string;
-            is_confirmed?: boolean;
-            is_hidden?: boolean;
-            member_count?: number;
-            name?: string;
-            person_id?: number;
-            representative_asset_id?: string;
-            updated_at?: string;
-        };
-        "dto.PersonFaceDTO": {
-            asset_id?: string;
-            confidence?: number;
-            face_id?: number;
-            filename?: string;
-            has_crop?: boolean;
-            is_manual?: boolean;
-            is_representative?: boolean;
-            taken_time?: string;
-            upload_time?: string;
-        };
-        "dto.PersonSummaryDTO": {
-            asset_count?: number;
-            cover_face_image_path?: string;
-            created_at?: string;
-            hidden_at?: string;
-            is_confirmed?: boolean;
-            is_hidden?: boolean;
-            member_count?: number;
-            name?: string;
-            person_id?: number;
-            representative_asset_id?: string;
-            updated_at?: string;
-        };
-        "dto.ProgressSummaryDTO": {
-            active_sessions?: number;
-            completed_files?: number;
-            failed_sessions?: number;
-            overall_progress?: number;
-            total_sessions?: number;
-        };
-        "dto.PublicAssetDTO": {
-            asset_id?: string;
-            duration?: number;
-            height?: number;
-            taken_time?: string;
+        MusicAlbumDTO: {
+            /** Format: uuid */
+            album_id: string;
+            artists?: components["schemas"]["MusicCreditDTO"][];
+            /** Format: uuid */
+            cover_asset_id?: string;
+            edition: string;
+            favorite: boolean;
+            /** Format: int32 */
+            owner_id: number;
+            release_date?: string;
+            release_identifier: string;
             /** @enum {string} */
-            type?: "PHOTO" | "VIDEO" | "AUDIO";
-            width?: number;
+            release_precision: "unknown" | "year" | "month" | "day";
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            /** Format: int64 */
+            track_count: number;
+            tracks?: components["schemas"]["MusicTrackDTO"][];
         };
-        "dto.PublicShareAssetListRequestDTO": {
-            /** @example 50 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
+        MusicAlbumPageDTO: {
+            items: components["schemas"]["MusicAlbumDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
         };
-        "dto.PublicShareAssetListResponseDTO": {
-            items?: components["schemas"]["dto.PublicAssetDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        "dto.PublicShareDownloadRequestDTO": {
-            asset_ids?: string[];
-        };
-        "dto.PublicShareMetadataDTO": {
-            allow_download?: boolean;
-            asset_count?: number;
-            created_at?: string;
-            description?: string;
-            expires_at?: string;
-            /**
-             * @description IncludeOriginals tells the viewer whether per-asset original downloads
-             *     are available (GetPublicShareOriginal requires both this and
-             *     AllowDownload); it is a policy flag, not sensitive.
-             */
-            include_originals?: boolean;
+        MusicAlbumPatchRequestDTO: {
+            artist_names?: string[];
+            /** @description Cover asset UUID; an empty string clears the cover */
+            cover_asset_id?: string;
+            edition?: string;
+            favorite?: boolean;
+            release_date?: string;
+            release_precision?: string;
+            /** Format: int64 */
+            revision?: number;
             title?: string;
         };
-        "dto.QueryAssetsResponseDTO": {
-            items?: components["schemas"]["dto.BrowseItemDTO"][];
-            /** @example 20 */
+        MusicArtistDTO: {
+            /** Format: int64 */
+            album_count: number;
+            /** Format: uuid */
+            artist_id: string;
+            display_name: string;
+            favorite: boolean;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            track_count: number;
+        };
+        MusicArtistPageDTO: {
+            items: components["schemas"]["MusicArtistDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicArtistPatchRequestDTO: {
+            display_name?: string;
+            favorite?: boolean;
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicCreditDTO: {
+            /** Format: uuid */
+            artist_id: string;
+            display_name: string;
+            /** Format: int64 */
+            position: number;
+            role: string;
+        };
+        MusicDesignationRequestDTO: {
+            /** @enum {string} */
+            designation: "music" | "other";
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicLyricsDTO: {
+            content?: string;
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicOverrideDTO: {
+            field: string;
+            present: boolean;
+            value?: string;
+        };
+        MusicPlaybackEntryDTO: {
+            available: boolean;
+            /** Format: double */
+            duration?: number;
+            /** Format: uuid */
+            entry_id: string;
+            mime_type?: string;
+            saved_title: string;
+            /** Format: int64 */
+            sequence: number;
+            /** Format: uuid */
+            source_entry_id?: string;
+            track_album?: string;
+            track_artist?: string;
+            /** Format: uuid */
+            track_id?: string;
+            track_title?: string;
+        };
+        MusicPlaybackPageDTO: {
+            items: components["schemas"]["MusicPlaybackEntryDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicPlaybackSessionDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: uuid */
+            session_id: string;
+            source_id?: string;
+            source_kind: string;
+            /** Format: int64 */
+            source_revision: number;
+            status: string;
+            /** Format: int64 */
+            total_entries: number;
+        };
+        MusicPlaybackSourceRequestDTO: {
+            artist_id?: string;
+            id?: string;
+            /** @enum {string} */
+            kind: "query" | "album" | "playlist" | "liked";
+            liked_only?: boolean;
+            query?: string;
+            sort?: string;
+        };
+        MusicPlaylistCreateRequestDTO: {
+            description?: string;
+            title: string;
+        };
+        MusicPlaylistDTO: {
+            cover_asset_id?: string;
+            description: string;
+            /** Format: int64 */
+            entry_count: number;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: uuid */
+            playlist_id: string;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+        };
+        MusicPlaylistEntriesResponseDTO: {
+            items: components["schemas"]["MusicPlaylistEntryDTO"][];
+            /** Format: int64 */
+            revision: number;
+        };
+        MusicPlaylistEntryCreateRequestDTO: {
+            idempotency_key?: string;
+            /** Format: int64 */
+            revision?: number;
+            saved_title?: string;
+            /** Format: uuid */
+            track_id: string;
+        };
+        MusicPlaylistEntryDTO: {
+            available: boolean;
+            /** Format: uuid */
+            entry_id: string;
+            idempotency_key?: string;
+            /** Format: uuid */
+            playlist_id: string;
+            /** Format: int64 */
+            position: number;
+            saved_title: string;
+            track?: components["schemas"]["MusicTrackDTO"];
+            /** Format: uuid */
+            track_id?: string;
+        };
+        MusicPlaylistEntryPositionDTO: {
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: int64 */
+            position?: number;
+        };
+        MusicPlaylistPageDTO: {
+            items: components["schemas"]["MusicPlaylistDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicPlaylistPatchRequestDTO: {
+            description?: string;
+            /** Format: int64 */
+            revision?: number;
+            title: string;
+        };
+        MusicPlaylistReorderRequestDTO: {
+            entries: components["schemas"]["MusicPlaylistEntryPositionDTO"][];
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicTrackDTO: {
+            album_artist_name: string;
+            /** Format: uuid */
+            album_id?: string;
+            album_title: string;
+            artist_name: string;
+            artists?: components["schemas"]["MusicCreditDTO"][];
+            compilation: boolean;
+            /** @enum {string} */
+            designation: "music" | "other";
+            /** Format: int64 */
+            disc_number?: number;
+            /** Format: int64 */
+            disc_total?: number;
+            /** Format: double */
+            duration?: number;
+            edition: string;
+            /** Format: int64 */
+            extracted_source_revision: number;
+            genre: string;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
+            liked: boolean;
+            mime_type: string;
+            original_filename: string;
+            overrides?: components["schemas"]["MusicOverrideDTO"][];
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
+            rating?: number;
+            release_date?: string;
+            release_identifier: string;
+            /** @enum {string} */
+            release_precision: "unknown" | "year" | "month" | "day";
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            taken_at?: string;
+            title: string;
+            /** Format: uuid */
+            track_id: string;
+            /** Format: int64 */
+            track_number?: number;
+            /** Format: int64 */
+            track_total?: number;
+        };
+        MusicTrackPageDTO: {
+            items: components["schemas"]["MusicTrackDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicTrackPatchRequestDTO: {
+            album_artist_name?: string;
+            album_artist_names?: string[];
+            /** @description Album UUID; an empty string clears the album */
+            album_id?: string;
+            album_title?: string;
+            artist_name?: string;
+            artist_names?: string[];
+            compilation?: boolean;
+            designation?: string;
+            /** Format: int64 */
+            disc_number?: number;
+            /** Format: int64 */
+            disc_total?: number;
+            edition?: string;
+            genre?: string;
+            release_date?: string;
+            release_precision?: string;
+            /** Format: int64 */
+            revision?: number;
+            title?: string;
+            /** Format: int64 */
+            track_number?: number;
+            /** Format: int64 */
+            track_total?: number;
+        };
+        NativeHostCapabilityDTO: {
+            available: boolean;
+        };
+        OpenRepositoryCandidateRequestDTO: {
+            /**
+             * @example [
+             *       "mount_fingerprint_changed"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example family-archive */
+            directory_name: string;
+        };
+        Option: {
+            /** @example Global */
+            label: string;
+            /** @example com */
+            value: string;
+        };
+        OptionsResponseDTO: {
+            camera_models: string[];
+            lenses: string[];
+        };
+        Overview: {
+            /** Format: int64 */
+            catalog_pending: number;
+            /** Format: int64 */
+            failed_media: number;
+            /** Format: date-time */
+            last_activity_at?: string;
+            /** Format: int64 */
+            media_in_progress: number;
+            /** Format: int64 */
+            media_total: number;
+            /** Format: int64 */
+            running: number;
+        };
+        PaginationDTO: {
+            /**
+             * Format: int64
+             * @example 20
+             */
             limit?: number;
-            /** @example 0 */
+            /**
+             * Format: int64
+             * @example 0
+             */
             offset?: number;
+        };
+        PasskeyCredentialSummaryDTO: {
+            /** Format: date-time */
+            created_at: string;
+            label: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            /** Format: int64 */
+            passkey_id: number;
+            transports?: string[];
+        };
+        PasskeyDeleteRequestDTO: {
+            security_token: string;
+        };
+        PasskeyEnrollmentResponseDTO: {
+            credential: components["schemas"]["PasskeyCredentialSummaryDTO"];
+            session?: components["schemas"]["AuthResponseDTO"];
+        };
+        PasskeyEnrollmentVerifyRequestDTO: {
+            challenge_token: string;
+            credential: unknown;
+            security_token: string;
+        };
+        PasskeyListResponseDTO: {
+            credentials: components["schemas"]["PasskeyCredentialSummaryDTO"][];
+            /** Format: int64 */
+            total: number;
+        };
+        PasskeyMutationResponseDTO: {
+            session?: components["schemas"]["AuthResponseDTO"];
+            status: components["schemas"]["MFAStatusDTO"];
+        };
+        PasskeyOptionsRequestDTO: {
+            username?: string;
+        };
+        PasskeyOptionsResponseDTO: {
+            challenge_token: string;
+            options: unknown;
+        };
+        PasskeyVerifyRequestDTO: {
+            challenge_token: string;
+            credential: unknown;
+        };
+        PersonCorrectionResponseDTO: {
+            person?: components["schemas"]["PersonDetailDTO"];
+        };
+        PersonDetailDTO: {
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            has_cover: boolean;
+            /** Format: date-time */
+            hidden_at?: string;
+            is_confirmed: boolean;
+            is_hidden: boolean;
+            /** Format: int64 */
+            member_count: number;
+            name?: string;
+            /** Format: int32 */
+            person_id: number;
+            representative_asset_id?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PersonFaceDTO: {
+            asset_id: string;
+            /** Format: float */
+            confidence: number;
+            /** Format: int32 */
+            face_id: number;
+            filename?: string;
+            has_crop: boolean;
+            is_manual: boolean;
+            is_representative: boolean;
+            /** Format: date-time */
+            taken_time?: string;
+            /** Format: date-time */
+            upload_time?: string;
+        };
+        PersonSummaryDTO: {
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            has_cover: boolean;
+            /** Format: date-time */
+            hidden_at?: string;
+            is_confirmed: boolean;
+            is_hidden: boolean;
+            /** Format: int64 */
+            member_count: number;
+            name?: string;
+            /** Format: int32 */
+            person_id: number;
+            representative_asset_id?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PhotoSpecificMetadata: {
+            camera_make?: string;
+            camera_model?: string;
+            content_identifier?: string;
+            description?: string;
+            /** Format: float */
+            exposure_compensation?: number;
+            exposure_time?: string;
+            /** Format: float */
+            f_number?: number;
+            /** Format: float */
+            focal_length?: number;
+            is_raw?: boolean;
+            /** Format: int64 */
+            iso_speed?: number;
+            lens_model?: string;
+        };
+        PlaceListResponseDTO: {
+            /** @example true */
+            geocoding_enabled: boolean;
+            /**
+             * Format: int64
+             * @example 100
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            places: components["schemas"]["PlaceSummaryDTO"][];
+            /**
+             * Format: int64
+             * @example 12
+             */
+            total: number;
+        };
+        PlaceSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 42
+             */
+            asset_count: number;
+            /**
+             * Format: double
+             * @example 35.0116
+             */
+            centroid_latitude: number;
+            /**
+             * Format: double
+             * @example 135.7681
+             */
+            centroid_longitude: number;
+            /** @example Japan */
+            country?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            cover_asset_id?: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-18T10:00:00Z
+             */
+            latest_taken_at?: string;
+            /** @example Kyoto */
+            name: string;
+            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
+            place_key: string;
+            /** @example Kyoto Prefecture */
+            region?: string;
+        };
+        ProbeResponse: {
+            /** @example ok */
+            status: string;
+        };
+        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
+        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
+        ProgressSummaryDTO: {
+            /** Format: int64 */
+            active_sessions: number;
+            /** Format: int64 */
+            completed_files: number;
+            /** Format: int64 */
+            failed_sessions: number;
+            /** Format: double */
+            overall_progress: number;
+            /** Format: int64 */
+            total_sessions: number;
+        };
+        PublicAssetDTO: {
+            asset_id: string;
+            /** Format: double */
+            duration?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: date-time */
+            taken_time?: string;
+            /** @enum {string} */
+            type: "PHOTO" | "VIDEO" | "AUDIO";
+            /** Format: int32 */
+            width?: number;
+        };
+        PublicShareAssetListRequestDTO: {
+            /**
+             * Format: int64
+             * @example 50
+             */
+            limit?: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset?: number;
+        };
+        PublicShareAssetListResponseDTO: {
+            items: components["schemas"]["PublicAssetDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PublicShareDownloadRequestDTO: {
+            asset_ids?: string[];
+        };
+        PublicShareMetadataDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description?: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Whether per-asset original downloads are available; the original operation requires both this and allow_download. A policy flag, not sensitive. */
+            include_originals: boolean;
+            title: string;
+        };
+        QueryAssetsResponseDTO: {
+            items?: components["schemas"]["BrowseItemDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
             /**
              * @example collapsed
              * @enum {string}
              */
             stack_mode?: "collapsed" | "expanded";
-            /** @example 213 */
+            /**
+             * Format: int64
+             * @example 213
+             */
             total_files?: number;
-            /** @example 150 */
+            /**
+             * Format: int64
+             * @example 150
+             */
             total_media_items?: number;
-            /** @example 120 */
+            /**
+             * Format: int64
+             * @example 120
+             */
             total_visible?: number;
         };
-        "dto.RebuildAlbumBioClipResponseDTO": {
-            /** @example BioCLIP processing queued successfully */
-            message?: string;
-            /** @example 12 */
-            queued_assets?: number;
-            /** @example queued */
-            status?: string;
+        QueueErrorSampleDTO: {
+            /** Format: int64 */
+            attempt: number;
+            /** Format: date-time */
+            attempted_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finalized_at?: string;
+            /** Format: int64 */
+            job_id: number;
+            kind: string;
+            last_error: string;
+            /** Format: int64 */
+            max_attempts: number;
+            /** Format: date-time */
+            scheduled_at: string;
+            state: string;
         };
-        "dto.RebuildAssetIndexesRequestDTO": {
-            /** @example 200 */
+        QueueSummaryDTO: {
+            /** Format: int64 */
+            attention_jobs: number;
+            /** Format: int64 */
+            average_latency_ms?: number;
+            /** Format: int64 */
+            average_runtime_ms?: number;
+            error_samples?: components["schemas"]["QueueErrorSampleDTO"][];
+            /** Format: date-time */
+            latest_activity_at?: string;
+            name: string;
+            /** Format: date-time */
+            oldest_remaining_at?: string;
+            /** Format: int64 */
+            processed_jobs: number;
+            /** Format: int64 */
+            remaining_jobs: number;
+            /** Format: int64 */
+            running_jobs: number;
+            /** Format: int64 */
+            total_jobs: number;
+        };
+        RateLimitedProblemResponse: {
+            /** Format: uri */
+            instance: string;
+            retry_after_seconds: number;
+            /** @constant */
+            status: 429;
+            /**
+             * Format: uri
+             * @constant
+             */
+            type: "https://lumilio.org/problems/auth/rate-limited";
+        };
+        RebuildAlbumBioClipResponseDTO: {
+            /** @example BioCLIP processing queued successfully */
+            message: string;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            queued_assets: number;
+            /** @example queued */
+            status: string;
+        };
+        RebuildAssetIndexesRequestDTO: {
+            /**
+             * Format: int64
+             * @example 200
+             */
             limit?: number;
             /** @example true */
             missing_only?: boolean;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            /**
-             * @description ResetSemantic globally wipes all photo and video semantic vectors and
-             *     rebuilds both lanes from scratch. Use after switching the embedding model
-             *     (drop+refill) so no two models' vectors are mixed. Repository-scoped resets
-             *     are rejected; the semantic task must be included.
-             * @example false
-             */
+            /** @example false */
             reset_semantic?: boolean;
             /**
              * @example [
@@ -15282,66 +20567,111 @@ export interface components {
              */
             tasks?: string[];
         };
-        "dto.RebuildAssetIndexesResponseDTO": {
+        RebuildAssetIndexesResponseDTO: {
             disabled_tasks?: string[];
-            /** @example 200 */
-            limit?: number;
+            /**
+             * Format: int64
+             * @example 200
+             */
+            limit: number;
             /** @example Index rebuild job queued successfully */
-            message?: string;
+            message: string;
             /** @example true */
-            missing_only?: boolean;
+            missing_only: boolean;
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
             receipt_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            requested_tasks?: string[];
+            requested_tasks: string[];
             /** @example queued */
-            status?: string;
+            status: string;
         };
-        "dto.RebuildLocationClustersRequestDTO": {
+        RebuildLocationClustersRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
         };
-        "dto.RebuildLocationClustersResponseDTO": {
+        RebuildLocationClustersResponseDTO: {
             /** @example Location cluster rebuild queued successfully */
-            message?: string;
+            message: string;
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
+            receipt_id: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             /** @example queued */
-            status?: string;
+            status: string;
         };
-        "dto.ReconnectCloudCredentialRequest": {
+        ReconnectCloudCredentialRequest: {
             inputs?: {
                 [key: string]: string;
             };
         };
-        "dto.RecoveryCodesResponseDTO": {
-            generated_at?: string;
-            recovery_codes?: string[];
-            session?: components["schemas"]["dto.AuthResponseDTO"];
-            status?: components["schemas"]["dto.MFAStatusDTO"];
+        RecoveryCodesResponseDTO: {
+            /** Format: date-time */
+            generated_at: string;
+            recovery_codes: string[];
+            session?: components["schemas"]["AuthResponseDTO"];
+            status: components["schemas"]["MFAStatusDTO"];
         };
-        "dto.RegenerateRecoveryCodesRequestDTO": {
+        RegenerateRecoveryCodesRequestDTO: {
             security_token: string;
         };
-        "dto.RegistrationStartRequestDTO": {
+        RegistrationStartRequestDTO: {
             password: string;
             username: string;
         };
-        "dto.RemoveRepositoryRequestDTO": {
-            /**
-             * @description ConfirmationName must exactly match the current repository display name.
-             * @example Family Photos
-             */
+        RemoveRepositoryRequestDTO: {
+            /** @example Family Photos */
             confirmation_name: string;
         };
-        "dto.RenameRepositoryRequestDTO": {
+        RenameRepositoryRequestDTO: {
             /** @example Family Archive */
             name: string;
         };
-        "dto.RepositoryCandidateDTO": {
+        RenameRepositoryResponseDTO: {
+            operation: components["schemas"]["LifecycleReceiptDTO"];
+            repository: components["schemas"]["RepositoryDTO"];
+        };
+        RepositoryActionBlockDTO: {
+            /**
+             * @example rename
+             * @enum {string}
+             */
+            action: "verify" | "rename" | "detach" | "reconnect";
+            /**
+             * @example [
+             *       "default_configuration"
+             *     ]
+             */
+            alternatives?: string[];
+            /**
+             * @example [
+             *       "primary_protected"
+             *     ]
+             */
+            blockers: string[];
+        };
+        RepositoryBusyProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/busy";
+        };
+        RepositoryBusyProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/busy";
+        };
+        RepositoryCandidateDTO: {
             /**
              * @example [
              *       "update_location",
@@ -15349,196 +20679,433 @@ export interface components {
              *     ]
              */
             allowed_resolutions?: string[];
+            /** Format: int64 */
             available_bytes?: number;
-            can_create?: boolean;
-            can_open?: boolean;
-            capacity_known?: boolean;
+            can_create: boolean;
+            can_open: boolean;
+            capacity_known: boolean;
             /** @example existing_repository */
-            classification?: string;
+            classification: string;
             /** @example family-archive */
-            directory_name?: string;
+            directory_name: string;
             filesystem?: string;
-            mount_point?: boolean;
+            mount_point: boolean;
             /** @example Family Archive */
             name?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            risk_warnings?: string[];
+            /** Format: int64 */
             total_bytes?: number;
-            writable?: boolean;
+            writable: boolean;
         };
-        "dto.RepositoryCloudSourceDTO": {
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
-            enabled?: boolean;
+        RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
+        RepositoryCloudSourceDTO: {
+            credential: components["schemas"]["CloudCredentialDTO"];
+            enabled: boolean;
             last_import_run_id?: string;
-            latest_run?: components["schemas"]["dto.CloudImportRunDTO"];
-            owner_id?: number;
-            provider?: string;
+            latest_run?: components["schemas"]["CloudImportRunDTO"];
+            /** Format: int32 */
+            owner_id: number;
+            provider: string;
             remote_scope?: {
                 [key: string]: string;
             };
         };
-        "dto.RepositoryCloudStatusDTO": {
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+        RepositoryCloudStatusDTO: {
+            credential?: components["schemas"]["CloudCredentialDTO"];
             /** @example true */
-            enabled?: boolean;
+            enabled: boolean;
             last_import_run_id?: string;
-            latest_run?: components["schemas"]["dto.CloudImportRunDTO"];
-            /** @example 123 */
+            latest_run?: components["schemas"]["CloudImportRunDTO"];
+            /**
+             * Format: int32
+             * @example 123
+             */
             owner_id?: number;
             /** @example icloud */
             provider?: string;
-            sources?: components["schemas"]["dto.RepositoryCloudSourceDTO"][];
+            sources: components["schemas"]["RepositoryCloudSourceDTO"][];
         };
-        "dto.RepositoryDTO": {
+        RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
+        RepositoryConflictProblem: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
+        RepositoryConflictProblemReference: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
+        RepositoryConflictProblemResponse: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            /** @constant */
+            status: 409;
+            /**
+             * Format: uri
+             * @constant
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
+        RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
+        RepositoryDTO: {
             /** @example idle */
-            activity?: string;
+            activity: string;
+            /** Format: int32 */
             default_owner_id?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
+            id: string;
             /** @example false */
-            is_primary?: boolean;
-            local_settings?: components["schemas"]["dto.RepositoryLocalSettings"];
+            is_primary: boolean;
+            local_settings: components["schemas"]["RepositoryLocalSettings"];
             /** @example Family Photos */
-            name?: string;
+            name: string;
             /** @example /data/storage/Family Photos */
-            path?: string;
+            path: string;
             /** @example active */
-            reachability?: string;
+            reachability: string;
             /** @example regular */
-            role?: string;
+            role: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            root_id?: string;
+            storage_location_id: string;
             /** @example date */
-            storage_strategy?: string;
+            storage_strategy: string;
         };
-        "dto.RepositoryDefaultsDTO": {
-            /** @example /data/storage */
-            default_root?: string;
+        RepositoryDefaultsDTO: {
             /** @example rename */
-            duplicate_handling?: string;
-            risk_warnings?: string[];
+            duplicate_handling: string;
+            /** @example /data/storage */
+            storage_location: string;
             /** @example date */
-            strategy?: string;
+            strategy: string;
         };
-        "dto.RepositoryLocalSettings": {
+        RepositoryLocalSettings: {
             /** @example uuid */
-            handle_duplicate_filenames?: string;
+            handle_duplicate_filenames: string;
         };
-        "dto.RepositoryRemovalImpactDTO": {
-            /** @example 0 */
-            active_task_count?: number;
-            /** @example 12 */
-            album_count?: number;
-            /** @example 1240 */
-            asset_count?: number;
-            /** @example 4294967296 */
-            catalog_media_bytes?: number;
-            /** @example 2 */
-            cloud_import_count?: number;
-            /** @example true */
-            files_preserved?: boolean;
-            /** @example 1048576 */
-            private_state_bytes?: number;
-            /** @example true */
-            private_state_found?: boolean;
+        RepositoryRecoveryDTO: {
+            items: components["schemas"]["RepositoryRecoveryItemDTO"][];
+            receipts: components["schemas"]["RepositoryRecoveryReceiptDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
+            repository_id: string;
+            trash: components["schemas"]["RepositoryRecoveryTrashDTO"];
+            unreadable_receipts: string[];
+        };
+        RepositoryRecoveryItemDTO: {
+            actions: ("export" | "delete")[];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id?: string;
+            /**
+             * @example staging
+             * @enum {string}
+             */
+            class: "trash" | "studio" | "asset_sidecars" | "staging" | "temp" | "logs" | "derived" | "unknown";
+            /** @example no present file in the Repository has the record's content */
+            detail?: string;
+            /**
+             * @example moved
+             * @enum {string}
+             */
+            disposition: "preserved" | "moved" | "reassociated" | "ambiguous" | "unreadable" | "deleted";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example .lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part */
+            path: string;
+            /** @example true */
+            present: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            receipt_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            resolved_asset_id?: string;
+            /** Format: date-time */
+            resolved_at?: string;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size: number;
+        };
+        RepositoryRecoveryReceiptDTO: {
+            /** @example web:user:1 */
+            actor?: string;
+            /**
+             * Format: int64
+             * @example 340
+             */
+            asset_sidecar_files: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            derived_files: number;
+            /**
+             * @example open
+             * @enum {string}
+             */
+            event: "open" | "register_copy" | "adopt" | "startup";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            items_truncated?: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            log_files: number;
+            /** Format: date-time */
+            recorded_at: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            source_repository_id?: string;
+            /**
+             * Format: int64
+             * @example 4096
+             */
+            trash_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            trash_files: number;
+        };
+        RepositoryRecoveryTrashDTO: {
+            /**
+             * Format: int64
+             * @example 6291456
+             */
+            held_bytes: number;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            held_count: number;
+        };
+        RepositoryRemovalImpactDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            active_task_count: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            album_count: number;
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            asset_count: number;
+            /**
+             * Format: int64
+             * @example 4294967296
+             */
+            catalog_media_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            cloud_import_count: number;
+            /** @example true */
+            files_preserved: boolean;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            private_state_bytes: number;
+            /** @example true */
+            private_state_found: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
             /** @example Family Photos */
-            repository_name?: string;
+            repository_name: string;
         };
-        "dto.RepositoryRootDTO": {
-            /** @example 0 */
-            active_operation_count?: number;
-            /** @example 500000000000 */
-            available_bytes?: number;
-            can_remove?: boolean;
-            capacity_known?: boolean;
-            files_preserved?: boolean;
-            /** @example apfs */
-            filesystem?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example external */
-            kind?: string;
-            mount_fingerprint?: string;
-            mount_fingerprint_changed?: boolean;
-            /** @example External Archive */
-            name?: string;
-            /** @example /Volumes/Photos */
-            path?: string;
-            registered_mount_fingerprint?: string;
-            /** @example registered_repositories */
-            removal_blocked_by?: string;
-            /** @example 2 */
-            repository_count?: number;
-            risk_warnings?: string[];
-            /** @example active */
-            status?: string;
-            /** @example 1000000000000 */
-            total_bytes?: number;
-            writable?: boolean;
+        RepositoryScanFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-failed";
         };
-        "dto.RepositoryScanQueuedDTO": {
+        RepositoryScanFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-failed";
+        };
+        RepositoryScanIncompleteProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-incomplete";
+        };
+        RepositoryScanIncompleteProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-incomplete";
+        };
+        RepositoryScanQueuedDTO: {
             /** @example false */
-            coalesced?: boolean;
+            coalesced: boolean;
             /** @example true */
-            inserted?: boolean;
-            /** @example manual */
-            mode?: string;
+            inserted: boolean;
+            /**
+             * @example manual
+             * @enum {string}
+             */
+            mode: "manual" | "periodic" | "watcher" | "startup" | "settle";
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            operation_id?: string;
+            operation_id: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
+            repository_id: string;
             /** @example queued */
-            status?: string;
+            status: string;
         };
-        "dto.RepositoryScanRequestDTO": {
+        RepositoryScanRunDTO: {
+            /**
+             * Format: int64
+             * @example 524288
+             */
+            bytes_hashed: number;
             /** @example false */
-            force?: boolean;
-        };
-        "dto.RepositoryScanRunDTO": {
-            /** @example 8 */
-            authoritative_directories?: number;
-            /** @example 524288 */
-            bytes_hashed?: number;
-            /** @example 1048576 */
-            bytes_queued?: number;
-            /** @example false */
-            cancellation_requested?: boolean;
-            /** @example 1 */
-            coalesced_count?: number;
-            created_at?: string;
-            /** @example 10 */
-            directories_observed?: number;
-            /** @example 1 */
-            error_directories?: number;
-            /** @example 120 */
-            files_observed?: number;
+            cancellation_requested: boolean;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            changed: number;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            deferred: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            errors: number;
+            /** Format: date-time */
             finished_at?: string;
-            /** @example manual */
-            mode?: string;
+            /**
+             * Format: int64
+             * @example 15
+             */
+            hashed: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            missing: number;
+            /**
+             * @example manual
+             * @enum {string}
+             */
+            mode: "manual" | "periodic" | "watcher" | "startup" | "settle";
+            /**
+             * Format: int64
+             * @example 2
+             */
+            moved: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            new_entries: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            operation_id?: string;
-            /** @example 12 */
-            outbox_depth?: number;
-            /** @example true */
-            partial_coverage?: boolean;
-            problem?: components["schemas"]["api.ProblemReference"];
+            operation_id: string;
+            problem?: components["schemas"]["ProblemReference"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
+            repository_id: string;
             /** @example edwin */
             requested_by?: string;
-            /** @example 2 */
-            requested_epoch?: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            restored: number;
+            /** @example  */
+            scope_path: string;
+            /**
+             * Format: int64
+             * @example 1200
+             */
+            seen: number;
+            /** Format: date-time */
             started_at?: string;
-            /** @example completed */
-            status?: string;
+            /**
+             * @example completed
+             * @enum {string}
+             */
+            status: "queued" | "walking" | "sweeping" | "completed" | "offline" | "failed" | "cancelled";
         };
-        "dto.RepositoryScanRunListDTO": {
-            scans?: components["schemas"]["dto.RepositoryScanRunDTO"][];
+        RepositoryScanRunListDTO: {
+            scans: components["schemas"]["RepositoryScanRunDTO"][];
         };
-        "dto.ReprocessAssetRequestDTO": {
+        RepositoryUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/unavailable";
+        };
+        RepositoryUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/unavailable";
+        };
+        ReprocessAssetRequestDTO: {
             /** @example false */
             force_full_retry?: boolean;
             /**
@@ -15550,30 +21117,43 @@ export interface components {
              */
             tasks?: string[];
         };
-        "dto.ReprocessAssetResponseDTO": {
+        ReprocessAssetResponseDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
+            asset_id: string;
             /** @example Reprocessing request accepted */
-            message?: string;
+            message: string;
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
+            receipt_id: string;
             /** @example queued */
-            status?: string;
+            status: string;
         };
-        "dto.ResetAccessResponseDTO": {
-            cleared_passkeys?: boolean;
-            cleared_totp?: boolean;
-            temporary_password?: string;
+        ResetAccessResponseDTO: {
+            cleared_passkeys: boolean;
+            cleared_totp: boolean;
+            temporary_password: string;
         };
-        "dto.ResolveHostActionRequestDTO": {
+        ResolveHostActionRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
             /**
              * @example add_separate
              * @enum {string}
              */
             resolution: "update_location" | "add_separate" | "confirm_risk";
-            risk_confirmation?: boolean;
         };
-        "dto.ResolveRepositoryCandidateRequestDTO": {
+        ResolveRepositoryCandidateRequestDTO: {
+            /**
+             * @example [
+             *       "mount_fingerprint_changed"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
             /** @example family-archive */
             directory_name: string;
             /**
@@ -15581,56 +21161,85 @@ export interface components {
              * @enum {string}
              */
             resolution: "update_location" | "add_separate";
-            risk_confirmation?: boolean;
         };
-        "dto.RestoreOperationDTO": {
+        ResourceRef: {
+            id: string;
+            kind: string;
+        };
+        ResourceRelation: {
+            /** Format: float */
+            confidence?: number;
+            facts: {
+                [key: string]: unknown;
+            };
+            from: components["schemas"]["ResourceRef"];
+            origin: string;
+            relation: string;
+            to: components["schemas"]["ResourceRef"];
+        };
+        RestoreOperationDTO: {
             /** @example 20260711T020000.000000Z-library.sqlite3 */
-            backup_name?: string;
+            backup_name: string;
+            /** Format: date-time */
             completed_at?: string;
             /** @example d62cbbf3-f564-458b-86ca-0f6d10fcd8d4 */
-            id?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
-            requested_at?: string;
+            id: string;
+            problem?: components["schemas"]["ProblemReference"];
+            /** Format: date-time */
+            requested_at: string;
             restore_point?: string;
             /** @enum {string} */
-            status?: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
-            updated_at?: string;
+            status: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
+            /** Format: date-time */
+            updated_at: string;
         };
-        "dto.RuntimeInfoDTO": {
+        RetryResult: {
+            /** Format: int64 */
+            accepted: number;
+            receipt_id?: string;
+            /** Format: int64 */
+            remaining: number;
+        };
+        RuntimeInfoDTO: {
+            /** Format: date-time */
             acme_certificate_expires_at?: string;
             /** @example photos.example.com */
             acme_certificate_hostname?: string;
             /** @example active */
-            acme_certificate_status?: string;
+            acme_certificate_status: string;
+            /** Format: date-time */
             acme_last_managed_at?: string;
             /** @example production */
-            environment?: string;
+            environment: string;
             /** @example none */
-            hardware_accel?: string;
+            hardware_accel: string;
             /** @example info */
-            log_level?: string;
+            log_level: string;
             /** @example true */
-            lumen_discovery_enabled?: boolean;
+            lumen_discovery_enabled: boolean;
             /** @example true */
-            passkey_enabled?: boolean;
-            /** @example 300 */
-            repository_scan_interval_seconds?: number;
+            passkey_enabled: boolean;
+            /**
+             * Format: int64
+             * @example 300
+             */
+            repository_scan_interval_seconds: number;
             /** @example 0.0.0.0:6680 */
-            server_listen?: string;
+            server_listen: string;
             /** @example /data/storage */
-            storage_root?: string;
+            storage_location: string;
             /** @example off */
-            tls_mode?: string;
+            tls_mode: string;
         };
-        "dto.SearchAssetsRequestDTO": {
+        SearchAssetsRequestDTO: {
             debug?: boolean;
             /**
              * @example auto
              * @enum {string}
              */
             enhancement_mode?: "auto" | "off" | "only";
-            filter?: components["schemas"]["dto.AssetFilterDTO"];
-            pagination?: components["schemas"]["dto.PaginationDTO"];
+            filter?: components["schemas"]["AssetFilterDTO"];
+            pagination: components["schemas"]["PaginationDTO"];
             /** @example red bird on branch */
             query?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -15640,50 +21249,75 @@ export interface components {
              * @enum {string}
              */
             sort_by?: "recently_added" | "date_captured";
-            /** @example 200 */
+            /**
+             * Format: int64
+             * @example 200
+             */
             top_results_limit?: number;
             /** @example America/New_York */
             viewer_timezone?: string;
         };
-        "dto.SearchAssetsResponseDTO": {
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            result_items?: components["schemas"]["dto.BrowseItemDTO"][];
-            /** @example 150 */
+        SearchAssetsResponseDTO: {
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            result_items?: components["schemas"]["BrowseItemDTO"][];
+            /**
+             * Format: int64
+             * @example 150
+             */
             results_total_media_items?: number;
-            /** @example 120 */
+            /**
+             * Format: int64
+             * @example 120
+             */
             results_total_visible?: number;
-            top_items?: components["schemas"]["dto.BrowseItemDTO"][];
-            top_results_meta?: components["schemas"]["dto.SearchTopResultsMetaDTO"];
+            top_items?: components["schemas"]["BrowseItemDTO"][];
+            top_results_meta: components["schemas"]["SearchTopResultsMetaDTO"];
         };
-        "dto.SearchDebugContributionDTO": {
-            rank?: number;
-            raw_score?: number;
-            rrf_score?: number;
-            weight?: number;
+        SearchDebugContributionDTO: {
+            /** Format: int64 */
+            rank: number;
+            /** Format: double */
+            raw_score: number;
+            /** Format: double */
+            rrf_score: number;
+            /** Format: double */
+            weight: number;
         };
-        "dto.SearchDebugItemDTO": {
-            asset_id?: string;
-            contributions?: {
-                [key: string]: components["schemas"]["dto.SearchDebugContributionDTO"];
+        SearchDebugItemDTO: {
+            asset_id: string;
+            contributions: {
+                [key: string]: components["schemas"]["SearchDebugContributionDTO"];
             };
-            score?: number;
+            /** Format: double */
+            score: number;
         };
-        "dto.SearchSourceMetaDTO": {
-            candidate_count?: number;
-            duration_ms?: number;
+        SearchSourceMetaDTO: {
+            /** Format: int64 */
+            candidate_count: number;
+            /** Format: int64 */
+            duration_ms: number;
             error?: string;
-            type?: string;
-            weight?: number;
+            type: string;
+            /** Format: double */
+            weight: number;
         };
-        "dto.SearchTopResultsMetaDTO": {
+        SearchTopResultsMetaDTO: {
+            /** Format: int64 */
             candidate_count?: number;
+            /** Format: int64 */
             candidate_pool_size?: number;
-            debug?: components["schemas"]["dto.SearchDebugItemDTO"][];
-            degraded?: boolean;
-            enabled?: boolean;
+            debug?: components["schemas"]["SearchDebugItemDTO"][];
+            degraded: boolean;
+            enabled: boolean;
             /** @example runtime_unavailable */
             reason?: string;
             /**
@@ -15693,10 +21327,10 @@ export interface components {
              *       "place"
              *     ]
              */
-            source_types?: string[];
-            sources?: components["schemas"]["dto.SearchSourceMetaDTO"][];
+            source_types: string[];
+            sources?: components["schemas"]["SearchSourceMetaDTO"][];
         };
-        "dto.SecurityVerificationRequestDTO": {
+        SecurityVerificationRequestDTO: {
             code?: string;
             current_password: string;
             /** @enum {string} */
@@ -15704,69 +21338,221 @@ export interface components {
             /** @enum {string} */
             purpose: "totp_setup" | "totp_disable" | "recovery_regenerate" | "passkey_mutation";
         };
-        "dto.SecurityVerificationResponseDTO": {
-            expires_at?: string;
-            security_token?: string;
+        SecurityVerificationResponseDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            security_token: string;
         };
-        "dto.SessionProgressDTO": {
-            bytes_done?: number;
-            bytes_total?: number;
-            completed_chunks?: number[];
-            filename?: string;
-            last_activity?: string;
-            progress?: number;
-            received_chunks?: number;
-            session_id?: string;
-            status?: string;
-            total_chunks?: number;
+        ServiceUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/service/unavailable";
         };
-        "dto.SetPersonCoverRequestDTO": {
+        ServiceUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/service/unavailable";
+        };
+        SessionProgressDTO: {
+            /** Format: int64 */
+            bytes_done: number;
+            /** Format: int64 */
+            bytes_total: number;
+            completed_chunks: number[];
+            filename: string;
+            /** Format: date-time */
+            last_activity: string;
+            /** Format: double */
+            progress: number;
+            /** Format: int64 */
+            received_chunks: number;
+            session_id: string;
+            status: string;
+            /** Format: int64 */
+            total_chunks: number;
+        };
+        SetPersonCoverRequestDTO: {
+            /**
+             * Format: int32
+             * @description Face of the person; never 0
+             */
             face_id: number;
         };
-        "dto.SetPersonHiddenRequestDTO": {
+        SetPersonHiddenRequestDTO: {
+            /** @description Absent means false */
             hidden?: boolean;
         };
-        "dto.SetupStatusDTO": {
-            admin_initialized?: boolean;
-            initialized?: boolean;
+        SetupDefaultStorageDTO: {
+            /** @example parse storage location marker: yaml: line 1 */
+            detail?: string;
             /**
-             * @description NextRegistrationRole is the role the next /auth/register will assign
-             *     ("admin" while no admin exists yet, "user" afterwards). Folds the former
-             *     /auth/bootstrap-status semantics into the unified setup status.
+             * @example valid
+             * @enum {string}
              */
-            next_registration_role?: string;
-            primary_repository_initialized?: boolean;
-            repository_defaults?: components["schemas"]["dto.RepositoryDefaultsDTO"];
+            marker_state?: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
+            /** @example /data/storage */
+            path: string;
+            registered: boolean;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            state: "ready" | "offline" | "path_changed" | "marker_missing" | "marker_invalid" | "marker_unsupported" | "identity_mismatch" | "repository_marker" | "unregistered" | "unavailable";
+        };
+        SetupPrimaryExistingDTO: {
+            /** Format: date-time */
+            created_at?: string;
+            /** @example 1.0 */
+            marker_version?: string;
+            /** @example Primary Storage */
+            name?: string;
+            /**
+             * @example regular
+             * @enum {string}
+             */
+            registered_role?: "primary" | "regular";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+        };
+        SetupPrimaryRecoveryDTO: {
+            /**
+             * Format: int64
+             * @example 340
+             */
+            asset_sidecar_files: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            derived_files: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            log_files: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            receipts: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            staging_files: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            studio_records: number;
+            /**
+             * Format: int64
+             * @example 4096
+             */
+            trash_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            trash_files: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            unknown_files: number;
+        };
+        SetupPrimaryRepositoryRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example Primary Repository */
+            name: string;
+            /** @example date */
+            storage_strategy?: string;
+        };
+        SetupPrimaryReviewDTO: {
+            actions: ("create" | "adopt" | "fresh_elsewhere")[];
+            assessment: components["schemas"]["StorageAssessmentDTO"];
+            existing?: components["schemas"]["SetupPrimaryExistingDTO"];
+            /**
+             * @example [
+             *       ".lumilio"
+             *     ]
+             */
+            layout_missing?: string[];
+            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
+            /**
+             * @example adoptable
+             * @enum {string}
+             */
+            state: "creatable" | "adoptable" | "layout_repairable" | "registered" | "nonempty_unmarked" | "marker_invalid" | "marker_unsupported" | "unavailable";
+        };
+        SetupPrimaryTargetDTO: {
+            default_storage: components["schemas"]["SetupDefaultStorageDTO"];
+            native_host: boolean;
+            repository_defaults: components["schemas"]["RepositoryDefaultsDTO"];
+            setup_complete: boolean;
+            target?: components["schemas"]["SetupPrimaryReviewDTO"];
+        };
+        SetupStatusDTO: {
+            admin_initialized: boolean;
+            initialized: boolean;
+            next_registration_role: string;
+            primary_repository_initialized: boolean;
             /** @example storage_recovery_required */
             runtime_reason?: string;
-            /**
-             * @description RuntimeState is independent of bootstrap completion. An initialized
-             *     instance can be degraded while its default Storage Location is offline.
-             * @example active
-             */
-            runtime_state?: string;
+            /** @example active */
+            runtime_state: string;
         };
-        "dto.ShareLinkDTO": {
-            allow_download?: boolean;
-            asset_count?: number;
-            created_at?: string;
+        ShareLinkDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
             description?: string;
-            expires_at?: string;
-            include_originals?: boolean;
+            /** Format: date-time */
+            expires_at: string;
+            include_originals: boolean;
+            /** Format: date-time */
             last_viewed_at?: string;
+            /** Format: date-time */
             revoked_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            share_id?: string;
+            share_id: string;
             /** @enum {string} */
-            source_kind?: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
+            source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
             source_ref?: string;
             /** @enum {string} */
-            status?: "active" | "revoked";
-            title?: string;
-            updated_at?: string;
-            view_count?: number;
+            status: "active" | "revoked";
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            view_count: number;
         };
-        "dto.SpeciesReferenceResponseDTO": {
+        SpeciesPredictionMeta: {
+            label: string;
+            /** Format: float */
+            score: number;
+        };
+        SpeciesReferenceResponseDTO: {
             /** @example Barasingha */
             common_name?: string;
             /** @example (c) Ramesh Shenai Jr., some rights reserved (CC BY), uploaded by Ramesh Shenai Jr. */
@@ -15778,59 +21564,63 @@ export interface components {
             /** @example https://inaturalist-open-data.s3.amazonaws.com/photos/231650420/large.jpeg */
             image_url?: string;
             /** @example inaturalist */
-            provider?: string;
+            provider: string;
             /** @example Rucervus duvaucelii */
-            query?: string;
+            query: string;
             /** @example https://www.inaturalist.org/taxa/75046 */
             reference_url?: string;
             /** @example Rucervus duvaucelii */
             scientific_name?: string;
-            /** @example 75046 */
-            taxon_id?: number;
+            /**
+             * Format: int64
+             * @example 75046
+             */
+            taxon_id: number;
             /** @example The barasingha, also called swamp deer, is a deer species distributed in the Indian subcontinent. */
             wikipedia_summary?: string;
             /** @example https://en.wikipedia.org/wiki/Rucervus_duvaucelii */
             wikipedia_url?: string;
         };
-        "dto.StackByAssetResponseDTO": {
-            asset_id?: string;
-            stack?: components["schemas"]["dto.StackDTO"];
+        StackByAssetResponseDTO: {
+            asset_id: string;
+            stack: components["schemas"]["StackDTO"];
         };
-        "dto.StackDTO": {
-            /** @example 3 */
-            member_count?: number;
-            members?: components["schemas"]["dto.StackMemberDTO"][];
+        StackDTO: {
+            /**
+             * Format: int64
+             * @example 3
+             */
+            member_count: number;
+            members: components["schemas"]["StackMemberDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            stack_id?: string;
+            stack_id: string;
             /**
              * @example burst
              * @enum {string}
              */
             stack_kind?: "burst" | "manual";
         };
-        "dto.StackFilterDTO": {
+        StackFilterDTO: {
             kinds?: ("burst" | "manual")[];
-            membership?: components["schemas"]["dto.StackMembership"];
-        };
-        "dto.StackMemberDTO": {
-            /** @example 550e8400-e29b-41d4-a716-446655440001 */
-            media_item_id?: string;
-            /** @example 0 */
-            position?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440002 */
-            primary_asset_id?: string;
-        };
-        /**
-         * @example stacked
-         * @enum {string}
-         */
-        "dto.StackMembership": "stacked" | "unstacked" | "stacked" | "unstacked";
-        /** @description Stack fields (populated when stack mode is enabled) */
-        "dto.StackPreviewDTO": {
             /**
-             * @description Whether this asset is the cover of its stack
-             * @example true
+             * @example stacked
+             * @enum {string}
              */
+            membership?: "stacked" | "unstacked";
+        };
+        StackMemberDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440001 */
+            media_item_id: string;
+            /**
+             * Format: int32
+             * @example 0
+             */
+            position: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440002 */
+            primary_asset_id: string;
+        };
+        StackPreviewDTO: {
+            /** @example true */
             stack_cover?: boolean;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             stack_id?: string;
@@ -15840,507 +21630,1389 @@ export interface components {
              */
             stack_kind?: "burst" | "manual";
             /**
-             * @description Number of members in the stack
+             * Format: int64
              * @example 3
              */
             stack_size?: number;
         };
-        "dto.StartCloudImportResponse": {
-            run?: components["schemas"]["dto.CloudImportRunDTO"];
+        StageSummary: {
+            /** Format: int64 */
+            done?: number;
+            /** Format: int64 */
+            failed: number;
+            /** @enum {string} */
+            group: "media" | "catalog";
+            /** @enum {string} */
+            id: "import" | "scan" | "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search" | "backup";
+            /** Format: date-time */
+            last_activity_at?: string;
+            /** Format: date-time */
+            oldest_queued_at?: string;
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            remaining: number;
+            retryable: boolean;
+            /** Format: int64 */
+            retrying: number;
+            /** Format: int64 */
+            running: number;
+            sources?: {
+                [key: string]: number;
+            };
+            /** @enum {string} */
+            status: "attention" | "working" | "retrying" | "waiting" | "idle";
+            /** @enum {string} */
+            unit: "files" | "repositories" | "updates" | "runs";
         };
-        "dto.StartRepositoryCloudImportRequest": {
+        StartCloudImportResponse: {
+            run: components["schemas"]["CloudImportRunDTO"];
+        };
+        StartRepositoryCloudImportRequest: {
             credential_id?: string;
         };
-        "dto.StorageDiagnosticDTO": {
+        StorageActionUnavailableProblem: {
+            action: string;
+            alternatives?: string[];
+            blockers: string[];
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/action-unavailable";
+        };
+        StorageActionUnavailableProblemReference: {
+            action: string;
+            alternatives?: string[];
+            blockers: string[];
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/action-unavailable";
+        };
+        StorageAssessmentDTO: {
+            can_create: boolean;
+            /** @example family-photos */
+            directory_name: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            existing_repository_id?: string;
+            /**
+             * @example create_repository
+             * @enum {string}
+             */
+            intent: "create_repository" | "setup_primary" | "open_repository";
+            /**
+             * @example absent
+             * @enum {string}
+             */
+            marker_state: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
+            /** @example storage/unsupported-filesystem */
+            problem?: string;
+            /**
+             * @example [
+             *       "removable_storage",
+             *       "non_default_location"
+             *     ]
+             */
+            risks: string[];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id: string;
+            /**
+             * @example external
+             * @enum {string}
+             */
+            storage_location_kind: "default" | "external";
+            /**
+             * @example supported
+             * @enum {string}
+             */
+            support: "supported" | "unsupported" | "unknown";
+            /** @example v1.0123456789abcdef */
+            token: string;
+        };
+        StorageAssessmentRequestDTO: {
+            /** @example family-photos */
+            directory_name?: string;
+            /**
+             * @example create_repository
+             * @enum {string}
+             */
+            intent: "create_repository" | "setup_primary" | "open_repository";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+        };
+        StorageAssessmentStaleProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/assessment-stale";
+        };
+        StorageAssessmentStaleProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/assessment-stale";
+        };
+        StorageBusyProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/busy";
+        };
+        StorageBusyProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/busy";
+        };
+        StorageCapacityGroupDTO: {
+            /**
+             * Format: int64
+             * @example 500000000000
+             */
             available_bytes?: number;
-            canonical_path?: string;
-            capacity_known?: boolean;
-            case_behavior_known?: boolean;
-            case_sensitive?: boolean;
+            /** @example true */
+            capacity_known: boolean;
+            /** @example true */
+            grouping_known: boolean;
+            /** @example 0 */
+            id: string;
+            /**
+             * Format: int64
+             * @example 1000000000000
+             */
+            total_bytes?: number;
+        };
+        StorageConfirmationRequiredProblem: {
+            assessment_token: string;
+            /** Format: uri */
+            instance: string;
+            risks: string[];
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/confirmation-required";
+        };
+        StorageConfirmationRequiredProblemReference: {
+            assessment_token: string;
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            risks: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/confirmation-required";
+        };
+        StorageDiagnosticDTO: {
+            /** Format: int64 */
+            available_bytes?: number;
+            canonical_path: string;
+            capacity_known: boolean;
+            case_behavior_known: boolean;
+            case_sensitive: boolean;
             cloud_sync_provider?: string;
             device?: string;
             effective_gid?: string;
             effective_uid?: string;
             filesystem?: string;
+            /** Format: int64 */
             inode?: number;
             /**
              * @example default
              * @enum {string}
              */
             kind?: "default" | "external";
+            /** Format: date-time */
             last_coordination?: string;
             lock_holder?: string;
             marker_uuid?: string;
             mount_fingerprint?: string;
-            mount_fingerprint_changed?: boolean;
+            mount_fingerprint_changed: boolean;
             mount_id?: string;
             mount_source?: string;
-            name?: string;
-            network_filesystem?: boolean;
+            name: string;
+            network_filesystem: boolean;
             parent_target_id?: string;
-            path?: string;
-            reachability?: string;
+            path: string;
+            reachability: string;
             registered_mount_fingerprint?: string;
-            removable_likely?: boolean;
-            risk_warnings?: string[];
+            removable_likely: boolean;
             /**
              * @example primary
              * @enum {string}
              */
             role?: "primary" | "regular";
+            /** Format: int64 */
             safety_margin_bytes?: number;
-            target_id?: string;
-            target_type?: string;
+            target_id: string;
+            target_type: string;
+            /** Format: int64 */
             total_bytes?: number;
-            writable?: boolean;
+            writable: boolean;
+            /** Format: int64 */
             writable_budget_bytes?: number;
         };
-        "dto.StorageDiagnosticsResponseDTO": {
-            generated_at?: string;
-            items?: components["schemas"]["dto.StorageDiagnosticDTO"][];
+        StorageDiagnosticsResponseDTO: {
+            /** Format: date-time */
+            generated_at: string;
+            items: components["schemas"]["StorageDiagnosticDTO"][];
         };
-        "dto.StorageSupportBundleDTO": {
-            audit_events?: components["schemas"]["dto.LifecycleAuditEventDTO"][];
-            diagnostics?: components["schemas"]["dto.StorageDiagnosticDTO"][];
-            generated_at?: string;
-            paths_redacted?: boolean;
+        StorageHostActionExpiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-expired";
         };
-        "dto.StudioCanvasBackgroundDTO": {
-            /** @example 180 */
+        StorageHostActionExpiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-expired";
+        };
+        StorageHostActionFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-failed";
+        };
+        StorageHostActionFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-failed";
+        };
+        StorageIdentityMismatchProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/identity-mismatch";
+        };
+        StorageIdentityMismatchProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/identity-mismatch";
+        };
+        StorageLayoutObstructedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/layout-obstructed";
+        };
+        StorageLayoutObstructedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/layout-obstructed";
+        };
+        StorageLocationRemovalImpactDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            active_operation_count: number;
+            /** @example registered_repositories */
+            blocking_reason?: string;
+            can_remove: boolean;
+            /** @example true */
+            files_preserved: boolean;
+            /**
+             * @example external
+             * @enum {string}
+             */
+            kind: "default" | "external";
+            /**
+             * Format: int64
+             * @example 0
+             */
+            repository_count: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id: string;
+            /** @example External Archive */
+            storage_location_name: string;
+        };
+        StorageLocationViewDTO: {
+            /**
+             * @example [
+             *       "reconnect"
+             *     ]
+             */
+            actions: ("reconnect" | "detach")[];
+            /** @example registered_repositories */
+            blocking_reason?: string;
+            can_remove: boolean;
+            /** @example true */
+            files_preserved: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /**
+             * @example default
+             * @enum {string}
+             */
+            kind: "default" | "external";
+            /** @example Default Storage */
+            name: string;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            repository_count: number;
+            unavailable_actions: components["schemas"]["RepositoryActionBlockDTO"][];
+        };
+        StorageMaterializationRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/materialization-required";
+        };
+        StorageMaterializationRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/materialization-required";
+        };
+        StorageNameCollisionProblem: {
+            collision_count: number;
+            collisions?: string;
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/name-collision";
+        };
+        StorageNameCollisionProblemReference: {
+            collision_count: number;
+            collisions?: string;
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/name-collision";
+        };
+        StorageNotAMountedVolumeProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
+        };
+        StorageNotAMountedVolumeProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
+        };
+        StorageObservationUnknownProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/observation-unknown";
+        };
+        StorageObservationUnknownProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/observation-unknown";
+        };
+        StorageOriginalOnlineProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/original-online";
+        };
+        StorageOriginalOnlineProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/original-online";
+        };
+        StorageOwnershipUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/ownership-unavailable";
+        };
+        StorageOwnershipUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/ownership-unavailable";
+        };
+        StoragePermissionDeniedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/permission-denied";
+        };
+        StoragePermissionDeniedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/permission-denied";
+        };
+        StorageRecoveryRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/recovery-required";
+        };
+        StorageRecoveryRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/recovery-required";
+        };
+        StorageRepositoryVerificationSummaryDTO: {
+            /** @example manual */
+            mode?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            operation_id?: string;
+            /** @example completed */
+            status?: string;
+        };
+        StorageRepositoryViewDTO: {
+            /**
+             * @example [
+             *       "verify",
+             *       "rename",
+             *       "detach"
+             *     ]
+             */
+            actions: ("verify" | "rename" | "detach" | "reconnect")[];
+            /** @example idle */
+            activity: string;
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            asset_count?: number;
+            /** @example 0 */
+            capacity_group_id?: string;
+            /** @example ext4 */
+            filesystem?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** Format: int64 */
+            missing_count: number;
+            /** @example /data/storage */
+            mount_path?: string;
+            /** @example Family Photos */
+            name: string;
+            /** @example active */
+            reachability: string;
+            /** Format: int64 */
+            recovery_item_count: number;
+            /**
+             * @example regular
+             * @enum {string}
+             */
+            role: "primary" | "regular";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+            /** Format: int64 */
+            trash_bytes: number;
+            /** Format: int64 */
+            trash_count: number;
+            /** Format: int64 */
+            trash_held_count: number;
+            unavailable_actions: components["schemas"]["RepositoryActionBlockDTO"][];
+            verification?: components["schemas"]["StorageRepositoryVerificationSummaryDTO"];
+            write_policy: components["schemas"]["StorageRepositoryWritePolicyDTO"];
+        };
+        StorageRepositoryWritePolicyDTO: {
+            /** @example idle */
+            activity: string;
+            /** @example manual */
+            pause_reason?: string;
+        };
+        StorageSupportBundleDTO: {
+            audit_events: components["schemas"]["LifecycleAuditEventDTO"][];
+            diagnostics: components["schemas"]["StorageDiagnosticDTO"][];
+            /** Format: date-time */
+            generated_at: string;
+            paths_redacted: boolean;
+        };
+        StorageTargetDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example Family Photos */
+            name: string;
+            read: components["schemas"]["AdmissionDecisionDTO"];
+            /**
+             * @example regular
+             * @enum {string}
+             */
+            role: "primary" | "regular";
+            upload: components["schemas"]["AdmissionDecisionDTO"];
+        };
+        StorageTargetsResponseDTO: {
+            targets: components["schemas"]["StorageTargetDTO"][];
+        };
+        StorageUnsupportedFilesystemProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/unsupported-filesystem";
+        };
+        StorageUnsupportedFilesystemProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/unsupported-filesystem";
+        };
+        StorageViewResponseDTO: {
+            capacity_groups: components["schemas"]["StorageCapacityGroupDTO"][];
+            /** Format: date-time */
+            observed_at: string;
+            repositories: components["schemas"]["StorageRepositoryViewDTO"][];
+            storage_locations: components["schemas"]["StorageLocationViewDTO"][];
+        };
+        StorageVolumeUnqualifiedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/volume-unqualified";
+        };
+        StorageVolumeUnqualifiedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/volume-unqualified";
+        };
+        StudioCanvasBackgroundDTO: {
+            /**
+             * Format: double
+             * @example 180
+             */
             angle?: number;
-            /** @example 0.06 */
+            /**
+             * Format: double
+             * @example 0.06
+             */
             blur?: number;
-            /** @example -0.16 */
+            /**
+             * Format: double
+             * @example -0.16
+             */
             brightness?: number;
             /** @example #ffffff */
             color?: string;
             /** @example #ffffff */
             from?: string;
             /** @example solid */
-            kind?: string;
-            /** @example 1.12 */
+            kind: string;
+            /**
+             * Format: double
+             * @example 1.12
+             */
             overscan?: number;
             /** @example #d4d4d4 */
             to?: string;
         };
-        "dto.StudioCanvasDTO": {
-            background?: components["schemas"]["dto.StudioCanvasBackgroundDTO"];
-            /** @example 0 */
-            innerRadius?: number;
-            /** @example 0 */
-            outerRadius?: number;
-            pad?: components["schemas"]["dto.StudioCanvasPadDTO"];
-            scrim?: components["schemas"]["dto.StudioCanvasScrimDTO"];
-            /** @example 0 */
-            vignette?: number;
+        StudioCanvasDTO: {
+            background: components["schemas"]["StudioCanvasBackgroundDTO"];
+            /**
+             * Format: double
+             * @example 0
+             */
+            innerRadius: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            outerRadius: number;
+            pad: components["schemas"]["StudioCanvasPadDTO"];
+            scrim?: components["schemas"]["StudioCanvasScrimDTO"];
+            /**
+             * Format: double
+             * @example 0
+             */
+            vignette: number;
         };
-        "dto.StudioCanvasPadDTO": {
-            /** @example 0.18 */
-            bottom?: number;
-            /** @example 0 */
-            left?: number;
-            /** @example 0 */
-            right?: number;
-            /** @example 0 */
-            top?: number;
+        StudioCanvasPadDTO: {
+            /**
+             * Format: double
+             * @example 0.18
+             */
+            bottom: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            left: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            right: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            top: number;
         };
-        "dto.StudioCanvasScrimDTO": {
+        StudioCanvasScrimDTO: {
             /** @example bottom */
-            edge?: string;
+            edge: string;
             /** @example rgba(0,0,0,0) */
-            from?: string;
-            /** @example 0.32 */
-            height?: number;
+            from: string;
+            /**
+             * Format: double
+             * @example 0.32
+             */
+            height: number;
             /** @example rgba(0,0,0,0.5) */
-            to?: string;
+            to: string;
         };
-        "dto.StudioEditAdjustmentsDTO": {
-            /** @example 0 */
-            blacks?: number;
-            /** @example 0 */
-            clarity?: number;
-            /** @example 0 */
-            contrast?: number;
-            crop?: components["schemas"]["dto.StudioEditCropDTO"];
-            /** @example 0 */
-            exposure?: number;
+        StudioEditAdjustmentsDTO: {
+            /**
+             * Format: double
+             * @example 0
+             */
+            blacks: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            clarity: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            contrast: number;
+            crop?: components["schemas"]["StudioEditCropDTO"];
+            /**
+             * Format: double
+             * @example 0
+             */
+            exposure: number;
             /** @example false */
-            flipHorizontal?: boolean;
+            flipHorizontal: boolean;
             /** @example false */
-            flipVertical?: boolean;
-            /** @example 0 */
-            highlights?: number;
-            /** @example 0 */
-            noiseReduction?: number;
-            /** @example 0 */
-            rotation?: number;
-            /** @example 0 */
-            saturation?: number;
-            /** @example 0 */
-            shadows?: number;
-            /** @example 0 */
-            sharpness?: number;
-            /** @example 0 */
-            temperature?: number;
-            /** @example 0 */
-            tint?: number;
-            /** @example 0 */
-            vibrance?: number;
-            /** @example 0 */
-            whites?: number;
+            flipVertical: boolean;
+            /**
+             * Format: double
+             * @example 0
+             */
+            highlights: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            noiseReduction: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            rotation: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            saturation: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            shadows: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            sharpness: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            temperature: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            tint: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            vibrance: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            whites: number;
         };
-        "dto.StudioEditCropDTO": {
-            /** @example 800 */
-            height?: number;
-            /** @example 1000 */
-            width?: number;
-            /** @example 0 */
-            x?: number;
-            /** @example 0 */
-            y?: number;
+        StudioEditCropDTO: {
+            /**
+             * Format: double
+             * @example 800
+             */
+            height: number;
+            /**
+             * Format: double
+             * @example 1000
+             */
+            width: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            x: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            y: number;
         };
-        "dto.StudioLayerDTO": {
+        StudioLayerDTO: {
             /** @example center */
             align?: string;
-            background?: components["schemas"]["dto.StudioTextBackgroundDTO"];
-            /**
-             * @description Logo layers.
-             * @example fujifilm
-             */
+            background?: components["schemas"]["StudioTextBackgroundDTO"];
+            /** @example fujifilm */
             brand?: string;
             /** @example #1a1a1a */
             color?: string;
-            fill?: components["schemas"]["dto.StudioLayerFillDTO"];
-            font?: components["schemas"]["dto.StudioTextFontDTO"];
+            fill?: components["schemas"]["StudioLayerFillDTO"];
+            font?: components["schemas"]["StudioTextFontDTO"];
             /** @example true */
-            fromTemplate?: boolean;
+            fromTemplate: boolean;
             /** @example text-lz4k2p-1 */
-            id?: string;
-            /** @example 1 */
-            opacity?: number;
-            /** @example 0 */
-            rotation?: number;
-            shadow?: components["schemas"]["dto.StudioLayerShadowDTO"];
-            /** @example 0.12 */
+            id: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            opacity: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            rotation: number;
+            shadow?: components["schemas"]["StudioLayerShadowDTO"];
+            /**
+             * Format: double
+             * @example 0.12
+             */
             size?: number;
             /** @example false */
             strikethrough?: boolean;
-            stroke?: components["schemas"]["dto.StudioTextStrokeDTO"];
-            /**
-             * @description Text layers.
-             * @example X-T5
-             */
+            stroke?: components["schemas"]["StudioTextStrokeDTO"];
+            /** @example X-T5 */
             text?: string;
             /** @example none */
             textCase?: string;
             /** @example text */
-            type?: string;
+            type: string;
             /** @example false */
             underline?: boolean;
             /** @example wordmark */
             variant?: string;
-            /** @example 0.5 */
-            x?: number;
-            /** @example 0.9 */
-            y?: number;
+            /**
+             * Format: double
+             * @example 0.5
+             */
+            x: number;
+            /**
+             * Format: double
+             * @example 0.9
+             */
+            y: number;
         };
-        "dto.StudioLayerFillDTO": {
-            /** @example 90 */
+        StudioLayerFillDTO: {
+            /**
+             * Format: double
+             * @example 90
+             */
             angle?: number;
             /** @example #ffffff */
             color?: string;
             /** @example #ffffff */
             from?: string;
-            /** @example 1 */
+            /**
+             * Format: double
+             * @example 1
+             */
             fromOpacity?: number;
             /** @example solid */
-            kind?: string;
-            /** @example 1 */
+            kind: string;
+            /**
+             * Format: double
+             * @example 1
+             */
             opacity?: number;
             /** @example #d2a05a */
             to?: string;
-            /** @example 1 */
+            /**
+             * Format: double
+             * @example 1
+             */
             toOpacity?: number;
         };
-        "dto.StudioLayerShadowDTO": {
-            /** @example 0.006 */
-            blur?: number;
+        StudioLayerShadowDTO: {
+            /**
+             * Format: double
+             * @example 0.006
+             */
+            blur: number;
             /** @example #000000 */
-            color?: string;
-            /** @example 0 */
-            offsetX?: number;
-            /** @example 0.003 */
-            offsetY?: number;
-            /** @example 0.6 */
-            opacity?: number;
+            color: string;
+            /**
+             * Format: double
+             * @example 0
+             */
+            offsetX: number;
+            /**
+             * Format: double
+             * @example 0.003
+             */
+            offsetY: number;
+            /**
+             * Format: double
+             * @example 0.6
+             */
+            opacity: number;
         };
-        "dto.StudioTextBackgroundDTO": {
-            fill?: components["schemas"]["dto.StudioLayerFillDTO"];
-            padding?: components["schemas"]["dto.StudioTextBackgroundPaddingDTO"];
+        StudioTextBackgroundDTO: {
+            fill: components["schemas"]["StudioLayerFillDTO"];
+            padding: components["schemas"]["StudioTextBackgroundPaddingDTO"];
         };
-        "dto.StudioTextBackgroundPaddingDTO": {
-            /** @example 0.15 */
-            bottom?: number;
-            /** @example 0.25 */
-            left?: number;
-            /** @example 0.25 */
-            right?: number;
-            /** @example 0.15 */
-            top?: number;
+        StudioTextBackgroundPaddingDTO: {
+            /**
+             * Format: double
+             * @example 0.15
+             */
+            bottom: number;
+            /**
+             * Format: double
+             * @example 0.25
+             */
+            left: number;
+            /**
+             * Format: double
+             * @example 0.25
+             */
+            right: number;
+            /**
+             * Format: double
+             * @example 0.15
+             */
+            top: number;
         };
-        "dto.StudioTextFontDTO": {
+        StudioTextFontDTO: {
             /** @example Plus Jakarta Sans */
-            family?: string;
+            family: string;
             /** @example false */
-            italic?: boolean;
-            /** @example 1.2 */
-            lineHeight?: number;
-            /** @example 0.06 */
-            size?: number;
-            /** @example 0 */
-            tracking?: number;
-            /** @example 400 */
-            weight?: number;
+            italic: boolean;
+            /**
+             * Format: double
+             * @example 1.2
+             */
+            lineHeight: number;
+            /**
+             * Format: double
+             * @example 0.06
+             */
+            size: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            tracking: number;
+            /**
+             * Format: int64
+             * @example 400
+             */
+            weight: number;
         };
-        "dto.StudioTextStrokeDTO": {
+        StudioTextStrokeDTO: {
             /** @example #000000 */
-            color?: string;
-            /** @example 0.002 */
-            width?: number;
+            color: string;
+            /**
+             * Format: double
+             * @example 0.002
+             */
+            width: number;
         };
-        "dto.SystemSettingsDTO": {
-            backup?: components["schemas"]["dto.BackupSettingsDTO"];
-            geocoding?: components["schemas"]["dto.GeocodingSettingsDTO"];
-            llm?: components["schemas"]["dto.LLMSettingsDTO"];
-            ml?: components["schemas"]["dto.MLSettingsDTO"];
-            updated_at?: string;
+        SuccessResponse: {
+            /** @example Operation completed successfully */
+            message: string;
+        };
+        Summary: {
+            /** Format: date-time */
+            generated_at: string;
+            overview: components["schemas"]["Overview"];
+            stages: components["schemas"]["StageSummary"][];
+        };
+        SystemSettingsDTO: {
+            backup: components["schemas"]["BackupSettingsDTO"];
+            geocoding: components["schemas"]["GeocodingSettingsDTO"];
+            llm: components["schemas"]["LLMSettingsDTO"];
+            ml: components["schemas"]["MLSettingsDTO"];
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
             updated_by?: number;
         };
-        "dto.TOTPSetupRequestDTO": {
+        TOTPSetupRequestDTO: {
             security_token: string;
         };
-        "dto.TOTPSetupResponseDTO": {
-            account_name?: string;
-            expires_at?: string;
-            issuer?: string;
-            otpauth_uri?: string;
-            secret?: string;
-            setup_token?: string;
+        TOTPSetupResponseDTO: {
+            account_name: string;
+            /** Format: date-time */
+            expires_at: string;
+            issuer: string;
+            otpauth_uri: string;
+            secret: string;
+            setup_token: string;
         };
-        "dto.TagDTO": {
+        TagDTO: {
             category?: string;
-            tag_id?: number;
-            tag_name?: string;
+            /** Format: int32 */
+            tag_id: number;
+            tag_name: string;
         };
-        "dto.TagListResponseDTO": {
-            tags?: components["schemas"]["dto.TagDTO"][];
+        TagListResponseDTO: {
+            tags: components["schemas"]["TagDTO"][];
         };
-        "dto.TagSummaryDTO": {
-            /** @example 37 */
-            asset_count?: number;
+        TagSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 37
+             */
+            asset_count: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             cover_asset_id?: string;
+            /** Format: date-time */
             last_used_at?: string;
             /** @example manual */
             source?: string;
-            /** @example 42 */
-            tag_id?: number;
+            /**
+             * Format: int32
+             * @example 42
+             */
+            tag_id: number;
             /** @example document */
-            tag_name?: string;
+            tag_name: string;
         };
-        "dto.TagSummaryListResponseDTO": {
-            tags?: components["schemas"]["dto.TagSummaryDTO"][];
+        TagSummaryListResponseDTO: {
+            tags: components["schemas"]["TagSummaryDTO"][];
         };
-        "dto.UpdateAgentPinLayoutRequest": {
-            layouts: components["schemas"]["dto.AgentPinLayoutItemDTO"][];
+        TimeBucket: {
+            /** Format: int64 */
+            count: number;
+            label: string;
+            /** Format: int64 */
+            value: number;
         };
-        "dto.UpdateAgentPinRequest": {
+        TimeDistributionResponse: {
+            data: components["schemas"]["TimeBucket"][];
+            type: string;
+        };
+        ToolInfoResponse: {
+            desc: string;
+            extra?: {
+                [key: string]: unknown;
+            };
+            name: string;
+        };
+        UpdateAgentPinLayoutRequest: {
+            layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
+        };
+        UpdateAgentPinRequest: {
             /** @example Kyoto 2025 */
             title?: string;
             /** @example number_card */
             widget?: string;
         };
-        "dto.UpdateAlbumRequestDTO": {
-            album_name?: string;
-            /** @enum {string} */
-            album_type?: "default" | "bio";
-            cover_asset_id?: string;
-            description?: string;
+        UpdateAlbumRequestDTO: {
+            album_name?: string | null;
+            /** @description default or bio */
+            album_type?: string;
+            cover_asset_id?: string | null;
+            description?: string | null;
         };
-        "dto.UpdateAssetPositionRequestDTO": {
+        UpdateAssetPositionRequestDTO: {
+            /** Format: int32 */
             position: number;
         };
-        "dto.UpdateAssetRequestDTO": {
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
+        UpdateAssetRequestDTO: {
+            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
         };
-        "dto.UpdateBackupSettingsDTO": {
+        UpdateBackupSettingsDTO: {
             enabled?: boolean;
+            /** Format: int32 */
             interval_hours?: number;
+            /** Format: int32 */
             keep_last?: number;
         };
-        "dto.UpdateDescriptionRequestDTO": {
+        UpdateDescriptionRequestDTO: {
             /** @example A beautiful sunset photo */
             description?: string;
         };
-        "dto.UpdateGeocodingSettingsDTO": {
+        UpdateGeocodingSettingsDTO: {
             language?: string;
             nominatim_endpoint?: string;
             /** @enum {string} */
             provider?: "disabled" | "nominatim";
             user_agent?: string;
         };
-        "dto.UpdateLLMSettingsDTO": {
+        UpdateLLMSettingsDTO: {
             agent_enabled?: boolean;
             api_key?: string;
             base_url?: string;
             model_name?: string;
             provider?: string;
         };
-        "dto.UpdateLikeRequestDTO": {
+        UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
         };
-        "dto.UpdateMLSettingsDTO": {
+        UpdateMLSettingsDTO: {
             bioclip_enabled?: boolean;
             face_enabled?: boolean;
             ocr_enabled?: boolean;
             semantic_enabled?: boolean;
+            /** Format: int32 */
             video_long_threshold_seconds?: number;
+            /** Format: int32 */
             video_max_frames?: number;
+            /** Format: double */
             video_scene_threshold?: number;
             video_semantic_enabled?: boolean;
         };
-        "dto.UpdateOwnProfileRequestDTO": {
+        UpdateOwnProfileRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             avatar_asset_id?: string;
             /** @example Alex Chen */
             display_name?: string;
         };
-        "dto.UpdatePersonRequestDTO": {
+        UpdatePersonRequestDTO: {
             name: string;
         };
-        "dto.UpdateRatingAndLikeRequestDTO": {
+        UpdateRatingAndLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
-            /** @example 5 */
+            /**
+             * Format: int64
+             * @example 5
+             */
             rating?: number;
         };
-        "dto.UpdateRatingRequestDTO": {
-            /** @example 5 */
+        UpdateRatingRequestDTO: {
+            /**
+             * Format: int64
+             * @example 5
+             */
             rating?: number;
         };
-        "dto.UpdateShareLinkRequestDTO": {
+        UpdateShareLinkRequestDTO: {
             allow_download?: boolean;
             description?: string;
-            /** @example 30 */
+            /**
+             * Format: int64
+             * @example 30
+             */
             extend_days?: number;
             include_originals?: boolean;
             title?: string;
         };
-        "dto.UpdateSystemSettingsDTO": {
-            backup?: components["schemas"]["dto.UpdateBackupSettingsDTO"];
-            geocoding?: components["schemas"]["dto.UpdateGeocodingSettingsDTO"];
-            llm?: components["schemas"]["dto.UpdateLLMSettingsDTO"];
-            ml?: components["schemas"]["dto.UpdateMLSettingsDTO"];
+        UpdateSystemSettingsDTO: {
+            backup?: components["schemas"]["UpdateBackupSettingsDTO"];
+            geocoding?: components["schemas"]["UpdateGeocodingSettingsDTO"];
+            llm?: components["schemas"]["UpdateLLMSettingsDTO"];
+            ml?: components["schemas"]["UpdateMLSettingsDTO"];
         };
-        "dto.UploadConfigResponseDTO": {
-            chunk_size?: number;
-            max_concurrent?: number;
-            max_in_flight_requests?: number;
-            memory_buffer?: number;
-            merge_concurrency?: number;
+        UploadConfigResponseDTO: {
+            /** Format: int64 */
+            chunk_size: number;
+            /** Format: int64 */
+            max_concurrent: number;
+            /** Format: int64 */
+            max_in_flight_requests: number;
+            /** Format: int64 */
+            memory_buffer: number;
+            /** Format: int64 */
+            merge_concurrency: number;
         };
-        "dto.UploadOperationStatusDTO": {
+        UploadOperationStatusDTO: {
             /** @example photo.jpg */
-            file_name?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            file_name: string;
+            problem?: components["schemas"]["ProblemReference"];
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
+            receipt_id: string;
             /** @example completed */
-            status?: string;
+            status: string;
             /** @example true */
-            success?: boolean;
+            success: boolean;
             /** @example true */
-            terminal?: boolean;
+            terminal: boolean;
         };
-        "dto.UploadOperationStatusResponseDTO": {
-            operations?: components["schemas"]["dto.UploadOperationStatusDTO"][];
+        UploadOperationStatusResponseDTO: {
+            operations: components["schemas"]["UploadOperationStatusDTO"][];
         };
-        "dto.UploadPrecheckFileDTO": {
+        UploadPrecheckFileDTO: {
             /** @example blake3-size-first-last-1m-v1 */
             fingerprint_version?: string;
             /** @example abcd1234567890 */
             hash: string;
             /** @example true */
             is_quick?: boolean;
-            /** @example 1048576 */
+            /**
+             * Format: int64
+             * @example 1048576
+             */
             size: number;
         };
-        "dto.UploadPrecheckRequestDTO": {
-            files: components["schemas"]["dto.UploadPrecheckFileDTO"][];
+        UploadPrecheckRequestDTO: {
+            files: components["schemas"]["UploadPrecheckFileDTO"][];
             /**
-             * @description RepositoryID is optional; the primary repository is used when it is empty,
-             *     mirroring the upload endpoints.
+             * @description Target Repository ID; the primary Repository when empty
              * @example 550e8400-e29b-41d4-a716-446655440000
              */
             repository_id?: string;
         };
-        "dto.UploadPrecheckResponseDTO": {
-            /** @example 3 */
-            duplicate_count?: number;
-            results?: components["schemas"]["dto.UploadPrecheckResultDTO"][];
+        UploadPrecheckResponseDTO: {
+            /**
+             * Format: int64
+             * @example 3
+             */
+            duplicate_count: number;
+            results: components["schemas"]["UploadPrecheckResultDTO"][];
         };
-        "dto.UploadPrecheckResultDTO": {
+        UploadPrecheckResultDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id?: string;
             /** @example true */
-            candidate?: boolean;
+            candidate: boolean;
             /** @example true */
-            duplicate?: boolean;
+            duplicate: boolean;
             /** @example photo.jpg */
             file_name?: string;
             /** @example abcd1234567890 */
-            hash?: string;
+            hash: string;
         };
-        "dto.UploadProgressResponseDTO": {
-            sessions?: components["schemas"]["dto.SessionProgressDTO"][];
-            summary?: components["schemas"]["dto.ProgressSummaryDTO"];
+        UploadProcessingFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/upload/processing-failed";
         };
-        "dto.UploadResponseDTO": {
+        UploadProcessingFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/upload/processing-failed";
+        };
+        UploadProgressResponseDTO: {
+            sessions: components["schemas"]["SessionProgressDTO"][];
+            summary: components["schemas"]["ProgressSummaryDTO"];
+        };
+        UploadResponseDTO: {
             /** @example abcd1234567890 */
-            content_hash?: string;
+            content_hash: string;
             /** @example photo.jpg */
-            file_name?: string;
+            file_name: string;
             /** @example File received and queued for processing */
-            message?: string;
+            message: string;
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /** @example 1048576 */
-            size?: number;
+            receipt_id: string;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size: number;
             /** @example processing */
-            status?: string;
+            status: string;
         };
-        "dto.UploadSessionResponseDTO": {
-            bytes_received?: number;
+        UploadSessionResponseDTO: {
+            /** Format: int64 */
+            bytes_received: number;
             receipt_id?: string;
-            received_chunks?: number[];
-            session_id?: string;
-            status?: string;
-            total_chunks?: number;
+            received_chunks: number[];
+            session_id: string;
+            status: string;
+            /** Format: int64 */
+            total_chunks: number;
         };
-        "dto.UserDTO": {
+        UserDTO: {
             avatar_asset_id?: string;
-            created_at?: string;
-            display_name?: string;
-            is_active?: boolean;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            is_active: boolean;
+            /** Format: date-time */
             last_login?: string;
-            permissions?: string[];
-            role?: string;
-            updated_at?: string;
-            user_id?: number;
-            username?: string;
+            permissions: string[];
+            role: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            user_id: number;
+            username: string;
         };
-        "dto.ValidateLLMSettingsRequestDTO": {
+        ValidateLLMSettingsRequestDTO: {
             api_key?: string;
             /** @example https://api.openai.com/v1 */
             base_url?: string;
@@ -16350,698 +23022,45 @@ export interface components {
             provider: string;
             use_stored_api_key?: boolean;
         };
-        "dto.ValidateLLMSettingsResponseDTO": {
-            valid?: boolean;
+        ValidateLLMSettingsResponseDTO: {
+            valid: boolean;
         };
-        "dto.VerifyCloudAuthChallengeRequest": {
+        VerifyCloudAuthChallengeRequest: {
             inputs: {
                 [key: string]: string;
             };
         };
-        "dto.VerifyCloudAuthChallengeResponse": {
+        VerifyCloudAuthChallengeResponse: {
             /** @example connected */
-            auth_status?: string;
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+            auth_status: string;
+            credential: components["schemas"]["CloudCredentialDTO"];
         };
-        "dto.VerifyMFARequestDTO": {
+        VerifyMFARequestDTO: {
             code: string;
             /** @enum {string} */
             method: "totp" | "recovery_code";
             mfa_token: string;
         };
-        "event.ResourceRef": {
-            id?: string;
-            kind?: string;
-        };
-        "event.ResourceRelation": {
-            confidence?: number;
-            facts?: {
-                [key: string]: unknown;
-            };
-            from?: components["schemas"]["event.ResourceRef"];
-            origin?: string;
-            relation?: string;
-            to?: components["schemas"]["event.ResourceRef"];
-        };
-        "handler.AgentCancelRequest": {
-            run_id: string;
-            thread_id: string;
-        };
-        "handler.AgentCancelResponse": {
-            run_id?: string;
-            /** @enum {string} */
-            status?: "cancel_requested" | "cancelled" | "completed" | "failed";
-            thread_id?: string;
-        };
-        "handler.AgentChatRequest": {
-            context?: components["schemas"]["inject.ContextItem"][];
-            mentions?: components["schemas"]["inject.MentionItem"][];
-            /** @enum {string} */
-            mode: "free" | "review" | "organize" | "analyze" | "curate";
-            query: string;
-            thread_id?: string;
-        };
-        "handler.AgentEffectStatusResponse": {
-            effect_id?: string;
-            receipt?: components["schemas"]["core.EffectReceipt"];
-            /** @enum {string} */
-            status?: "pending" | "committed" | "rejected" | "cancelled" | "failed";
-        };
-        "handler.AgentResumeRequest": {
-            targets: {
-                [key: string]: unknown;
-            };
-            thread_id: string;
-        };
-        "handler.AvailableYearsResponse": {
-            years?: number[];
-        };
-        "handler.CameraLensCombination": {
+        VideoSpecificMetadata: {
+            /**
+             * Format: int64
+             * @example 1000000
+             */
+            bitrate?: number;
+            /** @example Canon */
+            camera_make?: string;
+            /** @example Canon EOS 5D Mark IV */
             camera_model?: string;
-            count?: number;
-            lens_model?: string;
-        };
-        "handler.CameraLensStatsResponse": {
-            data?: components["schemas"]["handler.CameraLensCombination"][];
-            total?: number;
-        };
-        "handler.FocalLengthBucket": {
-            count?: number;
-            focal_length?: number;
-        };
-        "handler.FocalLengthDistributionResponse": {
-            data?: components["schemas"]["handler.FocalLengthBucket"][];
-            total?: number;
-        };
-        "handler.HealthResponse": {
-            /** @example ok */
-            status?: string;
-        };
-        "handler.HeatmapResponse": {
-            data?: components["schemas"]["handler.HeatmapValue"][];
-        };
-        "handler.HeatmapValue": {
-            count?: number;
-            date?: string;
-        };
-        "handler.JobStatsResponse": {
-            available?: number;
-            cancelled?: number;
-            completed?: number;
-            discarded?: number;
-            retryable?: number;
-            running?: number;
-            scheduled?: number;
-        };
-        "handler.QueueErrorSampleDTO": {
-            attempt?: number;
-            attempted_at?: string;
-            created_at?: string;
-            finalized_at?: string;
-            job_id?: number;
-            kind?: string;
-            last_error?: string;
-            max_attempts?: number;
-            scheduled_at?: string;
-            state?: string;
-        };
-        "handler.QueueSummaryDTO": {
-            attention_jobs?: number;
-            average_latency_ms?: number;
-            average_runtime_ms?: number;
-            error_samples?: components["schemas"]["handler.QueueErrorSampleDTO"][];
-            latest_activity_at?: string;
-            name?: string;
-            oldest_remaining_at?: string;
-            processed_jobs?: number;
-            remaining_jobs?: number;
-            running_jobs?: number;
-            total_jobs?: number;
-        };
-        "handler.QueueSummaryResponse": {
-            generated_at?: string;
-            queues?: components["schemas"]["handler.QueueSummaryDTO"][];
-        };
-        "handler.TimeBucket": {
-            count?: number;
-            label?: string;
-            value?: number;
-        };
-        "handler.TimeDistributionResponse": {
-            data?: components["schemas"]["handler.TimeBucket"][];
-            type?: string;
-        };
-        "handler.ToolInfoResponse": {
-            desc?: string;
-            extra?: {
-                [key: string]: unknown;
-            };
-            name?: string;
-        };
-        "inject.ContextItem": {
-            asset_ids?: string[];
-            label?: string;
-            type?: string;
-        };
-        "inject.MentionItem": {
-            id?: string;
-            label?: string;
-            type?: string;
-        };
-        "api.AboutBlankProblem": {
-            /** Format: uri */
-            instance: string;
-            status: number;
+            /** @example H.264 */
+            codec?: string;
+            content_identifier?: string;
+            /** @example A beautiful sunset over the ocean */
+            description?: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
+             * Format: double
+             * @example 30
              */
-            type: "about:blank";
-        };
-        "api.AgentOperationFailedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/agent/operation-failed";
-        };
-        "api.AgentOperationFailedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/agent/operation-failed";
-        };
-        "api.AuthAuthenticationRequiredProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/authentication-required";
-        };
-        "api.AuthAuthenticationRequiredProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/authentication-required";
-        };
-        "api.AuthInvalidCredentialsProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/invalid-credentials";
-        };
-        "api.AuthInvalidCredentialsProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/invalid-credentials";
-        };
-        "api.AuthMfaInvalidProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/mfa-invalid";
-        };
-        "api.AuthMfaInvalidProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/mfa-invalid";
-        };
-        "api.AuthPasskeyUnavailableProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 400;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/passkey-unavailable";
-        };
-        "api.AuthPasskeyUnavailableProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/passkey-unavailable";
-        };
-        "api.AuthPermissionDeniedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 403;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/permission-denied";
-        };
-        "api.AuthPermissionDeniedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/permission-denied";
-        };
-        "api.AuthRateLimitedProblem": {
-            /** Format: uri */
-            instance: string;
-            retry_after_seconds: number;
-            /** @constant */
-            status: 429;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/rate-limited";
-        };
-        "api.AuthRateLimitedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retry_after_seconds: number;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/rate-limited";
-        };
-        "api.AuthSessionExpiredProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/session-expired";
-        };
-        "api.AuthSessionExpiredProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/session-expired";
-        };
-        "api.AuthUntrustedOriginProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 403;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/untrusted-origin";
-        };
-        "api.AuthUntrustedOriginProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/untrusted-origin";
-        };
-        "api.BackupRestoreFailedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/backup/restore-failed";
-        };
-        "api.BackupRestoreFailedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/backup/restore-failed";
-        };
-        "api.BootstrapAppNotInitializedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
-        };
-        "api.BootstrapAppNotInitializedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
-        };
-        "api.CloudImportFailedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/cloud/import-failed";
-        };
-        "api.CloudImportFailedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/cloud/import-failed";
-        };
-        "api.LumenImageSemanticAnalysisUnavailableProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
-        };
-        "api.LumenImageSemanticAnalysisUnavailableProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
-        };
-        "api.MediaImageEmbeddingMissingProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/image-embedding-missing";
-        };
-        "api.MediaImageEmbeddingMissingProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/image-embedding-missing";
-        };
-        "api.MediaInvalidRequestProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 422;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/invalid-request";
-        };
-        "api.MediaInvalidRequestProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/invalid-request";
-        };
-        "api.RepositoryConflictProblem": {
-            actions?: string[];
-            conflict_type: string;
-            /** Format: uri */
-            instance: string;
-            repository_id?: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/conflict";
-        };
-        "api.RepositoryConflictProblemReference": {
-            actions?: string[];
-            conflict_type: string;
-            /** Format: uri */
-            instance: string;
-            repository_id?: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/conflict";
-        };
-        "api.RepositoryScanFailedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-failed";
-        };
-        "api.RepositoryScanFailedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-failed";
-        };
-        "api.RepositoryScanIncompleteProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-incomplete";
-        };
-        "api.RepositoryScanIncompleteProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-incomplete";
-        };
-        "api.RepositoryUnavailableProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/unavailable";
-        };
-        "api.RepositoryUnavailableProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/unavailable";
-        };
-        "api.ServiceUnavailableProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/service/unavailable";
-        };
-        "api.ServiceUnavailableProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/service/unavailable";
-        };
-        "api.StorageConfirmationRequiredProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/confirmation-required";
-        };
-        "api.StorageConfirmationRequiredProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/confirmation-required";
-        };
-        "api.StorageHostActionExpiredProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-expired";
-        };
-        "api.StorageHostActionExpiredProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-expired";
-        };
-        "api.StorageHostActionFailedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-failed";
-        };
-        "api.StorageHostActionFailedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-failed";
-        };
-        "api.UploadProcessingFailedProblem": {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/upload/processing-failed";
-        };
-        "api.UploadProcessingFailedProblemReference": {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/upload/processing-failed";
-        };
-        "api.ProblemReference": components["schemas"]["api.AgentOperationFailedProblemReference"] | components["schemas"]["api.AuthAuthenticationRequiredProblemReference"] | components["schemas"]["api.AuthInvalidCredentialsProblemReference"] | components["schemas"]["api.AuthMfaInvalidProblemReference"] | components["schemas"]["api.AuthPasskeyUnavailableProblemReference"] | components["schemas"]["api.AuthPermissionDeniedProblemReference"] | components["schemas"]["api.AuthRateLimitedProblemReference"] | components["schemas"]["api.AuthSessionExpiredProblemReference"] | components["schemas"]["api.AuthUntrustedOriginProblemReference"] | components["schemas"]["api.BackupRestoreFailedProblemReference"] | components["schemas"]["api.BootstrapAppNotInitializedProblemReference"] | components["schemas"]["api.CloudImportFailedProblemReference"] | components["schemas"]["api.LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["api.MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["api.MediaInvalidRequestProblemReference"] | components["schemas"]["api.RepositoryConflictProblemReference"] | components["schemas"]["api.RepositoryScanFailedProblemReference"] | components["schemas"]["api.RepositoryScanIncompleteProblemReference"] | components["schemas"]["api.RepositoryUnavailableProblemReference"] | components["schemas"]["api.ServiceUnavailableProblemReference"] | components["schemas"]["api.StorageConfirmationRequiredProblemReference"] | components["schemas"]["api.StorageHostActionExpiredProblemReference"] | components["schemas"]["api.StorageHostActionFailedProblemReference"] | components["schemas"]["api.UploadProcessingFailedProblemReference"];
-        "api.RateLimitedProblemResponse": {
-            /** Format: uri */
-            instance: string;
-            retry_after_seconds: number;
-            /** @constant */
-            status: 429;
-            /**
-             * Format: uri
-             * @constant
-             */
-            type: "https://lumilio.org/problems/auth/rate-limited";
+            frame_rate?: number;
         };
     };
     responses: never;

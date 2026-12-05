@@ -4,24 +4,17 @@
   "minimumReleaseAge": "3 days",
   "customManagers": [
     {
-      "description": "Lumen Hub release pin in lumen.lock.json (github-releases datasource; single entry point for Hub upgrades)",
+      "description": "Lumi release pin in lumen.lock.json (github-releases datasource). Renovate bumps only release; `task lumen:sync` derives the archives, the Desktop catalog, and the compose images",
       "customType": "regex",
-      "fileMatch": ["^lumen\\.lock\\.json$"],
+      "managerFilePatterns": ["/^lumen\\.lock\\.json$/"],
       "matchStrings": ["\"release\": \"(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\""],
-      "depName": "Lumen-Hub",
-      "packageName": "EdwinZhanCN/Lumen-Hub",
-      "datasource": "github-releases",
-      "versioning": "semver"
+      "depNameTemplate": "lumi",
+      "packageNameTemplate": "EdwinZhanCN/lumi",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
-    {
-      "description": "Group: desktop frontend (npm) — keep before desktop gomod so paths never overlap",
-      "matchFileNames": ["desktop/frontend/**"],
-      "matchManagers": ["npm"],
-      "groupName": "desktop frontend (React)",
-      "labels": ["frontend"]
-    },
     {
       "description": "Group: desktop Go module",
       "matchFileNames": ["desktop/**"],
@@ -93,11 +86,18 @@
       "platformAutomerge": true
     },
     {
-      "description": "Lumen Hub release pin: dedicated PR, never automerged; run `task lumen:sync` before merging",
-      "matchManagers": ["regex"],
-      "matchFileNames": ["^lumen\\.lock\\.json$"],
+      "description": "Lumi release pin: dedicated PR, never automerged; run `task lumen:sync` on the branch before merging",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["lumen.lock.json"],
+      "groupName": "lumi",
       "automerge": false,
       "labels": ["lumen", "manual-review"]
+    },
+    {
+      "description": "The Lumi image in deploy/compose is derived from lumen.lock.json by `task lumen:sync`; Renovate never updates it on its own",
+      "matchManagers": ["docker-compose"],
+      "matchPackageNames": ["ghcr.io/edwinzhancn/lumi"],
+      "enabled": false
     },
     {
       "description": "Major updates always need a human",
@@ -137,14 +137,14 @@
       "labels": ["e2e", "manual-review"]
     },
     {
-      "description": "Tier 2 manual-review: swag/v2 is still RC and drives task dto generation",
-      "matchPackageNames": ["github.com/swaggo/swag/v2"],
+      "description": "Tier 2 manual-review: Huma renders the OpenAPI contract that task dto exports; a bump can change the spec and schema.d.ts",
+      "matchPackageNames": ["github.com/danielgtaylor/huma/v2"],
       "automerge": false,
       "labels": ["dto", "manual-review"]
     },
     {
-      "description": "Tier 1 frozen: Wails3 alpha — Go lib + @wailsio/runtime + CLI must be bumped together by hand",
-      "matchPackageNames": ["github.com/wailsapp/wails/v3", "@wailsio/runtime"],
+      "description": "Tier 1 frozen: MyGo is pre-1.0 and changes its ui API between minor versions — bump by hand with `go tool mygo migrate-ui` and the Desktop panel tests (the CLI is pinned by the same go.mod line)",
+      "matchPackageNames": ["github.com/egoist/mygo"],
       "enabled": false
     },
     {

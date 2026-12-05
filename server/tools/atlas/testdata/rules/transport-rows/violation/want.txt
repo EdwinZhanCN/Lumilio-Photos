@@ -1,0 +1,3 @@
+fx/api imports fx/catalog/repo
+fx/api/cloud imports fx/catalog/repo
+fx/app imports fx/catalog/repo

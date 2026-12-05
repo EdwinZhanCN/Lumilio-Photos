@@ -1,0 +1,55 @@
+import type { DuplicateAsset } from "@/lib/duplicates/types";
+import { formatBytes } from "@/lib/utils/formatters";
+
+export type CandidateFactKey = "resolution" | "size" | "format" | "date" | "repository";
+
+export interface CandidateFacts {
+  resolution: string | null;
+  size: string | null;
+  /** An upper-case format name such as JPEG, for a neutral badge. */
+  format: string | null;
+  date: Date | null;
+  repository: string | null;
+}
+
+/** A readable format name from a MIME type: `image/jpeg` is JPEG, `image/x-canon-cr2` is CR2. */
+export function formatFromMime(mimeType?: string): string | null {
+  if (!mimeType) return null;
+  const subtype = mimeType.split("/")[1];
+  if (!subtype) return null;
+  return subtype.replace(/^x-(?:[a-z]+-)?/, "").toUpperCase();
+}
+
+/** The facts a person compares between candidates; each is `null` when the API did not provide it. */
+export function candidateFacts(
+  member: DuplicateAsset,
+  repositoryName: string | null,
+): CandidateFacts {
+  const asset = member.asset;
+  const width = asset?.width;
+  const height = asset?.height;
+  const size = member.file_size ?? asset?.file_size;
+  const when = asset?.taken_time ?? asset?.upload_time;
+  const date = when ? new Date(when) : null;
+  return {
+    resolution: width && height ? `${width} × ${height}` : null,
+    size: typeof size === "number" && size > 0 ? formatBytes(size, 1) : null,
+    format: formatFromMime(asset?.mime_type),
+    date: date && !Number.isNaN(date.getTime()) ? date : null,
+    repository: repositoryName,
+  };
+}
+
+const comparable = (facts: CandidateFacts, key: CandidateFactKey): string =>
+  key === "date" ? (facts.date ? facts.date.toISOString() : "") : (facts[key] ?? "");
+
+/** The facts whose value is not the same on every candidate of a set. */
+export function differingFacts(all: CandidateFacts[]): Set<CandidateFactKey> {
+  const keys: CandidateFactKey[] = ["resolution", "size", "format", "date", "repository"];
+  const differing = new Set<CandidateFactKey>();
+  for (const key of keys) {
+    const values = new Set(all.map((facts) => comparable(facts, key)));
+    if (values.size > 1) differing.add(key);
+  }
+  return differing;
+}

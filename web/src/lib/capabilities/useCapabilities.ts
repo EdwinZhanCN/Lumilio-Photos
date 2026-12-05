@@ -2,7 +2,7 @@ import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema";
 import type { AgentServerAvailability } from "./types";
 
-type CapabilitiesResponseDTO = components["schemas"]["dto.CapabilitiesResponseDTO"];
+type CapabilitiesResponseDTO = components["schemas"]["CapabilitiesResponseDTO"];
 
 type MLTaskCapability = {
   enabled: boolean;
@@ -41,7 +41,7 @@ const defaultTaskCapability = (): MLTaskCapability => ({
 });
 
 function normalizeTaskCapability(
-  task?: components["schemas"]["dto.MLTaskCapabilityDTO"],
+  task?: components["schemas"]["MLTaskCapabilityDTO"],
 ): MLTaskCapability {
   return {
     enabled: Boolean(task?.enabled),

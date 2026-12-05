@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useContextStore } from "@/lib/assistant";
+import { useContextStore } from "@/lib/agent";
 import { useI18n } from "@/lib/i18n.tsx";
 
 const CONTRIBUTOR_ID = "carousel-viewing";
@@ -21,7 +21,7 @@ export function useViewerContextContributor(assetId: string | undefined) {
       id: CONTRIBUTOR_ID,
       type: "viewing",
       assetIds: [assetId],
-      label: t("lumilio.context.viewing", "Viewing photo"),
+      label: t("lumilio.context.viewing", "Viewing asset"),
     });
     return () => unregister(CONTRIBUTOR_ID);
   }, [assetId, register, unregister, t]);

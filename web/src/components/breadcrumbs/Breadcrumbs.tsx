@@ -1,47 +1,64 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useBreadcrumbItems } from "./BreadcrumbContext";
+import { ChevronRight } from "lucide-react";
+import { cx } from "@lumilio/ui";
+import { useI18n } from "@/lib/i18n.tsx";
+import { useBreadcrumbItems, type BreadcrumbItem } from "./BreadcrumbContext";
+
+export interface BreadcrumbsProps {
+  className?: string;
+  /** Shown when the page published no trail, so the bar always says where you are. */
+  fallback?: BreadcrumbItem[];
+}
 
 /**
- * Shared daisyUI breadcrumb renderer. Reads the trail published by the current
- * page via {@link useBreadcrumbs} and renders nothing when the trail is empty,
- * so it can live in a fixed app-shell slot without leaving a blank bar on pages
- * that don't opt in. Uses pure lumilio/daisyUI theme tokens.
+ * The trail in the top bar: chevron-separated, the current page last in
+ * `fg`. Reads what the page published with `useBreadcrumbs`; with nothing
+ * published it shows `fallback`, or nothing.
  */
-export function Breadcrumbs({ className = "" }: { className?: string }): ReactNode {
-  const items = useBreadcrumbItems();
+export function Breadcrumbs({ className, fallback }: BreadcrumbsProps): ReactNode {
+  const { t } = useI18n();
+  const published = useBreadcrumbItems();
+  const items = published.length > 0 ? published : (fallback ?? []);
   if (items.length === 0) return null;
 
   return (
     <nav
-      className={`breadcrumbs max-w-full overflow-x-auto overflow-y-clip py-1.5 text-sm ${className}`}
-      aria-label="Breadcrumb"
+      aria-label={t("shell.breadcrumb.label", "Breadcrumb")}
+      className={cx("max-w-full min-w-0 overflow-hidden text-caption text-fg-subtle", className)}
     >
-      <ul>
+      <ol className="flex min-w-0 items-center gap-1 whitespace-nowrap">
         {items.map((item, i) => {
           const isLast = i === items.length - 1;
           return (
-            <li key={`${item.to ?? "current"}-${i}`}>
-              {item.to && !isLast ? (
-                <Link
-                  to={item.to}
-                  state={item.state}
-                  className="link link-hover text-base-content/70 hover:text-base-content"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <span
-                  className={isLast ? "font-medium text-base-content" : "text-base-content/70"}
-                  aria-current={isLast ? "page" : undefined}
-                >
-                  {item.label}
-                </span>
+            <Fragment key={`${item.to ?? "current"}-${i}`}>
+              <li className={cx("min-w-0", isLast ? "truncate" : "shrink-0")}>
+                {item.to && !isLast ? (
+                  <Link
+                    to={item.to}
+                    state={item.state}
+                    className="touch-target relative rounded-sm transition-colors duration-fast hover:text-fg"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span
+                    className={cx(isLast && "font-medium text-fg")}
+                    aria-current={isLast ? "page" : undefined}
+                  >
+                    {item.label}
+                  </span>
+                )}
+              </li>
+              {isLast ? null : (
+                <li aria-hidden="true" className="flex shrink-0 items-center">
+                  <ChevronRight className="size-3.5" />
+                </li>
               )}
-            </li>
+            </Fragment>
           );
         })}
-      </ul>
+      </ol>
     </nav>
   );
 }

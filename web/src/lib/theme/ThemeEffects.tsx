@@ -1,6 +1,6 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import { usePreferencesStore } from "@/lib/preferences/preferences";
-import { applyThemePreferencesToDocument } from "./daisyuiThemes";
+import { applyThemePreferencesToDocument } from "./themePreferences";
 import { useSystemThemeMode } from "./useSystemThemeMode";
 
 /** Applies persisted theme preferences to `<html data-theme="...">`. */

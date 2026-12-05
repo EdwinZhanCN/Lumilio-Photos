@@ -1,0 +1,3 @@
+fx/api.Handler -> (*fx/repo.Queries).GetUser
+fx/app.Wire -> (*fx/repo.Queries).CountUsers
+fx/app.Wire -> (*fx/repo.Reader).Query

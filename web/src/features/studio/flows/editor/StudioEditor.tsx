@@ -22,13 +22,17 @@ import {
   type StudioEditAdjustments,
 } from "../../model/editTypes";
 import type { AdjustmentKey } from "../../model/developConfig";
+import { WorkbenchPage } from "@/components/page";
 import { TopBar } from "./TopBar";
 import { StatusBar } from "./StatusBar";
-import { AssetPanel, type AssetExifRow } from "./AssetPanel";
+import { ToolRail } from "./ToolRail";
+import { filterExifRows, type AssetExifRow } from "./exifRows";
 import { Viewport } from "./Viewport";
-import { EditorPanel, type EditorTab } from "./EditorPanel";
+import { EditorPanel, type EditorTab, type PanelView } from "./EditorPanel";
+import { StudioExportDialog } from "./StudioExportDialog";
 import { useComposition } from "./useComposition";
-import { PhotoExportDialog } from "@/components/PhotoExportDialog/PhotoExportDialog";
+import { useViewportZoom } from "./useViewportZoom";
+import { NARROW_QUERY, useMediaQuery } from "./useMediaQuery";
 import {
   defaultPhotoExportSettings,
   PHOTO_EXPORT_MIME,
@@ -88,7 +92,7 @@ type StudioEditorProps = {
   initialTab?: EditorTab;
 };
 
-type StudioSidecarRequest = components["schemas"]["dto.LumilioSidecarV1DTO"];
+type StudioSidecarRequest = components["schemas"]["LumilioSidecarV1DTO"];
 
 // The working source is fetched at up to this long edge — the export ceiling.
 // 8192 covers the full resolution of essentially every camera (a 45MP frame is
@@ -141,38 +145,6 @@ function isExifResponse(value: unknown): value is { exif_raw: Record<string, unk
     typeof value === "object" &&
     typeof (value as Record<string, unknown>).exif_raw === "object",
   );
-}
-
-function getExifValue(exif: Record<string, unknown>, keys: string[]): string | undefined {
-  for (const key of keys) {
-    const value = exif[key];
-    if (value === null || value === undefined || value === "") continue;
-    if (Array.isArray(value)) return value.join(", ");
-    if (typeof value === "string") return value;
-    if (typeof value === "number" || typeof value === "boolean") return String(value);
-    return JSON.stringify(value) ?? "";
-  }
-  return undefined;
-}
-
-function filterExifRows(exif: Record<string, unknown> | null): AssetExifRow[] {
-  if (!exif) return [];
-  const fields: Array<[string, string[]]> = [
-    ["Camera", ["Model", "CameraModelName", "Make", "EXIF:Model", "Exif.Image.Model"]],
-    ["Lens", ["LensModel", "Lens", "EXIF:LensModel", "Exif.Photo.LensModel"]],
-    ["ISO", ["ISO", "Exif.Photo.ISOSpeedRatings", "EXIF:ISO"]],
-    ["Aperture", ["Aperture", "FNumber", "EXIF:FNumber", "Exif.Photo.FNumber"]],
-    ["Shutter", ["ShutterSpeed", "ExposureTime", "EXIF:ExposureTime", "Exif.Photo.ExposureTime"]],
-    ["Focal Length", ["FocalLength", "EXIF:FocalLength", "Exif.Photo.FocalLength"]],
-    [
-      "Captured",
-      ["DateTimeOriginal", "CreateDate", "EXIF:DateTimeOriginal", "Exif.Photo.DateTimeOriginal"],
-    ],
-  ];
-  return fields.flatMap(([label, keys]) => {
-    const value = getExifValue(exif, keys);
-    return value ? [{ label, value }] : [];
-  });
 }
 
 function createSidecar(
@@ -234,8 +206,8 @@ function toSidecarRequest(sidecar: LumilioSidecarV1): StudioSidecarRequest {
   };
 }
 
-function formatBytes(bytes: number | null | undefined): string {
-  if (!bytes || bytes <= 0) return "-";
+function formatBytes(bytes: number | null | undefined): string | null {
+  if (!bytes || bytes <= 0) return null;
   const units = ["B", "KB", "MB", "GB"];
   let value = bytes;
   let unit = 0;
@@ -278,10 +250,12 @@ export function StudioEditor({
   const [history, setHistory] = useState<StudioEditAdjustments[]>([]);
   const [originalPreviewUrl, setOriginalPreviewUrl] = useState<string | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
-  // Desktop side-rail visibility; mobile uses one bottom sheet at a time.
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
-  const [mobileSheet, setMobileSheet] = useState<"none" | "info" | "edit">("none");
+  // The docked panel (a bottom sheet on narrow screens). Until the person
+  // toggles it, it follows the screen: open beside the canvas, closed on a phone.
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const [panelOpenChoice, setPanelOpenChoice] = useState<boolean | null>(null);
+  const panelOpen = panelOpenChoice ?? !narrow;
+  const zoom = useViewportZoom();
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
   // Effective source (post-guardrail) — the pixel space crop rectangles live in.
   const [cropSpace, setCropSpace] = useState<{ width: number; height: number } | null>(null);
@@ -323,7 +297,7 @@ export function StudioEditor({
   const [hiddenLayerId, setHiddenLayerId] = useState<string | null>(null);
 
   // Composition
-  const [tab, setTab] = useState<EditorTab>(initialTab);
+  const [view, setView] = useState<PanelView>(initialTab);
   const [frameExif, setFrameExif] = useState<FrameExif>({});
   const [photoBitmap, setPhotoBitmap] = useState<ImageBitmap | null>(null);
 
@@ -456,8 +430,21 @@ export function StudioEditor({
     });
   }, [pushHistory]);
 
+  // Choosing the open view again closes the panel; choosing another opens it.
+  const selectView = useCallback(
+    (next: PanelView) => {
+      if (next === view && panelOpen) {
+        setPanelOpenChoice(false);
+        return;
+      }
+      setView(next);
+      setPanelOpenChoice(true);
+    },
+    [view, panelOpen],
+  );
+
   // ----- Crop -----
-  const cropMode = tab === "crop";
+  const cropMode = view === "crop";
 
   const handleCropChange = useCallback(
     (crop: StudioEditAdjustments["crop"]) => {
@@ -922,7 +909,7 @@ export function StudioEditor({
         initialCrop={adjustments.crop}
         onChange={handleCropChange}
       />
-    ) : tab === "text" && ready ? (
+    ) : view === "text" && ready ? (
       <TextOverlay
         layers={composition.layers}
         selectedLayerId={composition.selectedLayerId}
@@ -932,115 +919,132 @@ export function StudioEditor({
       />
     ) : undefined;
 
+  const saveState = justSaved
+    ? t("studio.editor.saved", { defaultValue: "Saved" })
+    : isDirty
+      ? t("studio.editor.unsaved", { defaultValue: "Unsaved changes" })
+      : t("studio.editor.upToDate", { defaultValue: "Up to date" });
+
+  const outputSize =
+    exportSource.width > 0 ? { width: exportSource.width, height: exportSource.height } : imageSize;
+  const dimensionsText = outputSize ? `${outputSize.width} × ${outputSize.height}` : null;
+
+  const panel = (
+    <EditorPanel
+      view={view}
+      open={panelOpen}
+      narrow={narrow}
+      onOpenChange={setPanelOpenChoice}
+      info={{
+        fileName: asset?.original_filename ?? null,
+        sizeText: formatBytes(asset?.file_size),
+        dimensionsText: imageSize ? `${imageSize.width} × ${imageSize.height}` : null,
+        typeText: asset?.mime_type ?? null,
+        exifRows,
+      }}
+      adjustments={adjustments}
+      onAdjustmentChange={updateAdjustment}
+      onGeometryChange={updateGeometry}
+      onResetAll={resetAll}
+      canvas={composition.canvas}
+      layers={composition.layers}
+      activeTemplateId={composition.activeTemplateId}
+      templatePreviews={composition.templatePreviews}
+      exifAvailable={composition.exifAvailable}
+      selectedLayerId={composition.selectedLayerId}
+      onApplyTemplate={(id) => void composition.applyTemplateById(id)}
+      onClearTemplate={composition.clearTemplate}
+      onCanvasChange={composition.setCanvas}
+      onLayersChange={composition.setLayers}
+      onSelectLayer={composition.setSelectedLayerId}
+      cropAspectKey={cropAspectKey}
+      onCropAspectChange={setCropAspectKey}
+      onResetCrop={handleResetCrop}
+      depthStatus={depthStatus}
+      depthFeather={depthFeather}
+      depthUnavailableReason={depthUnavailableReason}
+      onGenerateDepth={() => void generateDepth()}
+      onDepthFeatherChange={setDepthFeather}
+      disabled={!asset || isLoadingAsset}
+    />
+  );
+
+  const activeView = panelOpen ? view : null;
+
+  // Studio follows the app theme; the picture sits on the achromatic canvas,
+  // so colour judgement is not biased in either theme.
   return (
-    <div className="flex h-full min-h-0 flex-col" data-screen-label="Studio Editor">
-      <TopBar
-        fileName={fileName}
-        canUndo={history.length > 0}
-        beforeActive={showOriginal}
-        isSaving={isSaving}
-        exportDisabled={!ready || isLoadingAsset || exportOpen}
-        leftOpen={leftOpen}
-        rightOpen={rightOpen}
-        onBack={onBack}
-        onUndo={undo}
-        onResetAll={resetAll}
-        onBeforeDown={() => setShowOriginal(true)}
-        onBeforeUp={() => setShowOriginal(false)}
-        onSave={handleSave}
-        onExport={() => setExportOpen(true)}
-        onToggleLeft={() => setLeftOpen((v) => !v)}
-        onToggleRight={() => setRightOpen((v) => !v)}
-        onOpenInfo={() => setMobileSheet("info")}
-        onOpenEdit={() => setMobileSheet("edit")}
-      />
+    <>
+      <div className="h-full min-h-0" data-screen-label="Studio Editor">
+        <WorkbenchPage
+          surround="canvas"
+          bar={
+            <TopBar
+              fileName={fileName}
+              saveState={saveState}
+              canUndo={history.length > 0}
+              beforeActive={showOriginal}
+              isSaving={isSaving}
+              exportDisabled={!ready || isLoadingAsset || exportOpen}
+              panelOpen={panelOpen}
+              infoActive={view === "info"}
+              onBack={onBack}
+              onUndo={undo}
+              onBeforeDown={() => setShowOriginal(true)}
+              onBeforeUp={() => setShowOriginal(false)}
+              onSave={handleSave}
+              onExport={() => setExportOpen(true)}
+              onTogglePanel={() => setPanelOpenChoice(!panelOpen)}
+              onToggleInfo={() => selectView("info")}
+            />
+          }
+          leftRail={
+            narrow ? undefined : (
+              <ToolRail orientation="rail" active={activeView} onSelect={selectView} />
+            )
+          }
+          panel={panel}
+          footer={
+            <>
+              <StatusBar
+                zoom={zoom}
+                dimensions={dimensionsText}
+                engine={renderEngine}
+                busy={isLoadingAsset || isRendering}
+                error={error}
+                onDismissError={() => setError(null)}
+              />
+              {narrow ? (
+                <ToolRail orientation="row" active={activeView} onSelect={selectView} />
+              ) : null}
+            </>
+          }
+        >
+          <Viewport
+            onCanvasReady={handleCanvasReady}
+            canvasKey={assetId}
+            originalUrl={originalPreviewUrl}
+            showOriginal={showOriginal}
+            outputAspect={outputAspect}
+            originalAspect={originalAspect}
+            ready={ready}
+            zoom={zoom}
+            fileName={fileName}
+            overlay={viewportOverlay}
+          />
+        </WorkbenchPage>
 
-      <div className="flex min-h-0 flex-1">
-        <AssetPanel
-          assetId={asset?.asset_id ?? null}
-          fileName={asset?.original_filename ?? "-"}
-          sizeText={formatBytes(asset?.file_size)}
-          dimensionsText={imageSize ? `${imageSize.width} × ${imageSize.height}` : "-"}
-          typeText={asset?.mime_type ?? "-"}
-          exifRows={exifRows}
-          open={leftOpen}
-          mobileOpen={mobileSheet === "info"}
-          onMobileClose={() => setMobileSheet("none")}
-        />
-
-        <Viewport
-          onCanvasReady={handleCanvasReady}
-          canvasKey={assetId}
-          originalUrl={originalPreviewUrl}
-          showOriginal={showOriginal}
-          outputAspect={outputAspect}
-          originalAspect={originalAspect}
-          ready={ready}
-          loading={isLoadingAsset || isRendering}
-          error={error}
-          onDismissError={() => setError(null)}
-          fileName={fileName}
-          overlay={viewportOverlay}
-        />
-
-        <EditorPanel
-          tab={tab}
-          onTabChange={setTab}
-          adjustments={adjustments}
-          onAdjustmentChange={updateAdjustment}
-          onGeometryChange={updateGeometry}
-          onResetAll={resetAll}
-          canvas={composition.canvas}
-          layers={composition.layers}
-          activeTemplateId={composition.activeTemplateId}
-          templatePreviews={composition.templatePreviews}
-          exifAvailable={composition.exifAvailable}
-          selectedLayerId={composition.selectedLayerId}
-          onApplyTemplate={(id) => void composition.applyTemplateById(id)}
-          onClearTemplate={composition.clearTemplate}
-          onCanvasChange={composition.setCanvas}
-          onLayersChange={composition.setLayers}
-          onSelectLayer={composition.setSelectedLayerId}
-          cropAspectKey={cropAspectKey}
-          onCropAspectChange={setCropAspectKey}
-          onResetCrop={handleResetCrop}
-          depthStatus={depthStatus}
-          depthFeather={depthFeather}
-          depthUnavailableReason={depthUnavailableReason}
-          onGenerateDepth={() => void generateDepth()}
-          onDepthFeatherChange={setDepthFeather}
-          disabled={!asset || isLoadingAsset}
-          open={rightOpen}
-          mobileOpen={mobileSheet === "edit"}
-          onMobileClose={() => setMobileSheet("none")}
+        <StudioExportDialog
+          open={exportOpen}
+          settings={exportSettings}
+          onChange={setExportSettings}
+          sourceWidth={exportSource.width}
+          sourceHeight={exportSource.height}
+          onExport={handleExport}
+          onNotice={(message) => showMessage("info", message)}
+          onClose={() => setExportOpen(false)}
         />
       </div>
-
-      <StatusBar dirty={isDirty} justSaved={justSaved} engine={renderEngine} />
-
-      <PhotoExportDialog
-        open={exportOpen}
-        settings={exportSettings}
-        onChange={setExportSettings}
-        sourceWidth={exportSource.width}
-        sourceHeight={exportSource.height}
-        formats={["jpeg", "png", "webp"]}
-        sourceLabel={t(
-          "photoExport.studioSource",
-          "Exports your current edits at the available working resolution.",
-        )}
-        metadataNote={
-          exportSettings.format === "png"
-            ? t("photoExport.pngMetadata", "Studio PNG exports do not include source metadata.")
-            : t(
-                "photoExport.studioMetadata",
-                "Compatible camera, date and GPS metadata is preserved when available. Orientation and dimensions follow the edited image.",
-              )
-        }
-        onExport={handleExport}
-        onNotice={(message) => showMessage("info", message)}
-        onClose={() => setExportOpen(false)}
-      />
-    </div>
+    </>
   );
 }

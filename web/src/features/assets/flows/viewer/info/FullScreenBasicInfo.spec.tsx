@@ -6,18 +6,19 @@ import { t } from "@test/i18n";
 import type { Asset } from "@/lib/http-commons";
 import type { components } from "@/lib/http-commons/schema";
 import FullScreenBasicInfo from "./FullScreenBasicInfo";
+import { assetFixture } from "@test/assets";
 
-type AssetDetail = components["schemas"]["dto.AssetDetailDTO"];
+type AssetDetail = components["schemas"]["AssetDetailDTO"];
 
 const assetId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-const photo: Asset = {
+const photo = assetFixture({
   asset_id: assetId,
   type: "PHOTO",
   original_filename: "receipt.jpg",
   mime_type: "image/jpeg",
   file_size: 1024,
   specific_metadata: {},
-};
+});
 const secondPhoto: Asset = {
   ...photo,
   asset_id: "cccccccc-cccc-cccc-cccc-cccccccccccc",

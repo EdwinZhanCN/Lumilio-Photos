@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"server/internal/api/httpx"
 	"server/internal/api/problem"
 
 	"github.com/gin-gonic/gin"
@@ -11,43 +12,35 @@ import (
 
 const ProblemMediaType = problem.MediaType
 
-// OpenAPI response models are aliases of the registry-owned wire structs.
-// Runtime emission still goes exclusively through WriteProblem.
-type ProblemResponse = problem.Details
-type RateLimitedProblemResponse = problem.RateLimitedDetails
-type RepositoryConflictProblemResponse = problem.RepositoryConflictDetails
-type ProblemReference = problem.Reference
-
-const (
-	problemInstanceContextKey = "lumilio.problem.instance"
-	problemTypeContextKey     = "lumilio.problem.type"
-	problemCauseContextKey    = "lumilio.problem.cause"
-)
-
-// SuccessResponse represents a simple success response for endpoints that only return a message.
-type SuccessResponse struct {
-	Message string `json:"message" example:"Operation completed successfully"`
-}
-
 // JSONOK sends a successful JSON response without an API envelope.
 func JSONOK(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, data)
 }
 
-// WriteProblem is the only HTTP Problem emitter. Public fields come from the
-// closed registry; the private cause is retained only for request logging.
+// RepositoryBusyRetryAfter is the Retry-After, in seconds, of the
+// repository/busy Problem.
+const RepositoryBusyRetryAfter = httpx.RepositoryBusyRetryAfter
+
+// WriteProblem is the only HTTP Problem emitter of the gin handlers; Huma
+// operations answer through [httpx.Fail] with the same rules. Public fields
+// come from the closed registry; the private cause is retained only for
+// request logging.
+//
+// A cause that wraps [server/internal/storage.ErrRepositoryBusy] is answered with the
+// retryable repository/busy Problem and Retry-After, whatever the handler
+// mapped it to ([httpx.Normalize]).
 func WriteProblem(c *gin.Context, failure problem.Failure) {
+	failure = httpx.Normalize(failure)
+	if failure.Type() == problem.RepositoryBusy.Type {
+		c.Header("Retry-After", RepositoryBusyRetryAfter)
+	}
 	instance := problem.NewInstance()
 	body, err := json.Marshal(failure.Body(instance))
 	if err != nil {
 		failure = problem.About(http.StatusInternalServerError, err)
 		body, _ = json.Marshal(failure.Body(instance))
 	}
-	c.Set(problemInstanceContextKey, instance)
-	c.Set(problemTypeContextKey, failure.Type())
-	if cause := failure.Cause(); cause != nil {
-		c.Set(problemCauseContextKey, cause)
-	}
+	httpx.Record(c, failure, instance)
 	c.Data(failure.Status(), ProblemMediaType, body)
 }
 

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"server/internal/db/repo"
-
 	"github.com/google/uuid"
 )
 
@@ -30,18 +28,19 @@ type Filter struct {
 	FilenameOperator *string
 	DateFrom         *time.Time
 	DateTo           *time.Time
-	IsDeleted        *bool
-	Rating           *int
-	Liked            *bool
-	CameraModel      *string
-	LensModel        *string
-	TagName          *string
-	TagSource        *string
-	TagNames         []string
-	LocationNorth    *float64
-	LocationSouth    *float64
-	LocationEast     *float64
-	LocationWest     *float64
+	// LifecycleState selects Assets in one lifecycle state; nil means active.
+	LifecycleState *string
+	Rating         *int
+	Liked          *bool
+	CameraModel    *string
+	LensModel      *string
+	TagName        *string
+	TagSource      *string
+	TagNames       []string
+	LocationNorth  *float64
+	LocationSouth  *float64
+	LocationEast   *float64
+	LocationWest   *float64
 }
 
 type Request struct {
@@ -57,7 +56,10 @@ type Request struct {
 }
 
 type Response struct {
-	Assets            []repo.Asset
+	// AssetIDs is the requested page of fused Asset IDs in rank order. The
+	// caller loads the Assets; an ID whose Asset has left the requested
+	// lifecycle state since retrieval is dropped there.
+	AssetIDs          []uuid.UUID
 	TotalCandidates   int
 	CandidatePoolSize int
 	Sources           []SourceMeta
@@ -107,5 +109,25 @@ type QueryEmbedding struct {
 	Vector []float32
 }
 
-type EmbedQueryFunc func(ctx context.Context, query string, fast bool) (QueryEmbedding, error)
-type ResolveEmbeddingSpaceFunc func(ctx context.Context, model string, dimensions int) (repo.EmbeddingSpace, error)
+type EmbedQueryFunc func(ctx context.Context, query string) (QueryEmbedding, error)
+type ResolveEmbeddingSpaceFunc func(ctx context.Context, model string, dimensions int) (EmbeddingSpace, error)
+
+// EmbeddingSpace is the catalog vector space a query embedding is searched
+// in: its ID scopes the Vec1 rows, and ModelID and Dimensions describe the
+// vectors stored there.
+type EmbeddingSpace struct {
+	ID         int64
+	ModelID    string
+	Dimensions int64
+}
+
+// LifecycleActive is the lifecycle state that browse and search show by
+// default; "missing" and "trashed" Assets are listed only when asked for.
+const LifecycleActive = "active"
+
+func (f Filter) lifecycleState() string {
+	if f.LifecycleState == nil || *f.LifecycleState == "" {
+		return LifecycleActive
+	}
+	return *f.LifecycleState
+}

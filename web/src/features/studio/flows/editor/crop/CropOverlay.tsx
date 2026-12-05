@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cx } from "@lumilio/ui";
 import {
   displayedFrameSize,
   mapRectDisplayedToSource,
@@ -133,6 +134,9 @@ export function CropOverlay({
     emit(next);
   }, [boundsKey, bounds, applyDraft, emit]);
 
+  // The handle under the pointer, drawn in the accent while it is being dragged.
+  const [activeHandle, setActiveHandle] = useState<CropHandle | "move" | null>(null);
+
   const dragRef = useRef<{
     handle: CropHandle | "move";
     startPoint: CropPoint;
@@ -179,6 +183,7 @@ export function CropOverlay({
       emit(draftRef.current);
       dragRef.current = null;
     }
+    setActiveHandle(null);
   }, [onPointerMove, emit]);
 
   const beginDrag = useCallback(
@@ -186,6 +191,7 @@ export function CropOverlay({
       event.preventDefault();
       event.stopPropagation();
       dragRef.current = { handle, startPoint: pointToBounds(event), startRect: draftRef.current };
+      setActiveHandle(handle);
       window.addEventListener("pointermove", onPointerMove);
       window.addEventListener("pointerup", onPointerUp);
     },
@@ -208,29 +214,44 @@ export function CropOverlay({
     height: pct(draft.height, bounds.height),
   };
 
+  const right = pct(draft.x + draft.width, bounds.width);
+  const bottom = pct(draft.y + draft.height, bounds.height);
+
   return (
     <div ref={rootRef} className="absolute inset-0 select-none" style={{ touchAction: "none" }}>
-      {/* Dim outside the crop with a single box-shadow spill. */}
+      {/* Dim what the crop leaves out: four scrim bands around the box. */}
       <div
-        className="pointer-events-none absolute"
-        style={{ ...box, boxShadow: "0 0 0 100vmax rgba(0,0,0,0.5)" }}
+        className="pointer-events-none absolute inset-x-0 top-0 bg-scrim"
+        style={{ height: box.top }}
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 bg-scrim"
+        style={{ top: bottom }}
+      />
+      <div
+        className="pointer-events-none absolute left-0 bg-scrim"
+        style={{ top: box.top, height: box.height, width: box.left }}
+      />
+      <div
+        className="pointer-events-none absolute right-0 bg-scrim"
+        style={{ top: box.top, height: box.height, left: right }}
       />
 
       {/* Crop frame: move target, thirds grid, and 8 handles. */}
       <div
-        className="absolute cursor-move"
-        style={{ ...box, outline: "1.5px solid rgba(255,255,255,0.9)" }}
+        className="absolute cursor-move border border-on-media outline outline-1 outline-scrim"
+        style={box}
         onPointerDown={(event) => beginDrag("move", event)}
       >
-        <div className="pointer-events-none absolute inset-y-0 left-1/3 w-px bg-white/50" />
-        <div className="pointer-events-none absolute inset-y-0 left-2/3 w-px bg-white/50" />
-        <div className="pointer-events-none absolute inset-x-0 top-1/3 h-px bg-white/50" />
-        <div className="pointer-events-none absolute inset-x-0 top-2/3 h-px bg-white/50" />
+        <div className="pointer-events-none absolute inset-y-0 left-1/3 w-px bg-on-media/50" />
+        <div className="pointer-events-none absolute inset-y-0 left-2/3 w-px bg-on-media/50" />
+        <div className="pointer-events-none absolute inset-x-0 top-1/3 h-px bg-on-media/50" />
+        <div className="pointer-events-none absolute inset-x-0 top-2/3 h-px bg-on-media/50" />
 
         {HANDLES.map((handle) => (
           <div
             key={handle.key}
-            className="absolute h-4 w-4 rounded-full border-2 border-white bg-white/20"
+            className="absolute grid size-7 place-items-center"
             style={{
               left: handle.x,
               top: handle.y,
@@ -238,7 +259,14 @@ export function CropOverlay({
               cursor: handle.cursor,
             }}
             onPointerDown={(event) => beginDrag(handle.key, event)}
-          />
+          >
+            <span
+              className={cx(
+                "size-2.5 outline outline-1 outline-scrim",
+                activeHandle === handle.key ? "bg-accent" : "bg-on-media",
+              )}
+            />
+          </div>
         ))}
       </div>
     </div>

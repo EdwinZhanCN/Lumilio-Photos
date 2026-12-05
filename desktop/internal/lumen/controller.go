@@ -1,7 +1,3 @@
-// Package lumen owns the optional Lumen Hub child process. The controller is
-// deliberately independent from the Server generation: the Hub is an
-// externally supervised process tree, while all UI-facing state still flows
-// through the Desktop snapshot.
 package lumen
 
 import (
@@ -38,19 +34,20 @@ type Process struct {
 	Done     <-chan error
 	Ready    <-chan ReadyInfo
 	Status   <-chan dto.LumenControlStatus
-	Profile  string
+	Runtime  string
 }
 
 type ReadyInfo struct {
 	Endpoint string
 }
 
+// Factory starts lumid with the given runtime (cpu, metal, cuda, vulkan).
 type Factory interface {
 	Start(context.Context, uint64, string) (Process, error)
 }
 
 type Installer interface {
-	Install(context.Context, string) (version string, err error)
+	Install(context.Context) (version string, err error)
 }
 
 type DesiredStateStore interface {
@@ -59,19 +56,17 @@ type DesiredStateStore interface {
 }
 
 type SetupStore interface {
-	SaveSetup(context.Context, string, string) error
+	SaveSetup(context.Context, dto.LumenSetup) error
 }
 
-type SetupValidator func(context.Context, string, string) error
+type SetupValidator func(context.Context, dto.LumenSetup) error
 
 type MemorySetupStore struct {
-	Preset   string
-	CacheDir string
+	Setup dto.LumenSetup
 }
 
-func (s *MemorySetupStore) SaveSetup(_ context.Context, preset, cacheDir string) error {
-	s.Preset = preset
-	s.CacheDir = cacheDir
+func (s *MemorySetupStore) SaveSetup(_ context.Context, setup dto.LumenSetup) error {
+	s.Setup = setup.Clone()
 	return nil
 }
 
@@ -110,11 +105,8 @@ type Options struct {
 	ValidateSetup   SetupValidator
 	Installed       bool
 	InstalledVer    string
-	Profile         string
-	Preset          string
-	CacheDir        string
-	Profiles        []string
-	Presets         []string
+	Setup           dto.LumenSetup
+	Runtimes        []string
 	Endpoint        string
 	CommandCapacity int
 	ReadyBudget     time.Duration
@@ -137,9 +129,7 @@ type command struct {
 	kind         commandKind
 	receipt      dto.OperationReceipt
 	generationID uint64
-	profile      string
-	preset       string
-	cacheDir     string
+	setup        dto.LumenSetup
 }
 
 type resultKind string
@@ -159,9 +149,7 @@ type workerResult struct {
 	operationID string
 	kind        resultKind
 	process     *ownedProcess
-	profile     string
-	preset      string
-	cacheDir    string
+	setup       dto.LumenSetup
 	version     string
 	err         error
 	ownership   bool
@@ -232,9 +220,7 @@ type Controller struct {
 	mu        sync.Mutex
 	installed bool
 	version   string
-	profile   string
-	preset    string
-	cacheDir  string
+	setup     dto.LumenSetup
 	endpoint  string
 	pick      func(string) (string, error)
 }
@@ -251,15 +237,6 @@ func NewController(options Options) *Controller {
 	}
 	if options.SetupStore == nil {
 		options.SetupStore = &MemorySetupStore{}
-	}
-	if len(options.Profiles) == 0 && options.Profile != "" {
-		options.Profiles = []string{options.Profile}
-	}
-	if len(options.Presets) == 0 && options.Preset != "" {
-		options.Presets = []string{options.Preset}
-	}
-	if options.Preset == "" && len(options.Presets) > 0 {
-		options.Preset = options.Presets[0]
 	}
 	if options.Endpoint == "" {
 		options.Endpoint = DefaultEndpoint
@@ -278,7 +255,7 @@ func NewController(options Options) *Controller {
 		factory: options.Factory, installer: options.Installer, setupStore: options.SetupStore,
 		validateSetup: options.ValidateSetup, readyBudget: options.ReadyBudget, stopBudget: options.StopBudget,
 		commands: make(chan command, options.CommandCapacity), quiesce: make(chan command, 1), done: make(chan struct{}),
-		installed: options.Installed, version: options.InstalledVer, profile: options.Profile, preset: options.Preset, cacheDir: options.CacheDir, endpoint: options.Endpoint,
+		installed: options.Installed, version: options.InstalledVer, setup: options.Setup.Clone(), endpoint: options.Endpoint,
 	}
 	if desired, err := options.Desired.Load(context.Background()); err == nil && desired != "" {
 		controller.commit(func(snapshot *dto.LumenSnapshot) { snapshot.DesiredState = desired })
@@ -289,11 +266,9 @@ func NewController(options Options) *Controller {
 		} else {
 			snapshot.InstallPhase = dto.LumenAbsent
 		}
-		snapshot.Profile = controller.profile
-		snapshot.Preset = controller.preset
-		snapshot.CacheDir = controller.cacheDir
-		snapshot.AvailableProfiles = append([]string(nil), options.Profiles...)
-		snapshot.AvailablePresets = append([]string(nil), options.Presets...)
+		snapshot.ReleaseVersion = OfficialReleaseVersion
+		snapshot.Setup = controller.setup.Clone()
+		snapshot.AvailableRuntimes = append([]string(nil), options.Runtimes...)
 		snapshot.InstallerAvailable = controller.installer != nil
 		snapshot.ProcessAvailable = controller.factory != nil
 	})
@@ -376,47 +351,21 @@ func (c *Controller) PickCacheDirectory(title string) (string, error) {
 	return canonical, nil
 }
 
-func (c *Controller) SetInstalled(version, profile string) {
-	c.mu.Lock()
-	c.installed = true
-	c.version = version
-	c.profile = profile
-	c.mu.Unlock()
-	c.commit(func(snapshot *dto.LumenSnapshot) {
-		snapshot.InstallPhase = dto.LumenInstalled
-		snapshot.Profile = profile
-		snapshot.Version++
-	})
-}
-
-func (c *Controller) Install(requestID string, expectedVersion uint64, profile, preset, cacheDir string) (dto.OperationReceipt, error) {
+// Install installs the pinned Lumi with setup, or applies setup to the
+// installed one.
+func (c *Controller) Install(requestID string, expectedVersion uint64, setup dto.LumenSetup) (dto.OperationReceipt, error) {
 	snapshot := c.store.Get().Lumen
-	if profile == "" {
-		profile = snapshot.Profile
+	if !slices.Contains(snapshot.AvailableRuntimes, setup.Runtime) {
+		return dto.OperationReceipt{}, operation.NewError(dto.ErrorInvalidArgument, "unsupported Lumi runtime")
 	}
-	if preset == "" {
-		preset = snapshot.Preset
-	}
-	if cacheDir == "" {
-		cacheDir = snapshot.CacheDir
-	}
-	if !slices.Contains(snapshot.AvailableProfiles, profile) {
-		return dto.OperationReceipt{}, operation.NewError(dto.ErrorInvalidArgument, "unsupported Lumen release profile")
-	}
-	if !slices.Contains(snapshot.AvailablePresets, preset) {
-		return dto.OperationReceipt{}, operation.NewError(dto.ErrorInvalidArgument, "unsupported Lumen preset")
-	}
-	canonical, err := CanonicalCacheDirectory(cacheDir)
+	canonical, err := CanonicalSetup(setup)
 	if err != nil {
-		return dto.OperationReceipt{}, operation.NewError(dto.ErrorInvalidArgument, "Lumen cache directory must be an available non-root directory")
+		return dto.OperationReceipt{}, operation.NewError(dto.ErrorInvalidArgument, err.Error())
 	}
 	if snapshot.InstallPhase == dto.LumenInstalled {
-		if profile != snapshot.Profile {
-			return dto.OperationReceipt{}, operation.NewError(dto.ErrorInvalidArgument, "the installed Lumen release profile cannot be changed in place")
-		}
-		return c.submit(command{kind: commandConfigure, profile: profile, preset: preset, cacheDir: canonical}, requestID, expectedVersion)
+		return c.submit(command{kind: commandConfigure, setup: canonical}, requestID, expectedVersion)
 	}
-	return c.submit(command{kind: commandInstall, profile: profile, preset: preset, cacheDir: canonical}, requestID, expectedVersion)
+	return c.submit(command{kind: commandInstall, setup: canonical}, requestID, expectedVersion)
 }
 
 func (c *Controller) Start(requestID string, expectedVersion uint64) (dto.OperationReceipt, error) {
@@ -589,11 +538,7 @@ func (c *Controller) worker(item command, process *ownedProcess, results chan<- 
 			results <- result
 			return
 		}
-		profile := item.profile
-		if profile == "" {
-			profile = snapshot.Profile
-		}
-		version, err := c.installer.Install(workerCtx, profile)
+		version, err := c.installer.Install(workerCtx)
 		if err != nil {
 			result.kind = resultFailed
 			result.err = err
@@ -601,20 +546,20 @@ func (c *Controller) worker(item command, process *ownedProcess, results chan<- 
 			return
 		}
 		if c.validateSetup != nil {
-			if err := c.validateSetup(workerCtx, item.preset, item.cacheDir); err != nil {
+			if err := c.validateSetup(workerCtx, item.setup); err != nil {
 				result.kind = resultFailed
 				result.err = fmt.Errorf("validate installed Lumen setup: %w", err)
 				results <- result
 				return
 			}
 		}
-		if err := c.setupStore.SaveSetup(workerCtx, item.preset, item.cacheDir); err != nil {
+		if err := c.setupStore.SaveSetup(workerCtx, item.setup); err != nil {
 			result.kind = resultFailed
 			result.err = fmt.Errorf("persist Lumen setup: %w", err)
 			results <- result
 			return
 		}
-		result.kind, result.version, result.profile, result.preset, result.cacheDir = resultInstalled, version, profile, item.preset, item.cacheDir
+		result.kind, result.version, result.setup = resultInstalled, version, item.setup
 	case commandConfigure:
 		result = c.configureWorker(result, process, item, previous, workerCtx)
 	case commandStart:
@@ -635,7 +580,7 @@ func (c *Controller) worker(item command, process *ownedProcess, results chan<- 
 			results <- result
 			return
 		}
-		result = c.startWorker(result, item.generationID, snapshot.Profile, workerCtx)
+		result = c.startWorker(result, item.generationID, snapshot.Setup.Runtime, workerCtx)
 	case commandStop:
 		if err := c.desired.Save(workerCtx, dto.DesiredDisabled); err != nil {
 			result.kind, result.err = resultFailed, fmt.Errorf("persist Lumen desired state: %w", err)
@@ -670,21 +615,21 @@ func (c *Controller) worker(item command, process *ownedProcess, results chan<- 
 			results <- result
 			return
 		}
-		result = c.restartWorker(result, process, item.generationID, snapshot.Profile, workerCtx)
+		result = c.restartWorker(result, process, item.generationID, snapshot.Setup.Runtime, workerCtx)
 	}
 	result.cancelled = workerCtx.Err() != nil && item.kind != commandQuiesce
 	results <- result
 }
 
 func (c *Controller) configureWorker(result workerResult, process *ownedProcess, item command, snapshot dto.LumenSnapshot, workerCtx context.Context) workerResult {
-	result.profile, result.preset, result.cacheDir = snapshot.Profile, item.preset, item.cacheDir
-	if item.preset == snapshot.Preset && item.cacheDir == snapshot.CacheDir {
+	result.setup = item.setup
+	if item.setup.Equal(snapshot.Setup) {
 		result.kind = resultConfigured
 		result.process = process
 		return result
 	}
 	if c.validateSetup != nil {
-		if err := c.validateSetup(workerCtx, item.preset, item.cacheDir); err != nil {
+		if err := c.validateSetup(workerCtx, item.setup); err != nil {
 			result.kind, result.err, result.preserve = resultFailed, fmt.Errorf("validate Lumen setup: %w", err), true
 			result.process = process
 			return result
@@ -697,7 +642,7 @@ func (c *Controller) configureWorker(result workerResult, process *ownedProcess,
 			result.kind, result.err, result.ownership = resultFailed, operation.NewError(dto.ErrorOperationConflict, "Lumen configuration can only change while stopped or running normally"), process != nil
 			return result
 		}
-		if err := c.setupStore.SaveSetup(workerCtx, item.preset, item.cacheDir); err != nil {
+		if err := c.setupStore.SaveSetup(workerCtx, item.setup); err != nil {
 			result.kind, result.err, result.preserve = resultFailed, fmt.Errorf("persist Lumen setup: %w", err), true
 			return result
 		}
@@ -715,15 +660,14 @@ func (c *Controller) configureWorker(result workerResult, process *ownedProcess,
 		return result
 	}
 
-	if err := c.setupStore.SaveSetup(workerCtx, item.preset, item.cacheDir); err != nil {
+	if err := c.setupStore.SaveSetup(workerCtx, item.setup); err != nil {
 		return c.restorePreviousSetup(result, snapshot, fmt.Errorf("persist Lumen setup: %w", err), workerCtx)
 	}
 
-	started := c.startWorker(result, item.generationID, snapshot.Profile, workerCtx)
+	started := c.startWorker(result, item.generationID, item.setup.Runtime, workerCtx)
 	if started.kind == resultStarted {
 		started.kind = resultConfigured
-		started.preset = item.preset
-		started.cacheDir = item.cacheDir
+		started.setup = item.setup
 		return started
 	}
 	if started.process != nil && started.ownership {
@@ -737,12 +681,12 @@ func (c *Controller) configureWorker(result workerResult, process *ownedProcess,
 }
 
 func (c *Controller) restorePreviousSetup(result workerResult, previous dto.LumenSnapshot, cause error, workerCtx context.Context) workerResult {
-	if err := c.setupStore.SaveSetup(workerCtx, previous.Preset, previous.CacheDir); err != nil {
+	if err := c.setupStore.SaveSetup(workerCtx, previous.Setup); err != nil {
 		result.kind = resultFailed
 		result.err = fmt.Errorf("%v; restore previous Lumen setup: %w", cause, err)
 		return result
 	}
-	rollback := c.startWorker(result, c.sequence.Add(1), previous.Profile, workerCtx)
+	rollback := c.startWorker(result, c.sequence.Add(1), previous.Setup.Runtime, workerCtx)
 	if rollback.kind != resultStarted {
 		result.kind = resultFailed
 		result.err = fmt.Errorf("%v; restart previous Lumen setup: %w", cause, rollback.err)
@@ -753,24 +697,22 @@ func (c *Controller) restorePreviousSetup(result workerResult, previous dto.Lume
 	rollback.kind = resultFailed
 	rollback.err = cause
 	rollback.preserve = true
-	rollback.profile = previous.Profile
-	rollback.preset = previous.Preset
-	rollback.cacheDir = previous.CacheDir
+	rollback.setup = previous.Setup
 	return rollback
 }
 
-func (c *Controller) startWorker(result workerResult, id uint64, profile string, workerCtx context.Context) workerResult {
+func (c *Controller) startWorker(result workerResult, id uint64, runtime string, workerCtx context.Context) workerResult {
 	if c.factory == nil {
 		result.kind, result.err = resultFailed, operation.NewError(dto.ErrorRuntimeNotReady, "Lumen process factory is unavailable")
 		return result
 	}
-	process, err := c.factory.Start(workerCtx, id, profile)
+	process, err := c.factory.Start(workerCtx, id, runtime)
 	if err != nil {
 		result.kind, result.err = resultFailed, err
 		return result
 	}
 	owned := &ownedProcess{Process: process, completion: newCompletion(process.Done)}
-	result.process, result.profile = owned, profile
+	result.process = owned
 	result.kind = resultStarted
 	if process.Ready == nil {
 		result.kind, result.err, result.ownership = resultFailed, operation.NewError(dto.ErrorReadinessTimeout, "Lumen did not publish readiness"), true
@@ -815,7 +757,7 @@ func (c *Controller) stopWorker(result workerResult, process *ownedProcess) work
 	return result
 }
 
-func (c *Controller) restartWorker(result workerResult, process *ownedProcess, id uint64, profile string, workerCtx context.Context) workerResult {
+func (c *Controller) restartWorker(result workerResult, process *ownedProcess, id uint64, runtime string, workerCtx context.Context) workerResult {
 	result.process = process
 	process.stopping.Store(true)
 	if process.Cancel != nil {
@@ -825,7 +767,7 @@ func (c *Controller) restartWorker(result workerResult, process *ownedProcess, i
 		result.kind, result.err, result.ownership = resultFailed, operation.NewError(dto.ErrorStopTimeout, "Lumen process tree did not stop before restart"), true
 		return result
 	}
-	return c.startWorker(result, id, profile, workerCtx)
+	return c.startWorker(result, id, runtime, workerCtx)
 }
 
 func waitCompletion(value *completion, budget time.Duration) bool {
@@ -843,27 +785,24 @@ func (c *Controller) handleResult(result workerResult, process **ownedProcess, r
 	switch result.kind {
 	case resultInstalled:
 		c.mu.Lock()
-		c.installed, c.version, c.profile, c.preset, c.cacheDir = true, result.version, result.profile, result.preset, result.cacheDir
+		c.installed, c.version, c.setup = true, result.version, result.setup.Clone()
 		c.mu.Unlock()
 		_ = c.operations.Succeed(result.operationID)
 		c.commit(func(snapshot *dto.LumenSnapshot) {
 			snapshot.InstallPhase = dto.LumenInstalled
 			snapshot.ProcessPhase = dto.LumenStopped
-			snapshot.Profile = result.profile
-			snapshot.Preset = result.preset
-			snapshot.CacheDir = result.cacheDir
+			snapshot.Setup = result.setup.Clone()
 			snapshot.Version++
 		})
 	case resultConfigured:
 		previousProcess := *process
 		*process = result.process
 		c.mu.Lock()
-		c.preset, c.cacheDir = result.preset, result.cacheDir
+		c.setup = result.setup.Clone()
 		c.mu.Unlock()
 		_ = c.operations.Succeed(result.operationID)
 		c.commit(func(snapshot *dto.LumenSnapshot) {
-			snapshot.Preset = result.preset
-			snapshot.CacheDir = result.cacheDir
+			snapshot.Setup = result.setup.Clone()
 			if result.process == nil {
 				snapshot.ProcessPhase = dto.LumenStopped
 				snapshot.Ownership = dto.OwnershipNone
@@ -887,7 +826,6 @@ func (c *Controller) handleResult(result workerResult, process **ownedProcess, r
 			snapshot.DesiredState = dto.DesiredRunning
 			snapshot.ProcessPhase = dto.LumenRunning
 			snapshot.Ownership = dto.OwnershipHeld
-			snapshot.Profile = result.profile
 			snapshot.RecoveryCause = ""
 			snapshot.Version++
 		})

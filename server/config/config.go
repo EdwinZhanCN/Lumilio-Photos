@@ -21,26 +21,30 @@ import (
 	"golang.org/x/net/publicsuffix"
 )
 
-const SchemaVersion = 6
+// SchemaVersion is the runtime manifest version. Version 1 is the
+// v26.1.0-rc.1 compatibility baseline; pre-release manifests used 1–6 and are
+// not migrated.
+const SchemaVersion = 1
 
 // AppConfig is the fully resolved, runtime-immutable configuration consumed by
 // server/app. Production hosts obtain it only from LoadAppConfig.
 type AppConfig struct {
-	SchemaVersion  int
-	ManifestPath   string
-	ManifestSHA256 string
-	Environment    string
-	DatabaseConfig DatabaseConfig
-	ServerConfig   ServerConfig
-	LoggingConfig  LoggingConfig
-	StorageConfig  StorageConfig
-	RepositoryScan RepositoryScanConfig
-	Auth           AuthConfig
-	Transcode      TranscodeConfig
-	Lumen          LumenConfig
-	Tools          ToolsConfig
-	Execution      ExecutionConfig
-	loaded         bool
+	SchemaVersion   int
+	ManifestPath    string
+	ManifestSHA256  string
+	Environment     string
+	DatabaseConfig  DatabaseConfig
+	ServerConfig    ServerConfig
+	LoggingConfig   LoggingConfig
+	StorageConfig   StorageConfig
+	RepositoryScan  RepositoryScanConfig
+	RepositoryTrash RepositoryTrashConfig
+	Auth            AuthConfig
+	Transcode       TranscodeConfig
+	Lumen           LumenConfig
+	Tools           ToolsConfig
+	Execution       ExecutionConfig
+	loaded          bool
 }
 
 // LoadedFromManifest reports whether the strict loader produced this value.
@@ -99,7 +103,7 @@ type LoggingConfig struct {
 }
 
 type StorageConfig struct {
-	// Path is the configured default repository root. It contains only the
+	// Path is the configured Default Storage Location. It contains only the
 	// .lumilioroot marker and repository directories.
 	Path string
 	// CloudStatePath stores provider sessions and credential artifacts. It must
@@ -116,6 +120,12 @@ func (c StorageConfig) BackupsDir() string { return c.BackupsPath }
 type RepositoryScanConfig struct {
 	IntervalSeconds int
 	SettleSeconds   int
+}
+
+// RepositoryTrashConfig bounds how long deleted files stay recoverable in
+// each repository's trash before they are unlinked and purged.
+type RepositoryTrashConfig struct {
+	RetentionDays int
 }
 
 type AuthConfig struct {
@@ -165,12 +175,7 @@ type LumenConfig struct {
 	DeploymentID         string
 	ResolveTimeout       time.Duration
 	ConnectTimeout       time.Duration
-	FailureCooldownMin   time.Duration
-	FailureCooldownMax   time.Duration
 	ScanInterval         time.Duration
-	ChunkAuto            bool
-	ChunkThresholdBytes  int
-	ChunkMaxBytes        int
 }
 
 func (c LumenConfig) StaticNodes() []string {
@@ -187,17 +192,18 @@ type manifest struct {
 	SchemaVersion *int `toml:"schema_version" json:"schema_version"`
 	// Deployment environment. Selects test-only affordances; it does not relax
 	// runtime manifest validation.
-	Environment    *string                 `toml:"environment" json:"environment" jsonschema:"enum=development,enum=production,enum=test"`
-	Database       *databaseManifest       `toml:"database" json:"database"`
-	Server         *serverManifest         `toml:"server" json:"server"`
-	Logging        *loggingManifest        `toml:"logging" json:"logging"`
-	Storage        *storageManifest        `toml:"storage" json:"storage"`
-	RepositoryScan *repositoryScanManifest `toml:"repository_scan" json:"repository_scan"`
-	Auth           *authManifest           `toml:"auth" json:"auth"`
-	Transcode      *transcodeManifest      `toml:"transcode" json:"transcode"`
-	Lumen          *lumenManifest          `toml:"lumen" json:"lumen"`
-	Tools          *toolsManifest          `toml:"tools" json:"tools"`
-	Execution      *executionManifest      `toml:"execution" json:"execution"`
+	Environment     *string                  `toml:"environment" json:"environment" jsonschema:"enum=development,enum=production,enum=test"`
+	Database        *databaseManifest        `toml:"database" json:"database"`
+	Server          *serverManifest          `toml:"server" json:"server"`
+	Logging         *loggingManifest         `toml:"logging" json:"logging"`
+	Storage         *storageManifest         `toml:"storage" json:"storage"`
+	RepositoryScan  *repositoryScanManifest  `toml:"repository_scan" json:"repository_scan"`
+	RepositoryTrash *repositoryTrashManifest `toml:"repository_trash" json:"repository_trash"`
+	Auth            *authManifest            `toml:"auth" json:"auth"`
+	Transcode       *transcodeManifest       `toml:"transcode" json:"transcode"`
+	Lumen           *lumenManifest           `toml:"lumen" json:"lumen"`
+	Tools           *toolsManifest           `toml:"tools" json:"tools"`
+	Execution       *executionManifest       `toml:"execution" json:"execution"`
 }
 
 type databaseManifest struct {
@@ -256,7 +262,7 @@ type loggingManifest struct {
 	RepositoryAuditVerbose *bool `toml:"repository_audit_verbose" json:"repository_audit_verbose"`
 }
 type storageManifest struct {
-	// Portable media root holding the .lumilioroot marker and repository
+	// Portable Default Storage Location holding the .lumilioroot marker and repository
 	// directories. This is the mount users back up and migrate.
 	Path *string `toml:"path" json:"path"`
 	// Cloud provider sessions and credential artifacts. Machine-bound private
@@ -271,6 +277,11 @@ type repositoryScanManifest struct {
 	IntervalSeconds *int `toml:"interval_seconds" json:"interval_seconds"`
 	// Seconds a file must stay unmodified before it is considered complete.
 	SettleSeconds *int `toml:"settle_seconds" json:"settle_seconds"`
+}
+type repositoryTrashManifest struct {
+	// Days a deleted file stays in its repository's trash before it is
+	// deleted permanently.
+	RetentionDays *int `toml:"retention_days" json:"retention_days"`
 }
 type authManifest struct {
 	// Path to the token-signing key. This is a path, never the secret itself;
@@ -317,33 +328,25 @@ type lumenManifest struct {
 	// Discover nodes over mDNS on the local link. Containers usually cannot,
 	// so Docker deployments prefer a hub URL or static nodes.
 	DiscoveryMDNSEnabled *bool `toml:"discovery_mdns_enabled" json:"discovery_mdns_enabled"`
-	// Absolute http(s) URL of a Lumen hub. May be empty when mDNS or static
-	// nodes already supply the node list.
+	// Absolute http(s) URL of a Home Native discovery broker. May be empty
+	// when mDNS or static nodes already supply the node list.
 	DiscoveryHubURL *string `toml:"discovery_hub_url" json:"discovery_hub_url"`
-	// Explicit host:port Lumen nodes, tried regardless of discovery results.
+	// Explicit host:port Home Native nodes, tried regardless of discovery
+	// results.
 	DiscoveryStaticNodes *[]string `toml:"discovery_static_nodes" json:"discovery_static_nodes"`
-	// mDNS service type to browse.
+	// DNS-SD service type to browse; Home Native nodes advertise
+	// _homenative._tcp.
 	DiscoveryServiceType *string `toml:"discovery_service_type" json:"discovery_service_type"`
 	// mDNS domain to browse.
 	DiscoveryDomain *string `toml:"discovery_domain" json:"discovery_domain"`
 	// Label identifying this deployment in Lumen logs and node affinity.
 	DeploymentID *string `toml:"deployment_id" json:"deployment_id"`
-	// Timeout for resolving a discovered node's address.
+	// Timeout for one mDNS query.
 	ResolveTimeout *string `toml:"resolve_timeout" json:"resolve_timeout"`
-	// Timeout for opening a connection to a resolved node.
+	// How long startup waits for the first node to describe its offerings.
 	ConnectTimeout *string `toml:"connect_timeout" json:"connect_timeout"`
-	// Shortest cooldown after a node reaches the hard-failure threshold.
-	FailureCooldownMin *string `toml:"failure_cooldown_min" json:"failure_cooldown_min"`
-	// Longest cooldown after repeated node failures. Must be >= the minimum.
-	FailureCooldownMax *string `toml:"failure_cooldown_max" json:"failure_cooldown_max"`
-	// Interval between periodic node health sweeps.
+	// Interval between mDNS discovery scans.
 	ScanInterval *string `toml:"scan_interval" json:"scan_interval"`
-	// Let the client choose chunked upload automatically by payload size.
-	ChunkAuto *bool `toml:"chunk_auto" json:"chunk_auto"`
-	// Payload size in bytes above which chunking kicks in.
-	ChunkThresholdBytes *int `toml:"chunk_threshold_bytes" json:"chunk_threshold_bytes"`
-	// Bytes per chunk. Must be <= chunk_threshold_bytes.
-	ChunkMaxBytes *int `toml:"chunk_max_bytes" json:"chunk_max_bytes"`
 }
 type toolsManifest struct {
 	// exiftool binary. A bare command is looked up on PATH; anything holding a
@@ -408,6 +411,9 @@ func LoadAppConfigBytes(manifestPath string, data []byte) (AppConfig, error) {
 		return AppConfig{}, fmt.Errorf("resolve config path %q: %w", manifestPath, err)
 	}
 	absPath = filepath.Clean(absPath)
+	if err := checkManifestVersion(data, SchemaVersion); err != nil {
+		return AppConfig{}, fmt.Errorf("runtime manifest %s: %w", absPath, err)
+	}
 	var raw manifest
 	decoder := toml.NewDecoder(bytes.NewReader(data)).DisallowUnknownFields()
 	if err := decoder.Decode(&raw); err != nil {
@@ -439,6 +445,7 @@ func validateManifestPresence(m manifest) []string {
 	requiredSection(&p, "logging", m.Logging)
 	requiredSection(&p, "storage", m.Storage)
 	requiredSection(&p, "repository_scan", m.RepositoryScan)
+	requiredSection(&p, "repository_trash", m.RepositoryTrash)
 	requiredSection(&p, "auth", m.Auth)
 	requiredSection(&p, "transcode", m.Transcode)
 	requiredSection(&p, "lumen", m.Lumen)
@@ -481,6 +488,9 @@ func validateManifestPresence(m manifest) []string {
 		required(&p, "repository_scan.interval_seconds", m.RepositoryScan.IntervalSeconds)
 		required(&p, "repository_scan.settle_seconds", m.RepositoryScan.SettleSeconds)
 	}
+	if m.RepositoryTrash != nil {
+		required(&p, "repository_trash.retention_days", m.RepositoryTrash.RetentionDays)
+	}
 	if m.Auth != nil {
 		required(&p, "auth.secret_key_file", m.Auth.SecretKeyFile)
 		required(&p, "auth.access_token_ttl", m.Auth.AccessTokenTTL)
@@ -513,12 +523,7 @@ func validateManifestPresence(m manifest) []string {
 		required(&p, "lumen.deployment_id", m.Lumen.DeploymentID)
 		required(&p, "lumen.resolve_timeout", m.Lumen.ResolveTimeout)
 		required(&p, "lumen.connect_timeout", m.Lumen.ConnectTimeout)
-		required(&p, "lumen.failure_cooldown_min", m.Lumen.FailureCooldownMin)
-		required(&p, "lumen.failure_cooldown_max", m.Lumen.FailureCooldownMax)
 		required(&p, "lumen.scan_interval", m.Lumen.ScanInterval)
-		required(&p, "lumen.chunk_auto", m.Lumen.ChunkAuto)
-		required(&p, "lumen.chunk_threshold_bytes", m.Lumen.ChunkThresholdBytes)
-		required(&p, "lumen.chunk_max_bytes", m.Lumen.ChunkMaxBytes)
 	}
 	if m.Tools != nil {
 		required(&p, "tools.exiftool_path", m.Tools.ExifToolPath)
@@ -623,6 +628,8 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	scan := RepositoryScanConfig{IntervalSeconds: *m.RepositoryScan.IntervalSeconds, SettleSeconds: *m.RepositoryScan.SettleSeconds}
 	requirePositive(&p, "repository_scan.interval_seconds", scan.IntervalSeconds)
 	requirePositive(&p, "repository_scan.settle_seconds", scan.SettleSeconds)
+	trash := RepositoryTrashConfig{RetentionDays: *m.RepositoryTrash.RetentionDays}
+	requirePositive(&p, "repository_trash.retention_days", trash.RetentionDays)
 
 	auth := AuthConfig{
 		SecretKeyFile: resolvePath(base, *m.Auth.SecretKeyFile),
@@ -650,7 +657,7 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	transcode := TranscodeConfig{HardwareAccel: strings.ToLower(strings.TrimSpace(*m.Transcode.HardwareAccel))}
 	requireOneOf(&p, "transcode.hardware_accel", transcode.HardwareAccel, hardwareAccelValues...)
 
-	lumen := LumenConfig{DiscoveryEnabled: *m.Lumen.DiscoveryEnabled, DiscoveryMDNSEnabled: *m.Lumen.DiscoveryMDNSEnabled, DiscoveryHubURL: strings.TrimSpace(*m.Lumen.DiscoveryHubURL), DiscoveryStaticNodes: cleanStrings(*m.Lumen.DiscoveryStaticNodes), DiscoveryServiceType: strings.TrimSpace(*m.Lumen.DiscoveryServiceType), DiscoveryDomain: strings.TrimSpace(*m.Lumen.DiscoveryDomain), DeploymentID: strings.TrimSpace(*m.Lumen.DeploymentID), ChunkAuto: *m.Lumen.ChunkAuto, ChunkThresholdBytes: *m.Lumen.ChunkThresholdBytes, ChunkMaxBytes: *m.Lumen.ChunkMaxBytes}
+	lumen := LumenConfig{DiscoveryEnabled: *m.Lumen.DiscoveryEnabled, DiscoveryMDNSEnabled: *m.Lumen.DiscoveryMDNSEnabled, DiscoveryHubURL: strings.TrimSpace(*m.Lumen.DiscoveryHubURL), DiscoveryStaticNodes: cleanStrings(*m.Lumen.DiscoveryStaticNodes), DiscoveryServiceType: strings.TrimSpace(*m.Lumen.DiscoveryServiceType), DiscoveryDomain: strings.TrimSpace(*m.Lumen.DiscoveryDomain), DeploymentID: strings.TrimSpace(*m.Lumen.DeploymentID)}
 	requireNonEmpty(&p, "lumen.discovery_service_type", lumen.DiscoveryServiceType)
 	requireNonEmpty(&p, "lumen.discovery_domain", lumen.DiscoveryDomain)
 	requireNonEmpty(&p, "lumen.deployment_id", lumen.DeploymentID)
@@ -662,12 +669,7 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	}
 	lumen.ResolveTimeout = parsePositiveDuration(&p, "lumen.resolve_timeout", *m.Lumen.ResolveTimeout)
 	lumen.ConnectTimeout = parsePositiveDuration(&p, "lumen.connect_timeout", *m.Lumen.ConnectTimeout)
-	lumen.FailureCooldownMin = parsePositiveDuration(&p, "lumen.failure_cooldown_min", *m.Lumen.FailureCooldownMin)
-	lumen.FailureCooldownMax = parsePositiveDuration(&p, "lumen.failure_cooldown_max", *m.Lumen.FailureCooldownMax)
 	lumen.ScanInterval = parsePositiveDuration(&p, "lumen.scan_interval", *m.Lumen.ScanInterval)
-	if lumen.FailureCooldownMax < lumen.FailureCooldownMin {
-		p = append(p, "lumen.failure_cooldown_max must be greater than or equal to failure_cooldown_min")
-	}
 	if lumen.DiscoveryHubURL != "" {
 		requireHTTPURL(&p, "lumen.discovery_hub_url", lumen.DiscoveryHubURL)
 	}
@@ -678,11 +680,6 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	}
 	if lumen.DiscoveryEnabled && !lumen.DiscoveryMDNSEnabled && lumen.DiscoveryHubURL == "" && len(lumen.DiscoveryStaticNodes) == 0 {
 		p = append(p, "lumen discovery_enabled requires at least one backend")
-	}
-	requirePositive(&p, "lumen.chunk_threshold_bytes", lumen.ChunkThresholdBytes)
-	requirePositive(&p, "lumen.chunk_max_bytes", lumen.ChunkMaxBytes)
-	if lumen.ChunkMaxBytes > lumen.ChunkThresholdBytes {
-		p = append(p, "lumen.chunk_max_bytes must be less than or equal to chunk_threshold_bytes")
 	}
 
 	tools := ToolsConfig{ExifToolPath: resolveCommand(base, *m.Tools.ExifToolPath), FFmpegPath: resolveCommand(base, *m.Tools.FFmpegPath), FFprobePath: resolveCommand(base, *m.Tools.FFprobePath)}
@@ -758,7 +755,7 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 		p = append(p, "execution.ffmpeg_threads must not exceed execution.cpu")
 	}
 
-	return AppConfig{Environment: environment, DatabaseConfig: db, ServerConfig: server, LoggingConfig: logging, StorageConfig: storage, RepositoryScan: scan, Auth: auth, Transcode: transcode, Lumen: lumen, Tools: tools, Execution: executionCfg}, p
+	return AppConfig{Environment: environment, DatabaseConfig: db, ServerConfig: server, LoggingConfig: logging, StorageConfig: storage, RepositoryScan: scan, RepositoryTrash: trash, Auth: auth, Transcode: transcode, Lumen: lumen, Tools: tools, Execution: executionCfg}, p
 }
 
 func invalidConfig(p []string) error {

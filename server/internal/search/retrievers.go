@@ -7,8 +7,8 @@ import (
 	"math"
 	"strings"
 
-	"server/internal/db/dbtypes"
-	"server/internal/db/repo"
+	"server/internal/catalog/catalogtx"
+	"server/internal/catalog/dbtypes"
 	"server/internal/search/bleveocr"
 
 	"github.com/google/uuid"
@@ -24,21 +24,21 @@ const (
 )
 
 type EmbeddingRetriever struct {
-	pool         *sql.DB
+	reader       *catalogtx.Reader
 	embed        EmbedQueryFunc
 	resolveSpace ResolveEmbeddingSpaceFunc
 	weight       float64
 }
 
-func NewEmbeddingRetriever(pool *sql.DB, embed EmbedQueryFunc, resolveSpace ResolveEmbeddingSpaceFunc, weight float64) *EmbeddingRetriever {
-	return &EmbeddingRetriever{pool: pool, embed: embed, resolveSpace: resolveSpace, weight: weight}
+func NewEmbeddingRetriever(reader *catalogtx.Reader, embed EmbedQueryFunc, resolveSpace ResolveEmbeddingSpaceFunc, weight float64) *EmbeddingRetriever {
+	return &EmbeddingRetriever{reader: reader, embed: embed, resolveSpace: resolveSpace, weight: weight}
 }
 
 func (r *EmbeddingRetriever) Source() string  { return SourceEmbedding }
 func (r *EmbeddingRetriever) Weight() float64 { return r.weight }
 
 func (r *EmbeddingRetriever) Retrieve(ctx context.Context, req Request) ([]Candidate, error) {
-	if r == nil || r.pool == nil || r.resolveSpace == nil {
+	if r == nil || r.reader == nil || r.resolveSpace == nil {
 		return nil, fmt.Errorf("embedding retriever is not configured")
 	}
 	if req.QueryEmbedding == nil && r.embed == nil {
@@ -109,7 +109,7 @@ LIMIT %s
 		limitPlaceholder,
 	)
 
-	rows, err := r.pool.QueryContext(ctx, query, builder.args...)
+	rows, err := r.reader.Statements().QueryContext(ctx, query, builder.args...)
 	if err != nil {
 		return nil, fmt.Errorf("embedding retrieve: %w", err)
 	}
@@ -137,13 +137,9 @@ func expandedEmbeddingKNNLimit(topK int) int {
 // predicates into Vec1. More relational filters are still checked against the
 // authoritative tables after candidate selection.
 func buildVec1FilterConditions(builder *sqlBuilder, filter Filter, spaceID int64) ([]string, error) {
-	isDeleted := false
-	if filter.IsDeleted != nil {
-		isDeleted = *filter.IsDeleted
-	}
 	conditions := []string{
 		fmt.Sprintf("v.space_id = %s", builder.addArg(spaceID)),
-		fmt.Sprintf("v.is_deleted = %s", builder.addArg(isDeleted)),
+		fmt.Sprintf("v.lifecycle_state = %s", builder.addArg(filter.lifecycleState())),
 	}
 	if filter.OwnerID != nil {
 		conditions = append(conditions, fmt.Sprintf("v.owner_id = %s", builder.addArg(*filter.OwnerID)))
@@ -167,46 +163,46 @@ func squareRootCandidateDistances(candidates []Candidate) {
 	}
 }
 
-func (r *EmbeddingRetriever) resolveQuerySpace(ctx context.Context, req Request) (QueryEmbedding, repo.EmbeddingSpace, error) {
+func (r *EmbeddingRetriever) resolveQuerySpace(ctx context.Context, req Request) (QueryEmbedding, EmbeddingSpace, error) {
 	var embedding QueryEmbedding
 	if req.QueryEmbedding != nil {
 		embedding = *req.QueryEmbedding
 	} else {
 		var err error
-		embedding, err = r.embed(ctx, req.Query, true)
+		embedding, err = r.embed(ctx, req.Query)
 		if err != nil {
-			return QueryEmbedding{}, repo.EmbeddingSpace{}, err
+			return QueryEmbedding{}, EmbeddingSpace{}, err
 		}
 	}
 	if len(embedding.Vector) == 0 {
-		return QueryEmbedding{}, repo.EmbeddingSpace{}, fmt.Errorf("query embedding is empty")
+		return QueryEmbedding{}, EmbeddingSpace{}, fmt.Errorf("query embedding is empty")
 	}
 
 	space, err := r.resolveSpace(ctx, embedding.Model, len(embedding.Vector))
 	if err != nil {
-		return QueryEmbedding{}, repo.EmbeddingSpace{}, err
+		return QueryEmbedding{}, EmbeddingSpace{}, err
 	}
 	if space.ID <= 0 || space.Dimensions <= 0 {
-		return QueryEmbedding{}, repo.EmbeddingSpace{}, fmt.Errorf("invalid embedding search space")
+		return QueryEmbedding{}, EmbeddingSpace{}, fmt.Errorf("invalid embedding search space")
 	}
 	return embedding, space, nil
 }
 
 type TextRetriever struct {
-	pool   *sql.DB
+	reader *catalogtx.Reader
 	source string
 	weight float64
 }
 
-func NewPlaceRetriever(pool *sql.DB, weight float64) *TextRetriever {
-	return &TextRetriever{pool: pool, source: SourcePlace, weight: weight}
+func NewPlaceRetriever(reader *catalogtx.Reader, weight float64) *TextRetriever {
+	return &TextRetriever{reader: reader, source: SourcePlace, weight: weight}
 }
 
 func (r *TextRetriever) Source() string  { return r.source }
 func (r *TextRetriever) Weight() float64 { return r.weight }
 
 func (r *TextRetriever) Retrieve(ctx context.Context, req Request) ([]Candidate, error) {
-	if r == nil || r.pool == nil {
+	if r == nil || r.reader == nil {
 		return nil, fmt.Errorf("%s retriever is not configured", r.source)
 	}
 	switch r.source {
@@ -250,7 +246,7 @@ ORDER BY raw_score DESC, a.asset_id DESC
 LIMIT %s
 `, queryPlaceholder, joinConditions(conditions), limitPlaceholder)
 
-	rows, err := r.pool.QueryContext(ctx, query, builder.args...)
+	rows, err := r.reader.Statements().QueryContext(ctx, query, builder.args...)
 	if err != nil {
 		return nil, fmt.Errorf("place retrieve: %w", err)
 	}
@@ -262,20 +258,20 @@ LIMIT %s
 const bleveOCRPageSize = 256
 
 type BleveOCRRetriever struct {
-	pool   *sql.DB
+	reader *catalogtx.Reader
 	index  *bleveocr.Index
 	weight float64
 }
 
-func NewBleveOCRRetriever(pool *sql.DB, index *bleveocr.Index, weight float64) *BleveOCRRetriever {
-	return &BleveOCRRetriever{pool: pool, index: index, weight: weight}
+func NewBleveOCRRetriever(reader *catalogtx.Reader, index *bleveocr.Index, weight float64) *BleveOCRRetriever {
+	return &BleveOCRRetriever{reader: reader, index: index, weight: weight}
 }
 
 func (r *BleveOCRRetriever) Source() string  { return SourceOCR }
 func (r *BleveOCRRetriever) Weight() float64 { return r.weight }
 
 func (r *BleveOCRRetriever) Retrieve(ctx context.Context, req Request) ([]Candidate, error) {
-	if r == nil || r.pool == nil || r.index == nil {
+	if r == nil || r.reader == nil || r.index == nil {
 		return nil, fmt.Errorf("OCR Bleve retriever is not configured")
 	}
 	if req.TopK <= 0 || strings.TrimSpace(req.Query) == "" {
@@ -283,10 +279,10 @@ func (r *BleveOCRRetriever) Retrieve(ctx context.Context, req Request) ([]Candid
 	}
 
 	filters := bleveocr.BasicFilters{
-		OwnerID:    req.Filter.OwnerID,
-		AssetType:  req.Filter.AssetType,
-		AssetTypes: req.Filter.AssetTypes,
-		IsDeleted:  req.Filter.IsDeleted != nil && *req.Filter.IsDeleted,
+		OwnerID:        req.Filter.OwnerID,
+		AssetType:      req.Filter.AssetType,
+		AssetTypes:     req.Filter.AssetTypes,
+		LifecycleState: req.Filter.lifecycleState(),
 	}
 	// One Asset may have Locations in several repositories, while the compact
 	// Bleve document stores only one representative repository. The SQLite
@@ -379,7 +375,7 @@ func (r *BleveOCRRetriever) filterCandidates(ctx context.Context, hits []bleveoc
 		idsPlaceholder,
 	))
 	query := fmt.Sprintf("SELECT a.asset_id FROM assets a WHERE %s", joinConditions(conditions))
-	rows, err := r.pool.QueryContext(ctx, query, builder.args...)
+	rows, err := r.reader.Statements().QueryContext(ctx, query, builder.args...)
 	if err != nil {
 		return nil, fmt.Errorf("post-filter OCR Bleve candidates: %w", err)
 	}
@@ -420,47 +416,6 @@ func collectCandidates(rows *sql.Rows, source string) ([]Candidate, error) {
 		return nil, fmt.Errorf("iterate %s candidates: %w", source, err)
 	}
 	return candidates, nil
-}
-
-func HydrateAssets(ctx context.Context, pool *sql.DB, rankedIDs []uuid.UUID, includeDeleted bool) ([]repo.Asset, error) {
-	if len(rankedIDs) == 0 {
-		return []repo.Asset{}, nil
-	}
-	ids := make([]uuid.UUID, 0, len(rankedIDs))
-	for _, id := range rankedIDs {
-		if id == uuid.Nil {
-			continue
-		}
-		ids = append(ids, id)
-	}
-	if len(ids) == 0 {
-		return []repo.Asset{}, nil
-	}
-
-	queries := repo.New(pool)
-	var assets []repo.Asset
-	var err error
-	if includeDeleted {
-		assets, err = queries.GetAssetsByIDsAny(ctx, ids)
-	} else {
-		assets, err = queries.GetAssetsByIDs(ctx, ids)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("decode ranked assets: %w", err)
-	}
-
-	byID := make(map[uuid.UUID]repo.Asset, len(assets))
-	for _, asset := range assets {
-		byID[asset.AssetID] = asset
-	}
-
-	ordered := make([]repo.Asset, 0, len(rankedIDs))
-	for _, id := range rankedIDs {
-		if asset, ok := byID[id]; ok {
-			ordered = append(ordered, asset)
-		}
-	}
-	return ordered, nil
 }
 
 func ftsMatchQuery(raw string) string {

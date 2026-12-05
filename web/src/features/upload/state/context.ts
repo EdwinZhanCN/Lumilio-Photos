@@ -1,76 +1,41 @@
-import { DragEvent, Dispatch, createContext } from "react";
+import { createContext } from "react";
 import type { FileUploadProgress } from "../modules/process/useUploadProcess";
+import type { UploadJob } from "./jobs.ts";
 
-/**
- * Single unified upload state interface.
- *
- * Contains all the state information needed for file upload operations,
- * including file lists, previews, and drag-and-drop status.
- */
-export interface UploadState {
-  /** Array of selected files for upload */
-  files: File[];
-  /** Array of preview URLs - empty string indicates no preview generated */
-  previews: string[];
-  /** Whether files are currently being dragged over the drop zone */
-  isDragging: boolean;
+export interface StartUploadOptions {
+  /** Destination Repository; defaults to the one used last (the working Repository). */
+  repositoryId?: string;
 }
-
-/**
- * Actions supported by the upload reducer.
- *
- * These actions define all possible state mutations for the upload system,
- * following the Redux pattern for predictable state updates.
- */
-export type UploadAction =
-  | { type: "SET_DRAGGING"; payload: boolean }
-  | { type: "ADD_FILES"; payload: { files: File[]; previews: string[] } }
-  | { type: "RETAIN_FILES"; payload: File[] }
-  | {
-      type: "UPDATE_PREVIEW_URLS";
-      payload: { startIndex: number; urls: string[] };
-    }
-  | { type: "CLEAR_FILES" };
 
 /**
  * The value provided by the UploadContext.
  *
- * This interface defines the complete API available through the upload context,
- * including state, actions, drag-and-drop handlers, file operations, and status information.
+ * Jobs are run one after another; every job, running or finished, stays in
+ * `jobs` until it is dismissed so the tray can hold them all.
  */
 export interface UploadContextValue {
-  state: UploadState;
-  dispatch: Dispatch<UploadAction>;
+  jobs: UploadJob[];
+  /** Starts at once: no confirmation. A job that cannot start is kept as blocked. */
+  startUpload: (files: File[], options?: StartUploadOptions) => void;
+  /** Stops sending new files; files already being sent finish. */
+  pauseJob: (id: string) => void;
+  resumeJob: (id: string) => void;
+  stopJob: (id: string) => void;
+  /** Sends the failed files of a finished job again, or retries a blocked one. */
+  retryJob: (id: string) => void;
+  /** Removes a finished or blocked job from the tray. */
+  dismissJob: (id: string) => void;
 
-  // Drag and drop handlers
-  handleDragOver: (e: DragEvent) => void;
-  handleDragLeave: (e: DragEvent) => void;
-  handleDrop: (e: DragEvent, handleFiles?: (files: FileList) => void) => void;
+  dialogOpen: boolean;
+  openDialog: () => void;
+  closeDialog: () => void;
 
-  // File operations
-  addFiles: (files: File[]) => Promise<void>;
-  clearFiles: () => void;
-  uploadFiles: () => Promise<void>;
-
-  // Upload status
-  isProcessing: boolean;
-  uploadProgress: number;
-  hashcodeProgress: {
-    numberProcessed?: number;
-    total?: number;
-    error?: string;
-  } | null;
-  isGeneratingHashCodes: boolean;
-  isGeneratingPreviews: boolean;
-  previewProgress: {
-    numberProcessed?: number;
-    total?: number;
-  } | null;
+  /** @deprecated Kept until the shell stops reading it; always empty. */
+  state: { files: File[]; previews: string[]; isDragging: boolean };
+  /** @deprecated Per-file progress of the job being sent; read `jobs` instead. */
   fileProgress: FileUploadProgress[];
-
-  // Settings
-  maxPreviewCount: number;
-  previewCount: number; // Number of files with previews
+  /** @deprecated True while a job is being sent; read `jobs` instead. */
+  isProcessing: boolean;
 }
 
 export const UploadContext = createContext<UploadContextValue | undefined>(undefined);

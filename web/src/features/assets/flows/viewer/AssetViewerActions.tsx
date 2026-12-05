@@ -1,14 +1,57 @@
-import { useCallback, useOptimistic, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useNavigate } from "react-router-dom";
-import { Ellipsis, Heart, Info, Plus, Share, Trash2, X } from "lucide-react";
+import {
+  BookPlus,
+  CloudDownload,
+  Download,
+  Ellipsis,
+  Heart,
+  ImageDown,
+  Images,
+  Info,
+  Pencil,
+  RefreshCw,
+  Share2,
+  SquareArrowOutUpRight,
+  Trash2,
+} from "lucide-react";
+import {
+  Alert,
+  Button,
+  Dialog,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Spinner,
+} from "@lumilio/ui";
+import { AgentDockButton } from "@/components/agent/AgentDockButton";
+import { Group, Row } from "@/components/ledger";
+import { useMessage } from "@/features/notifications";
 import { CreateShareLinkModal } from "@/features/share";
+import { assetUrls } from "@/lib/assets/assetUrls";
 import { useAlbumOptions } from "@/lib/albums/useAlbumOptions";
 import type { Asset } from "@/lib/http-commons";
+import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { $api } from "@/lib/http-commons/queryClient";
 import { useI18n } from "@/lib/i18n";
+import { downloadPhotoBlob } from "@/lib/photo-export/download";
+import { AssetDeleteImpact } from "../../components/AssetDeleteImpact";
+import { downloadOriginalPhoto } from "../../api/exportPhoto";
 import { useAssetActions } from "../../api/useAssetActions";
-import { AssetActionsDialog } from "./AssetActionsDialog";
+import { isExportSupported } from "../../model/mediaTypes";
 import { AssetExportDialog } from "../export/AssetExportDialog";
+import { RetryProcessingDialog } from "../export/RetryProcessingDialog";
+import { useAssetReprocess } from "../export/useAssetReprocess";
+import { NARROW_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "./useMediaQuery";
 
 interface AssetViewerActionsProps {
   asset: Asset | null;
@@ -20,10 +63,7 @@ interface AssetViewerActionsProps {
   onAssetDelete: (assetId: string) => void;
 }
 
-const DELETE_DIALOG_ID = "asset_viewer_delete_dialog";
-const ALBUM_DIALOG_ID = "asset_viewer_album_dialog";
-
-/** Owns all mutations and dialogs launched from the viewer action flower. */
+/** The viewer bar's tools, with the mutations and dialogs they launch. */
 export function AssetViewerActions({
   asset,
   deleteTarget,
@@ -35,11 +75,23 @@ export function AssetViewerActions({
 }: AssetViewerActionsProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const showMessage = useMessage();
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const { toggleLike, deleteAsset } = useAssetActions();
+  const reprocess = useAssetReprocess(asset ?? undefined);
   const [exportAsset, setExportAsset] = useState<Asset | null>(null);
   const [shareAsset, setShareAsset] = useState<Asset | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteReady, setDeleteReady] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isAddingToAlbum, setIsAddingToAlbum] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [albumPendingId, setAlbumPendingId] = useState<number | null>(null);
+  const [albumError, setAlbumError] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const downloadController = useRef<AbortController | null>(null);
+  useEffect(() => () => downloadController.current?.abort(), []);
   const albumOptionsQuery = useAlbumOptions();
   const albums = albumOptionsQuery.data?.albums ?? [];
   const addToAlbumMutation = $api.useMutation("post", "/api/v1/albums/{id}/assets/{assetId}");
@@ -48,22 +100,25 @@ export function AssetViewerActions({
     asset?.liked ?? false,
     (_state, liked: boolean) => liked,
   );
+  const heartRef = useRef<HTMLSpanElement>(null);
 
-  const openDialog = useCallback((id: string) => {
-    const dialog = document.getElementById(id) as HTMLDialogElement | null;
-    dialog?.showModal();
-  }, []);
-
-  const closeDialog = useCallback((id: string) => {
-    const dialog = document.getElementById(id) as HTMLDialogElement | null;
-    dialog?.close();
-  }, []);
+  const canExport = Boolean(asset && isExportSupported(asset));
+  const originalUrl = useMemo(
+    () => (asset?.asset_id ? assetUrls.getOriginalFileUrl(asset.asset_id) : ""),
+    [asset?.asset_id],
+  );
 
   const handleLikeToggle = useCallback(() => {
     if (!asset?.asset_id) return;
     const liked = !optimisticLiked;
     const assetId = asset.asset_id;
-
+    // The heart fills and pops once; unliking only empties it.
+    if (liked && !reducedMotion) {
+      heartRef.current?.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }],
+        { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      );
+    }
     startTransition(async () => {
       setOptimisticLiked(liked);
       try {
@@ -73,45 +128,208 @@ export function AssetViewerActions({
         console.error("Failed to update like status:", error);
       }
     });
-  }, [asset, onAssetUpdate, optimisticLiked, setOptimisticLiked, startTransition, toggleLike]);
+  }, [
+    asset,
+    onAssetUpdate,
+    optimisticLiked,
+    reducedMotion,
+    setOptimisticLiked,
+    startTransition,
+    toggleLike,
+  ]);
+
+  const handleDownloadOriginal = useCallback(async () => {
+    if (!asset || downloadController.current) return;
+    const controller = new AbortController();
+    downloadController.current = controller;
+    setIsDownloading(true);
+    try {
+      const blob = await downloadOriginalPhoto(asset, controller.signal);
+      if (!controller.signal.aborted)
+        downloadPhotoBlob(blob, asset.original_filename || "download");
+    } catch (error) {
+      if (!controller.signal.aborted)
+        showMessage(
+          "error",
+          localizeAPIProblem(error, t, t("assets.export.downloadFailed", "Download failed.")),
+        );
+    } finally {
+      downloadController.current = null;
+      setIsDownloading(false);
+    }
+  }, [asset, showMessage, t]);
 
   const handleDelete = useCallback(async () => {
-    if (!deleteTarget?.asset_id || isDeleting) return;
+    if (!deleteTarget?.asset_id || isDeleting || !deleteReady) return;
     const assetId = deleteTarget.asset_id;
-
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteAsset(assetId);
+      setDeleteOpen(false);
       onAssetDelete(assetId);
     } catch (error) {
-      console.error("Failed to delete asset:", error);
+      setDeleteError(localizeAPIProblem(error, t, t("delete.error")));
     } finally {
       setIsDeleting(false);
-      closeDialog(DELETE_DIALOG_ID);
     }
-  }, [closeDialog, deleteAsset, deleteTarget?.asset_id, isDeleting, onAssetDelete]);
+  }, [deleteAsset, deleteTarget?.asset_id, isDeleting, deleteReady, onAssetDelete, t]);
 
   const handleSelectAlbum = useCallback(
     async (albumId: number) => {
       if (!asset?.asset_id) return;
-      setIsAddingToAlbum(true);
+      setAlbumPendingId(albumId);
+      setAlbumError(null);
       try {
         await addToAlbumMutation.mutateAsync({
           params: { path: { id: albumId, assetId: asset.asset_id } },
           body: {},
         });
-        closeDialog(ALBUM_DIALOG_ID);
-      } catch {
-        // Keep the picker open so the user can retry.
+        setAlbumOpen(false);
+      } catch (error) {
+        setAlbumError(
+          localizeAPIProblem(
+            error,
+            t,
+            t("assets.viewer.addToAlbumFailed", "The asset could not be added to the album."),
+          ),
+        );
       } finally {
-        setIsAddingToAlbum(false);
+        setAlbumPendingId(null);
       }
     },
-    [addToAlbumMutation, asset?.asset_id, closeDialog],
+    [addToAlbumMutation, asset?.asset_id, t],
   );
 
   return (
     <>
+      {!narrow && (
+        <AgentDockButton className="inline-flex size-8 items-center justify-center rounded-md hover:bg-on-media-hover" />
+      )}
+      <IconButton
+        onMedia
+        label={t("assets.mediaViewer.toggleLike", "Toggle liked status")}
+        icon={
+          <span ref={heartRef} className="inline-flex">
+            <Heart className={optimisticLiked ? "fill-current" : undefined} />
+          </span>
+        }
+        pressed={optimisticLiked}
+        disabled={!asset}
+        onClick={handleLikeToggle}
+      />
+      {!narrow && (
+        <>
+          <IconButton
+            onMedia
+            label={t("exportModal.share", { defaultValue: "Share" })}
+            icon={<Share2 />}
+            disabled={!asset}
+            onClick={() => asset && setShareAsset(asset)}
+          />
+          <IconButton
+            onMedia
+            label={t("common.edit", "Edit")}
+            icon={<Pencil />}
+            disabled={!asset || !canExport}
+            onClick={() => asset && void navigate(`/studio?assetId=${asset.asset_id}`)}
+          />
+        </>
+      )}
+      <Menu
+        align="end"
+        trigger={
+          <IconButton
+            onMedia
+            label={t("assets.viewer.download", "Download")}
+            icon={<Download />}
+            pending={isDownloading}
+            disabled={!asset}
+          />
+        }
+      >
+        <MenuItem icon={<CloudDownload />} onSelect={() => void handleDownloadOriginal()}>
+          {t("exportModal.downloadOriginal", { defaultValue: "Download Original" })}
+        </MenuItem>
+        {canExport && (
+          <MenuItem icon={<ImageDown />} onSelect={() => asset && setExportAsset(asset)}>
+            {t("photoExport.title", "Export photo")}
+          </MenuItem>
+        )}
+      </Menu>
+      <IconButton
+        onMedia
+        label={t("assets.mediaViewer.toggleInfo", "Toggle asset information")}
+        icon={<Info />}
+        pressed={showInfo}
+        onClick={onToggleInfo}
+      />
+      <Menu
+        align="end"
+        trigger={
+          <IconButton
+            onMedia
+            label={t("assets.assetsPageHeader.moreActions")}
+            icon={<Ellipsis />}
+            disabled={!asset}
+          />
+        }
+      >
+        {narrow && (
+          <>
+            <MenuItem
+              icon={<Share2 />}
+              disabled={!asset}
+              onSelect={() => asset && setShareAsset(asset)}
+            >
+              {t("exportModal.share", { defaultValue: "Share" })}
+            </MenuItem>
+            <MenuItem
+              icon={<Pencil />}
+              disabled={!asset || !canExport}
+              onSelect={() => asset && void navigate(`/studio?assetId=${asset.asset_id}`)}
+            >
+              {t("common.edit", "Edit")}
+            </MenuItem>
+          </>
+        )}
+        <MenuItem
+          icon={<BookPlus />}
+          onSelect={() => {
+            setAlbumError(null);
+            setAlbumOpen(true);
+          }}
+        >
+          {t("exportModal.addToAlbum", { defaultValue: "Add to album" })}
+        </MenuItem>
+        <MenuItem icon={<Images />} onSelect={onFindSimilar}>
+          {t("assets.mediaViewer.similar", "Similar")}
+        </MenuItem>
+        <MenuItem
+          icon={<SquareArrowOutUpRight />}
+          disabled={!originalUrl}
+          onSelect={() => window.open(originalUrl, "_blank", "noopener,noreferrer")}
+        >
+          {t("exportModal.viewOriginal", { defaultValue: "View Original in New Tab" })}
+        </MenuItem>
+        <MenuItem icon={<RefreshCw />} onSelect={() => reprocess.setOpen(true)}>
+          {t("exportModal.retryProcessing", { defaultValue: "Retry Processing" })}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          danger
+          icon={<Trash2 />}
+          disabled={!deleteTarget || isDeleting}
+          onSelect={() => {
+            setDeleteReady(false);
+            setDeleteError(null);
+            setDeleteOpen(true);
+          }}
+        >
+          {t("delete.confirm")}
+        </MenuItem>
+      </Menu>
+
       {exportAsset && (
         <AssetExportDialog
           key={exportAsset.asset_id}
@@ -119,16 +337,7 @@ export function AssetViewerActions({
           onClose={() => setExportAsset(null)}
         />
       )}
-      <AssetActionsDialog
-        onExport={setExportAsset}
-        asset={asset ?? undefined}
-        onOpenStudio={(selectedAsset) => {
-          void navigate(`/studio?assetId=${selectedAsset.asset_id}`);
-        }}
-        onAddToAlbum={() => openDialog(ALBUM_DIALOG_ID)}
-        onFindSimilar={onFindSimilar}
-        onShare={setShareAsset}
-      />
+      <RetryProcessingDialog controller={reprocess} />
 
       <CreateShareLinkModal
         open={shareAsset !== null}
@@ -138,139 +347,69 @@ export function AssetViewerActions({
         defaultTitle={shareAsset?.original_filename ?? undefined}
       />
 
-      <dialog id={DELETE_DIALOG_ID} className="modal">
-        <div className="modal-box">
-          <h3 className="font-bold text-lg text-error">{t("delete.confirmTitle")}</h3>
-          <p className="py-4">
-            {t("delete.confirmMessage", {
-              filename: deleteTarget?.original_filename || t("delete.thisAsset"),
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={(next) => {
+          setDeleteOpen(next);
+          if (!next) setDeleteReady(false);
+        }}
+        title={t("delete.confirmTitle")}
+        description={t("delete.confirmMessage", {
+          filename: deleteTarget?.original_filename || t("delete.thisAsset"),
+        })}
+        dismissible={!isDeleting}
+        error={deleteError ? <Alert tone="danger">{deleteError}</Alert> : undefined}
+        primaryAction={{
+          label: isDeleting ? t("delete.deleting") : t("delete.confirm"),
+          variant: "danger",
+          pending: isDeleting,
+          disabled: !deleteReady,
+          onClick: () => void handleDelete(),
+        }}
+      >
+        {deleteOpen && deleteTarget?.asset_id && (
+          <AssetDeleteImpact assetIds={[deleteTarget.asset_id]} onReady={setDeleteReady} />
+        )}
+      </Dialog>
+
+      <Dialog
+        open={albumOpen}
+        onOpenChange={setAlbumOpen}
+        title={t("assets.assetsPageHeader.addToAlbumModal.title", { defaultValue: "Add to Album" })}
+        dismissible={albumPendingId === null}
+        error={albumError ? <Alert tone="danger">{albumError}</Alert> : undefined}
+      >
+        {albumOptionsQuery.isPending ? (
+          <p className="flex items-center gap-2 text-body text-fg-muted">
+            <Spinner size={16} />
+          </p>
+        ) : albums.length > 0 ? (
+          <Group>
+            {albums.map((album) => (
+              <Row
+                key={album.album_id}
+                name={album.album_name}
+                action={
+                  <Button
+                    size="sm"
+                    pending={albumPendingId === album.album_id}
+                    disabled={albumPendingId !== null}
+                    onClick={() => void handleSelectAlbum(album.album_id!)}
+                  >
+                    {t("assets.viewer.addToAlbum", "Add")}
+                  </Button>
+                }
+              />
+            ))}
+          </Group>
+        ) : (
+          <p className="text-body text-fg-muted">
+            {t("assets.assetsPageHeader.addToAlbumModal.noAlbumsFound", {
+              defaultValue: "No albums found",
             })}
           </p>
-          <p className="text-sm text-base-content/70 mb-4">{t("delete.softDeleteNote")}</p>
-          <div className="modal-action">
-            <form method="dialog">
-              <button className="btn btn-ghost mr-2" disabled={isDeleting}>
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                className={`btn btn-error ${isDeleting ? "loading" : ""}`}
-                onClick={() => void handleDelete()}
-                disabled={isDeleting}
-              >
-                {isDeleting ? "" : <Trash2 className="w-4 h-4 mr-2" />}
-                {isDeleting ? t("delete.deleting") : t("delete.confirm")}
-              </button>
-            </form>
-          </div>
-        </div>
-      </dialog>
-
-      <dialog id={ALBUM_DIALOG_ID} className="modal">
-        <div className="modal-box">
-          <form method="dialog">
-            <button
-              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-              aria-label={t("common.close")}
-            >
-              <X />
-            </button>
-          </form>
-          <h3 className="font-bold text-lg mb-4">
-            {t("assets.assetsPageHeader.addToAlbumModal.title", {
-              defaultValue: "Add to Album",
-            })}
-          </h3>
-
-          {albumOptionsQuery.isPending ? (
-            <div className="flex justify-center py-12">
-              <span className="loading loading-spinner loading-md text-primary" />
-            </div>
-          ) : albums.length > 0 ? (
-            <ul className="menu bg-base-200/50 rounded-box">
-              {albums.map((album) => (
-                <li key={album.album_id}>
-                  <button
-                    className="flex items-center gap-3"
-                    onClick={() => void handleSelectAlbum(album.album_id!)}
-                    disabled={isAddingToAlbum}
-                  >
-                    <div className="size-10 rounded-box overflow-hidden bg-base-300 flex-shrink-0 flex items-center justify-center opacity-40">
-                      <Plus size={18} />
-                    </div>
-                    <div className="flex-1 min-w-0 text-left">
-                      <div className="font-medium text-sm truncate">{album.album_name}</div>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="text-center py-12 opacity-50">
-              <p>
-                {t("assets.assetsPageHeader.addToAlbumModal.noAlbumsFound", {
-                  defaultValue: "No albums found",
-                })}
-              </p>
-            </div>
-          )}
-
-          <div className="modal-action">
-            <form method="dialog">
-              <button className="btn btn-ghost btn-sm">{t("common.cancel")}</button>
-            </form>
-          </div>
-        </div>
-      </dialog>
-
-      <div className="fab fab-flower">
-        <div
-          tabIndex={0}
-          role="button"
-          className="btn btn-circle btn-lg"
-          aria-label={t("assets.assetsPageHeader.moreActions")}
-        >
-          <Ellipsis />
-        </div>
-        <div className="fab-close">
-          <span className="btn btn-circle btn-lg btn-error">✕</span>
-        </div>
-        <button
-          type="button"
-          className={`btn btn-circle btn-lg ${showInfo ? "btn-primary" : ""}`}
-          onClick={onToggleInfo}
-          aria-label={t("assets.mediaViewer.toggleInfo", "Toggle asset information")}
-        >
-          <Info />
-        </button>
-        <button
-          type="button"
-          className={`btn btn-circle btn-lg ${optimisticLiked ? "text-red-500" : ""}`}
-          onClick={handleLikeToggle}
-          disabled={!asset}
-          aria-label={t("assets.mediaViewer.toggleLike", "Toggle liked status")}
-        >
-          <Heart className={optimisticLiked ? "fill-red-500" : ""} />
-        </button>
-        <button
-          type="button"
-          className="btn btn-circle btn-lg"
-          onClick={() => openDialog("asset_actions_dialog")}
-          disabled={!asset}
-          aria-label={t("photoExport.actions", "Photo actions")}
-        >
-          <Share />
-        </button>
-        <button
-          type="button"
-          className="btn btn-circle btn-lg text-error"
-          onClick={() => openDialog(DELETE_DIALOG_ID)}
-          disabled={!deleteTarget || isDeleting}
-          aria-label={t("common.delete")}
-        >
-          <Trash2 />
-        </button>
-      </div>
+        )}
+      </Dialog>
     </>
   );
 }

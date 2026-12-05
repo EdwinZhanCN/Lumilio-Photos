@@ -8,8 +8,8 @@ description: Use when adding or changing overlapping UI in Lumilio Photos —
 
 # Apply The Z-Index Strategy
 
-Three rules, in priority order. The token table lives here so a session can
-apply it without opening FRONTEND.md; the design intent (calm operational UI,
+Three rules, in priority order. The token table lives here, next to the
+procedure; the design intent (calm operational UI,
 no competing stacks) is owned by [DESIGN.md](../../../docs/DESIGN.md).
 
 ## 1. Decorative overlays → DOM order
@@ -35,6 +35,7 @@ Use the theme tokens defined in `web/src/styles/App.css` `@theme inline`:
 | `z-overlay` | 300 | FABs, application drawers, floating docks, drag overlays |
 | `z-modal` | 400 | Modals and modal bottom-sheets |
 | `z-lightbox` | 500 | Fullscreen viewers (AssetViewer, PublicShareLightbox) |
+| `z-agent` | 550 | Lumilio ChatDock expanded body, above viewers but below tooltips |
 | `z-tooltip` | 600 | Portaled tooltips/popovers that escape a lightbox |
 | `z-toast` | 700 | App-wide notifications above other document-layer floating UI |
 
@@ -43,10 +44,15 @@ children should use DOM order or small local values. If an in-tree floating
 layer is trapped by a component's `isolate`, portal the layer root to
 `document.body`.
 
-React-controlled daisyUI `.modal-open` roots must carry `z-modal`, which
-overrides daisyUI's library default. Native dialogs opened with `showModal()`
-live in the browser top layer and are the exception: do not add a token merely
-to compete with document stacking contexts.
+`@lumilio/ui` applies these tokens itself; a feature does not set a z-index on a
+primitive. `Dialog` and `Drawer` are Base UI layers under `z-modal`, never
+native `<dialog>`: a native modal dialog sits in the browser top layer and
+makes the rest of the document inert, so popups portaled to `body` and the
+toast region could not be used above it. Menus, popovers, selects, and
+comboboxes portal to `body` on `z-dropdown`, and on `z-tooltip` when opened
+from inside a dialog, a drawer, or the lightbox. A fullscreen viewer wraps its
+content in `<OverlayLayer level="lightbox">` so the popups it opens, and any
+dialog it opens, stack above it.
 
 Inline styles use `var(--z-index-<token-name>)`. Do not introduce new numeric
 z-index values for cross-component layers; extend the token scale in `App.css`

@@ -14,7 +14,17 @@ export interface ProcessResults {
   failed: FailedFile[];
 }
 
-export type ProcessFilesFn = (files: FileList | File[]) => Promise<ProcessResults>;
+export interface ProcessFilesOptions {
+  /** Destination for this run; defaults to the working Repository. */
+  repositoryId?: string;
+  /** Pause gate and abort signal for this run. */
+  control?: UploadControl;
+}
+
+export type ProcessFilesFn = (
+  files: FileList | File[],
+  options?: ProcessFilesOptions,
+) => Promise<ProcessResults>;
 
 export type FileUploadStatus =
   | "pending"
@@ -22,10 +32,13 @@ export type FileUploadStatus =
   | "processing"
   | "completed"
   | "duplicate"
-  | "failed";
+  | "failed"
+  | "stopped";
 
 export interface FileUploadProgress {
   fileName: string;
+  /** Size of the file in bytes, so progress can be totalled in bytes. */
+  size: number;
   progress: number;
   status: FileUploadStatus;
   sessionId: string;
@@ -60,6 +73,22 @@ export interface UploadProcessMessages {
 export interface UploadProgressCallbacks {
   updateFileProgress: (sessionId: string, updates: Partial<FileUploadProgress>) => void;
   setUploadProgress: (progress: number) => void;
+}
+
+/**
+ * How a running job is paused and stopped. Pausing stops new files from
+ * starting; transfers already under way finish. Stopping also aborts the
+ * batch requests in flight. A chunked transfer cannot be aborted mid-file
+ * today, so it finishes its current file.
+ */
+export interface UploadControl {
+  signal: AbortSignal;
+  /** Resolves at once when not paused, otherwise when resumed or stopped. */
+  waitIfPaused: () => Promise<void>;
+  pause: () => void;
+  resume: () => void;
+  stop: () => void;
+  readonly paused: boolean;
 }
 
 export interface UploadRunResult {

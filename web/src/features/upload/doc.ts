@@ -1,90 +1,101 @@
 /**
  * # Upload
  *
- * Upload owns browser file intake, the in-session queue, hashing, duplicate
- * precheck, batch/chunk transport, ingest-job tracking, and global progress UI.
- * Manage chooses where the full editor appears; Upload owns how files reach a
- * concrete repository.
+ * Upload owns browser file intake, the upload jobs of the session, hashing,
+ * duplicate precheck, batch and chunk transport, ingest-job tracking, and the
+ * progress tray. It is not a page: dropping files anywhere starts at once,
+ * {@link UploadButton} opens a dialog for choosing deliberately, and progress
+ * lives in a tray that survives navigation.
  *
  * ## State
  *
- * {@link UploadProvider} wraps the application with {@link UploadContext}.
- * {@link uploadReducer} is the queue-mutation boundary: {@link UploadState}
- * holds files, index-aligned preview URLs, and drag-over state, while
- * {@link UploadAction} defines additions, retries, preview replacement,
- * clearing, and drag transitions. Clearing or replacing files revokes obsolete
- * object URLs.
- *
- * {@link useUploadProcess} owns processing progress and active flags.
- * {@link useUploadProgressState} bridges per-file {@link FileUploadProgress}
- * into React state, while {@link runUploadProcess} coordinates the pipeline.
- * The queue is global but intentionally not persisted, so progress remains
- * visible across routes without pretending interrupted browser work is
- * resumable after a reload.
+ * {@link UploadProvider} wraps the application with {@link UploadContext} and
+ * hosts the single {@link UploadDialog}. {@link jobsReducer} is the job
+ * boundary: each {@link UploadJob} holds its files, a phase, a
+ * {@link JobSummary} counted from per-file progress, and a
+ * {@link TransferMeter}. Jobs run one after another through
+ * {@link useUploadProcess}; every job, running or finished, stays until the
+ * person closes it. Nothing is persisted, so progress remains visible across
+ * routes without pretending interrupted browser work is resumable after a
+ * reload.
  *
  * ## Flows
  *
  * ```mermaid
  * flowchart LR
- *     PROVIDER["UploadProvider"] --> QUEUE["UnifiedUploadSection"]
- *     PROVIDER --> NAV["NavbarUploadQueue"]
- *     QUEUE --> PROCESS["useUploadProcess"]
+ *     DROP["UploadDropTarget"] --> START["start a job"]
+ *     DIALOG["UploadDialog"] --> START
+ *     START --> JOBS["jobsReducer"]
+ *     JOBS --> PROCESS["useUploadProcess"]
  *     PROCESS --> HASH["useGenerateHashcode"]
  *     HASH --> PRECHECK["precheckUploads"]
  *     PRECHECK --> TRANSPORT["Batch or chunk transport"]
- *     TRANSPORT --> JOBS["waitForUploadOperations"]
- *     JOBS --> REFRESH["Refresh asset queries"]
+ *     TRANSPORT --> WAIT["waitForUploadOperations"]
+ *     JOBS --> TRAY["UploadTray"]
  * ```
  *
- * {@link UnifiedUploadSection} validates files, edits the queue, chooses the
- * working repository, blocks starts while that Repository is paused or
- * unreachable, and explains low writable-space recovery before hashing begins.
- * {@link NavbarUploadQueue} is a
- * compact global view over the same provider state and links back to Manage.
+ * {@link useUploadProcess} fingerprints each file with
+ * {@link useGenerateHashcode}, asks {@link precheckUploads} which ones the
+ * Repository already holds, sends the rest, and follows each ingest receipt
+ * through {@link waitForUploadOperations} until it is terminal.
  *
- * {@link useGenerateHashcode} fingerprints files before
- * {@link precheckUploads}. Known files are marked duplicate and skip transport;
- * a failed precheck falls back to normal upload. Small files use
- * {@link useBatchUploadMutation}, large files use
- * {@link useChunkedUploadMutation}, and {@link waitForUploadOperations} follows
- * accepted ingest tasks to terminal backend state before asset queries refresh.
+ * {@link UploadDropTarget} listens on the window: a drop starts a job to the
+ * Repository used last, with no confirmation, and a quiet outline shows only
+ * while files are dragged over. {@link UploadDialog} chooses the Repository
+ * through {@link useWorkingRepository} and the files or folders on purpose,
+ * explains a blocked target inside the dialog, and holds the supported formats
+ * behind a disclosure. A target the Server will not admit, or being offline,
+ * keeps the job as blocked so the tray's attention row says why.
+ *
+ * {@link UploadTray} is fixed at the bottom right above the player bar. Its
+ * collapsed view is one line with percent, bar, Pause, and Stop. Its detailed
+ * view is one graph that is both progress bar and speed record, with the file
+ * being sent, a rounded time left, and what remains. Pause stops new files from
+ * starting while transfers already under way finish; Stop also aborts batch
+ * requests in flight. A chunked transfer cannot be aborted mid-file yet, so a
+ * stopping job waits for it. Text and graph change at most twice a second.
  *
  * ## Data
  *
- * {@link useWorkingRepository} resolves the concrete destination. “All
- * repositories” is valid for browsing but never for upload. {@link useUploadConfig}
- * reads server-owned chunk and concurrency limits; client values are temporary
- * resilience fallbacks while configuration is unavailable.
+ * The meter is client-side only. {@link recordSample} takes at most four
+ * samples a second, {@link smoothRate} averages them, {@link mergeSample}
+ * files them into 240 buckets by progress fraction, and {@link estimateTimeLeft}
+ * rounds the remaining time into bands and stays hidden until it has enough
+ * samples. {@link buildGraph} draws the buckets as an SVG area with no chart
+ * dependency and no animation loop; it redraws only when a sample arrives. The
+ * browser makes no thumbnails.
  *
  * The browser fingerprint mirrors backend BLAKE3 policy: full content through
- * 100 MiB, then a quick hash over little-endian size plus fixed first/last
- * chunks. Size accompanies the hash during duplicate checks. Per-file success,
+ * 100 MiB, then a quick hash over little-endian size plus fixed first and last
+ * chunks. Small files use {@link useBatchUploadMutation}, large files use
+ * {@link useChunkedUploadMutation}, and {@link useUploadConfig} reads the
+ * server-owned chunk and concurrency limits. Size accompanies the hash during duplicate checks. Per-file success,
  * duplicate, transport failure, and ingest failure remain distinct so retryable
- * `File` objects stay in the queue while completed files leave it.
- * Fetch/XHR transport and materialization polling preserve shared Problem or
- * Problem Reference values. {@link useUploadProcess} localizes them against
- * the current language at the queue boundary, so persisted server prose never
- * becomes per-file display state.
- *
- * The feature root is the narrow public entry for application-level queue UI
- * and upload state. Hashing, transport, progress, and lifecycle helpers remain
- * internal to the feature or shared upload infrastructure.
+ * `File` objects stay with the job and Retry sends only them. Shared Problem
+ * values are localized by {@link useUploadProcess} at the queue boundary.
  *
  * @module
  */
 import type { useBatchUploadMutation, useChunkedUploadMutation } from "./api/useUploadMutations.ts";
 import type { useUploadConfig } from "./api/useUploadQueries.ts";
-import type UnifiedUploadSection from "./flows/intake/UnifiedUploadSection.tsx";
-import type NavbarUploadQueue from "./flows/queue/NavbarUploadQueue.tsx";
+import type UploadButton from "./flows/dialog/UploadButton.tsx";
+import type UploadDialog from "./flows/dialog/UploadDialog.tsx";
+import type UploadDropTarget from "./flows/drop/UploadDropTarget.tsx";
+import type UploadTray from "./flows/tray/UploadTray.tsx";
+import type { buildGraph } from "./model/graph.ts";
+import type { JobSummary } from "./model/job-summary.ts";
+import type {
+  TransferMeter,
+  estimateTimeLeft,
+  mergeSample,
+  recordSample,
+  smoothRate,
+} from "./model/transfer-meter.ts";
 import type { useGenerateHashcode } from "./modules/process/useGenerateHashcode.ts";
-import type { FileUploadProgress, useUploadProcess } from "./modules/process/useUploadProcess.tsx";
-import type { useUploadProgressState } from "./modules/process/progress.ts";
-import type { runUploadProcess } from "./modules/process/runner.ts";
-import type { UploadAction, UploadContext, UploadState } from "./state/context.ts";
+import type { useUploadProcess } from "./modules/process/useUploadProcess.tsx";
+import type { UploadContext } from "./state/context.ts";
+import type { UploadJob, jobsReducer } from "./state/jobs.ts";
 import type { UploadProvider } from "./state/UploadProvider.tsx";
-import type { uploadReducer } from "./state/reducer.ts";
+import type { useWorkingRepository } from "../repositories/index.ts";
 import type { waitForUploadOperations } from "../../lib/upload/uploadLifecycle.ts";
 import type { precheckUploads } from "../../lib/upload/uploadTransport.ts";
-import type { useWorkingRepository } from "../repositories/index.ts";
-
-export {};

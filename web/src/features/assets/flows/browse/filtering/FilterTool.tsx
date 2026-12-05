@@ -1,5 +1,6 @@
-import { ListFilterIcon } from "lucide-react";
+import { ListFilter } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Button, IconButton, Popover } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { countActiveAssetUserFilters, type AssetUserFilterKey } from "../../../model/filter";
 import {
@@ -14,7 +15,6 @@ import {
   LikeSection,
   RatingSection,
   StackSection,
-  TypeSection,
 } from "./sections/ChoiceSections";
 import { LocationSection } from "./sections/LocationSection";
 import { CameraMakeSection, LensSection, TagSection } from "./sections/MetadataSections";
@@ -33,10 +33,12 @@ export default function FilterTool({
   lensOptions,
   fetchCameraModels,
   fetchLenses,
+  compact = false,
 }: FilterToolProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  // The location section opens a dialog from inside the panel; clicking it must not close the panel.
+  const nestedDialogOpenRef = useRef(false);
   const initialFilter = useMemo(() => initial ?? {}, [initial]);
   const initialHash = useMemo(() => JSON.stringify(initialFilter), [initialFilter]);
   const lastSyncedInitialHashRef = useRef(initialHash);
@@ -84,7 +86,11 @@ export default function FilterTool({
     () => buildAssetUserFilter(filterDraft, initialFilter, lockedFieldSet),
     [filterDraft, initialFilter, initialHash, lockedFieldSet, lockedFieldsHash],
   );
-  const enabledCount = useMemo(() => countActiveAssetUserFilters(appliedFilter), [appliedFilter]);
+  // The type is the header's type switch, so it is not counted here.
+  const enabledCount = useMemo(
+    () => countActiveAssetUserFilters({ ...appliedFilter, type: undefined }),
+    [appliedFilter],
+  );
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -96,17 +102,6 @@ export default function FilterTool({
     lastAutoAppliedHashRef.current = nextHash;
     onChangeRef.current?.(appliedFilter);
   }, [appliedFilter, autoApply]);
-
-  useEffect(() => {
-    const handler = (event: MouseEvent) => {
-      if (!rootRef.current) return;
-      if (!rootRef.current.contains(event.target as Node)) {
-        setOpen((previous) => (previous ? false : previous));
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
 
   const resetAll = useCallback(() => {
     const lockedFilter = buildLockedInitialFilter(initialFilter, lockedFieldSet);
@@ -127,8 +122,6 @@ export default function FilterTool({
     [filterDraft.stackMembership, filterDraft.stackKinds],
   );
 
-  const filtersEnabled = enabledCount > 0;
-  const typeLocked = isFieldLocked("type");
   const compositionLocked = isFieldLocked("media_item");
   const stackLocked = isFieldLocked("stack");
   const ratingLocked = isFieldLocked("rating");
@@ -140,131 +133,122 @@ export default function FilterTool({
   const lensLocked = isFieldLocked("lens");
   const tagLocked = isFieldLocked("tag_names");
 
+  const trigger = compact ? (
+    <IconButton
+      size="md"
+      tooltip={false}
+      icon={<ListFilter />}
+      pressed={enabledCount > 0}
+      label={
+        enabledCount > 0
+          ? `${t("assets.filterTool.main.filters_button_title")} (${enabledCount})`
+          : t("assets.filterTool.main.filters_button_title")
+      }
+    />
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      leadingIcon={<ListFilter />}
+      aria-label={t("assets.filterTool.main.filters_button_title")}
+    >
+      {t("assets.filterTool.main.filters_header")}
+      {enabledCount > 0 ? <span className="text-fg-muted tabular-nums">{enabledCount}</span> : null}
+    </Button>
+  );
+
   return (
-    <div className={`dropdown dropdown-end isolate ${open ? "dropdown-open" : ""}`} ref={rootRef}>
-      <button
-        type="button"
-        className={`btn btn-sm btn-circle btn-soft btn-info ${filtersEnabled ? "btn-active" : ""} relative`}
-        aria-pressed={filtersEnabled}
-        onClick={() => setOpen((value) => !value)}
-        title={t("assets.filterTool.main.filters_button_title")}
-      >
-        <ListFilterIcon className="w-4 h-4" />
-        {enabledCount > 0 && (
-          <span className="badge badge-xs badge-primary absolute -right-1 -top-1 border-base-100">
-            {enabledCount}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div className="dropdown-content bg-base-100 rounded-box z-10 w-80 max-w-[calc(100vw-2rem)] p-0 shadow-xl border border-base-200 mt-2 overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-base-200 bg-base-100 sticky top-0 z-10">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="font-bold">{t("assets.filterTool.main.filters_header")}</span>
-                {enabledCount > 0 && (
-                  <span className="badge badge-primary badge-sm">
-                    {t("assets.filterTool.main.active_filters_count", {
-                      count: enabledCount,
-                    })}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/*
-            Sections are ordered by control type, not by topic: the three pill
-            rows first, then the two selects, then the free-form inputs. Mixing
-            control shapes makes the panel read as a pile of unrelated widgets.
-          */}
-          <div className="p-4 max-h-[60vh] overflow-y-auto custom-scrollbar">
-            <TypeSection
-              locked={typeLocked}
-              value={filterDraft.type}
-              onValueChange={(value) => setDraftField("type", value)}
-            />
-            <LikeSection
-              locked={likedLocked}
-              value={filterDraft.liked}
-              onValueChange={(value) => setDraftField("liked", value)}
-            />
-            <RatingSection
-              locked={ratingLocked}
-              value={filterDraft.rating}
-              onValueChange={(value) => setDraftField("rating", value)}
-            />
-            <CompositionSection
-              locked={compositionLocked}
-              value={filterDraft.composition}
-              onValueChange={(value) => setDraftField("composition", value)}
-            />
-            <StackSection
-              locked={stackLocked}
-              value={stackSelection}
-              onValueChange={(value) => {
-                setDraftField("stackMembership", value.membership);
-                setDraftField("stackKinds", value.kinds);
-              }}
-            />
-            <FilenameSection
-              locked={filenameLocked}
-              operator={filterDraft.filenameOperator}
-              onOperatorChange={(value) => setDraftField("filenameOperator", value)}
-              value={filterDraft.filenameValue}
-              onValueChange={(value) => setDraftField("filenameValue", value)}
-            />
-            <DateSection
-              locked={dateLocked}
-              from={filterDraft.dateFrom}
-              onFromChange={(value) => setDraftField("dateFrom", value)}
-              to={filterDraft.dateTo}
-              onToChange={(value) => setDraftField("dateTo", value)}
-            />
-            <LocationSection
-              locked={locationLocked}
-              value={filterDraft.location}
-              onValueChange={(value) => setDraftField("location", value)}
-            />
-            <CameraMakeSection
-              locked={cameraModelLocked}
-              value={filterDraft.cameraModel}
-              onValueChange={(value) => setDraftField("cameraModel", value)}
-              items={cameraModelItems}
-              loading={loadingOptions}
-            />
-            <LensSection
-              locked={lensLocked}
-              value={filterDraft.lens}
-              onValueChange={(value) => setDraftField("lens", value)}
-              items={lensItems}
-              loading={loadingOptions}
-            />
-            <TagSection
-              locked={tagLocked}
-              value={filterDraft.tagNames}
-              onValueChange={(value) => setDraftField("tagNames", value)}
-            />
-          </div>
-
-          <div className="p-3 border-t border-base-200 bg-base-50 sticky bottom-0 z-10 flex items-center justify-between">
-            <button
-              type="button"
-              className="btn btn-xs btn-ghost text-error"
-              onClick={resetAll}
-              disabled={enabledCount === 0}
-            >
-              {t("assets.filterTool.main.reset_button")}
-            </button>
-            {!autoApply && (
-              <button type="button" className="btn btn-sm btn-primary" onClick={applyNow}>
-                {t("assets.filterTool.main.apply_button")}
-              </button>
-            )}
-          </div>
+    <Popover
+      trigger={trigger}
+      align="end"
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && nestedDialogOpenRef.current) return;
+        setOpen(next);
+      }}
+      title={t("assets.filterTool.main.filters_header")}
+    >
+      <div className="flex w-80 max-w-full flex-col gap-4">
+        {enabledCount > 0 ? (
+          <p className="text-caption text-fg-muted">
+            {t("assets.filterTool.main.active_filters_count", { count: enabledCount })}
+          </p>
+        ) : null}
+        <LikeSection
+          locked={likedLocked}
+          value={filterDraft.liked}
+          onValueChange={(value) => setDraftField("liked", value)}
+        />
+        <RatingSection
+          locked={ratingLocked}
+          value={filterDraft.rating}
+          onValueChange={(value) => setDraftField("rating", value)}
+        />
+        <CompositionSection
+          locked={compositionLocked}
+          value={filterDraft.composition}
+          onValueChange={(value) => setDraftField("composition", value)}
+        />
+        <StackSection
+          locked={stackLocked}
+          value={stackSelection}
+          onValueChange={(value) => {
+            setDraftField("stackMembership", value.membership);
+            setDraftField("stackKinds", value.kinds);
+          }}
+        />
+        <FilenameSection
+          locked={filenameLocked}
+          operator={filterDraft.filenameOperator}
+          onOperatorChange={(value) => setDraftField("filenameOperator", value)}
+          value={filterDraft.filenameValue}
+          onValueChange={(value) => setDraftField("filenameValue", value)}
+        />
+        <DateSection
+          locked={dateLocked}
+          from={filterDraft.dateFrom}
+          onFromChange={(value) => setDraftField("dateFrom", value)}
+          to={filterDraft.dateTo}
+          onToChange={(value) => setDraftField("dateTo", value)}
+        />
+        <LocationSection
+          locked={locationLocked}
+          value={filterDraft.location}
+          onValueChange={(value) => setDraftField("location", value)}
+          onDialogOpenChange={(isOpen) => {
+            nestedDialogOpenRef.current = isOpen;
+          }}
+        />
+        <CameraMakeSection
+          locked={cameraModelLocked}
+          value={filterDraft.cameraModel}
+          onValueChange={(value) => setDraftField("cameraModel", value)}
+          items={cameraModelItems}
+          loading={loadingOptions}
+        />
+        <LensSection
+          locked={lensLocked}
+          value={filterDraft.lens}
+          onValueChange={(value) => setDraftField("lens", value)}
+          items={lensItems}
+          loading={loadingOptions}
+        />
+        <TagSection
+          locked={tagLocked}
+          value={filterDraft.tagNames}
+          onValueChange={(value) => setDraftField("tagNames", value)}
+        />
+        <div className="sticky -bottom-3 -mx-3 -mb-3 flex items-center justify-between border-t border-border bg-bg-raised px-3 py-2">
+          <Button variant="ghost" size="sm" onClick={resetAll} disabled={enabledCount === 0}>
+            {t("assets.filterTool.main.reset_button")}
+          </Button>
+          {!autoApply ? (
+            <Button variant="ink" size="sm" onClick={applyNow}>
+              {t("assets.filterTool.main.apply_button")}
+            </Button>
+          ) : null}
         </div>
-      )}
-    </div>
+      </div>
+    </Popover>
   );
 }

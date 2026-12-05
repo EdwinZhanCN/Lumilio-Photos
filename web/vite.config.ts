@@ -18,7 +18,15 @@ const apiProxyTarget =
 
 const entryChunkBudget = 1300 * 1024;
 const lazyChunkBudget = 650 * 1024;
-const lazyChunkExceptions = [{ prefix: "emacs-lisp-", budget: 800 * 1024 }];
+const lazyChunkExceptions = [
+  { prefix: "emacs-lisp-", budget: 800 * 1024 },
+  // The chat markdown renderer (Streamdown with Mermaid, math, CJK, and code
+  // highlighting) is one lazy chunk shared by the assistant panel's messages and
+  // the top-bar island's answers. It is loaded only when an answer renders, never
+  // for first paint. It used to be folded into the ChatMessages chunk under the
+  // same reviewed budget; the island's second dynamic import split it out.
+  { prefix: "Markdown-", budget: 1000 * 1024 },
+];
 
 const enforceChunkBudgets: Plugin = {
   name: "enforce-chunk-budgets",
@@ -102,10 +110,10 @@ const testProjects = [
       testTimeout: 300_000,
       // Same browser-mode reload constraint as the integration project (see there).
       fileParallelism: false,
+      api: {
+        host: "127.0.0.1",
+      },
       browser: {
-        api: {
-          host: "127.0.0.1",
-        },
         provider: playwright(),
         // Headed (STUDIO_GPU=true) uses the machine's real GPU, the only way the
         // Studio WebGL2 capability tests get a context on Apple Silicon. Headless
@@ -139,6 +147,8 @@ export default defineConfig({
 
   resolve: {
     alias: {
+      "@lumilio/ui/gallery": path.resolve(__dirname, "./src/ui/gallery/index.tsx"),
+      "@lumilio/ui": path.resolve(__dirname, "./src/ui/index.ts"),
       "@": path.resolve(__dirname, "./src"),
       "@test": path.resolve(__dirname, "./test"),
       "node:fs/promises": path.resolve(__dirname, "./src/shims/nodeFsPromises.browser.ts"),
@@ -183,6 +193,11 @@ export default defineConfig({
   },
 
   test: {
+    // Vitest v4 compatibility: preserve mock call history.
+    // Remove after tests no longer rely on calls from setup or earlier tests.
+    // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
+    // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
+    clearMocks: false,
     projects: testProjects as any,
   },
 
@@ -193,6 +208,7 @@ export default defineConfig({
       "src/features/*/doc.md",
       "src/wasm/**",
       "src/lib/http-commons/schema.d.ts",
+      "src/lib/http-commons/problemRecovery.ts",
       "public/mockServiceWorker.js",
     ],
     jsPlugins: ["@edwinzhancn/docts/oxlint"],
@@ -223,6 +239,7 @@ export default defineConfig({
       "src/features/*/doc.md",
       "src/wasm/**",
       "src/lib/http-commons/schema.d.ts",
+      "src/lib/http-commons/problemRecovery.ts",
       "public/mockServiceWorker.js",
     ],
     semi: true,
@@ -231,7 +248,9 @@ export default defineConfig({
 
   staged: {
     "*.{js,jsx,ts,tsx}": "vp check --fix",
-    "*.{css,scss,json,md,yml,yaml}": "vp fmt --write",
+    // Generated files (feature doc.md) are fmt-ignored; staging only those
+    // must not fail the hook.
+    "*.{css,scss,json,md,yml,yaml}": "vp fmt --write --no-error-on-unmatched-pattern",
   },
 
   optimizeDeps: {
@@ -250,6 +269,25 @@ export default defineConfig({
     // @immich/justified-layout-wasm is excluded) and hangs `vp test` until the
     // job timeout.
     include: [
+      "@base-ui/react/avatar",
+      "@base-ui/react/checkbox",
+      "@base-ui/react/collapsible",
+      "@base-ui/react/combobox",
+      "@base-ui/react/context-menu",
+      "@base-ui/react/dialog",
+      "@base-ui/react/drawer",
+      "@base-ui/react/field",
+      "@base-ui/react/input",
+      "@base-ui/react/menu",
+      "@base-ui/react/popover",
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group",
+      "@base-ui/react/select",
+      "@base-ui/react/slider",
+      "@base-ui/react/switch",
+      "@base-ui/react/tabs",
+      "@base-ui/react/tooltip",
+      "@base-ui/react/use-render",
       "@microsoft/fetch-event-source",
       "@tanstack/react-query",
       "@vidstack/react",

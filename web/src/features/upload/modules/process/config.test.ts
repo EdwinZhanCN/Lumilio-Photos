@@ -21,6 +21,8 @@ describe("resolveUploadTransportConfig", () => {
         max_in_flight_requests: 4.9,
         max_concurrent: 0,
         chunk_size: Number.NaN,
+        memory_buffer: 0,
+        merge_concurrency: 0,
       }),
     ).toEqual({
       maxConcurrentUploads: 4,

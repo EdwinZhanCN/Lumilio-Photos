@@ -24,8 +24,7 @@ func TestBuildFilterParamsAcceptsCompositionAndStackFilters(t *testing.T) {
 	if params.StackMembership != "stacked" {
 		t.Fatalf("stack_membership = %v, want stacked", params.StackMembership)
 	}
-	if params.StackKinds == nil || !strings.Contains(*params.StackKinds, "burst") ||
-		!strings.Contains(*params.StackKinds, "manual") {
+	if got := strings.Join(params.StackKinds, ","); got != "burst,manual" {
 		t.Fatalf("stack_kinds = %v, want both burst and manual", params.StackKinds)
 	}
 }

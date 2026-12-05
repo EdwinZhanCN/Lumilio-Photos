@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
 import {
@@ -47,7 +47,7 @@ describe("shared photo export dialog", () => {
     await screen.getByRole("button", { name: t("photoExport.confirm"), exact: true }).click();
     await expect
       .element(screen.getByRole("button", { name: t("photoExport.exporting"), exact: true }))
-      .toBeDisabled();
+      .toHaveAttribute("aria-busy", "true");
     await expect
       .element(screen.getByLabelText(t("photoExport.filename"), { exact: true }))
       .toBeDisabled();
@@ -62,13 +62,13 @@ describe("shared photo export dialog", () => {
     const exportImage = vi.fn();
     const close = vi.fn();
     const screen = await renderWithProviders(<Harness onExport={exportImage} onClose={close} />);
-    const select = screen
-      .getByRole("combobox", { name: t("photoExport.format"), exact: true })
-      .element() as HTMLSelectElement;
-    expect(Array.from(select.options, (option) => option.value)).toEqual(["jpeg", "png", "webp"]);
-    const dialog = screen.getByRole("dialog").element();
-    dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-    expect(close).toHaveBeenCalledOnce();
+    await screen.getByRole("combobox", { name: t("photoExport.format"), exact: true }).click();
+    const options = screen.getByRole("option");
+    await expect.element(options.first()).toBeVisible();
+    expect(options.elements().map((option) => option.textContent)).toEqual(["JPEG", "PNG", "WEBP"]);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => close.mock.calls.length).toBe(1);
     expect(exportImage).not.toHaveBeenCalled();
   });
   it("aborts delivery when its owner unmounts during an export", async () => {
@@ -108,12 +108,15 @@ describe("shared photo export dialog", () => {
     const screen = await renderWithProviders(<Harness onExport={vi.fn()} />);
     for (const width of [390, 1280]) {
       await page.viewport(width, 900);
-      const dialog = screen.getByRole("dialog").element();
-      const panel = dialog.querySelector(".modal-box")!;
-      expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 1);
-      await expect
-        .element(screen.getByRole("button", { name: t("photoExport.confirm"), exact: true }))
-        .toBeVisible();
+      const dialog = screen.getByRole("dialog", { name: t("photoExport.title") });
+      await expect.element(dialog).toBeVisible();
+      expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth + 1);
+      const confirm = screen.getByRole("button", { name: t("photoExport.confirm"), exact: true });
+      await expect.element(confirm).toBeVisible();
+      // The primary action stays inside the viewport at this width.
+      const box = confirm.element().getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
     }
   });
 });

@@ -2,7 +2,6 @@ package search
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"sort"
@@ -26,18 +25,17 @@ type Service interface {
 }
 
 type AggregateService struct {
-	pool       *sql.DB
 	retrievers []Retriever
 	logger     *zap.Logger
 	rrfK       float64
 }
 
-func NewAggregateService(pool *sql.DB, retrievers []Retriever, logger *zap.Logger) *AggregateService {
+// NewAggregateService fuses retrievers into one ranked page of Asset IDs.
+func NewAggregateService(retrievers []Retriever, logger *zap.Logger) *AggregateService {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
 	return &AggregateService{
-		pool:       pool,
 		retrievers: retrievers,
 		logger:     logger,
 		rrfK:       DefaultRRFK,
@@ -45,7 +43,7 @@ func NewAggregateService(pool *sql.DB, retrievers []Retriever, logger *zap.Logge
 }
 
 func (s *AggregateService) Search(ctx context.Context, req Request) (Response, error) {
-	if s == nil || s.pool == nil {
+	if s == nil {
 		return Response{}, fmt.Errorf("aggregate search service is not configured")
 	}
 	if !hasTextQuery(req) {
@@ -137,14 +135,8 @@ func (s *AggregateService) Search(ctx context.Context, req Request) (Response, e
 		rankedIDs = append(rankedIDs, item.assetID)
 	}
 
-	includeDeleted := req.Filter.IsDeleted != nil && *req.Filter.IsDeleted
-	assets, err := HydrateAssets(ctx, s.pool, rankedIDs, includeDeleted)
-	if err != nil {
-		return Response{Sources: sourceMetas, TotalCandidates: totalCandidates, CandidatePoolSize: req.TopK}, err
-	}
-
 	response := Response{
-		Assets:            assets,
+		AssetIDs:          rankedIDs,
 		TotalCandidates:   totalCandidates,
 		CandidatePoolSize: req.TopK,
 		Sources:           sourceMetas,
@@ -154,7 +146,7 @@ func (s *AggregateService) Search(ctx context.Context, req Request) (Response, e
 	}
 
 	s.logger.Info("aggregate search completed",
-		zap.Int("assets", len(assets)),
+		zap.Int("assets", len(rankedIDs)),
 		zap.Int("candidates", totalCandidates),
 		zap.Int("top_k", req.TopK),
 		zap.Int("successes", successes),

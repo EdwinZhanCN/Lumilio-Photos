@@ -1,0 +1,99 @@
+package indexing
+
+import (
+	"encoding/json"
+	"math"
+)
+
+// BoundingBoxPoint 表示多边形的一个顶点
+type BoundingBoxPoint struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+// BoundingBox 表示文字区域的多边形边界框
+type BoundingBox struct {
+	Points []BoundingBoxPoint `json:"points"` // 通常4个点: TL, TR, BR, BL
+}
+
+// NewBoundingBox rounds an OCR region's polygon to whole pixels.
+func NewBoundingBox(polygon [][2]float32) *BoundingBox {
+	bb := &BoundingBox{Points: make([]BoundingBoxPoint, 0, len(polygon))}
+	for _, point := range polygon {
+		bb.Points = append(bb.Points, BoundingBoxPoint{
+			X: int(math.Round(float64(point[0]))),
+			Y: int(math.Round(float64(point[1]))),
+		})
+	}
+	return bb
+}
+
+// CalculateArea 计算多边形面积（使用鞋带公式）
+func (bb *BoundingBox) CalculateArea() float64 {
+	if len(bb.Points) < 3 {
+		return 0
+	}
+
+	area := 0.0
+	n := len(bb.Points)
+
+	for i := 0; i < n; i++ {
+		j := (i + 1) % n
+		area += float64(bb.Points[i].X * bb.Points[j].Y)
+		area -= float64(bb.Points[j].X * bb.Points[i].Y)
+	}
+
+	return area / 2.0
+}
+
+// GetCenter 获取多边形中心点
+func (bb *BoundingBox) GetCenter() (int, int) {
+	if len(bb.Points) == 0 {
+		return 0, 0
+	}
+
+	sumX, sumY := 0, 0
+	for _, point := range bb.Points {
+		sumX += point.X
+		sumY += point.Y
+	}
+
+	return sumX / len(bb.Points), sumY / len(bb.Points)
+}
+
+// GetBounds 获取边界矩形的坐标
+func (bb *BoundingBox) GetBounds() (minX, minY, maxX, maxY int) {
+	if len(bb.Points) == 0 {
+		return 0, 0, 0, 0
+	}
+
+	minX, minY = bb.Points[0].X, bb.Points[0].Y
+	maxX, maxY = bb.Points[0].X, bb.Points[0].Y
+
+	for _, point := range bb.Points[1:] {
+		if point.X < minX {
+			minX = point.X
+		}
+		if point.Y < minY {
+			minY = point.Y
+		}
+		if point.X > maxX {
+			maxX = point.X
+		}
+		if point.Y > maxY {
+			maxY = point.Y
+		}
+	}
+
+	return minX, minY, maxX, maxY
+}
+
+// SerializeToJSON 序列化为 JSON 字符串
+func (bb *BoundingBox) SerializeToJSON() ([]byte, error) {
+	return json.Marshal(bb.Points)
+}
+
+// DeserializeFromJSON 从 JSON 字符串反序列化
+func (bb *BoundingBox) DeserializeFromJSON(data []byte) error {
+	return json.Unmarshal(data, &bb.Points)
+}

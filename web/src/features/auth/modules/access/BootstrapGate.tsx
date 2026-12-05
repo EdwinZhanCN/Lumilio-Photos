@@ -1,5 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { Button } from "@lumilio/ui";
+import { EntryNotice } from "../../components/EntryShell.tsx";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useSetupStatus } from "../../api/useSetupStatus.ts";
 import { useAuth } from "../../state/useAuth.ts";
@@ -21,39 +23,25 @@ const BootstrapGate: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   if (bootstrapQuery.isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-base-200">
-        <div className="flex flex-col items-center gap-4">
-          <span className="loading loading-spinner loading-lg text-primary"></span>
-          <p className="text-sm font-medium opacity-50 animate-pulse">
-            {t("auth.bootstrap.gate.loading", {
-              defaultValue: "Preparing setup...",
-            })}
-          </p>
-        </div>
-      </div>
+      <EntryNotice>
+        {t("auth.bootstrap.gate.loading", { defaultValue: "Preparing setup..." })}
+      </EntryNotice>
     );
   }
 
   if (bootstrapQuery.isError) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-base-200 px-4">
-        <div className="alert alert-error max-w-md text-sm">
-          <div className="flex flex-col gap-3">
-            <span>
-              {t("auth.bootstrap.gate.statusError", {
-                defaultValue: "Unable to verify bootstrap status.",
-              })}
-            </span>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              onClick={() => void bootstrapQuery.refetch()}
-            >
-              {t("common.retry", { defaultValue: "Retry" })}
-            </button>
-          </div>
-        </div>
-      </div>
+      <EntryNotice
+        action={
+          <Button variant="outline" onClick={() => void bootstrapQuery.refetch()}>
+            {t("common.retry", { defaultValue: "Retry" })}
+          </Button>
+        }
+      >
+        {t("auth.bootstrap.gate.statusError", {
+          defaultValue: "Unable to verify bootstrap status.",
+        })}
+      </EntryNotice>
     );
   }
 

@@ -12,9 +12,9 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/search
-- server/internal/service/ocr_service.go
-- server/internal/service/lumen_service.go
-- server/internal/service/face_service.go
+- server/internal/search/indexing/ocr.go
+- server/internal/lumen/service.go
+- server/internal/people/service.go
 - server/internal/event
 -->
 

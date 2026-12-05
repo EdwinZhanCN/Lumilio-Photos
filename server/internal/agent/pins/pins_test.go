@@ -3,8 +3,13 @@ package pins
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"server/internal/agent/ref"
+	"server/internal/catalog/dbtypes"
+	"server/internal/catalog/repo"
+
+	"github.com/google/uuid"
 )
 
 func TestLiveReplayRequiresExactVersionAndAuthorizationScope(t *testing.T) {
@@ -87,5 +92,37 @@ func TestFilterReplayPayloadIgnoresRetiredRawKey(t *testing.T) {
 	}
 	if payload.Composition != "" || payload.StackMembership != "" || len(payload.StackKinds) != 0 {
 		t.Fatalf("legacy payload produced browse filters: %+v", payload)
+	}
+}
+
+func TestToPinMapsLayoutAndNullableRefresh(t *testing.T) {
+	created := time.Date(2024, 5, 1, 9, 30, 0, 0, time.UTC)
+	refreshed := created.Add(time.Hour)
+	ids := []uuid.UUID{uuid.New(), uuid.New()}
+	row := repo.AgentPin{
+		PinID: uuid.New(), Title: "Beach", Widget: "cover", Mode: ModeLive, Summary: "2 assets",
+		AssetIds: dbtypes.UUIDs(ids), Truncated: true,
+		LayoutX: 1, LayoutY: 2, LayoutW: 3, LayoutH: 4,
+		CreatedAt: dbtypes.NewTimestamp(created),
+	}
+
+	pin := toPin(row)
+	if pin.PinID != row.PinID || pin.Title != "Beach" || pin.Widget != "cover" || pin.Mode != ModeLive ||
+		pin.Summary != "2 assets" || !pin.Truncated {
+		t.Fatalf("toPin = %+v, want the row's scalar columns", pin)
+	}
+	if len(pin.AssetIDs) != 2 || pin.AssetIDs[0] != ids[0] || pin.AssetIDs[1] != ids[1] {
+		t.Fatalf("AssetIDs = %v, want %v in snapshot order", pin.AssetIDs, ids)
+	}
+	if pin.Layout != (Layout{X: 1, Y: 2, W: 3, H: 4}) {
+		t.Fatalf("Layout = %+v", pin.Layout)
+	}
+	if !pin.CreatedAt.Equal(created) || pin.LastSuccessfulRefreshAt != nil {
+		t.Fatalf("times = %v, %v; want %v and nil before any refresh", pin.CreatedAt, pin.LastSuccessfulRefreshAt, created)
+	}
+
+	row.LastSuccessfulRefreshAt = dbtypes.NewTimestamp(refreshed)
+	if got := toPin(row).LastSuccessfulRefreshAt; got == nil || !got.Equal(refreshed) {
+		t.Fatalf("LastSuccessfulRefreshAt = %v, want %v", got, refreshed)
 	}
 }

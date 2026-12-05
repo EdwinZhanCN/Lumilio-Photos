@@ -9,7 +9,7 @@ import (
 
 	"server/internal/agent/core"
 	"server/internal/agent/ref"
-	"server/internal/db/dbtypes"
+	"server/internal/media/assetmeta"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
@@ -97,7 +97,7 @@ func formatInspectLine(assetType string, metadata []byte) string {
 
 	switch strings.ToUpper(assetType) {
 	case "PHOTO":
-		var meta dbtypes.PhotoSpecificMetadata
+		var meta assetmeta.PhotoSpecificMetadata
 		if err := json.Unmarshal(metadata, &meta); err != nil {
 			break
 		}

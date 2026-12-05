@@ -12,7 +12,7 @@ import { resolveUploadTransportConfig } from "./config.ts";
 import { useUploadProgressState } from "./progress.ts";
 import { isDuplicateResult, summarizeUploadResults } from "./results.ts";
 import { runUploadProcess } from "./runner.ts";
-import type { FileUploadProgress, ProcessFilesFn, ProcessResults } from "./types.ts";
+import type { FileUploadProgress, ProcessFilesFn, ProcessResults, UploadControl } from "./types.ts";
 
 export type { FileUploadProgress } from "./types.ts";
 
@@ -24,6 +24,8 @@ export interface useUploadProcessReturn {
   uploadProgress: number;
   hashcodeProgress: HashcodeProgress | null;
   fileProgress: FileUploadProgress[];
+  /** Cancels hashing in progress; used when a job is stopped. */
+  cancelHashing: () => void;
 }
 
 /**
@@ -42,6 +44,7 @@ export function useUploadProcess(): useUploadProcessReturn {
     setUploadProgress,
     initializeFileProgress,
     updateFileProgress,
+    markUnfinishedStopped,
     reset: resetProgress,
   } = useUploadProgressState();
   const { mutateAsync: batchUpload } = useBatchUploadMutation();
@@ -51,6 +54,7 @@ export function useUploadProcess(): useUploadProcessReturn {
     generateHashCodes,
     isGenerating: isGeneratingHashCodes,
     progress: hashcodeProgress,
+    cancelGeneration,
   } = useGenerateHashcode();
 
   const invalidateAssetQueries = useCallback(() => {
@@ -65,7 +69,9 @@ export function useUploadProcess(): useUploadProcessReturn {
   }, [queryClient]);
 
   const processFiles = useCallback<ProcessFilesFn>(
-    async (files) => {
+    async (files, options) => {
+      const repositoryId = options?.repositoryId ?? scopedRepositoryId;
+      const control: UploadControl | undefined = options?.control;
       const fileArray = Array.from(files);
       if (fileArray.length === 0) return { uploaded: [], duplicates: [], failed: [] };
 
@@ -78,7 +84,9 @@ export function useUploadProcess(): useUploadProcessReturn {
 
       try {
         const runResult = await runUploadProcess(files, {
-          repositoryId: scopedRepositoryId,
+          repositoryId,
+          control,
+          markUnfinishedStopped,
           config: resolveUploadTransportConfig(uploadConfigQuery.data),
           messages,
           localizeProblem: (problem, fallback) => localizeAPIProblem(problem, t, fallback),
@@ -100,7 +108,7 @@ export function useUploadProcess(): useUploadProcessReturn {
           fileArray[0],
           messages.uploadFailed,
         );
-        showUploadSummary(summary, t, showMessage);
+        if (!control?.signal.aborted) showUploadSummary(summary, t, showMessage);
         return summary;
       } catch (error: unknown) {
         const message = localizeAPIProblem(error, t, messages.processFailed);
@@ -125,6 +133,7 @@ export function useUploadProcess(): useUploadProcessReturn {
       generateHashCodes,
       initializeFileProgress,
       invalidateAssetQueries,
+      markUnfinishedStopped,
       scopedRepositoryId,
       setUploadProgress,
       showMessage,
@@ -142,6 +151,7 @@ export function useUploadProcess(): useUploadProcessReturn {
     uploadProgress,
     hashcodeProgress,
     fileProgress,
+    cancelHashing: cancelGeneration,
   };
 }
 

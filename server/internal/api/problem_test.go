@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"server/internal/api/problem"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -53,7 +55,7 @@ func TestProblemOccurrenceCorrelatesWithExactlyOneStructuredRequestLog(t *testin
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/probe", nil))
 
-	var body ProblemResponse
+	var body problem.Details
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
 	entries := observed.All()
 	require.Len(t, entries, 1)

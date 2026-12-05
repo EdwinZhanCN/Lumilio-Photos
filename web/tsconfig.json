@@ -21,6 +21,8 @@
     "noUncheckedSideEffectImports": true,
     "paths": {
       "@/*": ["./src/*"],
+      "@lumilio/ui": ["./src/ui/index.ts"],
+      "@lumilio/ui/gallery": ["./src/ui/gallery/index.tsx"],
       "@test/*": ["./test/*"]
     },
     "types": ["node", "vite-plus/client", "vite-plus/test/globals"]

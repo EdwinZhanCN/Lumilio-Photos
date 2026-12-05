@@ -18,14 +18,14 @@ const scenarioPrefix = "LUMILIO_E2E_SCENARIO:";
 const metricsURL =
   process.env.LUMILIO_E2E_AGENT_MODEL_METRICS_URL ?? "http://127.0.0.1:16659/metrics";
 type Scenario =
-  | { name: "plain" | "slow-stream" | "provider-error" | "read-ocr" }
+  | { name: "music" | "plain" | "slow-stream" | "provider-error" | "read-ocr" }
   | { name: "confirm-add-to-album"; filename: string; album_title: string };
 
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type Album = components["schemas"]["dto.GetAlbumResponseDTO"];
-type AlbumAssets = components["schemas"]["dto.AlbumAssetsResponseDTO"];
-type User = components["schemas"]["dto.UserDTO"];
-type AssetDetail = components["schemas"]["dto.AssetDetailDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
+type Album = components["schemas"]["GetAlbumResponseDTO"];
+type AlbumAssets = components["schemas"]["AlbumAssetsResponseDTO"];
+type User = components["schemas"]["UserDTO"];
+type AssetDetail = components["schemas"]["AssetDetailDTO"];
 
 export type AgentModelMetrics = {
   requests_total: number;

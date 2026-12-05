@@ -127,6 +127,7 @@ func IsKnownWidget(view string) bool {
 // the registry level.
 var modeToolSets = map[string]map[string]bool{
 	"review": {
+		"search_music": true, "show_music": true, "lookup_music_playlists": true,
 		"filter_assets": true,
 		"search_people": true,
 		"lookup_people": true,
@@ -136,6 +137,7 @@ var modeToolSets = map[string]map[string]bool{
 		"show":          true,
 	},
 	"organize": {
+		"search_music": true, "show_music": true, "lookup_music_playlists": true, "save_music_playlist": true,
 		"filter_assets":   true,
 		"search_semantic": true,
 		"search_people":   true,
@@ -150,6 +152,7 @@ var modeToolSets = map[string]map[string]bool{
 		"show":            true,
 	},
 	"analyze": {
+		"search_music": true, "show_music": true, "lookup_music_playlists": true,
 		"filter_assets":   true,
 		"search_semantic": true,
 		"search_text":     true,
@@ -163,6 +166,7 @@ var modeToolSets = map[string]map[string]bool{
 		"show":            true,
 	},
 	"curate": {
+		"search_music": true, "show_music": true, "lookup_music_playlists": true, "save_music_playlist": true,
 		"filter_assets":   true,
 		"search_semantic": true,
 		"search_people":   true,
@@ -211,7 +215,7 @@ var modeInstructionExtras = map[string]string{
 // wrap: the retriever's own ranking becomes the ref snapshot order (no RRF
 // fusion). The semantic channel is a set retrieval — a per-query calibrated
 // cutoff decides membership, not a fixed TopK. Implemented by
-// service.AssetService.
+// assets.Service.
 type RetrieverSearch interface {
 	SearchAssetIDsSemanticForOwner(ctx context.Context, ownerID int32, query string, strictness search.SetStrictness, maxResults int) ([]uuid.UUID, search.SetMeta, error)
 	SearchAssetIDsOCRForOwner(ctx context.Context, ownerID int32, query string, maxResults int) ([]uuid.UUID, error)

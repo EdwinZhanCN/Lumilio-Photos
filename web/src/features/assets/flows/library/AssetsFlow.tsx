@@ -3,7 +3,8 @@ import { useCallback, useState } from "react";
 import { AssetBrowserScope } from "../browse/selection/AssetBrowserScope";
 import { ErrorBoundary } from "react-error-boundary";
 import { WorkerProvider } from "@/contexts/WorkerProvider";
-import ErrorFallback from "@/components/ui/ErrorFallback";
+import { Button } from "@lumilio/ui";
+import { EmptyState } from "@/components/collection";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
 import { useI18n } from "@/lib/i18n";
 import { $api } from "@/lib/http-commons/queryClient";
@@ -39,8 +40,8 @@ const Assets = () => {
     isPinMode
       ? [
           {
-            label: origin?.fromLabel ?? t("lumilio.nav.board", "Board"),
-            to: origin?.from ?? "/lumilio",
+            label: origin?.fromLabel ?? t("shell.nav.pinboard", "Pinboard"),
+            to: origin?.from ?? "/collections/pinboard",
           },
           {
             label: pinMeta?.title ?? origin?.label ?? t("assets.pinTrailLabel", "Selection"),
@@ -66,11 +67,11 @@ const Assets = () => {
 
   return (
     <ErrorBoundary
-      FallbackComponent={(props) => (
-        <ErrorFallback
-          code={500}
+      FallbackComponent={({ resetErrorBoundary }) => (
+        <EmptyState
+          className="px-6"
           title={t("assets.errorFallback.something_went_wrong")}
-          {...props}
+          action={<Button onClick={resetErrorBoundary}>{t("common.retry", "Retry")}</Button>}
         />
       )}
     >

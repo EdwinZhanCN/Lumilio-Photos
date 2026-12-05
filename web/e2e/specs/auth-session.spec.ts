@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { APIRequestContext, APIResponse } from "playwright/test";
 import { expect, test, type Workspace } from "../fixtures/test";
+import { chooseBrowseScope } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
@@ -16,7 +17,7 @@ type AuthResponse = {
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type QueryResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type QueryResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 type UploadResponse = {
   receipt_id: string;
@@ -244,9 +245,10 @@ test("@auth-hardening browser logout clears local credentials and revokes its re
 }) => {
   await new LoginPage(page).signIn(workspace.username, workspace.password);
 
+  // The account menu at the foot of the sidebar is named after the account.
   const accountButton = page
-    .locator("button[aria-controls]")
-    .filter({ hasText: workspace.username });
+    .getByRole("navigation", { name: t("shell.nav.label") })
+    .getByRole("button", { name: workspace.username, exact: true });
   await expect(accountButton).toHaveCount(1);
   await accountButton.click();
 
@@ -268,7 +270,7 @@ test("@auth-hardening browser logout clears local credentials and revokes its re
       incoming.request().method() === "POST" &&
       new URL(incoming.url()).pathname === "/api/v1/auth/logout",
   );
-  await page.getByRole("button", { name: t("auth.logout"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("shell.account.signOut"), exact: true }).click();
 
   const logoutResponse = await logoutResponsePromise;
   expect(logoutResponse.ok()).toBe(true);
@@ -430,10 +432,7 @@ test("@auth-hardening exhausted session clears user A before user B data loads",
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/assets");
-  await page
-    .getByLabel(t("assets.assetsPageHeader.scope.title"))
-    .filter({ visible: true })
-    .selectOption({ label: workspace.repositoryName });
+  await chooseBrowseScope(page, workspace.repositoryName);
   await expect(page.getByLabel(new RegExp(privateFilename, "i"))).toBeVisible({
     timeout: 30_000,
   });

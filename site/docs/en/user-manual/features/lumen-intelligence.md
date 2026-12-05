@@ -1,6 +1,6 @@
 ---
 title: Lumen Intelligence
-description: "Enable Image Semantic Analysis, Person Recognition, OCR Text Recognition, and BioCLIP Species Recognition on Desktop, a standalone device, or Docker."
+description: "Enable Image Semantic Analysis, Person Recognition, OCR Text Recognition, and BioCLIP Species Recognition with Lumi on Desktop, a standalone computer, or Docker."
 ---
 
 <script setup lang="ts">
@@ -9,7 +9,7 @@ import DockerComposeConfigurator from "../../../.vitepress/components/DockerComp
 
 # Lumen Intelligence
 
-Lumen Intelligence is the media-understanding layer that runs on **your own device or your LAN**: Image Semantic Analysis, Person Recognition, OCR Text Recognition, and BioCLIP Species Recognition. **Everything is optional** — without it, importing, browsing, albums, sharing, and backups keep working.
+Lumen Intelligence is the media-understanding layer that runs on **your own device or your LAN**: Image Semantic Analysis, Person Recognition, OCR Text Recognition, and BioCLIP Species Recognition. **Everything is optional**: without it, importing, browsing, albums, sharing, and backups keep working.
 
 | Capability | What you get |
 | --- | --- |
@@ -19,7 +19,7 @@ Lumen Intelligence is the media-understanding layer that runs on **your own devi
 | OCR Text Recognition | Text in receipts, screenshots, and documents recognized and indexed |
 | BioCLIP Species Recognition | Identify plants and animals, organized in the nature catalog album |
 
-Tasks run through background queues on demand; enabling a task does not process existing media immediately. Check coverage on the [Server Monitor](./monitor) page and backfill or rebuild there.
+The models run in [Lumi](https://github.com/EdwinZhanCN/lumi), the Lumen Intelligence node. Lumilio Photos sends tasks only to nodes that are **discovered and ready**. Tasks run through background queues on demand; enabling a task does not process existing media immediately. Check coverage on the [Server Monitor](./monitor) page and backfill or rebuild there.
 
 ## Which path
 
@@ -27,83 +27,100 @@ Where the media lives and where the compute lives decide the path:
 
 | Path | When to use it |
 | --- | --- |
-| [Desktop, on this machine](#path-1-desktop-on-this-machine) | You mainly use one Mac/Windows computer |
-| [lumen-cli standalone device](#path-2-lumen-cli-standalone-device) | You can operate a Windows/macOS/Linux machine directly |
-| [Docker (Linux/NAS)](#path-3-docker-linux-nas) | The compute device is a Linux server, NAS, or GPU host |
+| [Desktop, on this machine](#path-1-desktop-on-this-machine) | You use Lumilio Photos Desktop on a Mac (Apple Silicon) or Windows computer |
+| [Lumi on another computer](#path-2-lumi-on-another-computer) | A Mac, Linux, or Windows computer on your LAN has the compute |
+| [Docker (Linux/NAS)](#path-3-docker-linux-nas) | The Server runs in Docker, or the compute is a Linux server, NAS, or GPU host |
 
-All three paths expose the same capabilities: Lumilio only sends tasks to nodes that are **discovered and ready**, and never silently switches when a node goes offline.
+Nodes from all three paths can serve one Lumilio Photos at the same time. When more than one node offers a capability, Lumilio prefers a GPU node and falls back to the others when it goes away.
 
 ## Path 1: Desktop, on this machine
 
-1. Open **Desktop Control Panel → Lumen** and enable the local node;
-2. In the wizard choose the **download region**, **capability preset**, and **compute backend**, and confirm the **model cache location** (see [Configuration](#configuration));
-3. Save and wait for **running/ready** (tasks cannot be processed until models are downloaded and warmed up);
-4. In the web app, open the tasks under **Settings → AI**.
+1. Open **Settings…** from the menu bar or tray and go to **Lumen Intelligence**;
+2. Turn on the capabilities you want, and choose the semantic model, the species catalog, the **runtime**, and the **model cache** (see [Configuration](#configuration));
+3. **Install**: Desktop downloads the Lumi release this version of Lumilio Photos is built for and verifies its checksum, then starts it;
+4. Wait for **Ready**. The first start downloads the models, with progress per model; tasks cannot run before that;
+5. In the web app, turn the tasks on under **Settings → AI**.
 
-**Reconfiguring**: change region/preset/cache from the Control Panel. The flow is **validate the candidate first → controlled restart while running → restore the previous configuration and run state on failure**. The installed release profile stays fixed for the current installation.
+Desktop's node serves only this computer: it listens on loopback and does not announce itself on the LAN. Changing the configuration later checks the new choices first, restarts Lumi on them, and returns to the previous configuration if the restart fails. Quitting Desktop stops Lumi.
 
-## Path 2: lumen-cli standalone device
+If Lumi already runs on this computer outside Desktop, for example from Path 2, Desktop says so and uses that node instead of starting a second one.
 
-macOS Apple Silicon, Linux x64, or Jetson Linux:
+## Path 2: Lumi on another computer
+
+macOS (Apple Silicon) and Linux (x86-64, ARM64):
 
 ~~~bash
-curl --proto '=https' --tlsv1.2 -LsSf https://lumilio.org/lumen/install.sh | sh
-lumen-cli configure   # use for first-time configuration and reconfiguration
-lumen-cli start
+curl -fsSL https://lumi.lumilio.org/install.sh | sh
+lumi
 ~~~
 
-Windows x64 (PowerShell):
+Windows (x86-64, ARM64), in PowerShell:
 
 ~~~powershell
-powershell -ExecutionPolicy Bypass -c "irm https://lumilio.org/lumen/install.ps1 | iex"
-lumen-cli configure
-lumen-cli start
+irm https://lumi.lumilio.org/install.ps1 | iex
+lumi
 ~~~
 
-- **`configure` covers first-time configuration and reconfiguration**; `init` is only a compatibility alias;
-- Existing choices are the defaults when reconfiguring; nothing is replaced until you confirm the summary. A running node reloads in a controlled way;
-- Force the language with `lumen-cli configure --lang en` or `--lang zh-CN`; without it, the locale is detected in `LC_ALL → LC_MESSAGES → LANG` order and unsupported locales fall through;
-- Configuration lives in `~/.lumen/` (`config.yaml`, `bootstrap.json`); `start` downloads the build matching your system and backend, verifies it, and runs it in the background. Models download on first start.
+The installer puts `lumi` and `lumid` in `~/.lumi/bin`. `lumi` opens an interface to choose capabilities, a runtime (CPU, Metal, CUDA, or Vulkan), and network settings; applying starts `lumid`, which downloads the models and serves them. The status tab shows progress and logs.
 
-**Install/troubleshooting info**: the node listens on `0.0.0.0:50051` and enables mDNS; allow TCP 50051 and mDNS in the firewall. Commands: `validate` (check config only), `reload` (re-read and restart), `run` (foreground with logs), `stop`.
+| Command | |
+| --- | --- |
+| `lumi` | Configure and watch the node |
+| `lumi start` · `stop` · `restart` | Control `lumid` |
+| `lumi status` · `logs -f` | Show models and logs |
+| `lumi apply --enable face --yes` | Configure without the interface |
+| `lumi update` | Install the newest release and restart `lumid` |
+
+The node listens on `0.0.0.0:50051` and announces itself over mDNS; allow TCP 50051 and mDNS in that computer's firewall.
 
 ## Path 3: Docker (Linux/NAS)
 
-**Zero-config default**: the published `lumen-cpu/vulkan/cuda.compose.yml` files embed **basic preset + other region + host networking**:
+**On the Server's host**: the published `compose.yml` already contains a Lumi node in the `ml` profile. Start the Server with it:
 
 ~~~bash
-docker compose -f lumen-cpu.compose.yml up -d --wait
+docker compose --profile ml up -d
 ~~~
 
-Requirements: modern Docker Compose and Linux host networking; Vulkan needs `/dev/dri`, CUDA needs the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+Without `--profile ml` only Lumilio runs, and Lumen Intelligence stays absent.
 
-**Other regions, presets, or custom combinations**: use the wizard below. It outputs only **canonical environment variables (thin intent) + a start command** — the page never generates a complete runtime YAML; Lumen Intelligence renders and validates the full configuration at container startup.
+**On another Linux machine**: download `lumi.compose.yml` from the same release and run it there:
+
+~~~bash
+docker compose -f lumi.compose.yml up -d
+~~~
+
+Both use host networking, so Lumilio finds the node over mDNS with no Server configuration. The first start downloads the models into the `lumi-home` volume; follow it with `docker exec lumi lumi status --watch`, or on the Server's host with `docker compose exec lumi lumi status --watch`. **Do not switch to bridge networking**: mDNS does not cross a bridge network.
+
+The defaults are Image Semantic Analysis, Person Recognition, and OCR Text Recognition on the CPU (or on CUDA when an NVIDIA driver is visible). For a GPU, other capabilities, or the mainland-China download source, generate the settings below:
 
 <DockerComposeConfigurator lang="en" />
 
-**Startup and readiness**: the first start downloads models; the container staying `starting` is normal. It becomes `healthy` only when gRPC Health reports `Serving`, and only then advertises over mDNS. Check with `docker compose ps` / `logs -f lumen-hub`. **Do not convert to bridge or add `ports: 50051`** — host networking is the supported boundary for mDNS discovery.
+Each Lumilio Photos release pins the Lumi image it was tested with. To update, take `compose.yml` or `lumi.compose.yml` from the newer release and run `docker compose up -d` again; keep your `.env` and `compose.override.yml`. `lumi update` does not run inside a container.
 
 ## Configuration
 
-| Item | Meaning | Default / advice |
+| Item | Meaning | Advice |
 | --- | --- | --- |
-| **region** (download region) | Official source or mainland-China mirror for programs/models | Only affects download routing, not UI language |
-| **preset** (capability preset) | Decides which services and models are enabled | Start with **basic** if unsure |
-| **cache** (model cache location) | Where model weights are downloaded | Not part of any repository; do not put it in media backups |
-| **profile** (install profile) | The program shape fixed at Desktop install | Cannot be swapped in the current installation |
+| **Capabilities** | Which of the four capabilities the node serves | Start with Image Semantic Analysis, Person Recognition, and OCR Text Recognition |
+| **Semantic model** | SigLIP 2 Base or SigLIP 2 SO400M for Image Semantic Analysis | Base unless you have memory to spare; changing it rebuilds the semantic index |
+| **Species catalog** | The label set for BioCLIP Species Recognition: Core or Full | Core; Full covers more species |
+| **Runtime** | CPU, Metal (Apple Silicon), CUDA (NVIDIA), or Vulkan (Intel and AMD, experimental) | The GPU your computer has; CPU works everywhere |
+| **Model cache** | Where model weights are downloaded | Not part of any repository; do not put it in media backups |
+| **Download source** | huggingface.co, or hf-mirror.com for mainland China | Desktop follows its region preference |
 
-Preset resource guidance (selection aid, not hard limits):
+Approximate needs per choice (disk for the download, memory while running):
 
-| Preset | Capabilities | Resources |
+| Choice | Disk | Memory |
 | --- | --- | --- |
-| minimal | Semantic + People | 4 GB RAM / 2 GB GPU / ~2 GB disk |
-| basic | All four | 6 GB RAM / 3 GB GPU / ~6 GB disk |
-| brave | Stronger semantic model + full species catalog | 8 GB RAM / 4 GB GPU / ~10 GB disk |
-
-**Compute backend**: Desktop picks Metal/GPU/CPU (prefer Metal on Apple Silicon); lumen-cli matches the system automatically; Docker is decided by the image tag (cpu/vulkan/cuda). On low-power devices start with minimal + CPU.
+| Image Semantic Analysis, SigLIP 2 Base | 0.8 GB | 1.5 GB |
+| Image Semantic Analysis, SigLIP 2 SO400M | 2.3 GB | 3.5 GB |
+| Person Recognition | 0.04 GB | 0.3 GB |
+| OCR Text Recognition | 0.05 GB | 0.5 GB |
+| BioCLIP Species Recognition, Core | 4.1 GB | 4.5 GB |
+| BioCLIP Species Recognition, Full | 5.2 GB | 5.5 GB |
 
 ## Data boundary
 
-A node receives only the **media-derived data** required for each task (embeddings, frames, text) — never the database or account data. The operator of a remote node can see this data and its logs, so only use devices you trust; do not expose `50051` to the public internet. Back up original media, the database, model caches, and node logs separately.
+A node receives only the **media-derived data** required for each task (images, frames, text), never the database or account data. The operator of a remote node can see this data and its logs, so only use devices you trust; do not expose `50051` to the public internet. Back up original media and the database; model caches can be downloaded again.
 
 Troubleshooting in depth: [Lumen Intelligence in depth](../help/lumen-intelligence-details).

@@ -39,12 +39,11 @@ media tools, so there is no database service to install. All downloads are on th
    offered right after and can be skipped).
 
 ::: tip Updates
-When a newer release exists, the menu-bar menu shows **Update available** —
-click it to download the new `.dmg`, then replace the app in Applications.
-Your Repositories and database are untouched. During setup (or later in the
-control panel) you can set **Download region** to Mainland China so the
-installer is fetched via a GitHub mirror; this is separate from in-app map
-region settings.
+`v26.1.0-rc.1` has no in-app update: **Settings → Updates** reports that no
+signed update provider is configured in this build. To update, download the
+new `.dmg` from the Releases page, verify it, and replace the app in
+Applications; your Repositories and database are untouched (see
+[Upgrade](./upgrade)).
 :::
 
 App data (database, secrets, logs) lives under
@@ -75,11 +74,11 @@ Uninstall from **Settings → Apps & features**; the uninstaller stops the app
 and its database, and can optionally remove the app data.
 
 ::: tip Updates
-When a newer release exists, the tray menu shows **Update available** — click
-it to download the new `setup.exe` and run it over the existing install. Your
-Repositories and database are untouched. **Download region** (Mainland China vs
-other) controls whether the installer URL uses a GitHub mirror; it is separate
-from in-app map region settings.
+`v26.1.0-rc.1` has no in-app update: **Settings → Updates** reports that no
+signed update provider is configured in this build. To update, download the
+new `setup.exe` from the Releases page, verify it, and run it over the
+existing install; your Repositories and database are untouched (see
+[Upgrade](./upgrade)).
 :::
 
 ## Desktop network access
@@ -118,8 +117,8 @@ media and application state at `./lumilio/media` and `./lumilio/app-state` by
 default. Edit `LUMILIO_STORAGE` and `LUMILIO_STATE` before startup to use other
 host paths; retain the previous bundle and database snapshot for rollback.
 
-The default Compose uses host networking so Lumen mDNS discovery works on the
-LAN. It does not need a `ports` mapping.
+The default Compose uses host networking so mDNS discovery of Lumi nodes
+works on the LAN. It does not need a `ports` mapping.
 
 Remote HTTP is unencrypted and cannot use passkeys. Existing reverse proxies
 may forward to port 6680 without configuring a public URL in Lumilio. Optional
@@ -138,16 +137,21 @@ retained.
 ## Optional: AI features
 
 Image Semantic Analysis, Person Recognition, OCR Text Recognition, and BioCLIP
-Species Recognition are optional and provided by a
-[Lumen Hub](https://github.com/EdwinZhanCN/Lumen-Hub) inference server. Nothing
-is downloaded until you enable it.
+Species Recognition are optional and provided by
+[Lumi](https://github.com/EdwinZhanCN/lumi), the Lumen Intelligence node.
+Nothing is downloaded until you enable it.
 
-- **Desktop (same machine):** menu-bar/tray → **Enable AI on This Machine**.
-  The app downloads the right hub build for your hardware and manages it for
-  you; the first start also downloads model weights (~1.3 GB).
-- **Another machine:** use `lumen-cli` to run a native Hub that advertises over
-  LAN mDNS.
-- **Linux server or NAS:** choose and download a complete CPU, Vulkan, or CUDA
-  host-network Compose from the [Lumen Intelligence guide](../features/lumen-intelligence). Once the
-  Hub is healthy, Lumilio Photos discovers it automatically; no server manifest
-  edit or static address is required.
+- **Desktop (same machine):** **Settings… → Lumen Intelligence**, choose the
+  capabilities and runtime, then **Install**. Desktop downloads the Lumi
+  release it was built for, verifies it, and manages it for you; the first
+  start also downloads the models (under 1 GB for the default three
+  capabilities).
+- **Another machine:** install Lumi there with
+  `curl -fsSL https://lumi.lumilio.org/install.sh | sh` (Windows:
+  `irm https://lumi.lumilio.org/install.ps1 | iex`) and run `lumi`. It
+  announces itself over LAN mDNS.
+- **Linux server or NAS:** start the Server with `docker compose --profile ml
+  up -d` to run Lumi beside it, or run `lumi.compose.yml` on another Linux
+  machine. The [Lumen Intelligence guide](../features/lumen-intelligence)
+  generates the settings for a GPU. Lumilio Photos discovers the node
+  automatically; no server manifest edit or static address is required.

@@ -48,7 +48,7 @@ const searchClips = [
         <h2>从一个想法，<br />到一组整理。</h2>
         <p>
           用自然的话去找照片——找人、找文字，甚至某一次光线刚刚好的瞬间。
-          Lumilio Agent 不只是搜索，还是会帮忙的整理助手；
+          Lumilio Agent 不只是搜索，还会动手帮你整理；
           19 个可自由组合的真实工具，不删除、不越界，写操作先确认。
         </p>
         <div class="mode-row" aria-label="Agent 四种模式">
@@ -156,8 +156,8 @@ const searchClips = [
         <Network :size="34" :stroke-width="1.35" />
         <h2>局域网里的空闲算力，<br />组成你的本地推理池。</h2>
         <p>
-          mDNS 零配置发现，按任务能力选择节点，并在可用节点间轮询。
-          受支持的 Desktop 平台可以一键安装本机 Hub；不用 AI，流明集也照常工作。
+          mDNS 零配置发现，按任务能力选择节点，优先使用 GPU 节点，节点离开时自动回退。
+          受支持的 Desktop 平台可以一键安装本机 Lumi；不用 AI，流明集也照常工作。
         </p>
         <a class="card-link" href="/zh-cn/user-manual/introduction/lumen">
           认识 Lumen

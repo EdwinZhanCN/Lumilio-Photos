@@ -1,29 +1,38 @@
-import { X } from "lucide-react";
+import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { Badge, Dialog } from "@lumilio/ui";
+import { DefinitionList } from "@/components/ledger";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n.tsx";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
-import { ExifDataDisplay } from "./ExifDataDisplay";
+import { ExifDataDisplay, countExifFields, downloadExifJson } from "./ExifDataDisplay";
 import type { Asset } from "@/lib/http-commons";
 import { isPhotoMetadata, isVideoMetadata, isAudioMetadata } from "@/lib/http-commons";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import PhotoInfoView from "./PhotoInfoView";
 import VideoInfoView from "./VideoInfoView";
 import AudioInfoView from "./AudioInfoView";
+import { AssetInfoHeader } from "./InfoParts";
 import { useAssetOCR } from "../../../api/useAssetOCR";
 
 type Schemas = components["schemas"];
-type AssetExifResponse = Schemas["dto.AssetExifResponseDTO"];
+type AssetExifResponse = Schemas["AssetExifResponseDTO"];
 
 interface FullScreenBasicInfoProps {
   asset?: Asset;
   onAssetUpdate?: (updatedAsset: Asset) => void;
 }
 
+/**
+ * The content of the viewer's info panel for the active asset: the kind's
+ * view, plus the raw EXIF dialog for photographs. The panel chrome is the
+ * caller's (a `SidePanel` or a `Drawer`).
+ */
 export default function FullScreenBasicInfo({ asset, onAssetUpdate }: FullScreenBasicInfoProps) {
   const showMessage = useMessage();
   const { t } = useI18n();
+  const [exifOpen, setExifOpen] = useState(false);
 
   const exifQuery = $api.useQuery(
     "get",
@@ -42,17 +51,13 @@ export default function FullScreenBasicInfo({ asset, onAssetUpdate }: FullScreen
   const rawExifForDisplay =
     rawExif && Object.keys(rawExif).length > 0 ? (rawExif as Record<string, any>) : null;
 
-  const closeInfo = () => {
-    window.dispatchEvent(new CustomEvent("fullscreen:toggleInfo"));
-  };
-
   const handleViewExif = async () => {
     if (!asset?.asset_id) {
       showMessage("error", t("assets.basicInfo.errors.noAssetId"));
       return;
     }
 
-    (document.getElementById("exif_modal") as HTMLDialogElement | null)?.showModal();
+    setExifOpen(true);
 
     const result = await exifQuery.refetch();
 
@@ -75,23 +80,19 @@ export default function FullScreenBasicInfo({ asset, onAssetUpdate }: FullScreen
 
   const isLoadingExif = exifQuery.isFetching && !rawExifForDisplay;
 
-  // Return null if no asset
   if (!asset) {
     return null;
   }
 
-  // Determine asset type and render appropriate view
   const assetType = asset.type;
   const metadata = asset.specific_metadata;
 
-  // Render PhotoInfoView for photos
   if (isPhotoMetadata(assetType, metadata)) {
     return (
       <>
         <PhotoInfoView
           asset={asset}
           onAssetUpdate={onAssetUpdate}
-          onClose={closeInfo}
           onExtractExif={handleViewExif}
           isLoadingExif={isLoadingExif}
           ocrResult={ocrQuery.data?.ocr_result}
@@ -99,59 +100,54 @@ export default function FullScreenBasicInfo({ asset, onAssetUpdate }: FullScreen
           ocrError={ocrQuery.error}
           onRetryOCR={() => void ocrQuery.refetch()}
         />
-        <dialog id="exif_modal" className="modal">
-          <div className="modal-box">
-            <form method="dialog">
-              <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
-                <X />
-              </button>
-            </form>
-            <ExifDataDisplay exifData={rawExifForDisplay} isLoading={isLoadingExif} />
-          </div>
-        </dialog>
+        <Dialog
+          open={exifOpen}
+          onOpenChange={setExifOpen}
+          size="lg"
+          title={t("studio.exif.title")}
+          description={
+            rawExifForDisplay
+              ? t("studio.exif.fieldsCount", { count: countExifFields(rawExifForDisplay) })
+              : undefined
+          }
+          cancelLabel={t("common.close")}
+          secondaryAction={{
+            label: t("studio.exif.download"),
+            onClick: () => downloadExifJson(rawExifForDisplay),
+            disabled: isLoadingExif || !rawExifForDisplay,
+          }}
+        >
+          <ExifDataDisplay exifData={rawExifForDisplay} isLoading={isLoadingExif} />
+        </Dialog>
       </>
     );
   }
 
-  // Render VideoInfoView for videos
   if (isVideoMetadata(assetType, metadata)) {
-    return <VideoInfoView asset={asset} onAssetUpdate={onAssetUpdate} onClose={closeInfo} />;
+    return <VideoInfoView asset={asset} onAssetUpdate={onAssetUpdate} />;
   }
 
-  // Render AudioInfoView for audio
   if (isAudioMetadata(assetType, metadata)) {
-    return <AudioInfoView asset={asset} onAssetUpdate={onAssetUpdate} onClose={closeInfo} />;
+    return <AudioInfoView asset={asset} onAssetUpdate={onAssetUpdate} />;
   }
 
-  // Fallback: Generic view for unknown types
+  // Generic view for unknown types.
   return (
-    <div className="absolute top-5 right-5 z-20 max-w-[calc(100vw-2.5rem)] font-mono">
-      <div className="card bg-base-100 w-max max-w-full shadow-sm">
-        <div className="card-body">
-          <div className="card-actions justify-end">
-            <h1 className="font-sans font-bold">{t("assets.basicInfo.title")}</h1>
-            <div className="badge badge-soft badge-neutral">
-              {t("assets.fullScreenBasicInfo.unknown_asset_type")}
-            </div>
-            <button className="btn btn-circle btn-xs" onClick={closeInfo}>
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="px-2">
-            <p className="text-sm text-base-content/70">
-              {asset.original_filename || t("assets.fullScreenBasicInfo.unknown_file")}
-            </p>
-            <p className="text-xs text-base-content/50 mt-2">
-              {asset.mime_type || t("assets.fullScreenBasicInfo.unknown_type")}
-            </p>
-            {asset.file_size && (
-              <p className="text-xs text-base-content/50">
-                {(asset.file_size / 1024 / 1024).toFixed(1)}M
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <>
+      <AssetInfoHeader asset={asset} time="" />
+      <Badge>{t("assets.fullScreenBasicInfo.unknown_asset_type")}</Badge>
+      <DefinitionList
+        items={[
+          {
+            label: t("assets.info.type", "Type"),
+            value: asset.mime_type || t("assets.fullScreenBasicInfo.unknown_type"),
+          },
+          {
+            label: t("assets.info.size", "Size"),
+            value: asset.file_size ? `${(asset.file_size / 1024 / 1024).toFixed(1)} MB` : null,
+          },
+        ]}
+      />
+    </>
   );
 }
