@@ -112,6 +112,7 @@ export default function FolderDetails() {
         <WorkerProvider>
           <AssetBrowser
             embedded
+            includeAudio
             constraint={constraint}
             viewKey={`folder:${identity.repositoryId}:${identity.folderPath}`}
           />

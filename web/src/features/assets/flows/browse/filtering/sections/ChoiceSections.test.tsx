@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import { LikeSection, RatingSection } from "./ChoiceSections";
+import { LikeSection, RatingSection, TypeSection } from "./ChoiceSections";
 
 describe("ChoiceSections", () => {
   it("chooses a like state", async () => {
@@ -54,5 +54,18 @@ describe("ChoiceSections", () => {
       .click();
 
     expect(onValueChange).toHaveBeenCalledWith(4);
+  });
+
+  it("picks a media type including Audio from a select", async () => {
+    const onValueChange = vi.fn();
+    const screen = await renderWithProviders(
+      <TypeSection locked={false} value={undefined} onValueChange={onValueChange} />,
+      { router: false },
+    );
+
+    await screen.getByRole("combobox", { name: t("assets.filterTool.typeSection.title") }).click();
+    await screen.getByRole("option", { name: t("assets.typeSwitch.audio") }).click();
+
+    expect(onValueChange).toHaveBeenCalledWith("AUDIO");
   });
 });

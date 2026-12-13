@@ -2,6 +2,7 @@ import { memo } from "react";
 import { SegmentedControl, Select } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import type { MediaComposition, StackKind, StackMembership } from "../../../../model/filter";
+import type { MediaTypeFilter } from "../types";
 import { SectionShell } from "./SectionShell";
 
 interface ChoiceOption<Value extends string> {
@@ -42,6 +43,38 @@ function ChoiceSelect<Value extends string>({
     />
   );
 }
+
+interface TypeSectionProps {
+  locked: boolean;
+  value: MediaTypeFilter | undefined;
+  onValueChange: (value: MediaTypeFilter | undefined) => void;
+}
+
+export const TypeSection = memo(function TypeSection({
+  locked,
+  value,
+  onValueChange,
+}: TypeSectionProps) {
+  const { t } = useI18n();
+  const title = t("assets.filterTool.typeSection.title", "Type");
+
+  return (
+    <SectionShell title={title} locked={locked}>
+      <ChoiceSelect
+        locked={locked}
+        value={value}
+        onValueChange={onValueChange}
+        ariaLabel={title}
+        allLabel={t("assets.filterTool.common.all", "All")}
+        options={[
+          { key: "PHOTO", label: t("assets.typeSwitch.photos", "Photos") },
+          { key: "VIDEO", label: t("assets.typeSwitch.videos", "Videos") },
+          { key: "AUDIO", label: t("assets.typeSwitch.audio", "Audio") },
+        ]}
+      />
+    </SectionShell>
+  );
+});
 
 interface CompositionSectionProps {
   locked: boolean;

@@ -57,7 +57,7 @@ function chipLabel(filter: AssetUserFilter, key: AssetUserFilterKey, t: TFunctio
       return filter.type === "VIDEO"
         ? t("assets.filterTool.typeSection.video")
         : filter.type === "AUDIO"
-          ? t("assets.mediaThumbnail.audio_sr_only")
+          ? t("assets.typeSwitch.audio", "Audio")
           : t("assets.filterTool.typeSection.photo");
     case "media_item": {
       const composition = filter.media_item?.composition;
@@ -95,7 +95,7 @@ interface UseBrowseChipsOptions {
   /** The name of the picture chosen for "Search by image", or empty. */
   fileName?: string;
   filter: AssetUserFilter;
-  /** The type filter is the header's type switch, not a chip. */
+  /** PHOTO and VIDEO live in the header's type switch; AUDIO is surfaced as a chip. */
   onRemoveFilter: (key: AssetUserFilterKey) => void;
   onClearQuery: () => void;
   onClearSimilar: () => void;
@@ -173,7 +173,12 @@ export function useBrowseChips({
       });
     }
     for (const key of ASSET_USER_FILTER_KEYS) {
-      if (key === "type" || !isAssetUserFilterFieldActive(normalized, key)) continue;
+      if (
+        (key === "type" && normalized.type !== "AUDIO") ||
+        !isAssetUserFilterFieldActive(normalized, key)
+      ) {
+        continue;
+      }
       const label = chipLabel(normalized, key, t);
       result.push({
         key,

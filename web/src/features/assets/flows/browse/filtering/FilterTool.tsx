@@ -15,6 +15,7 @@ import {
   LikeSection,
   RatingSection,
   StackSection,
+  TypeSection,
 } from "./sections/ChoiceSections";
 import { LocationSection } from "./sections/LocationSection";
 import { CameraMakeSection, LensSection, TagSection } from "./sections/MetadataSections";
@@ -86,9 +87,12 @@ export default function FilterTool({
     () => buildAssetUserFilter(filterDraft, initialFilter, lockedFieldSet),
     [filterDraft, initialFilter, initialHash, lockedFieldSet, lockedFieldsHash],
   );
-  // The type is the header's type switch, so it is not counted here.
+  // PHOTO and VIDEO live in the header's 3-way type switch, so only AUDIO counts in Filter.
   const enabledCount = useMemo(
-    () => countActiveAssetUserFilters({ ...appliedFilter, type: undefined }),
+    () =>
+      countActiveAssetUserFilters(
+        appliedFilter.type === "AUDIO" ? appliedFilter : { ...appliedFilter, type: undefined },
+      ),
     [appliedFilter],
   );
 
@@ -122,6 +126,7 @@ export default function FilterTool({
     [filterDraft.stackMembership, filterDraft.stackKinds],
   );
 
+  const typeLocked = isFieldLocked("type");
   const compositionLocked = isFieldLocked("media_item");
   const stackLocked = isFieldLocked("stack");
   const ratingLocked = isFieldLocked("rating");
@@ -174,6 +179,11 @@ export default function FilterTool({
             {t("assets.filterTool.main.active_filters_count", { count: enabledCount })}
           </p>
         ) : null}
+        <TypeSection
+          locked={typeLocked}
+          value={filterDraft.type}
+          onValueChange={(value) => setDraftField("type", value)}
+        />
         <LikeSection
           locked={likedLocked}
           value={filterDraft.liked}

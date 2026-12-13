@@ -48,11 +48,11 @@ interface BrowseHeaderControlsProps {
   timeJump?: (compact: boolean) => ReactNode;
 }
 
-const TYPE_VALUES = ["all", "photo", "video", "audio"] as const;
+const TYPE_VALUES = ["all", "photo", "video"] as const;
 type TypeValue = (typeof TYPE_VALUES)[number];
 
-const toTypeValue = (type: AssetUserFilter["type"]): TypeValue =>
-  type === "PHOTO" ? "photo" : type === "VIDEO" ? "video" : type === "AUDIO" ? "audio" : "all";
+const toTypeValue = (type: AssetUserFilter["type"]): TypeValue | "" =>
+  type === "PHOTO" ? "photo" : type === "VIDEO" ? "video" : type === "AUDIO" ? "" : "all";
 
 /**
  * The header's quiet controls, right-aligned: the type switch, then Sort,
@@ -91,14 +91,7 @@ export function BrowseHeaderControls({
     onFiltersChange(stripConstrainedAssetUserFilter(next, constraint));
 
   const setType = (next: string) => {
-    const type =
-      next === "photo"
-        ? "PHOTO"
-        : next === "video"
-          ? "VIDEO"
-          : next === "audio"
-            ? "AUDIO"
-            : undefined;
+    const type = next === "photo" ? "PHOTO" : next === "video" ? "VIDEO" : undefined;
     const { type: _previous, ...rest } = inbound;
     commit(type ? { ...rest, type } : rest);
   };
@@ -106,7 +99,6 @@ export function BrowseHeaderControls({
     { value: "all", label: t("assets.filterTool.common.all", "All") },
     { value: "photo", label: t("assets.typeSwitch.photos", "Photos") },
     { value: "video", label: t("assets.typeSwitch.videos", "Videos") },
-    { value: "audio", label: t("assets.typeSwitch.audio", "Audio") },
   ];
   const compact = useMediaQuery(mediaQueries.phone);
   const scope = useBrowseScope();
@@ -160,7 +152,10 @@ export function BrowseHeaderControls({
           {!typeLocked ? (
             <>
               <MenuLabel>{t("assets.filterTool.typeSection.title", "Type")}</MenuLabel>
-              <MenuRadioGroup<TypeValue> value={toTypeValue(inbound.type)} onValueChange={setType}>
+              <MenuRadioGroup<TypeValue | "">
+                value={toTypeValue(inbound.type)}
+                onValueChange={setType}
+              >
                 {typeOptions.map((option) => (
                   <MenuRadioItem key={option.value} value={option.value}>
                     {option.label}
