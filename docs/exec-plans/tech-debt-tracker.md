@@ -77,6 +77,18 @@ deviation. Nothing here is fixed in `server/`.
   - A related one-off: a real `pause` at 0.067 s during the music-agent
     audition.
   - If either recurs, capture a trace before touching a timeout.
+- **The pull-request run of `release-smoke` always fails.** Owner:
+  `.github/workflows/release-smoke.yml` and
+  `web/e2e/specs/release-smoke.spec.ts`. On a PR, the workflow tests the
+  spec from the PR against the mutable `edge` image.
+  - `edge` was last built on 2026-09-27 from `dev` `c397cf38`.
+  - The spec has driven the rebuilt first-run setup since 2026-12-03, so it
+    waits for an "Admin username" field the old image never shows. It has
+    failed on every PR run since 2026-12-05.
+  - The check is not required. It becomes meaningful again when the next
+    release plan rebuilds `edge`, or when the PR mode builds the image from
+    the PR instead.
+
 - **`LoginPage.signIn` waits only the default 5 s for the post-login URL.**
   Owner: `web/e2e/pages/login.page.ts`. It timed out under heavy CPU
   throttling, never yet in CI. Give it an explicit, commented budget if it
