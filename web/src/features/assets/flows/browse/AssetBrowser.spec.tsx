@@ -41,6 +41,7 @@ function serve({
   imageSearch?: boolean;
 } = {}) {
   const searches: unknown[] = [];
+  const lists: unknown[] = [];
   worker.use(
     http.get("*/api/v1/capabilities", () =>
       HttpResponse.json({
@@ -77,16 +78,17 @@ function serve({
     http.get("*/api/v1/share-links", () => HttpResponse.json({ items: [] })),
     http.get("*/api/v1/storage/targets", () => HttpResponse.json({ targets: [] })),
     http.get("*/api/v1/assets/:id/thumbnail", () => new HttpResponse(null, { status: 204 })),
-    http.post("*/api/v1/assets/list", () =>
-      status === 200
+    http.post("*/api/v1/assets/list", async ({ request }) => {
+      lists.push(await request.json());
+      return status === 200
         ? HttpResponse.json({
             items: list.map((id) => item(id)),
             total_visible: list.length,
             limit: 50,
             offset: 0,
           })
-        : HttpResponse.json({ type: "about:blank", status }, { status }),
-    ),
+        : HttpResponse.json({ type: "about:blank", status }, { status });
+    }),
     http.post("*/api/v1/assets/search", async ({ request }) => {
       searches.push(await request.json());
       return HttpResponse.json({
@@ -97,7 +99,7 @@ function serve({
       });
     }),
   );
-  return searches;
+  return Object.assign(searches, { lists });
 }
 
 function Where() {
@@ -147,10 +149,12 @@ describe("Assets page", () => {
       "assets.filterTool.common.all",
       "assets.typeSwitch.photos",
       "assets.typeSwitch.videos",
-      "assets.typeSwitch.audio",
     ]) {
       await expect.element(screen.getByRole("radio", { name: t(key) })).toBeVisible();
     }
+    await expect
+      .element(screen.getByRole("radio", { name: t("assets.typeSwitch.audio") }))
+      .not.toBeInTheDocument();
     await expect
       .element(
         screen.getByRole("button", { name: t("assets.filterTool.main.filters_button_title") }),
@@ -164,8 +168,14 @@ describe("Assets page", () => {
   });
 
   it("writes the type switch to the URL", async () => {
-    serve();
+    const reqs = serve();
     const screen = await renderBrowser();
+
+    await expect.poll(() => reqs.lists.length).toBeGreaterThan(0);
+    expect((reqs.lists[0] as { filter?: { types?: string[] } }).filter?.types).toEqual([
+      "PHOTO",
+      "VIDEO",
+    ]);
 
     await screen.getByRole("radio", { name: t("assets.typeSwitch.videos") }).click();
     await expect
@@ -173,6 +183,61 @@ describe("Assets page", () => {
       .toMatch(/type=video/);
     await screen.getByRole("radio", { name: t("assets.filterTool.common.all") }).click();
     await expect.poll(() => screen.getByTestId("where").element().textContent).not.toMatch(/type=/);
+  });
+
+  it("filters Audio through the Filter panel and surfaces it as a removable chip", async () => {
+    const reqs = serve();
+    const screen = await renderBrowser();
+
+    await screen
+      .getByRole("button", { name: t("assets.filterTool.main.filters_button_title") })
+      .click();
+    await screen.getByRole("combobox", { name: t("assets.filterTool.typeSection.title") }).click();
+    await screen.getByRole("option", { name: t("assets.typeSwitch.audio") }).click();
+    await screen.getByRole("button", { name: t("assets.filterTool.main.apply_button") }).click();
+
+    await expect
+      .poll(() => screen.getByTestId("where").element().textContent)
+      .toMatch(/type=audio/);
+    await expect
+      .poll(() =>
+        reqs.lists.some(
+          (entry) => (entry as { filter?: { type?: string } }).filter?.type === "AUDIO",
+        ),
+      )
+      .toBe(true);
+
+    const removeAudioChip = screen.getByRole("button", {
+      name: t("assets.assetsPageHeader.activeFilters.removeNamed", {
+        label: t("assets.typeSwitch.audio"),
+      }),
+    });
+    await expect.element(removeAudioChip).toBeVisible();
+    await removeAudioChip.click();
+    await expect.poll(() => screen.getByTestId("where").element().textContent).not.toMatch(/type=/);
+  });
+
+  it("includes audio by default when includeAudio is enabled", async () => {
+    const reqs = serve();
+    await renderWithProviders(
+      <MemoryRouter initialEntries={["/collections/trash"]}>
+        <AssetBrowserScope scopeId="trash-spec">
+          <WorkerProvider>
+            <div style={{ height: 720, width: 1400, display: "flex", flexDirection: "column" }}>
+              <AssetBrowser includeAudio />
+            </div>
+          </WorkerProvider>
+        </AssetBrowserScope>
+      </MemoryRouter>,
+      { router: false },
+    );
+
+    await expect.poll(() => reqs.lists.length).toBeGreaterThan(0);
+    expect((reqs.lists[0] as { filter?: { types?: string[] } }).filter?.types).toEqual([
+      "PHOTO",
+      "VIDEO",
+      "AUDIO",
+    ]);
   });
 
   it("replaces the header with the selection bar while selecting", async () => {

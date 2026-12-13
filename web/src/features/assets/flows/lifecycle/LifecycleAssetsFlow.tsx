@@ -254,6 +254,7 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
         <AssetBrowser
           title={title}
           facts={facts}
+          includeAudio
           constraint={{ lifecycle_state: state, repository_id: repositoryId }}
           viewKey={`assets:${state}:${repositoryId ?? "all"}`}
           bulkActions={bulkActions}

@@ -6,11 +6,15 @@
  * Collection, People, Home, Share, Studio, and Lumilio reuse its reviewed
  * public surfaces instead of implementing another gallery or viewer.
  *
- * Every browsing page is a Table: one header row (title, count, a type switch,
- * then Sort, Repository scope, Filter, and Select), applied filters as
- * removable chips beneath it, and the wall edge to edge. Selecting replaces the
- * header row with {@link AssetsSelectionBar}. Scanning a Repository is not here;
- * it lives in Storage.
+ * Every browsing page is a Table: one header row (title, count, a three-way
+ * visual type switch for All, Photos, and Videos, then Sort, Repository scope,
+ * Filter, and Select), applied filters as removable chips beneath it, and the
+ * wall edge to edge. By default, {@link AssetBrowser} lists photos and videos
+ * (leaving music and listening in Music); Audio can still be chosen from
+ * {@link FilterTool} (surfacing as a removable chip) and is included by default
+ * in file and lifecycle views (`includeAudio` for Trash, Missing, and Folders).
+ * Selecting replaces the header row with {@link AssetsSelectionBar}. Scanning a
+ * Repository is not here; it lives in Storage.
  *
  * ## State
  *

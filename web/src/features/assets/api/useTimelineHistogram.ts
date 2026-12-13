@@ -4,7 +4,7 @@ import type { components } from "@/lib/http-commons/schema.d.ts";
 import { getViewerTimeZone } from "../model/assetGroups";
 import type { AssetBrowseConstraint } from "../model/filter";
 import type { AssetMediaType, SortByType } from "../types";
-import { ALL_ASSET_TYPES, buildAssetApiFilter, normalizeAssetSort } from "./assetViewModel";
+import { DEFAULT_ASSET_TYPES, buildAssetApiFilter, normalizeAssetSort } from "./assetViewModel";
 
 type AssetTimelineRequest = components["schemas"]["AssetTimelineRequestDTO"];
 
@@ -40,7 +40,7 @@ const UNAVAILABLE: TimelineHistogram = { status: "unavailable" };
 export function useTimelineHistogram({
   filter,
   sortBy = "date_captured",
-  types = ALL_ASSET_TYPES,
+  types = DEFAULT_ASSET_TYPES,
   disabled = false,
 }: TimelineScope): TimelineHistogram {
   const viewerTimeZone = useMemo(() => getViewerTimeZone(), []);

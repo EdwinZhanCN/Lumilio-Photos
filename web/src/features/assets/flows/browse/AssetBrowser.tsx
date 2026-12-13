@@ -26,7 +26,7 @@ import { useAssetBrowser } from "./useAssetBrowser";
 import { useBrowseSelectionContext } from "./useBrowseSelectionContext";
 import { usePinAssetsView } from "../../api/usePinAssetsView";
 import { useTimelineHistogram, type TimelineBucket } from "../../api/useTimelineHistogram";
-import { ALL_ASSET_TYPES } from "../../api/assetViewModel";
+import { ALL_ASSET_TYPES, DEFAULT_ASSET_TYPES } from "../../api/assetViewModel";
 import { findBrowseItemIndexByAssetId } from "../../model/browseItems";
 import { parseMonthKey } from "../../model/timelineRuler";
 import {
@@ -69,6 +69,8 @@ export type AssetBrowserProps = {
   headerActions?: ReactNode;
   /** Replaces the sentence of the empty state. */
   emptyState?: { title: string; sentence: string; icon?: IconName };
+  /** Include audio assets in the default unfiltered view (e.g. Trash, Missing, Folders). */
+  includeAudio?: boolean;
   /**
    * The page already has a `TablePage` header (an Album, a Tag, a Folder): the
    * browser then renders only its controls row and the wall, filling the page's
@@ -90,6 +92,7 @@ export function AssetBrowser({
   facts,
   headerActions,
   emptyState: emptyStateOverride,
+  includeAudio = false,
   embedded = false,
 }: AssetBrowserProps = {}) {
   const { assetId } = useParams<{ assetId: string }>();
@@ -169,9 +172,10 @@ export function AssetBrowser({
     searchQuery,
     searchEnabled,
   });
+  const defaultTypes = includeAudio ? ALL_ASSET_TYPES : DEFAULT_ASSET_TYPES;
   const standardView = useAssetBrowser({
     withGroups: true,
-    types: ALL_ASSET_TYPES,
+    types: defaultTypes,
     sortBy,
     startOffset: jumpState?.offset ?? 0,
     constraint,
@@ -313,7 +317,7 @@ export function AssetBrowser({
   const histogram = useTimelineHistogram({
     filter: timelineFilter,
     sortBy,
-    types: ALL_ASSET_TYPES,
+    types: defaultTypes,
     disabled: isPinMode || isSearchActive,
   });
   const wallMonth = useWallMonthTracker(scrollRef, wallGroups, sortBy, activeBrowseItems.length);
