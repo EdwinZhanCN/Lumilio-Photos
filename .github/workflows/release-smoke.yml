@@ -1,5 +1,6 @@
-# Published-artifact smoke: the post-tag Docker checkpoint of rc-release.md
-# Phase 4 and the producer of the compatibility fixture (Phase 3). It pulls
+# Published-artifact smoke: the post-tag Docker checkpoint of a release and
+# the producer of its compatibility fixture (see
+# .agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md). It pulls
 # the Server image named in the dispatch from the registry, installs it the
 # way the release bundle does (its Compose file, a .env, two host directories),
 # drives the first-run wizard, an upload, browse, a backup and a restore

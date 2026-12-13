@@ -1,8 +1,19 @@
 # Server data for the light table
 
-Status: active, created 2026-11-30 when the UI system plan closed. Phase 1
-has started: per-month asset counts landed 2026-12-02 (the toolbar time
-jump); no phase is complete. The web app was rebuilt to [DESIGN.md](../../DESIGN.md) with
+Status: active but **blocked since 2026-12-13**; no session works on it.
+Every item needs new Server API, and the Server is being rewritten in
+`EdwinZhanCN/lumilio-server-next` against a frozen HTTP contract, with
+`server/` frozen as its reference
+([decision](../../../.agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md)).
+It resumes when the new Server has replaced `server/`. At that point, the
+adapters it names live in `frontend/` (the
+[frontend rewrite](frontend-nsh-rewrite.md) keeps them as typed
+"unavailable" adapters), so the paths below are re-read before Phase 1
+resumes.
+
+History before the block: created 2026-11-30 when the UI system plan closed.
+Phase 1 had started: per-month asset counts landed 2026-12-02 (the toolbar
+time jump); no phase is complete. The web app was rebuilt to [DESIGN.md](../../DESIGN.md) with
 every designed flow in place; where a design target needs a fact the API does
 not expose, the page reads it through a typed adapter that reports the fact
 as unavailable and renders the designed "unavailable" state. This plan is the
