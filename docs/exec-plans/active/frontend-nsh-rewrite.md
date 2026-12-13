@@ -5,6 +5,16 @@ next step is Phase 0, a set of go/no-go spikes. The owner fixed the shape on
 2026-12-13: an atomic rewrite into a new `frontend/`, with `web/` frozen as the
 reference. There is no coexistence period.
 
+Owner decisions on 2026-12-13, after the first draft:
+
+- nsh 0.9.0 is the first release covered by nsh's compatibility promise. The
+  owner confirmed this from the official announcement; the `nsh-compat` entry
+  is not merged yet.
+- The Studio depth feature (transformers.js depth estimation,
+  `web/src/features/studio/modules/depth`) is dropped and not rewritten.
+- The server is not touched. Every server change the rewrite would benefit from
+  is recorded under "Server backlog" and is outside this plan.
+
 The toolchain is pinned to nsh **v0.9.0** (released 2026-12-09). The research
 basis is:
 
@@ -40,15 +50,23 @@ desktop) from the same code. Shipping those targets is not part of this plan.
   build through `server/app` and `RegisterSPA`.
 - **No work on the rc.1 train.** rc.1 ships from `web/`. The cutover lands on
   `dev` only after the `v26.1.0-rc.1` tag; see the rc1-sequence plan.
-- **No new features** beyond what parity needs. The exceptions are the server
-  prerequisites below, which are additive API changes.
+- **No new features** beyond what parity needs.
+- **No server changes.** Go code, the API, server configuration and the static
+  handler stay as they are on `dev`. `frontend/` consumes them unchanged. The
+  "Server backlog" section lists what is deferred and how the frontend copes
+  meanwhile. The only `server/` paths the cutover touches are build and tooling
+  wiring that names `web/` (the Dockerfile web stage and the terminology tool's
+  locale path), with no change in behaviour.
+- **No Studio depth feature.** Depth estimation with
+  `@huggingface/transformers` and the depth-mask layers built on it are removed
+  with this plan. The parity log records the removal; nothing replaces it.
 
 ## Decisions (frozen)
 
 | # | Decision | Basis |
 |---|---|---|
 | D1 | Atomic cutover. `web/` is the frozen reference and `frontend/` is written fresh beside it. | Owner, 2026-12-13 |
-| D2 | nsh v0.9.0, mixed mode: TSX for UI and Rust `ext/` nshm crates for heavy or native work. Releases only: nightlies cannot build mixed apps reliably. | Owner and installation docs |
+| D2 | nsh v0.9.0, mixed mode: TSX for UI and Rust `ext/` nshm crates for heavy or native work. 0.9.0 is the first release under nsh's compatibility promise (TSX/JS surface, types, Tailwind, package formats; not Rust). Releases only: nightlies cannot build mixed apps reliably. | Owner (official announcement), compatibility and installation docs |
 | D3 | No Vite+ in `frontend/`. nsh is the bundler, checker (`nsh check`: tsgo plus `cargo check`) and test runner. oxlint and oxfmt remain only as lint and format, because nsh ships neither. | Probe; CLI docs |
 | D4 | `packages/ui` is a TSX nshm built on `nsh/base`, consumed by path. It is the only importer of `nsh/base` controls (the design guide's app `ui` layer) and has its own `gallery/` sub-app. | Owner; design-guides; probe |
 | D5 | `packages/api` is a TSX nshm wrapping `openapi-fetch`, `@tanstack/query-core` and session handling, consumed by path. Its npm deps resolve from its own `node_modules`. | Probe (6/6 tests, QuickJS and Chromium) |
@@ -68,7 +86,7 @@ Each row has a recommendation that holds unless its spike fails.
 | # | Question | Recommendation | Spike |
 |---|---|---|---|
 | P1 | How the viewer opens over the grid | An in-tree viewer overlay mounted in the same update, so `sharedElement`/`sharedBounds` can pair. Fallback: a pushed `NavPage` with a fade (pairs never form across a NavStack push). | S3 |
-| P2 | Stable media URLs | An HttpOnly media cookie for same-origin requests. Media URLs then carry no token, and content-addressed renditions get `immutable` caching. `mt` stays for share links and external players. Fallback: a stable per-session media token that rotates only on re-login. | S5, server S-1 |
+| P2 | Media URLs while the server is unchanged | Use today's `?mt=` URLs exactly as `web/` does. Reuse one token until shortly before it expires, so URLs stay stable for most of each 10-minute window, and measure the cache misses this causes in S1/S2. Stable URLs are backlog B-1. | S1, S2, S5 |
 | P3 | Places map | An inline-`html` WebView running Leaflet and the clustering plugin as bundled assets. A Canvas map is the fallback for native, out of scope here. | S10 |
 | P4 | HLS playback | Keep today's delivery (progressive). Add HLS only if the spike shows `<Video>` plays it on Chrome, Firefox and Safari. | S11 |
 | P5 | Music audio | `AudioPlayer` on web. Background audio and now-playing are deferred to native plans. | S11 |
@@ -85,7 +103,8 @@ The work must not violate these.
    generators) and fixes for release blockers on the rc.1/rc.2 train. A
    behaviour fix that lands in `web/` gets a parity-log entry so `frontend/`
    gets the same fix.
-2. **Additive API.** Server API changes during the rewrite are additive only, so
+2. **API as-is.** This plan makes no server API changes. If `dev`'s API changes
+   through other work, it must stay compatible with the frozen `web/`, so
    the frozen `web/` keeps working. `task dto` generates
    `web/src/lib/http-commons/schema.d.ts` and
    `frontend/packages/api/src/schema.d.ts` from the same OpenAPI document.
@@ -201,40 +220,41 @@ These were verified in this container with v0.9.0 before the plan was written.
   CI and the container must pre-seed the TypeScript checker tgz and
   `nsh-web.tar.gz`, after verifying sha512 and sha256 (see the CI section).
 
-## Server prerequisites (additive, land on `dev` before or during Phase 1)
+## Server backlog (outside this plan)
 
-- **S-1 Stable media URLs (P2).** Media URLs today carry
-  `?mt=<10-minute token>` (`auth.media_token_ttl`, `assetmedia`, `people`).
-  The URL rotates every 10 minutes, which defeats nsh's URL-keyed image memory
-  cache, its 256 MiB disk cache and the browser HTTP cache. The fix:
-  - Accept an HttpOnly, `SameSite=Lax` media cookie scoped to the media paths.
-    It is issued and rotated with the session refresh.
-  - Serve content-addressed renditions with `Cache-Control: private,
-    max-age=31536000, immutable` and an `ETag`.
-  - Keep `mt` for share links and external players.
-  - Contract change via `task dto`, an E2E for an expired session (media is
-    refused), and an `.agents/decisions/` record.
-- **S-2 Static handler for nsh output.** Applies to `server/internal/api/spa.go`,
-  `deploy/reverse-proxy/*` and the Docker Caddy config:
-  - Serve precompressed `.br` and `.gz` with `Content-Encoding` and
-    `Vary: Accept-Encoding`, and `.wasm` as `application/wasm`.
-  - Cache rules: `index.html` and `manifest.webmanifest` get `no-cache`; every
-    other file gets `public, max-age=31536000, immutable`.
-  - SPA fallback only for an extension-less `GET` that accepts `text/html`.
-  - The CSP allows `script-src 'self' 'wasm-unsafe-eval'` and
-    `img-src 'self' blob: data:`.
-  - Re-examine `Cross-Origin-Embedder-Policy: credentialless`. nsh needs no
-    SharedArrayBuffer, and COEP may break the Places WebView iframe (S10).
-  - Unit tests in `spa_test.go`.
-- **S-3 Grid data shape.** The grid packs from
-  `{id, width, height, takenAt}` pages. It also needs bucket counts and offsets
-  from `POST /api/v1/assets/timeline`, which the toolbar month matrix already
-  uses. Optionally add `{dominantColor | thumbhash}` to the browse DTO for
-  placeholders (S0 decides). Additive.
-- **S-4 Optional `nsh-params`.** The server may inject
-  `<script type="application/json" id="nsh-params">` (setup state, locale) into
-  `index.html` so the first screen needs no extra round trip. This is not
-  needed for parity, so do it only if cold start misses its budget.
+The owner decided on 2026-12-13 not to change the server for this rewrite. These
+items are recorded so a later plan can pick them up. Each one says how
+`frontend/` works without it.
+
+- **B-1 Stable media URLs.** Media URLs carry `?mt=<token>`, and the token lives
+  10 minutes (`auth.media_token_ttl`, `assetmedia`, `people`). nsh's image memory
+  cache, its 256 MiB native disk cache and the browser HTTP cache all key on the
+  full URL, so every rotation means re-downloads.
+  - *Meanwhile:* reuse one token per window (P2); the S1/S2 measurements record
+    the cost.
+  - *Later:* an HttpOnly media cookie for same-origin requests, plus `immutable`
+    caching and an `ETag` for content-addressed renditions. `mt` stays for share
+    links.
+- **B-2 Static handler tuned for nsh output.** `server/internal/api/spa.go`
+  serves any file under `web_root` and falls back to `index.html`. That already
+  serves the nsh build: Go knows the `.wasm` MIME type, and extension-less paths
+  get the SPA fallback. What it lacks:
+  - the precompressed `.br`/`.gz` copies with `Content-Encoding`;
+  - `no-cache` for `index.html` and the manifest, and `immutable` for hashed
+    files;
+  - a CSP.
+  - *Meanwhile:* larger transfers and heuristic caching. S14 measures cold start
+    through the current handler. S10 checks whether the existing
+    `Cross-Origin-Embedder-Policy: credentialless` breaks the Places WebView.
+- **B-3 Grid data shape.** The grid packs from what the current endpoints return:
+  `POST /api/v1/assets/timeline` bucket counts and offsets (already used by the
+  toolbar month matrix), plus the browse pages with width and height.
+  - *If S1 finds a gap* (missing dimensions, no cheap placeholder colour), the
+    spike works around it client-side and records the gap here. It does not
+    change the server.
+- **B-4 `nsh-params` injection.** The server could put setup state and locale
+  into `index.html` so the first screen needs no extra round trip. This is only
+  worth doing if cold start misses its budget.
 
 ## Execution phases
 
@@ -253,8 +273,8 @@ fallback.
 | S1 Grid | 100k-asset justified grid on web: `ReadonlyListSource` from `ext/lumilio-timeline`, packed rows, sticky month and day headers via `stickyHeaderIndices`, `scrollToIndex` scrubbing, bucket placeholders, drag-select via responders | Chrome on a mid laptop: fling p95 frame ≤ 16.7 ms; DOM nodes bounded (they do not grow with the asset count); no blank rows after a 2 s settle; not worse than `web/` on the same seed. Headless `--trace` work counts are recorded as budgets. | Hard |
 | S2 Viewer | Horizontal paging `List` of zoomable `Scroll`s (`centerContent`), pinch and Ctrl+wheel zoom, swipe-down dismiss, neighbour `Image.prefetch`, and whether an image re-decodes sharply at 4× (G6 Q13) | Smooth paging; a zoomed image is not soft, or a full-res swap works; keyboard ←/→/Esc | Hard |
 | S3 Shared element | Viewer overlay mounted in the same update as the tile dropping its key inside a `List`; `sharedElement` vs `sharedBounds`; clipping by the scroll view | Morph pairs on web; otherwise the fallback fade is accepted (P1) | Soft |
-| S4 Router | ~70-route table, `parse`/`urlOf`, one `NavStack` per section kept mounted, `UrlScheme.setUrl/on("change")`, `web.history` with dialogs as history entries, deep-link reload through the S-2 fallback, back/forward | Every `web/` route opens from a cold reload; back/forward matches `web/` on the E2E flows | Hard |
-| S5 Session | `packages/api` against the real server: refresh cookie and CSRF, a 401 → single refresh across two tabs (host Web Locks), SSE parsed from the fetch stream (agent, upload lifecycle), media through the S-1 cookie prototype; native cookie behaviour checked headless | No double refresh; SSE reconnects; media loads without `mt` | Hard |
+| S4 Router | ~70-route table, `parse`/`urlOf`, one `NavStack` per section kept mounted, `UrlScheme.setUrl/on("change")`, `web.history` with dialogs as history entries, deep-link reload through the current `RegisterSPA` fallback, back/forward | Every `web/` route opens from a cold reload; back/forward matches `web/` on the E2E flows | Hard |
+| S5 Session | `packages/api` against the real server: refresh cookie and CSRF, a 401 → single refresh across two tabs (host Web Locks), SSE parsed from the fetch stream (agent, upload lifecycle), media token reuse and renewal (P2); native cookie behaviour checked headless | No double refresh; SSE reconnects; no broken media at token expiry | Hard |
 | S6 Passkeys | WebAuthn through `host.call` from a press handler: does user activation survive the crossing? Conditional UI token? | Register and sign in with a virtual authenticator in Chromium | Soft (fallback: a host-rendered button through `player.registerComponent`) |
 | S7 Upload | `host.js` file and folder picker (webkitdirectory), multi-GB streaming upload with progress, BLAKE3 in a Worker from the existing crate, folder drag-drop | 5 GB file and a 2k-file folder without page jank or memory growth beyond chunk size | Hard |
 | S8 E2E surface | DOM output of `accessibilityLabel` on inputs, `testID` (→ `data-testid`?), `role="header"`, `Select`, `Tooltip`; port `login` and `browse` specs | Both specs pass against the spike with only the locator changes listed in "E2E parity" | Hard |
@@ -263,7 +283,7 @@ fallback.
 | S11 Media | `<Video>`: progressive seeking on multi-GB files, HLS on three browsers; `AudioPlayer` queue and gapless behaviour | Parity with today's video and music specs | Soft |
 | S12 Agent | `TextView` streaming at SSE rates on long replies, math (KaTeX parity), code, `extensions` for asset cards while streaming; `RichEditor` composer with zh IME | No visible stutter; `music-agent` spec flow works | Soft |
 | S13 Styling facts | Container queries (docs contradict each other), `tint-current` inheritance into `Icon`, arbitrary variants, number tokens in `duration-*`, an always-dark viewer surface via dedicated tokens | Each fact recorded; the `packages/ui` API adjusted | Soft |
-| S14 Toolchain and cost | `nsh-compat/releases/` lists v0.9.0 (is the compatibility promise in force?); mixed app `nsh package --target web` on `ubuntu-24.04` with cached `~/.nsh` and cargo; cold start with query-core, openapi-fetch, ui and i18n bundled; web split bundles for Studio and Agent | Cold start ≤ today's `web/` on the same machine; CI time recorded | Hard for CI viability, soft for budgets |
+| S14 Toolchain and cost | Mixed app `nsh package --target web` on `ubuntu-24.04` with cached `~/.nsh` and cargo; cold start with query-core, openapi-fetch, ui and i18n bundled; web split bundles for Studio and Agent | Cold start ≤ today's `web/` on the same machine; CI time recorded | Hard for CI viability, soft for budgets |
 
 Phase 0 ends with a written verdict. If any hard gate fails, this plan pauses
 and the owner decides.
@@ -378,7 +398,9 @@ and the owner decides.
 - Export through `develop-core` in a host Worker, with EXIF written by Rust and
   golden-image tests.
 - Colour picks via `ColorPicker`.
-- The depth effect runs in Rust (shaders cannot bind a second texture).
+- The depth feature is not rewritten (see Non-goals). Layers that depended on
+  a depth mask are dropped, and the `@huggingface/transformers` dependency goes
+  with `web/`.
 
 ### Phase 8 — Monitor, settings, cloud, manage (monitor 50/5746, settings 49/4424, cloud 7/607, manage 2/34)
 
@@ -402,19 +424,19 @@ and the owner decides.
 2. **Cutover.** This changes about 150 files and about 555 `web/` references
    outside `web/`, plus 69 files that use the `web:` task namespace:
    - Image and serving:
-     - `server/Dockerfile`: a frontend stage with nsh, Rust and pnpm, and
-       `.nsh/out/<Name>` copied to `/app/web`, or rename the `web_root`
-       contents only, never the config key;
+     - `server/Dockerfile` (build stage only): a frontend stage with nsh, Rust
+       and pnpm, with `.nsh/out/<Name>` copied to `/app/web`. The `web_root`
+       config key and the server code stay unchanged;
      - `e2e/support/server.e2e.toml` paths;
-     - the Caddy and reverse-proxy examples.
+     - the Caddy and reverse-proxy examples, only where they name `web/` paths.
    - Desktop: `desktop/cmd/devtool` staging (`LUMILIO_WEB_DIST_PREBUILT` and
      `vp` calls) and `.github/workflows/release.yml`.
    - Taskfiles: the root `taskfile.yml` includes, `verify:generated` and the
      generators; delete the `web:` namespace and point workflows at
      `frontend:*`.
    - Every `.github/workflows/*.yml` path filter.
-   - `server/tools/terminology/terms.go`: read
-     `frontend/locales/**/*.yml`.
+   - `server/tools/terminology/terms.go` (a repository tool, not server
+     runtime): read `frontend/locales/**/*.yml`.
    - Skills to rewrite: `lumilio-ui`, `lumilio-integration-spec` (which
      becomes nsh test specs), `lumilio-e2e-spec` (new locator rules),
      `lumilio-frontend-i18n`, `lumilio-feature-doc`, `lumilio-write-a-test`,
@@ -458,15 +480,15 @@ test must be shown to fail first.
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | Pre-1.0 framework churn (883 PRs in 0.9). It is unconfirmed whether 0.9.0 is the first release covered by the compatibility promise. | Pin exactly (contract 4); S14 checks `nsh-compat`; upgrades only per minor release, each with the full gate |
+| R1 | Pre-1.0 framework churn (883 PRs in 0.9). 0.9.0 is the first release under the compatibility promise, so TSX code written against it keeps running on later releases; behaviour outside the promise (Rust, CLI, test strictness, CLDR output) can still change. | Pin exactly (contract 4); upgrades only per minor release, each with the full gate |
 | R2 | The Rust API is outside the compatibility promise; 0.9 removed Rust aliases | D11: keep nsh types only in thin `ext/` adapters |
 | R3 | Web is the first target but has the least published performance evidence (none for web; layout is Taffy, not CSS) | Hard gates S1, S2 and S14 before any parity work |
 | R4 | QuickJS on native hides costs that the web JIT absorbs | Heavy work in Rust; `workCounts` budgets run headless from Phase 1 |
-| R5 | Engine divergence (Intl, plurals, collation) | Contract 5; `tn()`; sorting on the server or in Rust; headless runs of every i18n test |
+| R5 | Engine divergence (Intl, plurals, collation) | Contract 5; `tn()`; sorting in Rust; headless runs of every i18n test |
 | R6 | No pilot safety net in an atomic rewrite | Phase 0 pilots the riskiest screens; `web/` stays deployable until the Phase 9 PR merges |
 | R7 | Ecosystem gaps (Leaflet, KaTeX-DOM, Base UI, dnd-kit, vidstack, swiper, sonner, qrcode) | Each has a planned replacement: WebView, TextView math, `packages/ui`, pan responders, `<Video>`, paging `List`, `ToastManager`, and QR generated in Rust (`media-core`) as a data URI |
 | R8 | About 95k LOC rewrite scope; the reference keeps moving during rc.2 | Contract 1 (freeze and parity log); phase-by-phase spec gating; the i18n script reruns at cutover |
-| R9 | Media URL rotation defeats image caches | S-1 before Phase 3 |
+| R9 | Media URL rotation defeats image caches while the server is unchanged | P2 token reuse; S1/S2 measure the cost; B-1 in the server backlog |
 | R10 | Mixed app forces Cargo builds; CI time; proxy CA blocks nsh's downloader in some environments | Cache `~/.nsh` and cargo; pre-seed the components with checksums; `ubuntu-24.04` |
 | R11 | Test-harness maturity gaps (label selector ambiguity, `ERR_NSH_TEST_COVERED` strictness) | Accessible-name contract 7; E2E stays the authority |
 | R12 | Unsigned nsh binaries and supply chain; nshm build scripts run with app permissions | sha256 verification in CI; review `nsh.lock` diffs |
@@ -493,10 +515,8 @@ The plan is done when all of the following hold.
   - The route-table test pins every `web/` path.
   - The terminology gate reads the YAML locales, and no key or placeholder
     goes missing between en and zh (`nsh check`).
-- **Serving.**
-  - Docker, Desktop and the reverse-proxy examples serve the nsh output with
-    the S-2 headers.
-  - Media loads without `mt` on same-origin sessions and is refused after
-    logout.
+- **Serving.** Docker, Desktop and the E2E stack serve the nsh output through
+  the unchanged `RegisterSPA` handler. Deep-link reloads work, and media stays
+  visible across a media-token rotation.
 - **Clean cutover.** `web/` and `wasm/` are gone; no `web:` task, workflow
   filter, skill or doc reference remains; `task test` runs the frontend gates.
