@@ -4,8 +4,10 @@
 # OpenAPI chain, and `wasm/` for the Rust crates behind the JS/WASM bundles.
 
 # OpenAPI: tools/openapi export (Huma) -> openapi-typescript -> redocly build-docs (`task dto`)
-server/docs/swagger.json        linguist-generated=true
-server/docs/swagger.yaml        linguist-generated=true
+# eol=lf: TestCommittedSpecIsTheExport compares the committed spec byte-for-byte
+# with the export, and a Windows checkout would otherwise convert it to CRLF.
+server/docs/swagger.json        linguist-generated=true text eol=lf
+server/docs/swagger.yaml        linguist-generated=true text eol=lf
 web/src/lib/http-commons/schema.d.ts linguist-generated=true
 site/docs/public/redoc-static.html   linguist-generated=true
 

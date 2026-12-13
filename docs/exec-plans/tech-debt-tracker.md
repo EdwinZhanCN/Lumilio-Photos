@@ -92,6 +92,24 @@ The two items of the 2026-10-26 Desktop correctness review are closed by the
 MyGo migration
 ([decision](../../.agents/decisions/2026-11-12-desktop-mygo-native-host.md)).
 
+- **Four Server storage tests fail on the Windows runner.** Owner:
+  `server/internal/storage/repository_barrier_test.go`,
+  `repository_access_stress_test.go` and
+  `server/internal/storage/assetsidecar/drain_test.go`. The
+  `desktop windows` job runs `server:test:ci`, and these four have failed
+  there on `dev` since at least 2026-12-05 (`44d47d07`):
+  - The two reconnect-drain tests and the access stress test move a
+    repository directory while the test holds a handle inside it. Windows
+    refuses that rename ("being used by another process"), so the scenario
+    the tests build cannot occur there.
+  - `TestDrainKeepsTheAssetQueuedWhileItsRepositoryIsUnavailable/not_writable`
+    makes the directory unwritable with POSIX permissions, which Windows
+    ignores.
+
+  Making them pass would mean skipping them per platform, which the rules
+  forbid, or writing Windows fixtures for the frozen `server/`. The new
+  Server's tests cover Windows on their own terms. Until then, the job is red
+  on every PR that runs it.
 - **The Windows package and installer have never run.** Owner:
   `desktop/cmd/devtool` and `.github/workflows/release.yml`.
   - The DLL staging keeps the proven `ntldd` closure but now runs before the
