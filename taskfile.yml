@@ -198,7 +198,12 @@ tasks:
     desc: Build the Server release image from this checkout and tag it LUMILIO_IMAGE
     cmds:
       - test -n "$LUMILIO_IMAGE" || { echo "LUMILIO_IMAGE is required (the tag to build)" >&2; exit 1; }
-      - docker buildx build --load --file server/Dockerfile --target runtime --tag "$LUMILIO_IMAGE" ${RELEASE_SMOKE_CACHE_FLAGS:-} .
+      # The labels a published image carries; release:smoke:fixture records them.
+      - >-
+        docker buildx build --load --file server/Dockerfile --target runtime --tag "$LUMILIO_IMAGE"
+        --label org.opencontainers.image.revision="$(git rev-parse HEAD)"
+        --label org.opencontainers.image.version=dev
+        ${RELEASE_SMOKE_CACHE_FLAGS:-} .
 
   release:smoke:up:
     desc: Install LUMILIO_IMAGE from the release bundle's Compose files into .local/release-smoke and wait for it (PULL=false for an image built locally)
