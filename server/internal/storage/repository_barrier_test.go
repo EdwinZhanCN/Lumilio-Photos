@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -141,6 +142,9 @@ func TestRemoveRepositoryIsBusyAtItsDrainDeadlineAndHandsTheBarrierBack(t *testi
 // records maintenance in the catalog, waits for the handle opened at the old
 // path, and only then moves the row; the row ends active at the new path.
 func TestReconnectRepositoryDrainsOpenHandlesBeforeItMovesTheRow(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows refuses to rename a directory while a handle inside it is open, so the external move this test makes cannot happen there")
+	}
 	_, manager := newCatalogRepositoryManager(t)
 	ctx := context.Background()
 	base := t.TempDir()
@@ -190,6 +194,9 @@ func TestReconnectRepositoryDrainsOpenHandlesBeforeItMovesTheRow(t *testing.T) {
 
 // A busy reconnect hands the row back with the reachability it had.
 func TestReconnectRepositoryIsBusyAtItsDrainDeadlineAndRestoresTheRow(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows refuses to rename a directory while a handle inside it is open, so the external move this test makes cannot happen there")
+	}
 	_, manager := newCatalogRepositoryManager(t)
 	ctx := context.Background()
 	base := t.TempDir()

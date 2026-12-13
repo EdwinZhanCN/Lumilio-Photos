@@ -123,9 +123,13 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   const { targets } = await api<StorageTargets>("/api/v1/storage/targets", { token });
   const primary = targets?.find((target) => target.role === "primary") ?? targets?.[0];
   if (!primary?.id || !primary.name) throw new Error("setup did not create a Primary Repository");
+  // Selectors show the Primary Repository by its product term, not by the name
+  // setup stored for it (getStorageEntityDisplayName).
+  const primaryLabel =
+    primary.role === "primary" ? t("productTerms.primaryRepository") : primary.name;
 
   // Upload through the page, as a user would.
-  await uploadThroughDialog(page, primary.name, {
+  await uploadThroughDialog(page, primaryLabel, {
     name: filename,
     mimeType: "image/jpeg",
     buffer: sampleJPEG(),
@@ -134,7 +138,7 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   // Browse until ingestion lands it, then open the detail view.
   const scopeToPrimary = async () => {
     await page.goto("/assets");
-    await chooseBrowseScope(page, primary.name as string);
+    await chooseBrowseScope(page, primaryLabel);
   };
   await expect(async () => {
     await scopeToPrimary();

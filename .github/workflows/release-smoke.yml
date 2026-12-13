@@ -1,5 +1,6 @@
-# Published-artifact smoke: the post-tag Docker checkpoint of rc-release.md
-# Phase 4 and the producer of the compatibility fixture (Phase 3). It pulls
+# Published-artifact smoke: the post-tag Docker checkpoint of a release and
+# the producer of its compatibility fixture (see
+# .agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md). It pulls
 # the Server image named in the dispatch from the registry, installs it the
 # way the release bundle does (its Compose file, a .env, two host directories),
 # drives the first-run wizard, an upload, browse, a backup and a restore
@@ -11,9 +12,10 @@
 name: Release smoke
 
 # A dispatch proves a published image (post-tag, by digest). A pull request
-# that changes the workflow, its Task targets, its spec, or the bundle's
-# Compose file proves the workflow itself against the current `edge` image,
-# so a broken smoke never waits for a release to be noticed.
+# that changes the workflow, its Task targets, its spec, the bundle's Compose
+# file, or the Dockerfile proves the workflow itself against an image built
+# from the pull request, so the spec and the image always come from the same
+# code and a broken smoke never waits for a release to be noticed.
 on:
     workflow_dispatch:
         inputs:
@@ -25,6 +27,7 @@ on:
         paths:
             - '.github/workflows/release-smoke.yml'
             - 'deploy/compose/compose.yml'
+            - 'server/Dockerfile'
             - 'taskfile.yml'
             - 'web/taskfile.yml'
             - 'web/e2e/specs/release-smoke.spec.ts'
@@ -48,7 +51,8 @@ jobs:
         runs-on: ubuntu-24.04
         timeout-minutes: 45
         env:
-            LUMILIO_IMAGE: ${{ inputs.image || 'ghcr.io/edwinzhancn/lumilio-server:edge' }}
+            # A dispatch names a published image; a pull request builds one.
+            LUMILIO_IMAGE: ${{ inputs.image || 'lumilio-server:release-smoke' }}
             # The release bundle's default deployment uses host networking;
             # localhost is what a first user on the host opens.
             LUMILIO_E2E_BASE_URL: http://localhost:6680
@@ -90,8 +94,24 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
+            # A docker-container builder plus the ACTIONS_* runtime env let the
+            # image build read and write the GitHub Actions layer cache.
+            - uses: docker/setup-buildx-action@v3
+              if: github.event_name == 'pull_request'
+            - uses: crazy-max/ghaction-github-runtime@v3
+              if: github.event_name == 'pull_request'
+
+            - name: Build the Server image from the pull request
+              if: github.event_name == 'pull_request'
+              run: task release:smoke:build
+              env:
+                  RELEASE_SMOKE_CACHE_FLAGS: >-
+                      --cache-from type=gha,scope=release-smoke
+                      --cache-from type=gha,scope=e2e-lumilio
+                      --cache-to type=gha,scope=release-smoke,mode=max
+
             - name: Install the image from the release bundle's Compose files
-              run: task release:smoke:up
+              run: task release:smoke:up PULL=${{ github.event_name == 'pull_request' && 'false' || 'true' }}
 
             - name: Run the first-run, upload, browse, backup, and restore journey
               run: task web:test:release-smoke

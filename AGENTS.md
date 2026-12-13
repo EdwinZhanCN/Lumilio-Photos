@@ -10,6 +10,23 @@ Lumilio Photos is local-first: preserve original media, keep repository and
 application-state ownership explicit, make ML/AI optional, and prefer boring
 configuration that boots and diagnoses cleanly.
 
+## Rewrites In Progress
+
+Both halves of the product are being rewritten, and rc.1 waits for them
+([decision](.agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md)):
+
+- **Server.** It is rewritten in `EdwinZhanCN/lumilio-server-next` against a
+  frozen HTTP contract and recordings of `server/` at `44d47d07`. Treat
+  `server/` as frozen, including the Server that `desktop/` runs in-process
+  and that `deploy/` ships. Change only build, tooling and test wiring that
+  leaves Server behaviour alone, and fix only data loss in an existing
+  install. New Server behaviour belongs in the
+  rewrite. Desktop host work that leaves Server behaviour alone, such as
+  #240's updater, is not frozen.
+- **Frontend.** It is rewritten on nsh in `frontend/`
+  ([plan](docs/exec-plans/active/frontend-nsh-rewrite.md)). `web/` is that
+  plan's frozen reference (its contract 1).
+
 ## Branch And Pull Request Routing
 
 - `dev` is the default integration branch. Create ordinary feature, fix,

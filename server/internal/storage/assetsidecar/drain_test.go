@@ -513,18 +513,22 @@ func TestDrainKeepsTheAssetQueuedWhileItsRepositoryIsUnavailable(t *testing.T) {
 		}
 	})
 	t.Run("not writable", func(t *testing.T) {
-		if os.Geteuid() == 0 {
-			t.Skip("root writes through directory permissions")
-		}
 		f := newDrainFixture(t)
 		asset, _ := f.asset()
 		f.entry(f.first, "photo.jpg", asset)
 		f.setFacts(asset, 4, false)
+		// A regular file where the mirror directory belongs makes every write
+		// under it fail on every OS and for every user, which POSIX directory
+		// permissions do not (Windows ignores them and root writes through
+		// them). The mirror root is not part of the obstruction check, so the
+		// failure is an ordinary write error, as on a read-only Repository.
 		mirror := onDisk(t, f.first.Path, layout.AssetSidecarDir())
-		if err := os.Chmod(mirror, 0o555); err != nil {
+		if err := os.RemoveAll(mirror); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _ = os.Chmod(mirror, 0o755) })
+		if err := os.WriteFile(mirror, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
 		batch := f.drain()
 		if len(batch.Assets) != 1 || batch.Assets[0].RetryAfter != assetsidecar.FailureRetry {
 			t.Fatalf("unwritable pass = %+v, want one Asset retried after %s", batch, assetsidecar.FailureRetry)

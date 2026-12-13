@@ -48,8 +48,14 @@ desktop) from the same code. Shipping those targets is not part of this plan.
   change this plan's architecture.
 - **No replacement of Desktop's MyGo host.** Desktop keeps serving the web
   build through `server/app` and `RegisterSPA`.
-- **No work on the rc.1 train.** rc.1 ships from `web/`. The cutover lands on
-  `dev` only after the `v26.1.0-rc.1` tag; see the rc1-sequence plan.
+- **No release work.** rc.1 is deferred until both rewrites are near
+  parity ([decision](../../../.agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md)).
+  The next release has a plan of its own, written then.
+- **No coupling to the Server rewrite.** `EdwinZhanCN/lumilio-server-next`
+  replaces `server/` and keeps its HTTP contract (`contract/openapi.json`,
+  taken from `dev` at `44d47d07`). `frontend/` targets that contract, so it
+  runs against either Server. The order of the two cutovers is the owner's
+  call.
 - **No new features** beyond what parity needs.
 - **No server changes.** Go code, the API, server configuration and the static
   handler stay as they are on `dev`. `frontend/` consumes them unchanged. The
@@ -100,7 +106,7 @@ The work must not violate these.
 
 1. **`web/` freeze.** Only these land in `web/` until cutover: generated
    contract updates (`schema.d.ts`, `problemRecovery.ts`, icons from their
-   generators) and fixes for release blockers on the rc.1/rc.2 train. A
+   generators) and fixes for data loss in an existing install. A
    behaviour fix that lands in `web/` gets a parity-log entry so `frontend/`
    gets the same fix.
 2. **API as-is.** This plan makes no server API changes. If `dev`'s API changes
@@ -411,7 +417,7 @@ and the owner decides.
 - Processing stage grid, the remaining settings (`SplitView`), and cloud.
 - Spec: the rest of `capabilities`.
 
-### Phase 9 — Parity gate and cutover (one PR, after the rc.1 tag)
+### Phase 9 — Parity gate and cutover (one PR, when the owner schedules it)
 
 1. **Parity gate.**
    - All 21 Playwright specs pass against the `frontend/` build on the Compose
@@ -420,7 +426,10 @@ and the owner decides.
    - The headless and `--target web` suites are green.
    - Performance budgets: S1, S14 and the route cold-start numbers are no worse
      than `web/`.
-   - A manual smoke follows `rc-smoke-checklist` on the frontend build.
+   - A smoke run of the core flows against the frontend build. The retired
+     rc smoke checklist (git `5ac439c`,
+     `docs/exec-plans/active/rc-smoke-checklist.md`) maps each flow to its
+     spec.
 2. **Cutover.** This changes about 150 files and about 555 `web/` references
    outside `web/`, plus 69 files that use the `web:` task namespace:
    - Image and serving:
@@ -475,6 +484,28 @@ test must be shown to fail first.
   confirms its DOM mapping.
 - **Spec intent.** A spec's assertions about data and API facts do not change.
   A change to a spec's intent needs an owner-accepted parity-log entry.
+
+## Known `web/` defects the rewrite fixes instead of porting
+
+These were tracker items against the frozen `web/`
+([decision](../../../.agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md)).
+Each one is a parity-log entry whose `frontend/` behaviour is the fixed one.
+
+- **Stop cannot abort a chunked upload mid-file.**
+  `web/src/lib/upload/uploadTransport.ts` `uploadFileInChunks` takes no
+  abort signal. The upload port (S7) takes one, and Stop ends the request in
+  flight.
+- **Share UI controls have no accessible names.**
+  - `AssetExportDialog.tsx` has icon-only Share, Studio and Add to album
+    buttons.
+  - `PublicShareGrid.tsx` has tiles that hold only an `alt=""` image.
+
+  Contract 7 requires a name on each, and the share specs then drive them
+  directly instead of going through the gallery bulk action.
+- **`useMergePeople` casts its response.** `packages/api` uses the generated
+  type for the merge response with no cast. If the type looks wrong, the
+  fault is in the contract, which is recorded for the Server rewrite rather
+  than cast around.
 
 ## Risk register
 

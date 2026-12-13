@@ -134,7 +134,13 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 	})
 	stopSampler := s.sampleReaderWaits()
 
-	for cycle := 1; cycle <= stressReconnects; cycle++ {
+	// The reconnect cycles move the tree while the workloads hold handles in
+	// it, which Windows refuses; there the workloads and the removal still run.
+	reconnects := stressReconnects
+	if runtime.GOOS == "windows" {
+		reconnects = 0
+	}
+	for cycle := 1; cycle <= reconnects; cycle++ {
 		s.awaitProgress()
 		current, err := s.db.ReaderQueries.GetRepository(ctx, s.id)
 		if err != nil {

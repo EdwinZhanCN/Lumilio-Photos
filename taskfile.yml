@@ -191,16 +191,31 @@ tasks:
   # directories, run the browser journey against it, and keep what it made as
   # the compatibility fixture. SUDO=sudo on runners where the container's app
   # user owns the bind mounts.
+  # Build the Server release image (the Dockerfile's runtime target) from this
+  # checkout and tag it LUMILIO_IMAGE, so a smoke run can prove unpublished
+  # code. RELEASE_SMOKE_CACHE_FLAGS carries the workflow's buildx cache flags.
+  release:smoke:build:
+    desc: Build the Server release image from this checkout and tag it LUMILIO_IMAGE
+    cmds:
+      - test -n "$LUMILIO_IMAGE" || { echo "LUMILIO_IMAGE is required (the tag to build)" >&2; exit 1; }
+      # The labels a published image carries; release:smoke:fixture records them.
+      - >-
+        docker buildx build --load --file server/Dockerfile --target runtime --tag "$LUMILIO_IMAGE"
+        --label org.opencontainers.image.revision="$(git rev-parse HEAD)"
+        --label org.opencontainers.image.version=dev
+        ${RELEASE_SMOKE_CACHE_FLAGS:-} .
+
   release:smoke:up:
-    desc: Install LUMILIO_IMAGE from the release bundle's Compose files into .local/release-smoke and wait for it
+    desc: Install LUMILIO_IMAGE from the release bundle's Compose files into .local/release-smoke and wait for it (PULL=false for an image built locally)
     vars:
       SMOKE_DIR: '{{.ROOT_DIR}}/.local/release-smoke'
+      PULL: '{{default "true" .PULL}}'
     cmds:
       - test -n "$LUMILIO_IMAGE" || { echo "LUMILIO_IMAGE is required (tag or @sha256 digest reference)" >&2; exit 1; }
       - mkdir -p {{.SMOKE_DIR}}/bundle {{.SMOKE_DIR}}/media {{.SMOKE_DIR}}/app-state
       - cp deploy/compose/compose.yml {{.SMOKE_DIR}}/bundle/compose.yml
       - printf 'LUMILIO_IMAGE=%s\nLUMILIO_STORAGE=%s\nLUMILIO_STATE=%s\n' "$LUMILIO_IMAGE" "{{.SMOKE_DIR}}/media" "{{.SMOKE_DIR}}/app-state" > {{.SMOKE_DIR}}/bundle/.env
-      - docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke pull --quiet
+      - '[ "{{.PULL}}" = "false" ] || docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke pull --quiet'
       - docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke up -d --wait --wait-timeout 180
 
   release:smoke:fixture:
