@@ -59,9 +59,9 @@ catalog schema that the rewrite depends on.
      Server that `desktop/` embeds and `deploy/` ships. Desktop host work
      that leaves Server behaviour alone, such as the updater in #240, is not
      frozen. A behaviour change there would make
-     the judge's recordings disagree with this repository. Only build and
-     tooling wiring changes, plus fixes for data loss in an existing
-     install.
+     the judge's recordings disagree with this repository. Only build,
+     tooling and test wiring that leaves Server behaviour alone changes,
+     plus fixes for data loss in an existing install.
    - `web/` is frozen as the reference of the frontend rewrite, under that
      plan's contract 1.
    - New behaviour lands in the rewrites, after parity.

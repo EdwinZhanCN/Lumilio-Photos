@@ -18,8 +18,9 @@ Both halves of the product are being rewritten, and rc.1 waits for them
 - **Server.** It is rewritten in `EdwinZhanCN/lumilio-server-next` against a
   frozen HTTP contract and recordings of `server/` at `44d47d07`. Treat
   `server/` as frozen, including the Server that `desktop/` runs in-process
-  and that `deploy/` ships. Change only build and tooling wiring, and fix
-  only data loss in an existing install. New Server behaviour belongs in the
+  and that `deploy/` ships. Change only build, tooling and test wiring that
+  leaves Server behaviour alone, and fix only data loss in an existing
+  install. New Server behaviour belongs in the
   rewrite. Desktop host work that leaves Server behaviour alone, such as
   #240's updater, is not frozen.
 - **Frontend.** It is rewritten on nsh in `frontend/`
