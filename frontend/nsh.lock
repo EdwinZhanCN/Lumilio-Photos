@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "lumilio-api",
+      "version": "0.0.0",
+      "path": "packages/api",
+      "exports": {
+        "lumilio-api": "src/index.ts"
+      }
+    },
+    {
+      "name": "lumilio-timeline",
+      "version": "0.1.0",
+      "path": "ext/lumilio-timeline",
+      "module": "lumilio-timeline"
+    },
+    {
+      "name": "lumilio-ui",
+      "version": "0.0.0",
+      "path": "packages/ui",
+      "exports": {
+        "lumilio-ui": "src/index.tsx",
+        "lumilio-ui/controls": "src/controls.tsx",
+        "lumilio-ui/overlays": "src/overlays.tsx",
+        "lumilio-ui/toast": "src/toast.tsx"
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+// Collections against stubbed facts: Utilities counts what the API knows and
+// opens its views; Favourites and a classifier view are walls of their filter.
+import { expect, open, test } from "nsh/test";
+
+const base = "*";
+const locks = { handlers: { "locks.acquire": "1", "locks.release": null } };
+type Options = NonNullable<Parameters<typeof open>[1]>;
+async function openApp(options: Options) {
+  try {
+    return await open("./App.tsx", { ...options, host: locks });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+    return await open("./App.tsx", options);
+  }
+}
+const me = { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } };
+
+test("Utilities counts its views and opens them; Favourites and Documents are walls of their filter", async () => {
+  const filters: string[] = [];
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/duplicates/summary*`]: { body: { pending_groups: 3 } },
+      [`GET ${base}/api/v1/share-links`]: { body: { items: [{ share_id: "s1", status: "active" }, { share_id: "s2", status: "revoked" }] } },
+      [`GET ${base}/api/v1/assets/tag-summaries*`]: (request: { url: string }) => {
+        const q = new URL(request.url).searchParams.get("q");
+        return { body: { tags: q === "document" ? [{ tag_name: "document", asset_count: 12 }] : [] } };
+      },
+      [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
+        const { filter } = JSON.parse(request.body ?? "{}");
+        filters.push(JSON.stringify({ liked: filter.liked, tag_name: filter.tag_name, tag_source: filter.tag_source }));
+        return { body: { items: [], limit: 50, offset: 0, total_visible: 0 } };
+      },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
+    },
+  });
+  await app.press("label:Utilities");
+  await app.waitFor("text:3 sets");
+  await app.waitFor("text:12 assets");
+  await app.waitFor("text:1 link");
+  await app.press("label:Documents");
+  await app.waitUntil(() => filters.some((f) => f.includes("document")));
+  expect(filters).toContain(JSON.stringify({ tag_name: "document", tag_source: "zeroshot" }));
+
+  await app.press("label:Favourites");
+  await app.waitUntil(() => filters.some((f) => f.includes("liked")));
+  expect(filters).toContain(JSON.stringify({ liked: true }));
+});
+
+test("Insights shows the shooting statistics, each row with its count; a year sums its days", async () => {
+  const years: string[] = [];
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/stats/focal-length*`]: { body: { data: [{ focal_length: 35, count: 7 }, { focal_length: 85, count: 2 }] } },
+      [`GET ${base}/api/v1/stats/camera-lens*`]: { body: { data: [{ camera_model: "X100V", lens_model: "", count: 5 }] } },
+      [`GET ${base}/api/v1/stats/time-distribution*`]: { body: { data: [{ value: 18, count: 4 }] } },
+      [`GET ${base}/api/v1/stats/available-years*`]: { body: { years: [2024, 2025] } },
+      [`GET ${base}/api/v1/stats/daily-activity*`]: (request: { url: string }) => {
+        const year = new URL(request.url).searchParams.get("year") ?? "";
+        years.push(year);
+        return { body: { data: year === "2025" ? [{ count: 3 }, { count: 4 }] : [{ count: 1 }] } };
+      },
+    },
+  });
+  await app.press("label:Utilities");
+  await app.press("label:Insights");
+  await app.waitFor("text:35 mm");
+  await app.waitFor("text:85 mm");
+  await app.waitFor("text:X100V");
+  await app.waitFor("text:Unknown");
+  await app.waitFor("text:6 PM");
+  // 2025's days sum to 7; the years run newest first.
+  await app.waitFor("text:2025");
+  expect(years.toSorted()).toEqual(["2024", "2025"]);
+  const texts = app.texts();
+  expect(texts.indexOf("2025")).toBeLessThan(texts.indexOf("2024"));
+  expect(texts[texts.indexOf("2025") + 1]).toBe("7");
+});
+
+test("Tags and Folders open walls of their tag and folder", async () => {
+  const filters: string[] = [];
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/assets/tag-summaries*`]: {
+        body: { tags: [{ tag_id: 1, tag_name: "beach", source: "user", asset_count: 2 }, { tag_id: 2, tag_name: "海滩", source: "zeroshot", asset_count: 5 }] },
+      },
+      [`GET ${base}/api/v1/assets/folders*`]: (request: { url: string }) => {
+        const path = new URL(request.url).searchParams.get("path");
+        if (path === "2025/Trip") return { body: { parent_path: path, folders: [] } };
+        return path
+          ? { body: { parent_path: path, folders: [{ repository_id: "r1", repository_name: "Family", folder_path: "2025/Trip", display_name: "Trip", asset_count: 3, depth: 2 }] } }
+          : { body: { parent_path: "", folders: [{ repository_id: "r1", repository_name: "Family", folder_path: "2025", display_name: "2025", asset_count: 9, depth: 1 }] } };
+      },
+      [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
+        const { filter } = JSON.parse(request.body ?? "{}");
+        filters.push(JSON.stringify({ tag_name: filter.tag_name, tag_source: filter.tag_source, folder_path: filter.folder_path, folder_recursive: filter.folder_recursive }));
+        return { body: { items: [], limit: 50, offset: 0, total_visible: 0 } };
+      },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
+    },
+  });
+  await app.press("label:Tags");
+  await app.waitFor("text:AI");
+  // web/'s order: most used first; the headers sort, a second press turns it.
+  const first = () => {
+    const texts = app.texts();
+    return texts.indexOf("beach") < texts.indexOf("海滩") ? "beach" : "海滩";
+  };
+  expect(first()).toBe("海滩");
+  await app.press("role:columnheader >> label:Tag");
+  await app.waitUntil(() => first() === "beach");
+  await app.press("role:columnheader >> label:Tag");
+  await app.waitUntil(() => first() === "海滩");
+  await app.press("role:columnheader >> label:Assets");
+  expect(first()).toBe("海滩");
+  await app.press("role:columnheader >> label:Assets");
+  await app.waitUntil(() => first() === "beach");
+  await app.press("label:海滩");
+  await app.waitFor("text:Added by image analysis.");
+  await app.waitUntil(() => filters.length > 0);
+  expect(filters).toContain(JSON.stringify({ tag_name: "海滩", tag_source: "zeroshot" }));
+
+  await app.press("label:Folders");
+  await app.waitFor("text:Family");
+  // web/'s tree: the chevron opens 2025's subfolders in place; Trip's has none.
+  await app.press("label:Show subfolders of 2025");
+  await app.waitFor("label:Hide subfolders of 2025");
+  await app.press("label:Show subfolders of Trip");
+  await app.waitFor("text:No subfolders.");
+  await app.press("label:Hide subfolders of 2025");
+  await app.waitFor("label:Show subfolders of 2025");
+  expect(app.count("label:Trip")).toBe(0);
+  await app.press("label:2025");
+  await app.waitFor("label:Trip");
+  await app.waitUntil(() => filters.some((f) => f.includes("folder_path")));
+  expect(filters).toContain(JSON.stringify({ folder_path: "2025", folder_recursive: true }));
+  await app.press("label:Trip");
+  await app.waitUntil(() => filters.some((f) => f.includes("2025/Trip")));
+});
+
+test("Duplicates keeps one of a set after a confirmation, and dismisses another", async () => {
+  const calls: string[] = [];
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const member = (n: number) => ({ asset: { asset_id: id(n), original_filename: `IMG_${n}.jpg`, width: 4000, height: 3000, mime_type: "image/jpeg" }, file_size: 2048, role: "candidate" });
+  let pending = [
+    { group_id: "g1", method: "exact", assets: [member(1), member(2)], asset_count: 2, recoverable_bytes: 2048, status: "pending" },
+    { group_id: "g2", method: "phash", assets: [member(3), member(4)], asset_count: 2, recoverable_bytes: 2048, status: "pending" },
+  ];
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1200,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`GET ${base}/api/v1/share-links`]: { body: { items: [] } },
+      [`GET ${base}/api/v1/assets/tag-summaries*`]: { body: { tags: [] } },
+      [`GET ${base}/api/v1/duplicates/summary*`]: () => ({ body: { pending_groups: pending.length, merged_groups: 0, dismissed_groups: 0, recoverable_bytes: 4096 } }),
+      [`GET ${base}/api/v1/duplicates/groups*`]: () => ({ body: { groups: pending } }),
+      [`POST ${base}/api/v1/duplicates/groups/*/merge`]: (request: { url: string; body?: string | null }) => {
+        calls.push(`merge ${request.url.split("/groups/")[1]} ${request.body}`);
+        pending = pending.filter((g) => g.group_id !== "g1");
+        return { body: { group_id: "g1", keeper_asset_id: id(1), merged_duplicates: [id(2)], recovered_bytes: 2048 } };
+      },
+      [`POST ${base}/api/v1/duplicates/groups/*/dismiss`]: (request: { url: string }) => {
+        calls.push(`dismiss ${request.url.split("/groups/")[1]}`);
+        pending = pending.filter((g) => g.group_id !== "g2");
+        return { body: {} };
+      },
+    },
+  });
+  await app.press("label:Utilities");
+  await app.press("label:Duplicates");
+  await app.waitFor("text:2 sets could free 4 KB.");
+  await app.press(`id:duplicate-candidate-${id(1)} >> label:Keep this one`);
+  await app.waitFor("text:Move 1 asset to Trash?");
+  expect(calls).toEqual([]);
+  await app.press("role:alertdialog >> label:Move 1 asset to Trash");
+  await app.waitUntil(() => calls.length === 1);
+  expect(calls[0]).toBe(`merge g1/merge {"keeper_asset_id":"${id(1)}"}`);
+  await app.waitFor("text:Kept one and moved 1 to Trash, freeing 2 KB.");
+  await app.press("id:duplicate-set-g2 >> label:Dismiss set");
+  await app.waitUntil(() => calls.length === 2);
+  expect(calls[1]).toBe("dismiss g2/dismiss");
+  await app.waitFor("text:No duplicates were found.");
+});

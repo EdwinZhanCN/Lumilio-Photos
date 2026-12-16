@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# User-local Zig accepts the freestanding spelling of Rust's bare wasm target.
+set -eu
+exec "${ZIG:?set ZIG to the Zig executable}" cc "${@/--target=wasm32-unknown-unknown/--target=wasm32-freestanding}"

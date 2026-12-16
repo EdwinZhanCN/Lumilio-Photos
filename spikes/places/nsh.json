@@ -1,0 +1,11 @@
+{
+  "name": "Places",
+  "id": "photos.lumilio.places",
+  "version": "0.1.0",
+  "build": 1,
+  "capabilities": {
+    "network": { "hosts": ["*"] },
+    "webview": { "hosts": ["tile.openstreetmap.org"] }
+  },
+  "web": { "base": "/" }
+}

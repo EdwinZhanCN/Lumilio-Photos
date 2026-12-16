@@ -1,0 +1,8 @@
+{
+  "name": "lumilio-ui gallery",
+  "id": "photos.lumilio.ui.gallery",
+  "version": "0.0.0",
+  "build": 1,
+  "theme": "../../../theme.json",
+  "dependencies": { "lumilio-ui": { "path": ".." } }
+}

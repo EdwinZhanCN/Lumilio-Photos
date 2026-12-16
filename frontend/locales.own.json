@@ -1,0 +1,39 @@
+{
+  "_comment": "Strings the rewrite needs that web/ has no translation for (web/ took them from a library's built-in labels). Same form as web/'s translation.json keys, flattened. convert-locales.mjs merges them and refuses a key web/ already has. The exportModal.retryTasks.* names are web/'s English defaults (config/retryTasks.ts), never in its catalog.",
+  "assets.mediaViewer.videoPlayer": {
+    "en": "Video Player - {{name}}",
+    "zh": "视频播放器 - {{name}}"
+  },
+  "exportModal.retryTasks.analyze.label": {
+    "en": "Metadata Extraction",
+    "zh": "元数据提取"
+  },
+  "exportModal.retryTasks.analyze.description": {
+    "en": "Extract EXIF and file metadata",
+    "zh": "提取 EXIF 和文件元数据"
+  },
+  "exportModal.retryTasks.derivatives.label": {
+    "en": "Thumbnail Generation",
+    "zh": "缩略图生成"
+  },
+  "exportModal.retryTasks.derivatives.description": {
+    "en": "Generate thumbnails at multiple sizes",
+    "zh": "生成多种尺寸的缩略图"
+  },
+  "exportModal.retryTasks.transcode.label": {
+    "en": "Media Transcoding",
+    "zh": "媒体转码"
+  },
+  "exportModal.retryTasks.transcode.description": {
+    "en": "Transcode video/audio to web-optimized formats",
+    "zh": "将视频/音频转码为适合网页的格式"
+  },
+  "exportModal.retryTasks.enrich.label": {
+    "en": "Image and Media Enrichment",
+    "zh": "图像与媒体增强"
+  },
+  "exportModal.retryTasks.enrich.description": {
+    "en": "Run enabled semantic, OCR, face, and classification analysis",
+    "zh": "运行已启用的语义、OCR、人脸和分类分析"
+  }
+}

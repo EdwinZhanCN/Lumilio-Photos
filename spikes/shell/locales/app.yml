@@ -1,0 +1,16 @@
+_version: 2
+auth.login.username:
+  en: Username
+  zh: 用户名
+auth.login.password:
+  en: Password
+  zh: 密码
+auth.login.continue:
+  en: Continue
+  zh: 继续
+auth.login.signIn:
+  en: Sign in
+  zh: 登录
+shell.nav.label:
+  en: Main
+  zh: 主导航

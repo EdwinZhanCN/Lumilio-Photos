@@ -1,0 +1,54 @@
+{
+  "name": "Lumilio Photos",
+  "id": "photos.lumilio.app",
+  "version": "0.0.0",
+  "build": 1,
+  "entry": "app/App.tsx",
+  "theme": "theme.json",
+  "capabilities": {
+    "host": [
+      "locks.acquire",
+      "locks.release",
+      "files.pick",
+      "files.release",
+      "files.hash",
+      "upload.send",
+      "upload.abort",
+      "upload.form",
+      "download.url",
+      "download.fetch",
+      "webauthn.create",
+      "webauthn.get",
+      "page.reload",
+      "studio.sample",
+      "studio.export"
+    ],
+    "network": {
+      "hosts": [
+        "*"
+      ]
+    },
+    "webview": {
+      "hosts": [
+        "tile.openstreetmap.org"
+      ]
+    },
+    "audio": true
+  },
+  "web": {
+    "base": "/",
+    "host": "host/host.js",
+    "history": true
+  },
+  "dependencies": {
+    "lumilio-api": {
+      "path": "packages/api"
+    },
+    "lumilio-ui": {
+      "path": "packages/ui"
+    },
+    "lumilio-timeline": {
+      "path": "ext/lumilio-timeline"
+    }
+  }
+}

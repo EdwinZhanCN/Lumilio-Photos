@@ -1,0 +1,1 @@
+../../e2e-music/support/assets.ts

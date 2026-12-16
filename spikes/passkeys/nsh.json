@@ -1,0 +1,11 @@
+{
+  "name": "Passkeys",
+  "id": "photos.lumilio.passkeys",
+  "version": "0.1.0",
+  "build": 1,
+  "capabilities": {
+    "host": ["passkeys.register", "passkeys.authenticate"],
+    "network": { "hosts": ["*"] }
+  },
+  "web": { "host": "host.js" }
+}

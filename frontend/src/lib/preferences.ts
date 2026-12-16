@@ -1,0 +1,85 @@
+// Theme and language preferences (plan Phase 1 step 8), kept on the device
+// through the storage port and applied app-wide. The shapes follow web/'s
+// (lib/theme/themePreferences.ts, lib/i18n.tsx): follow the system unless
+// the user chose.
+import { locale, setColorScheme, signal } from "nsh";
+import { setLocale } from "nsh/i18n";
+import { readPreference, writePreference } from "../platform/storage";
+
+export interface ThemePreference {
+  followSystem: boolean;
+  mode: "light" | "dark";
+}
+export type Language = "en" | "zh";
+/** Map tiles and place names follow it (web/'s region preference). */
+export type Region = "china" | "other";
+
+const defaultTheme: ThemePreference = { followSystem: true, mode: "light" };
+
+export const theme = signal<ThemePreference>(defaultTheme);
+/** `null`: the system's language. */
+export const language = signal<Language | null>(null);
+export const region = signal<Region>("other");
+/** The Repository the wall is scoped to; `null`: every Repository (web/'s browseRepositoryId). */
+export const browseRepositoryId = signal<string | null>(null);
+/** How often the app asks whether the Server answers (web/'s healthCheckIntervalMs), 1–50 s. */
+export const DEFAULT_HEALTH_CHECK_MS = 30_000;
+export const healthCheckIntervalMs = signal(DEFAULT_HEALTH_CHECK_MS);
+const clampHealthInterval = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? Math.max(1000, Math.min(50_000, value)) : DEFAULT_HEALTH_CHECK_MS);
+
+/** The language shown: the chosen one, or the system's when it is Chinese. */
+export const effectiveLanguage = (): Language => language() ?? (locale().toLowerCase().startsWith("zh") ? "zh" : "en");
+
+function normalizeTheme(value: unknown): ThemePreference {
+  const v = value as Partial<ThemePreference> | null;
+  return {
+    followSystem: typeof v?.followSystem === "boolean" ? v.followSystem : defaultTheme.followSystem,
+    mode: v?.mode === "dark" || v?.mode === "light" ? v.mode : defaultTheme.mode,
+  };
+}
+const normalizeLanguage = (value: unknown): Language | null => (value === "en" || value === "zh" ? value : null);
+
+function apply() {
+  setColorScheme(theme().followSystem ? "system" : theme().mode);
+  setLocale(language());
+}
+
+/** Reads and applies the saved preferences; call once before the first screen. */
+export async function loadPreferences() {
+  theme.set(normalizeTheme(await readPreference<unknown>("theme", defaultTheme)));
+  language.set(normalizeLanguage(await readPreference<unknown>("language", null)));
+  const savedRegion = await readPreference<unknown>("region", "other");
+  region.set(savedRegion === "china" ? "china" : "other");
+  const scope = await readPreference<unknown>("browseRepositoryId", null);
+  browseRepositoryId.set(typeof scope === "string" && scope.trim() ? scope.trim() : null);
+  healthCheckIntervalMs.set(clampHealthInterval(await readPreference<unknown>("healthCheckIntervalMs", DEFAULT_HEALTH_CHECK_MS)));
+  apply();
+}
+
+export async function setThemePreference(next: ThemePreference) {
+  theme.set(normalizeTheme(next));
+  apply();
+  await writePreference("theme", theme());
+}
+
+export async function setLanguagePreference(next: Language | null) {
+  language.set(next);
+  apply();
+  await writePreference("language", next);
+}
+
+export async function setRegionPreference(next: Region) {
+  region.set(next);
+  await writePreference("region", next);
+}
+
+export async function setBrowseRepositoryId(next: string | null) {
+  const normalized = next?.trim() || null;
+  browseRepositoryId.set(normalized);
+  await writePreference("browseRepositoryId", normalized);
+}
+
+export async function setHealthCheckInterval(next: number) {
+  healthCheckIntervalMs.set(clampHealthInterval(next));
+  await writePreference("healthCheckIntervalMs", healthCheckIntervalMs());
+}

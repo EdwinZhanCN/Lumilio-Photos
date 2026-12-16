@@ -1,0 +1,1 @@
+../../e2e-trash/support/assetActions.ts

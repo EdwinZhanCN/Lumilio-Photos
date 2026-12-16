@@ -1,0 +1,135 @@
+// Studio against stubbed facts: the viewer's Edit opens the asset in Studio,
+// whose sliders change the develop; Reset all undoes them; Utilities' Edited
+// then lists it. The preview's
+// pixels are the packaged-site probe's (spikes/nsh/e2e-studio): images load
+// outside the test's network stubs.
+import { expect, open, test } from "nsh/test";
+
+const base = "*";
+const locks = { handlers: { "locks.acquire": "1", "locks.release": null } };
+type Options = NonNullable<Parameters<typeof open>[1]>;
+async function openApp(options: Options) {
+  try {
+    return await open("./App.tsx", { ...options, host: locks });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+    return await open("./App.tsx", options);
+  }
+}
+const me = { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } };
+const id1 = "00000000-0000-4000-8000-000000000001";
+const photo = {
+  id: `media:${id1}`,
+  type: "media_item",
+  media_item: {
+    media_item_id: id1,
+    media_kind: "photo",
+    composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
+    primary_asset: { asset_id: id1, content_id: id1, type: "PHOTO", original_filename: "IMG_1.jpg", taken_time: "2025-03-10T10:00:00Z", width: 3, height: 2, mime_type: "image/jpeg", file_size: 1 },
+  },
+};
+
+test("Edit opens the asset in Studio; a slider changes the develop and Reset all undoes it", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`GET ${base}/api/v1/assets/${id1}*`]: { body: photo.media_item.primary_asset },
+      [`POST ${base}/api/v1/assets/list`]: { body: { items: [photo], limit: 50, offset: 0, total_visible: 1 } },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [{ month: "2025-03", count: 1, offset: 0 }], total_visible: 1 } },
+    },
+  });
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.press("label:Edit");
+  await app.waitFor("label:Exposure");
+  expect(app.enabled("label:Reset all adjustments")).toBe(false);
+  // Drag the slider's thumb to the right.
+  await app.drag("label:Exposure", { x: 80 });
+  await app.waitUntil(() => app.enabled("label:Reset all adjustments"));
+  // The readout beside Exposure shows the new stops (two decimals, above 0).
+  expect(app.texts().some((text) => /^\d\.\d\d$/.test(text) && Number(text) > 0)).toBe(true);
+  await app.press("label:Reset all adjustments");
+  await app.waitUntil(() => !app.enabled("label:Reset all adjustments"));
+  expect(app.texts()).toContain("0.00");
+  await app.press("label:Rotate right");
+  await app.waitUntil(() => app.enabled("label:Reset all adjustments"));
+  // Undo steps back through the edits: the turn, then the reset.
+  await app.press("label:Undo");
+  await app.waitUntil(() => !app.enabled("label:Reset all adjustments"));
+  await app.press("label:Undo");
+  await app.waitUntil(() => app.enabled("label:Reset all adjustments"));
+  expect(app.texts().some((text) => /^\d\.\d\d$/.test(text) && Number(text) > 0)).toBe(true);
+  // web/'s Edited: the asset opened in Studio is on this device's list, which
+  // Utilities counts, and Clear list forgets it.
+  await app.press("label:Utilities");
+  await app.waitFor("text:1 asset");
+  await app.press("label:Edited");
+  await app.waitFor("label:IMG_1.jpg");
+  await app.press("label:Clear list");
+  await app.press("role:alertdialog >> label:Clear list");
+  await app.waitFor("text:No edits yet");
+});
+
+test("Studio expands frame presets from EXIF, previews scrim and logo overlays, and clears/undoes them", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`PUT ${base}/api/v1/assets/${id1}/sidecar*`]: { body: {}, delay: 1000 },
+      [`GET ${base}/api/v1/assets/${id1}/exif*`]: {
+        body: {
+          asset_id: id1,
+          exif_raw: { Make: "Hasselblad", Model: "X2D 100C", LensModel: "XCD 55V", FocalLength: "55 mm", FNumber: 2.5, ExposureTime: "1/250", ISO: 64 },
+        },
+      },
+      [`GET ${base}/api/v1/assets/${id1}*`]: { body: photo.media_item.primary_asset },
+      [`POST ${base}/api/v1/assets/list`]: { body: { items: [photo], limit: 50, offset: 0, total_visible: 1 } },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [{ month: "2025-03", count: 1, offset: 0 }], total_visible: 1 } },
+    },
+  });
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.press("label:Edit");
+  await app.waitFor("label:Full");
+  await app.waitUntil(() => !app.texts().includes("This photo has no camera EXIF, so presets that print camera details will come out sparse."));
+
+  // Info bar · Full expands model, lens, EXIF line, and Hasselblad symbol logo.
+  await app.press("label:Full");
+  await app.waitFor("id:studio-frame");
+  await app.waitFor("text:X2D 100C");
+  expect(app.texts()).toContain("XCD 55V");
+  expect(app.count("id:studio-logo-hasselblad-symbol")).toBe(1);
+
+  // On photo · Settings only sets a scrim and removes padded frame margin.
+  await app.press("label:Settings only");
+  await app.waitFor("id:studio-scrim");
+  expect(app.count("id:studio-logo-hasselblad-symbol")).toBe(0);
+  expect(app.texts()).toContain("Aperture | f/2.5       Shutter | 1/250s       ISO | 64");
+
+  // Remove the frame while Save is in flight. Only the submitted edit is
+  // saved, so removing the frame stays dirty until Undo restores it.
+  await app.press("label:Save");
+  expect(app.enabled("label:Save")).toBe(false);
+  await app.press("label:Remove frame");
+  await app.waitUntil(() => app.count("id:studio-frame") === 0);
+  expect(app.count("id:studio-scrim")).toBe(0);
+  await app.waitFor("text:Sidecar saved");
+  expect(app.enabled("label:Save")).toBe(true);
+  await app.press("label:Undo");
+  await app.waitFor("id:studio-scrim");
+  expect(app.count("id:studio-logo-hasselblad-symbol")).toBe(0);
+  expect(app.enabled("label:Save")).toBe(false);
+});

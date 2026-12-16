@@ -1,0 +1,11 @@
+{
+  "name": "lumilio-ui",
+  "version": "0.0.0",
+  "nsh": ">=0.9.0",
+  "exports": {
+    "lumilio-ui": "src/index.tsx",
+    "lumilio-ui/controls": "src/controls.tsx",
+    "lumilio-ui/overlays": "src/overlays.tsx",
+    "lumilio-ui/toast": "src/toast.tsx"
+  }
+}
