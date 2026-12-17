@@ -1,106 +1,171 @@
-// web/'s music artist page: the artist, Play and Shuffle (a Server queue of
-// the artist's tracks), their album and track counts, the tracks, each
-// playing the artist from it, and Edit artist (a rename at the artist's
-// revision). The trail is Music / Artists / name.
-import { signal, Text, View } from "nsh";
+// web/'s MusicArtistDetailsFlow: a typographic header (the "Artist" eyebrow,
+// the name; Sort, Shuffle, the favourite, More with Edit artist, and Play),
+// the credit's album and track counts, then every Track credited to them,
+// fifty at a time, each playing the artist from it. The trail is Music /
+// Artists / name.
+import { signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading, Spinner } from "lumilio-ui";
-import { Dialog } from "lumilio-ui/overlays";
+import { Button, Field, Icon, IconButton } from "lumilio-ui";
+import { Dialog, Menu } from "lumilio-ui/overlays";
+import { CollectionState, EmptyState, type CollectionStatus } from "../../components/collection";
+import { SpecStrip } from "../../components/ledger";
+import { PageHeader, TablePage } from "../../components/page";
 import { useBreadcrumbs } from "../../lib/breadcrumbs";
-import { localizeAPIProblem } from "../../lib/problem";
-import { toast } from "../../lib/toast";
-import { getArtist, listArtistTracks, renameArtist } from "./api";
+import { getArtist, listArtistTracks, PAGE_SIZE, renameArtist } from "./api";
 import type { MusicArtist, MusicPlaybackSource, MusicTrack } from "./model";
+import { FavoriteButton, musicFeedback, MusicDetailStatus, MusicPagination } from "./MusicParts";
 import { playSource, shuffle } from "./player";
-import { TrackTable } from "./MusicPage";
+import { SortMenu, type MusicSortValue } from "./SortMenu";
+import { TrackTable } from "./TrackTable";
 
 export function MusicArtistPage(props: { artistId: string; navigate: (path: string) => void }) {
   const artist = signal<MusicArtist | null>(null);
+  const artistFailed = signal(false);
   const tracks = signal<MusicTrack[] | null>(null);
-  const failure = signal("");
+  const total = signal(0);
+  const tracksFailed = signal(false);
+  const sort = signal<MusicSortValue>("");
+  const offset = signal(0);
   const editing = signal(false);
   const name = signal("");
-  const saving = signal(false);
-  const editError = signal("");
-  const fail = (error: unknown) => failure.set(localizeAPIProblem(error, t("music.loadError")));
-  const load = () => {
-    void getArtist(props.artistId).then((value) => artist.set(value), fail);
-    void listArtistTracks(props.artistId).then((page) => tracks.set(page.items), fail);
+  const feedback = musicFeedback();
+  // Writes only when the answer arrives (the first loads run in the body);
+  // a retry or a new page clears the last one first.
+  const loadArtist = () =>
+    void getArtist(props.artistId).then(
+      (value) => {
+        artistFailed.set(false);
+        artist.set(value);
+      },
+      () => artistFailed.set(true),
+    );
+  let request = 0;
+  const loadTracks = (from = untracked(offset), order = untracked(sort)) => {
+    const mine = ++request;
+    void listArtistTracks(props.artistId, from, order).then(
+      (page) => {
+        if (mine !== request) return;
+        tracksFailed.set(false);
+        tracks.set(page.items);
+        total.set(page.total);
+      },
+      () => mine === request && tracksFailed.set(true),
+    );
   };
-  load();
-  useBreadcrumbs(() => [{ label: t("music.title"), to: "/music" }, { label: t("music.views.artists"), to: "/music" }, { label: artist()?.display_name || t("music.views.artists") }]);
-  const source: MusicPlaybackSource = { kind: "query", artist_id: props.artistId, query: "" } as MusicPlaybackSource;
-  const play = (selected?: MusicTrack) => void playSource(source, selected);
-  async function save() {
-    saving.set(true);
-    editError.set("");
-    try {
-      await renameArtist(artist()!, name().trim());
+  const reloadTracks = () => {
+    tracksFailed.set(false);
+    tracks.set(null);
+    loadTracks();
+  };
+  untracked(() => {
+    loadArtist();
+    loadTracks();
+  });
+  useBreadcrumbs(() => [
+    { label: t("music.title"), to: "/music" },
+    { label: t("music.views.artists"), to: "/music?view=artists" },
+    { label: artist()?.display_name || t("music.views.artists") },
+  ]);
+  const source = (): MusicPlaybackSource => ({ kind: "query", artist_id: props.artistId, query: "", sort: sort() || undefined }) as MusicPlaybackSource;
+  const changeSort = (value: MusicSortValue) => {
+    sort.set(value);
+    offset.set(0);
+    reloadTracks();
+  };
+  const page = (next: number) => {
+    offset.set(next);
+    reloadTracks();
+  };
+  const save = () => {
+    if (!name().trim() || !artist()) return;
+    void feedback.run(() => renameArtist(artist()!, name())).then((ok) => {
+      if (!ok) return;
       editing.set(false);
-      toast(t("settings.section.saved"), { tone: "success" });
-      load();
-    } catch (error) {
-      editError.set(localizeAPIProblem(error, t("music.loadError")));
-    } finally {
-      saving.set(false);
-    }
-  }
+      loadArtist();
+    });
+  };
+  const status = (): CollectionStatus => (tracksFailed() ? "error" : tracks() === null ? "loading" : tracks()!.length === 0 ? "empty" : "ready");
   return (
-    <View class="flex-1 gap-4">
-      {failure() ? (
-        <Alert tone="danger">{failure()}</Alert>
-      ) : !artist() ? (
-        <Spinner label={t("common.loading")} />
-      ) : (
-        <View class="gap-4">
-          <View class="flex-row flex-wrap items-end gap-3">
-            <View class="min-w-0 flex-1 gap-0.5">
-              <Text class="text-xs text-fg-subtle">{t("music.artist.label")}</Text>
-              <Heading level={1}>{artist()!.display_name}</Heading>
-              <Text class="text-sm text-fg-muted">{`${t("music.columns.albums")} ${artist()!.album_count ?? 0} · ${t("music.columns.tracks")} ${artist()!.track_count ?? 0}`}</Text>
-            </View>
-            <Button
-              variant="ghost"
-              label={t("music.actions.editArtist")}
-              onPress={() => {
-                name.set(artist()!.display_name ?? "");
-                editError.set("");
-                editing.set(true);
-              }}
+    <If
+      when={artist()}
+      else={<MusicDetailStatus title={t("music.artist.label")} status={artistFailed() ? "error" : "loading"} onRetry={() => { artistFailed.set(false); loadArtist(); }} />}
+    >
+      <TablePage
+        header={
+          <View class="gap-4">
+            <PageHeader
+              eyebrow={t("music.artist.label")}
+              title={artist()?.display_name ?? ""}
+              actions={
+                <>
+                  <SortMenu sort={sort()} onSortChange={changeSort} />
+                  <IconButton
+                    label={t("music.player.shuffle")}
+                    pressed={shuffle()}
+                    icon={<Icon name="lucide/shuffle" />}
+                    onPress={() => {
+                      shuffle.set(true);
+                      void playSource(source());
+                    }}
+                  />
+                  <FavoriteButton kind="artist" id={artist()?.artist_id} favorite={artist()?.favorite} revision={artist()?.revision} onChanged={loadArtist} />
+                  <Menu
+                    items={[{ id: "edit", label: t("music.actions.editArtist"), icon: "lucide/pencil" }]}
+                    onSelect={() => {
+                      feedback.reset();
+                      name.set(artist()?.display_name ?? "");
+                      editing.set(true);
+                    }}
+                    trigger={<IconButton hasPopup label={t("music.actions.more")} icon={<Icon name="lucide/ellipsis" />} onPress={() => {}} />}
+                  />
+                  <Button variant="primary" leadingIcon="lucide/play" label={t("music.player.play")} onPress={() => void playSource(source())} />
+                </>
+              }
             />
-            <Button
-              label={t("music.player.shuffle")}
-              leadingIcon="lucide/shuffle"
-              disabled={(tracks() ?? []).length === 0}
-              onPress={() => {
-                shuffle.set(true);
-                play();
-              }}
+            <SpecStrip
+              items={[
+                { label: t("music.columns.albums"), value: artist()?.album_count ?? 0 },
+                { label: t("music.columns.tracks"), value: artist()?.track_count ?? 0 },
+              ]}
             />
-            <Button variant="primary" leadingIcon="lucide/play" label={t("music.player.play")} disabled={(tracks() ?? []).length === 0} onPress={() => play()} />
           </View>
-          {tracks() === null ? (
-            <Spinner label={t("common.loading")} />
-          ) : tracks()!.length === 0 ? (
-            <Text class="text-sm text-fg-muted">{t("music.artist.emptyTracks")}</Text>
-          ) : (
-            <TrackTable tracks={tracks()!} onPlay={(index) => play(tracks()![index])} onOpen={(track) => props.navigate(`/music/tracks/${track.track_id}`)} />
-          )}
-        </View>
-      )}
-      {/* Always mounted, opened by state: a removed open Dialog stayed on screen (Chromium). */}
-      <Dialog
-          open={editing()}
-          title={t("music.actions.editArtist")}
-          onClose={() => editing.set(false)}
-          footer={[
-            <Button variant="ghost" label={t("common.cancel")} disabled={saving()} onPress={() => editing.set(false)} />,
-            <Button variant="primary" label={t("music.actions.save")} disabled={saving() || name().trim().length === 0 || name().trim() === artist()?.display_name} onPress={() => void save()} />,
-          ]}
+        }
+      >
+        <CollectionState
+          status={status()}
+          empty={<EmptyState icon="music" title={t("music.artist.emptyTracks")} />}
+          error={{ message: t("music.loadError"), onRetry: reloadTracks }}
         >
-          {editError() ? <Alert tone="danger">{editError()}</Alert> : null}
-          <Field label={t("music.columns.artist")} value={name()} onChange={name.set} autoFocus />
+          <TrackTable tracks={tracks() ?? []} source={source()} indexOffset={offset()} navigate={props.navigate} onChanged={() => loadTracks()} />
+        </CollectionState>
+        <If when={total() > PAGE_SIZE}>
+          <MusicPagination
+            offset={offset()}
+            pageSize={PAGE_SIZE}
+            total={total()}
+            busy={tracks() === null}
+            onPrevious={() => page(Math.max(0, offset() - PAGE_SIZE))}
+            onNext={() => page(offset() + PAGE_SIZE)}
+          />
+        </If>
+        {/* Always mounted, opened by state: a removed open Dialog stayed on screen (Chromium). */}
+        <Dialog
+          open={editing()}
+          size="sm"
+          title={t("music.actions.editArtist")}
+          dismissible={!feedback.pending()}
+          onClose={() => editing.set(false)}
+          error={feedback.status() === "error" ? feedback.message() : undefined}
+          footer={
+            <>
+              <Button variant="ghost" label={t("common.cancel")} disabled={feedback.pending()} onPress={() => editing.set(false)} />
+              <Button variant="primary" label={t("music.actions.save")} pending={feedback.pending()} disabled={!name().trim()} onPress={save} />
+            </>
+          }
+        >
+          <Field label={t("music.columns.artist")} required value={name()} autoFocus onChange={(value) => name.set(value)} onSubmit={save} />
         </Dialog>
-    </View>
+      </TablePage>
+    </If>
   );
 }

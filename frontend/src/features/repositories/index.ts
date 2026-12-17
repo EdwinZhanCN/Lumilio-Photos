@@ -20,3 +20,4 @@ export {
   type RepositoryRole,
 } from "./options";
 export { StoragePage } from "./storage/StoragePage";
+export { ScopeSelect } from "./ScopeSelect";

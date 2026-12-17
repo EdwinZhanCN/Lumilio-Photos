@@ -5,7 +5,7 @@
 // reads as failed here.
 import { Image, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Icon, IconButton } from "lumilio-ui";
+import { Icon, IconButton, Pressable, TextLink } from "lumilio-ui";
 import { assetUrls, refreshMediaToken } from "../../../lib/assets";
 import { api } from "../../../lib/session";
 
@@ -29,10 +29,8 @@ export function SimilarRail(props: { assetId: string; onOpen: (hitId: string) =>
     <View web={{ element: "aside" }} accessibilityLabel={t("assets.mediaViewer.similar")} class="gap-2 border-t border-on-media-border bg-media-panel px-4 py-3">
       <View class="flex-row items-center gap-3">
         <Text class="flex-1 text-xs font-medium text-on-media-muted">{t("assets.mediaViewer.similar")}</Text>
-        <View role="link" accessibilityLabel={t("assets.mediaViewer.similarSeeAll")} onPress={props.onSeeAll}>
-          <Text class="text-xs text-on-media">{t("assets.mediaViewer.similarSeeAll")}</Text>
-        </View>
-        <IconButton size="sm" label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={props.onClose} />
+        <TextLink label={t("assets.mediaViewer.similarSeeAll")} tone="onMedia" size="xs" onPress={props.onSeeAll} />
+        <IconButton size="sm" onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={props.onClose} />
       </View>
       {failed() ? (
         <Text class="text-sm text-on-media-muted">{t("assets.mediaViewer.similarError")}</Text>
@@ -43,9 +41,9 @@ export function SimilarRail(props: { assetId: string; onOpen: (hitId: string) =>
       ) : (
         <View class="flex-row gap-2">
           {hits()!.map((hit) => (
-            <View role="button" accessibilityLabel={hit.original_filename ?? hit.asset_id} onPress={() => props.onOpen(hit.asset_id)} class="size-14 overflow-hidden rounded-sm">
+            <Pressable label={hit.original_filename ?? hit.asset_id} onPress={() => props.onOpen(hit.asset_id)} class="size-14 overflow-hidden rounded-sm">
               <Image src={assetUrls.thumbnail(hit.asset_id, "small")} accessibilityElementsHidden class="size-14" style={{ objectFit: "cover" }} />
-            </View>
+            </Pressable>
           ))}
         </View>
       )}

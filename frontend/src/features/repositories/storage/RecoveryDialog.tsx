@@ -6,8 +6,9 @@
 // and Delete from disk, confirmed, as web/ offers them per item.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Icon, IconButton, Spinner } from "lumilio-ui";
-import { ConfirmDialog, Dialog, Menu } from "lumilio-ui/overlays";
+import { Alert, Button, Skeleton, TextLink } from "lumilio-ui";
+import { DefinitionList, Group, Row } from "../../../components/ledger";
+import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
 import { formatBytes } from "../../../lib/format";
 import { toast } from "../../../lib/toast";
 import { recoveryClassLabel, recoveryDispositionLabel } from "./recoveryCopy";
@@ -37,83 +38,78 @@ export function RecoveryDialog(props: { repositoryId: string; name: string; navi
       exporting.set(null);
     }
   }
+  const deleteFailure = signal("");
   async function confirmDelete() {
     const item = pendingDelete();
     if (!item?.id) return;
+    deleteFailure.set("");
     try {
       await deleteRecoveryItem(props.repositoryId, item.id);
       toast(t("storagePanel.recovery.deleted", { name: recoveryItemFilename(item) }), { tone: "success" });
       load();
     } catch (failure) {
-      toast(localizeAPIProblem(failure, t("storagePanel.recovery.actionFailed")), { tone: "danger" });
+      // web/'s ConfirmDialog keeps the failure inside, the dialog open.
+      deleteFailure.set(localizeAPIProblem(failure, t("storagePanel.recovery.actionFailed")));
+      throw failure;
     }
   }
+
   return (
-    <Dialog open title={t("storagePanel.recovery.title")} description={t("storagePanel.recovery.intro", { name: props.name })} onClose={props.onClose} footer={<Button variant="ghost" label={t("common.close")} onPress={props.onClose} />}>
-      {error() ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{error()}</Alert>
-      ) : !inventory() ? (
-        <Spinner label={t("common.loading")} />
-      ) : (
-        <View class="gap-2">
-          <View class="flex-row gap-3">
-            <Text class="w-32 text-sm text-fg-muted">{t("storagePanel.recovery.heldTrash")}</Text>
-            {held() > 0 ? (
-              <View role="link" accessibilityLabel={tn("storagePanel.recovery.heldTrashValue", held())} onPress={() => props.navigate(`/storage/${props.repositoryId}/trash`)}>
-                <Text class="text-sm text-accent-text">{tn("storagePanel.recovery.heldTrashValue", held())}</Text>
-              </View>
-            ) : (
-              <Text class="text-sm text-fg">{t("storagePanel.recovery.none")}</Text>
-            )}
+    <Dialog open size="lg" title={t("storagePanel.recovery.title")} description={t("storagePanel.recovery.intro", { name: props.name })} onClose={props.onClose} footer={<Button label={t("common.close")} onPress={props.onClose} />}>
+      <If when={!error()} else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{error()}</Alert>}>
+        <If when={inventory()} else={<View accessibilityState={{ busy: true }} class="gap-2"><Skeleton width={192} height={16} /><Skeleton height={44} /><Skeleton height={44} /></View>}>
+          <View class="gap-4">
+            <DefinitionList
+              labelWidth={128}
+              items={[
+                {
+                  label: t("storagePanel.recovery.heldTrash"),
+                  value: held() > 0
+                    ? <TextLink label={tn("storagePanel.recovery.heldTrashValue", held())} class="self-start" onPress={() => props.navigate(`/storage/${props.repositoryId}/trash`)} />
+                    : t("storagePanel.recovery.none"),
+                },
+                ...receipts().map((receipt, index) => ({
+                  label: receipts().length > 1 ? t("storagePanel.recovery.receiptNumbered", { number: index + 1 }) : t("storagePanel.recovery.receipt"),
+                  value: formatDateTime((receipt as { recorded_at?: string }).recorded_at, effectiveLanguage()),
+                })),
+              ]}
+            />
+            <If when={items().length > 0} else={<Text class="text-sm text-fg-muted">{t("storagePanel.recovery.empty")}</Text>}>
+              <Group
+                label={t("storagePanel.recovery.title")}
+                nameLabel={t("storagePanel.recovery.column.file")}
+                columns={[
+                  { label: t("storagePanel.recovery.column.kept"), width: 136 },
+                  { label: t("storagePanel.recovery.column.size"), align: "right", width: 80 },
+                ]}
+              >
+                <Each of={items()} key={(item) => item.id ?? recoveryItemFilename(item)}>
+                  {(item) => {
+                    const name = () => recoveryItemFilename(item());
+                    const actions = () => (item().actions ?? []) as string[];
+                    return (
+                      <Row
+                        name={name()}
+                        description={[recoveryClassLabel(item().class), item().detail].filter(Boolean).join(". ")}
+                        cells={[recoveryDispositionLabel(item().disposition), item().size ? formatBytes(item().size!, 1) : null]}
+                        action={actions().includes("export")
+                          ? <Button size="sm" leadingIcon="lucide/download" label={t("storagePanel.recovery.export")} pending={exporting() === item().id} onPress={() => void runExport(item())} />
+                          : null}
+                        menuLabel={t("storagePanel.actionsFor", { name: name() })}
+                        menu={actions().includes("delete") ? [{ id: "delete", label: t("storagePanel.recovery.deleteItem", { name: name() }), icon: "lucide/trash-2", destructive: true }] : undefined}
+                        onMenuSelect={() => {
+                          deleteFailure.set("");
+                          pendingDelete.set(item());
+                        }}
+                      />
+                    );
+                  }}
+                </Each>
+              </Group>
+            </If>
           </View>
-          {receipts().map((receipt, index) => (
-            <View class="flex-row gap-3">
-              <Text class="w-32 text-sm text-fg-muted">
-                {receipts().length > 1 ? t("storagePanel.recovery.receiptNumbered", { number: index + 1 }) : t("storagePanel.recovery.receipt")}
-              </Text>
-              <Text class="text-sm text-fg">{formatDateTime((receipt as { recorded_at?: string }).recorded_at, effectiveLanguage())}</Text>
-            </View>
-          ))}
-          {items().length === 0 ? (
-            <Text class="text-sm text-fg-muted">{t("storagePanel.recovery.empty")}</Text>
-          ) : (
-            <View role="table" accessibilityLabel={t("storagePanel.recovery.title")} class="overflow-hidden rounded-lg border border-border">
-              <View role="row" class="flex-row items-center gap-3 bg-bg-sunken px-3 py-2">
-                <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("storagePanel.recovery.column.file")}</Text></View>
-                <View role="columnheader" class="w-28"><Text class="text-xs text-fg-subtle">{t("storagePanel.recovery.column.kept")}</Text></View>
-                <View role="columnheader" class="w-16 items-end"><Text class="text-xs text-fg-subtle">{t("storagePanel.recovery.column.size")}</Text></View>
-                <View role="columnheader" class="w-28" />
-              </View>
-              {items().map((item) => {
-                const name = recoveryItemFilename(item);
-                const actions = (item.actions ?? []) as string[];
-                return (
-                  <View role="row" class="flex-row items-center gap-3 border-t border-border px-3 py-2">
-                    <View role="cell" class="min-w-0 flex-1">
-                      <Text class="text-sm font-medium text-fg">{name}</Text>
-                      <Text class="text-xs text-fg-muted">{[recoveryClassLabel(item.class), item.detail].filter(Boolean).join(". ")}</Text>
-                    </View>
-                    <View role="cell" class="w-28"><Text class="text-xs text-fg">{recoveryDispositionLabel(item.disposition)}</Text></View>
-                    <View role="cell" class="w-16 items-end"><Text class="text-xs text-fg">{item.size ? formatBytes(item.size, 1) : "—"}</Text></View>
-                    <View role="cell" class="w-28 flex-row items-center justify-end gap-1">
-                      {actions.includes("export") ? (
-                        <Button size="sm" leadingIcon="lucide/download" label={t("storagePanel.recovery.export")} disabled={exporting() === item.id} onPress={() => void runExport(item)} />
-                      ) : null}
-                      {actions.includes("delete") ? (
-                        <Menu
-                          trigger={<IconButton size="sm" label={t("storagePanel.actionsFor", { name })} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
-                          items={[{ id: "delete", label: t("storagePanel.recovery.deleteItem", { name }), destructive: true }]}
-                          onSelect={() => pendingDelete.set(item)}
-                        />
-                      ) : null}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
-      )}
+        </If>
+      </If>
       <ConfirmDialog
         open={pendingDelete() !== null}
         destructive
@@ -121,8 +117,12 @@ export function RecoveryDialog(props: { repositoryId: string; name: string; navi
         description={t("storagePanel.recovery.deleteWarning")}
         confirmLabel={t("storagePanel.recovery.confirmDelete", { name: pendingDelete() ? recoveryItemFilename(pendingDelete()!) : "" })}
         cancelLabel={t("common.cancel")}
-        onConfirm={() => void confirmDelete()}
-        onClose={() => pendingDelete.set(null)}
+        error={deleteFailure() || undefined}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          deleteFailure.set("");
+          pendingDelete.set(null);
+        }}
       />
     </Dialog>
   );

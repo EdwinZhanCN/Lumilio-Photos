@@ -7,6 +7,9 @@
   "theme": "theme.json",
   "capabilities": {
     "host": [
+      "location.availability",
+      "location.current",
+      "keyboard.apple",
       "locks.acquire",
       "locks.release",
       "files.pick",
@@ -16,6 +19,7 @@
       "upload.abort",
       "upload.form",
       "download.url",
+      "download.text",
       "download.fetch",
       "webauthn.create",
       "webauthn.get",
@@ -28,9 +32,11 @@
         "*"
       ]
     },
-    "webview": {
-      "hosts": [
-        "tile.openstreetmap.org"
+    "openUrl": {
+      "schemes": [
+        "https",
+        "http",
+        "mailto"
       ]
     },
     "audio": true

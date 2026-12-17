@@ -3,7 +3,7 @@
 // Years come from the per-day activity of each available year, summed; one
 // failed year fails the section, so a partial total never shows as complete.
 import { t } from "nsh/i18n";
-import { api } from "../../../lib/session";
+import { api, bounded } from "../../../lib/session";
 
 export interface InsightRow {
   key: string;
@@ -52,23 +52,25 @@ export function yearRows(years: { year: number; count: number }[]): InsightRow[]
 
 const scope = (repositoryId: string | null) => (repositoryId ? { repository_id: repositoryId } : {});
 
-async function get<T>(path: string, query: Record<string, unknown>): Promise<T> {
-  const { data, error } = await api.GET(path as never, { params: { query } } as never);
+async function get<T>(path: string, query: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  const { data, error } = await api.GET(path as never, { params: { query }, signal: signal && bounded(signal) } as never);
   if (error || !data) throw error ?? new Error("no data");
   return data as T;
 }
 
-export const loadFocal = async (repositoryId: string | null) => focalRows((await get<{ data?: Bucket[] }>("/api/v1/stats/focal-length", scope(repositoryId))).data ?? []);
-export const loadCameras = async (repositoryId: string | null) =>
-  cameraRows((await get<{ data?: Combination[] }>("/api/v1/stats/camera-lens", { limit: CAMERA_LENS_LIMIT, ...scope(repositoryId) })).data ?? []);
-export const loadHours = async (repositoryId: string | null, language: string) =>
-  hourRows((await get<{ data?: Hour[] }>("/api/v1/stats/time-distribution", { type: "hourly", ...scope(repositoryId) })).data ?? [], language);
-export async function loadYears(repositoryId: string | null): Promise<InsightRow[]> {
-  const years = (await get<{ years?: number[] }>("/api/v1/stats/available-years", scope(repositoryId))).years ?? [];
+// `signal` aborts a load the page no longer wants (a newer scope's replaced it).
+export const loadFocal = async (repositoryId: string | null, signal?: AbortSignal) =>
+  focalRows((await get<{ data?: Bucket[] }>("/api/v1/stats/focal-length", scope(repositoryId), signal)).data ?? []);
+export const loadCameras = async (repositoryId: string | null, signal?: AbortSignal) =>
+  cameraRows((await get<{ data?: Combination[] }>("/api/v1/stats/camera-lens", { limit: CAMERA_LENS_LIMIT, ...scope(repositoryId) }, signal)).data ?? []);
+export const loadHours = async (repositoryId: string | null, language: string, signal?: AbortSignal) =>
+  hourRows((await get<{ data?: Hour[] }>("/api/v1/stats/time-distribution", { type: "hourly", ...scope(repositoryId) }, signal)).data ?? [], language);
+export async function loadYears(repositoryId: string | null, signal?: AbortSignal): Promise<InsightRow[]> {
+  const years = (await get<{ years?: number[] }>("/api/v1/stats/available-years", scope(repositoryId), signal)).years ?? [];
   const counts = await Promise.all(
     years.map(async (year) => ({
       year,
-      count: ((await get<{ data?: { count?: number }[] }>("/api/v1/stats/daily-activity", { year, ...scope(repositoryId) })).data ?? []).reduce((sum, day) => sum + (day.count ?? 0), 0),
+      count: ((await get<{ data?: { count?: number }[] }>("/api/v1/stats/daily-activity", { year, ...scope(repositoryId) }, signal)).data ?? []).reduce((sum, day) => sum + (day.count ?? 0), 0),
     })),
   );
   return yearRows(counts);

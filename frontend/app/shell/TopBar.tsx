@@ -1,30 +1,42 @@
-// The 48 px top bar (web/src/app/shell/NavBar.tsx on nsh): where you are, and
-// the one search field, which follows `?q=` on searchable pages and submits
-// through web/'s searchTarget. Upload and notifications arrive with Phases 4
-// and 6; the agent island with Phase 6. Upload opens the upload dialog.
-import { effect, signal, Text, View } from "nsh";
+// The 48 px top bar (web/src/app/shell/NavBar.tsx and TopSearch.tsx on nsh):
+// where you are, the one field, upload and notifications. The field is the
+// Search / Agent Island: its search follows `?q=` on searchable pages and
+// submits through web/'s searchTarget; its toggle turns it into the Agent's
+// prompt. Below 768 px it is an icon that expands over the bar. The bar
+// stacks above the page so the island can open down over it.
+import { linkedSignal, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { breadcrumbs } from "../../src/lib/breadcrumbs";
-import { Icon, IconButton, SearchField } from "lumilio-ui";
+import { searchShortcut } from "../../src/platform/keyboard";
+import { Button, Icon, IconButton, Kbd, TextLink } from "lumilio-ui";
+import type { AgentIslandHandle } from "lumilio-ui/agent";
 import { uploadDialogOpen } from "../../src/features/upload";
-import { Island, IslandToggle, IslandTrace, islandActive } from "../../src/features/agent";
+import { Island, IslandSlot } from "../../src/features/agent";
 import { activeNavKey } from "./navigation";
 import { MessageCenter } from "./MessageCenter";
 import { isMusicPath, searchTarget } from "./searchTarget";
 import { registerShortcuts } from "../../src/lib/shortcuts";
 
-export function TopBar(props: { path: string; title: (key: ReturnType<typeof activeNavKey>) => string; navigate: (path: string) => void }) {
+export function TopBar(props: {
+  path: string;
+  title: (key: ReturnType<typeof activeNavKey>) => string;
+  navigate: (path: string) => void;
+  narrow?: boolean;
+  onOpenMenu?: () => void;
+}) {
   const pathname = () => props.path.split(/[?#]/)[0];
-  // web/'s TopSearch: ⌘K / Ctrl+K focuses the search (the Agent's off).
-  let field: { focus(): void } | null = null;
+  const searchExpanded = signal(false);
+  // web/'s TopSearch: ⌘K / Ctrl+K focuses the island (its search, or the
+  // prompt while the Agent is on).
+  let island: AgentIslandHandle | null = null;
   registerShortcuts([
     {
       id: "shell.search",
       keys: "mod+k",
       label: () => t("shell.search.assets"),
       run: () => {
-        islandActive.set(false);
-        queueMicrotask(() => field?.focus());
+        if (props.narrow) searchExpanded.set(true);
+        queueMicrotask(() => island?.focus());
       },
     },
   ]);
@@ -34,59 +46,76 @@ export function TopBar(props: { path: string; title: (key: ReturnType<typeof act
   };
   const searchable = () => pathname() === "/" || pathname().startsWith("/assets") || isMusicPath(pathname());
   const urlQuery = () => new URLSearchParams(search()).get("q") ?? "";
-  const value = signal("");
   // The field shows the page's query, and follows it when the URL changes.
-  effect(() => {
-    value.set(searchable() ? urlQuery() : "");
-  });
+  const value = linkedSignal(() => searchable() ? urlQuery() : "");
+  const searchLabel = () => (isMusicPath(pathname()) ? t("shell.search.music") : t("shell.search.assets"));
+  const submitSearch = (query: string) => {
+    props.navigate(searchTarget(pathname(), search(), query));
+    searchExpanded.set(false);
+  };
+  const shortcutHint = searchShortcut();
+  const islandOpen = () => !props.narrow || searchExpanded();
+  const renderIsland = () => (
+    <Island
+      islandRef={(handle) => (island = handle)}
+      search={{
+        value: value(),
+        label: searchLabel(),
+        onChange: (next) => value.set(next),
+        onSubmit: submitSearch,
+        hint: props.narrow ? undefined : <Kbd>{shortcutHint()}</Kbd>,
+      }}
+    />
+  );
   return (
-    <View web={{ element: "header" }} class="border-b border-border">
-      <View class="min-h-12 flex-row items-center gap-3 px-6 py-1.5">
-      <View class="min-w-0 flex-1">
-        {breadcrumbs().length > 0 ? (
-          <View role="navigation" accessibilityLabel={t("shell.breadcrumb.label")} class="flex-row items-center gap-1">
-            {breadcrumbs().map((crumb, i) => {
-              const last = i === breadcrumbs().length - 1;
-              return (
-                <View class="flex-row items-center gap-1">
-                  {i > 0 ? <Text accessibilityElementsHidden class="text-sm text-fg-subtle">/</Text> : null}
-                  {crumb.to && !last ? (
-                    <View role="link" accessibilityLabel={crumb.label} onPress={() => props.navigate(crumb.to!)}>
-                      <Text class="text-sm text-fg-subtle">{crumb.label}</Text>
+    <View web={{ element: "header" }} class="border-b border-border bg-bg" style={{ zIndex: 1 }}>
+      <View class={`min-h-12 flex-row items-center gap-2 py-1.5 ${props.narrow ? "px-3" : "gap-3 px-6"}`}>
+        <If when={props.narrow && props.onOpenMenu && !searchExpanded()}>
+          <IconButton size="sm" label={t("shell.openMenu")} icon={<Icon name="lucide/menu" />} onPress={() => props.onOpenMenu?.()} />
+        </If>
+        <If when={!islandOpen() || !props.narrow}>
+          <View class="min-w-0 flex-1">
+            {breadcrumbs().length > 0 ? (
+              <View role="navigation" accessibilityLabel={t("shell.breadcrumb.label")} class="flex-row items-center gap-1 overflow-hidden">
+                {(props.narrow ? breadcrumbs().slice(-2) : breadcrumbs()).map((crumb, i, list) => {
+                  const last = i === list.length - 1;
+                  return (
+                    <View class="min-w-0 flex-row items-center gap-1">
+                      {i > 0 ? <View accessibilityElementsHidden class="text-fg-subtle"><Icon name="lucide/chevron-right" size={14} /></View> : null}
+                      {crumb.to && !last ? (
+                        <TextLink label={crumb.label} tone="subtle" onPress={() => props.navigate(crumb.to!)} />
+                      ) : (
+                        <Text class={`truncate text-sm ${last ? "font-medium text-fg" : "text-fg-subtle"}`}>{crumb.label}</Text>
+                      )}
                     </View>
-                  ) : (
-                    <Text class={`text-sm ${last ? "font-medium text-fg" : "text-fg-subtle"}`}>{crumb.label}</Text>
-                  )}
-                </View>
-              );
-            })}
+                  );
+                })}
+              </View>
+            ) : (
+              <Text class="truncate text-sm text-fg-muted">{props.title(activeNavKey(pathname()))}</Text>
+            )}
           </View>
-        ) : (
-          <Text class="text-sm text-fg-muted">{props.title(activeNavKey(pathname()))}</Text>
-        )}
-      </View>
-      <View class="w-90 max-w-full flex-row items-center gap-1">
-        {islandActive() ? (
-          <Island />
-        ) : (
-          <View class="flex-1">
-            <SearchField
-              label={isMusicPath(pathname()) ? t("shell.search.music") : t("shell.search.assets")}
-              value={value()}
-              onChange={(next) => value.set(next)}
-              onSubmit={(query) => props.navigate(searchTarget(pathname(), search(), query))}
-              inputRef={(node) => (field = node)}
-            />
+        </If>
+        <If
+          when={islandOpen()}
+          else={<IconButton size="sm" label={searchLabel()} icon={<Icon name="lucide/search" />} onPress={() => searchExpanded.set(true)} />}
+        >
+          <If when={props.narrow} else={<IslandSlot class="w-90 max-w-full">{renderIsland()}</IslandSlot>}>
+            <View class="min-w-0 flex-1 flex-row items-center gap-1">
+              <IslandSlot class="min-w-0 flex-1">{renderIsland()}</IslandSlot>
+              <IconButton size="sm" label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={() => searchExpanded.set(false)} />
+            </View>
+          </If>
+        </If>
+        <If when={!islandOpen() || !props.narrow}>
+          <View class={props.narrow ? "flex-row items-center justify-end gap-1" : "flex-1 flex-row items-center justify-end gap-1"}>
+            <If when={props.narrow} else={<Button label={t("shell.upload")} leadingIcon="lucide/upload" onPress={() => uploadDialogOpen.set(true)} />}>
+              <IconButton label={t("shell.upload")} icon={<Icon name="lucide/upload" />} onPress={() => uploadDialogOpen.set(true)} />
+            </If>
+            <MessageCenter navigate={props.navigate} />
           </View>
-        )}
-        <IslandToggle />
+        </If>
       </View>
-      <View class="flex-1 flex-row items-center justify-end gap-1">
-        <IconButton label={t("shell.upload")} icon={<Icon name="lucide/upload" />} onPress={() => uploadDialogOpen.set(true)} />
-        <MessageCenter navigate={props.navigate} />
-      </View>
-      </View>
-      <IslandTrace />
     </View>
   );
 }

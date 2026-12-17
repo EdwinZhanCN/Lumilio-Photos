@@ -5,10 +5,61 @@
 const CHUNK = 5 * 1024 * 1024; // web/'s fallback upload chunk size (S7)
 
 // An app file's URL (`asset:/...`, from a `?url` import) as the site serves
-// it: the path under the page's base.
-const assetHref = (url) => (url.startsWith("asset:/") ? new URL(url.replace(/^asset:\/+/, ""), document.baseURI).href : new URL(url, location.href).href);
+// it. A packaged site names its files by digest (`assets/<path>.<digest>.<ext>`)
+// and hands the player their map, so the player resolves them: its `asset`
+// is how images, fonts and videos load (nsh-platform-web `Player.asset`,
+// not documented for hosts; test:web's map test holds it). Without it, the
+// path under the page's base, as the development server serves it.
+let resolveAsset = (url) => new URL(url.replace(/^asset:\/+/, ""), document.baseURI).href;
+const assetHref = (url) => (url.startsWith("asset:/") ? new URL(resolveAsset(url), location.href).href : new URL(url, location.href).href);
+
+// The `lumilio.map` native component (src/platform/map.tsx): Leaflet runs in
+// this page, not in a WebView's sandboxed frame, so its tile requests carry
+// the page's Referer (OpenStreetMap blocks those without one). Its module
+// (assets/map/lumilio-map.js, built from host/src/map.js and named by the
+// `lib` prop) loads with the first map; props and commands wait for it.
+let mapModule;
+function mapComponent(ctx) {
+  const element = document.createElement("div");
+  const props = {};
+  const commands = [];
+  let map = null;
+  let gone = false;
+  const load = (lib) => {
+    mapModule ??= import(assetHref(lib));
+    mapModule.then(
+      (module) => {
+        if (gone || map) return;
+        map = module.mount(element, ctx, props);
+        for (const [name, args] of commands.splice(0)) map.command(name, args);
+      },
+      (error) => {
+        mapModule = undefined;
+        ctx.emit("error", { message: String(error?.message ?? error) });
+      },
+    );
+  };
+  return {
+    element,
+    setProp(name, value) {
+      if (map) return map.setProp(name, value);
+      props[name] = value;
+      if (name === "lib" && value) load(value);
+    },
+    command(name, args) {
+      if (map) map.command(name, args);
+      else commands.push([name, args]);
+    },
+    destroy() {
+      gone = true;
+      map?.destroy();
+    },
+  };
+}
 
 export function createHost(player) {
+  if (typeof player.asset === "function") resolveAsset = (url) => player.asset(url);
+  player.registerComponent("lumilio.map", mapComponent);
   const locks = new Map();
   const files = new Map();
   // Multipart uploads in flight (upload.form), by uploadId, for upload.abort.
@@ -169,6 +220,15 @@ export function createHost(player) {
   }
 
   const functions = {
+    "location.availability": () => !globalThis.isSecureContext ? "insecure" : navigator.geolocation ? "available" : "unsupported",
+    "location.current": () => new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
+        () => reject(new Error("Location unavailable")),
+        { enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 },
+      );
+    }),
+    "keyboard.apple": () => /Mac|iPhone|iPad|iPod/.test(navigator.platform),
     "locks.acquire": (name) => new Promise((granted, failed) => {
       const lockId = id();
       navigator.locks
@@ -247,6 +307,18 @@ export function createHost(player) {
       xhr.onabort = () => { done(); reject(new Error("aborted")); };
       xhr.send(form);
     }),
+    "download.text": ({ text, filename }) => {
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+      try {
+        link.href = url;
+        link.download = filename;
+        link.click();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      return null;
+    },
     "download.url": ({ url, filename }) => {
       const link = document.createElement("a");
       link.href = new URL(url, location.href).href;

@@ -1,6 +1,6 @@
 // Frontend gates that nsh does not run itself (plan Phase 1 step 1).
 //
-//   node scripts/gate.mjs lint             contracts 3, 5 and 6 over the sources
+//   node scripts/gate.mjs lint             contracts 3, 5 and 6 and the DESIGN.md rules over the sources
 //   node scripts/gate.mjs strict -- CMD…   run CMD; fail on any `warn` line it prints
 //                                          (nsh test and nsh package exit 0 on them, S13)
 //
@@ -42,20 +42,132 @@ const featureRules = [
   [/\b(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/, "palette class in a feature: use theme tokens (contract 6)"],
 ];
 
+// DESIGN.md rules (design-parity plan, Guardrails A2), ported from
+// web/scripts/ui-gates.ts. Class names are strings: these read raw lines.
+const designRules = [
+  // Corner radii come from the theme's three steps (4 / 6 / 10 px) and full.
+  [/\brounded-(?:xs|xl|2xl|3xl|\[)/, "off-token radius: use rounded-sm, -md, -lg, -full or -none (DESIGN.md)"],
+  // Type sizes come from the theme's steps, never an arbitrary size.
+  [/\btext-\[\d/, "arbitrary font size: use a theme type step (DESIGN.md)"],
+];
+const pageFlowRules = [
+  // Shadows belong to floating surfaces, which lumilio-ui draws.
+  [/\bshadow-(?:sm|md|lg|xl|2xl|inner)\b/, "a page-flow shadow: only lumilio-ui's floating surfaces cast one (DESIGN.md)"],
+  // Facts are never joined in one string: SpecStrip, DefinitionList, a Row's cells, or a line each.
+  [/·/, "facts joined with ·: use SpecStrip, DefinitionList, Row cells or one line each (DESIGN.md)"],
+  [/packages\/ui\/src|lumilio-ui\/src\b/, "import lumilio-ui through its entries, not packages/ui/src internals"],
+];
+// Shared structure (design-parity plan, systemic classes 1, 3, 4): a feature
+// draws tables, confirmations and checkboxes with lumilio-ui and the Ledger
+// components, so their header type, alignment and states cannot drift.
+const structureRules = [
+  [/\brole=["{]?["']?(?:table|columnheader|row|cell|rowheader)\b/, "hand-rolled table role: use lumilio-ui/controls Table or the Ledger Group"],
+  [/\brole=["{]?["']?alertdialog\b/, "hand-rolled alertdialog: use lumilio-ui/overlays ConfirmDialog"],
+  [/\brole=["{]?["']?checkbox\b/, "hand-rolled checkbox: use lumilio-ui/controls Checkbox (or a Pressable toggle)"],
+  [/marginBottom:\s*-1\b/, "a feature's own hairline hack: Group, HairlineList and Table own the dividers"],
+];
+// Every link answers hover, press and focus the same way (lumilio-ui Link).
+const linkRule = [/<View\b[^>]*\brole=["{]?["']?link\b/, "a bare <View role=\"link\">: use lumilio-ui Link or TextLink (hover, pressed and focus states)"];
+// The `label` type step has one owner (lumilio-ui LabelText / labelStyle).
+const labelRule = [/token\(\s*["']text-label/, "the text-label token outside lumilio-ui: use LabelText (or labelStyle) so labels cannot drift"];
+
+// Every <Text> in the app names its colour from the theme, so Dark never
+// shows an unthemed default. A colour given as data (Studio's text layer,
+// `style={{ color }}`) is the exception.
+async function textColourRule() {
+  const theme = JSON.parse(await readFile(join(frontend, "theme.json"), "utf8")).cssVars;
+  const names = new Set([...Object.keys(theme.light ?? {}), ...Object.keys(theme.dark ?? {}), ...Object.keys(theme.theme ?? {}).filter((k) => !/^(radius|text-|motion|font)/.test(k))]);
+  const escaped = [...names].sort((a, b) => b.length - a.length).map((n) => n.replace(/[-]/g, "\\-"));
+  const colour = new RegExp(`(?<![\\w-])(?:[a-z-]+:)*text-(?:${escaped.join("|")})(?:/\\d+)?(?![\\w-])`);
+  return (raw) => {
+    const found = [];
+    for (let at = raw.indexOf("<Text"); at !== -1; at = raw.indexOf("<Text", at + 5)) {
+      if (!/[\s>]/.test(raw[at + 5] ?? "")) continue;
+      let depth = 0;
+      let quote = null;
+      let end = at + 5;
+      for (; end < raw.length; end++) {
+        const c = raw[end];
+        if (quote) {
+          if (c === "\\") end++;
+          else if (c === quote) quote = null;
+        } else if (c === '"' || c === "'" || c === "`") quote = c;
+        else if (c === "{") depth++;
+        else if (c === "}") depth--;
+        else if (c === ">" && depth === 0) break;
+      }
+      const tag = raw.slice(at, end + 1);
+      if (!colour.test(tag) && !/\bcolor\s*:/.test(tag)) found.push(at);
+    }
+    return found;
+  };
+}
+
+// A routed page composes a Page Grammar or the Entry column (DESIGN.md §3, §8).
+const GRAMMAR = /<(?:LedgerPage|TablePage|WorkbenchPage|AreaNavLayout|EntryColumn|EntryShell|AssetsPage)\b|<Section\b/;
+// Copy budget (web/'s copy-budget gate): descriptions, hints and sentences
+// stay short; `…disclosure` keys are exempt.
+const COPY_BUDGET = { en: { short: 100, long: 160 }, zh: { short: 50, long: 80 } };
+
+async function copyBudget(problems) {
+  const dir = join(frontend, "locales");
+  for (const name of await readdir(dir)) {
+    if (!name.endsWith(".yml")) continue;
+    let key = "";
+    (await readFile(join(dir, name), "utf8")).split("\n").forEach((line, i) => {
+      const head = /^"([^"]+)":/.exec(line);
+      if (head) return void (key = head[1]);
+      const value = /^ {2}(en|zh): "(.*)"$/.exec(line);
+      if (!value || !key || /disclosure/i.test(key)) return;
+      const short = /(?:description|hint|sentence)$/i.test(key.split(".").pop());
+      const limit = COPY_BUDGET[value[1]][short ? "short" : "long"];
+      const length = [...value[2].replace(/\\"/g, '"')].length;
+      if (length > limit) problems.push(`locales/${name}:${i + 1}: ${key} (${value[1]}) is ${length} characters, over the ${limit} copy budget`);
+    });
+  }
+}
+
 async function lint() {
   const problems = [];
+  const unthemedText = await textColourRule();
   const roots = ["app", "src", ...(await readdir(join(frontend, "packages"))).flatMap((p) => [join("packages", p, "src"), join("packages", p, "tests")])];
   for (const root of roots) {
     for await (const path of files(join(frontend, root))) {
       const rel = relative(frontend, path);
       const raw = await readFile(path, "utf8");
-      // A generated file is checked through its generator: the Map's WebView
-      // page (scripts/gen-map-html.mjs) is a browser document, not app code.
+      // A generated file is checked through its generator, not as app code.
       if (raw.startsWith("// Generated by scripts/")) continue;
       const text = code(raw);
       const lines = text.split("\n");
       const rawLines = raw.split("\n");
       const contentColours = rawLines.slice(0, 6).some((line) => line.includes("content colours (contract 6)"));
+      const lineOf = (index) => raw.slice(0, index).split("\n").length;
+      const inUi = rel.startsWith("packages/ui/");
+      // Read on the code, not its comments: naming a grammar in a comment is not composing it.
+      if (rel.endsWith(".tsx") && rel.startsWith("src/features/") && /(?:Page|Section)\.tsx$/.test(rel) && !GRAMMAR.test(text))
+        problems.push(`${rel}: a routed page composes LedgerPage, TablePage, WorkbenchPage, AreaNavLayout or EntryColumn (DESIGN.md)`);
+      rawLines.forEach((line, i) => {
+        if (/^\s*(?:\/\/|\*|\{\/\*)/.test(line)) return;
+        for (const [pattern, why] of designRules) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
+        if (!inUi && rel.endsWith(".tsx")) for (const [pattern, why] of pageFlowRules) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
+      });
+      if (rel.endsWith(".tsx") && !inUi) {
+        rawLines.forEach((line, i) => {
+          if (/^\s*(?:\/\/|\*|\{\/\*)/.test(line)) return;
+          if (rel.startsWith("src/features/")) for (const [pattern, why] of structureRules) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
+          if (/^(?:app|src)\//.test(rel)) for (const [pattern, why] of [linkRule, labelRule]) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
+        });
+        if (/^(?:app|src)\//.test(rel) && !/\.(?:test|fixture)\.tsx$/.test(rel))
+          for (const at of unthemedText(raw)) problems.push(`${rel}:${lineOf(at)}: <Text> without a theme colour class (text-fg, text-fg-muted, ...): Dark would show an unthemed default`);
+      }
+      if (rel.endsWith(".tsx")) {
+        // A bounded container must scroll; `<View class="max-h-...">` clips or overflows (nsh coding guides).
+        for (const match of raw.matchAll(/<View\b[^>]*\bmax-h-[^\s"'`>}]+/g))
+          problems.push(`${rel}:${lineOf(match.index)}: bounded <View> with max-h-*; use <Scroll> instead`);
+        // Ternaries directly wrapping stateful subtrees remount them on every reactive read of the condition.
+        for (const match of raw.matchAll(/[?:]\s*\(?\s*<(List|WebView|Shell)\b/g))
+          problems.push(`${rel}:${lineOf(match.index)}: ternary directly wraps <${match[1]}>; use <If> with a coarse computed discriminator`);
+      }
       lines.forEach((line, i) => {
         for (const [pattern, why] of banned) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
         // A component body runs once: a ternary on a signal returned from it
@@ -78,6 +190,8 @@ async function lint() {
     }
   }
 
+  await copyBudget(problems);
+
   // Contract 3: every frozen web/ route, nothing else.
   const routes = await readFile(join(frontend, "..", "web", "src", "app", "router", "routes.tsx"), "utf8");
   const frozen = new Set([...routes.matchAll(/path:\s*"([^"]+)"/g)].map(([, p]) => (p.startsWith("/") ? p : "/settings/" + p)));
@@ -94,26 +208,52 @@ async function lint() {
   console.log(`frontend gates clean (${frozen.size} routes pinned)`);
 }
 
+// Warnings strict() lets through. Each entry is an exact pattern for one
+// upstream diagnostic that our code cannot silence; everything else stays an
+// error.
+//
+// nsh-core 0.10.0 reports, in debug builds only, a signal written inside an
+// effect or a component body (`warn_write`, nsh-core-0.10.0/src/reactive.rs
+// 1815-1844). The hybrid Rust headless runner trips it inside nsh-base
+// 0.10.0's own RadioGroup/Radio (roving.rs) and ToastStack/Toast
+// (status_line.rs). The pin stays unpatched (owner decision 2026-12-16,
+// docs/exec-plans/active/frontend-nsh-design-parity.md Phase 0.5). The
+// diagnostic does not name the signal, so a write of our own would be masked
+// too: app code keeps that rule by review (Phase 0.5 audit of effect() calls).
+// TODO: delete this entry once an nsh release stops reporting inside
+// nsh-base's RadioGroup and ToastStack.
+const allowedWarnings = [
+  /^warn a signal was written in (?:a component body|an effect): .*\(reported in debug builds only\)$/,
+];
+
 function strict(command) {
   if (!command.length) throw new Error("strict needs a command after --");
   const child = spawn(command[0], command.slice(1), { stdio: ["inherit", "pipe", "pipe"] });
-  const warnings = [];
+  let warnings = 0;
+  let allowed = 0;
+  const inspect = (line) => {
+    const plain = line.replace(/\x1b\[[0-9;]*m/g, "").trim();
+    if (!/^warn(?:ing)?\b/i.test(plain)) return;
+    if (allowedWarnings.some((pattern) => pattern.test(plain))) allowed++;
+    else warnings++;
+  };
   const watch = (stream, sink) => {
     let tail = "";
     stream.on("data", (chunk) => {
       sink.write(chunk);
-      const text = tail + chunk.toString();
-      const lines = text.split("\n");
+      const lines = (tail + chunk).split("\n");
       tail = lines.pop();
-      for (const line of lines) if (/^\s*warn\b/.test(line.replace(/\x1b\[[0-9;]*m/g, ""))) warnings.push(line);
+      for (const line of lines) inspect(line);
     });
+    stream.on("end", () => inspect(tail));
   };
   watch(child.stdout, process.stdout);
   watch(child.stderr, process.stderr);
   child.on("close", (status) => {
+    if (allowed) console.error(`\n${allowed} allowlisted upstream warning(s) from ${command.join(" ")} (see allowedWarnings in gate.mjs)`);
     if (status !== 0) process.exit(status ?? 1);
-    if (warnings.length) {
-      console.error(`\n${warnings.length} warning(s) from ${command.join(" ")}: treated as errors`);
+    if (warnings) {
+      console.error(`\n${warnings} warning(s) from ${command.join(" ")}: treated as errors`);
       process.exit(1);
     }
   });

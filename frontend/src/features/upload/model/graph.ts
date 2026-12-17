@@ -1,46 +1,51 @@
 import { bucketRates, type TransferMeter } from "./transfer-meter";
 
-export const GRAPH_WIDTH = 240;
+/** The graph's height in points; its headroom is measured against it. */
 export const GRAPH_HEIGHT = 72;
-/** Headroom above the peak so the edge never touches the frame. */
+/** Points of headroom above the peak, so the edge never touches the frame. */
 const HEADROOM = 10;
+/** The speed-now label stays this far (a share of the height) from the top and bottom edges. */
+const LABEL_MARGIN = 0.14;
 
-export interface GraphShape {
-  /** Closed path for the area under the edge; empty before any sample. */
-  area: string;
-  /** Open path along the top edge; empty before any sample. */
-  edge: string;
-  /** Where the hairline for the speed now sits, as a percentage from the top. */
-  nowTopPercent: number;
+/** One point of the speed record: where along the job it was, and how fast. */
+export interface GraphRow {
+  /** The middle of its bucket, from 0 (the start of the job) to `span` (its end). */
+  x: number;
+  /** Mean throughput in bytes a second while the job was there. */
+  rate: number;
 }
 
-function y(rate: number, peak: number): number {
-  const share = peak > 0 ? Math.min(1, rate / peak) : 0;
-  return GRAPH_HEIGHT - share * (GRAPH_HEIGHT - HEADROOM);
+/** What the tray's plot draws, in the plot's own units. */
+export interface GraphData {
+  /** One row per bucket filled so far; empty before the first sample. */
+  rows: GraphRow[];
+  /** The x domain's end: the whole job, so the record fills from the left as it completes. */
+  span: number;
+  /** The y domain's end: the fastest moment (or the speed now, if faster) with headroom above it. */
+  top: number;
+  /** The speed now in bytes a second, where its hairline goes; 0 before a rate exists. */
+  now: number;
+  /** Where the speed-now label is centred on the y scale: on the hairline, kept clear of the edges. */
+  labelAt: number;
 }
 
 /**
- * The speed record as SVG paths in a 240 by 72 box. Width is progress, height
- * is throughput scaled to the fastest moment (or the speed now if that is
- * higher), so a flat top means steady and a dip shows where it slowed.
+ * The speed record for a plot: width is progress, height is throughput scaled
+ * to the fastest moment (or the speed now if that is higher), so a flat top
+ * means steady and a dip shows where it slowed.
  */
-export function buildGraph(meter: TransferMeter): GraphShape {
+export function buildGraph(meter: TransferMeter): GraphData {
   const rates = bucketRates(meter);
   const now = meter.rate ?? 0;
   const peak = Math.max(now, ...rates, 0);
-  const nowTopPercent = (y(now, peak) / GRAPH_HEIGHT) * 100;
-  if (rates.length === 0) return { area: "", edge: "", nowTopPercent };
-
-  const bucketWidth = GRAPH_WIDTH / meter.sums.length;
-  const points = rates.map((rate, i) => [(i + 0.5) * bucketWidth, y(rate, peak)] as const);
-  const edge = points
-    .map(([x, py], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${py.toFixed(1)}`)
-    .join(" ");
-  const first = points[0]![0].toFixed(1);
-  const last = points[points.length - 1]![0].toFixed(1);
+  // The peak sits HEADROOM points below the top of a GRAPH_HEIGHT-point frame.
+  const top = peak > 0 ? (peak * GRAPH_HEIGHT) / (GRAPH_HEIGHT - HEADROOM) : 1;
+  const labelAt = Math.min(top * (1 - LABEL_MARGIN), Math.max(top * LABEL_MARGIN, now));
   return {
-    edge,
-    area: `${edge} L${last} ${GRAPH_HEIGHT} L${first} ${GRAPH_HEIGHT} Z`,
-    nowTopPercent,
+    rows: rates.map((rate, i) => ({ x: i + 0.5, rate })),
+    span: meter.sums.length,
+    top,
+    now,
+    labelAt,
   };
 }

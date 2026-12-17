@@ -1,7 +1,7 @@
 // Music (web/'s useMusic and the playback sessions of its player).
 import type { components } from "lumilio-api";
 import { api } from "../../lib/session";
-import type { MusicAlbum, MusicArtist, MusicPlaybackEntry, MusicPlaybackSource, MusicTrack } from "./model";
+import type { MusicAlbum, MusicArtist, MusicPlaybackEntry, MusicPlaybackSource, MusicPlaylist, MusicTrack } from "./model";
 
 type Page<T> = { items: T[]; total: number };
 
@@ -12,10 +12,12 @@ async function page<T>(promise: Promise<{ data?: unknown; error?: unknown }>, wh
   return { items: body.items ?? [], total: body.total ?? body.items?.length ?? 0 };
 }
 
-export const listTracks = (offset = 0, sort = "", query = "") =>
-  page<MusicTrack>(api.GET("/api/v1/music/tracks", { params: { query: { limit: 100, offset, sort: sort || undefined, query: query || undefined } } } as never), "tracks");
-export const listAlbums = (offset = 0) => page<MusicAlbum>(api.GET("/api/v1/music/albums", { params: { query: { limit: 60, offset } } } as never), "albums");
-export const listArtists = (offset = 0) => page<MusicArtist>(api.GET("/api/v1/music/artists", { params: { query: { limit: 100, offset } } } as never), "artists");
+export const PAGE_SIZE = 50;
+export const listTracks = (offset = 0, sort = "", query = "", liked = false, limit = PAGE_SIZE) =>
+  page<MusicTrack>(api.GET("/api/v1/music/tracks", { params: { query: { limit, offset, liked_only: liked || undefined, sort: sort || undefined, query: query || undefined } } } as never), "tracks");
+export const listPlaylists = (offset = 0) => page<MusicPlaylist>(api.GET("/api/v1/music/playlists", { params: { query: { limit: PAGE_SIZE, offset } } }), "playlists");
+export const listAlbums = (offset = 0, query = "", favorites = false) => page<MusicAlbum>(api.GET("/api/v1/music/albums", { params: { query: { query: query || undefined, favorites_only: favorites || undefined, limit: PAGE_SIZE, offset } } } as never), "albums");
+export const listArtists = (offset = 0, query = "", favorites = false) => page<MusicArtist>(api.GET("/api/v1/music/artists", { params: { query: { query: query || undefined, favorites_only: favorites || undefined, limit: PAGE_SIZE, offset } } } as never), "artists");
 
 export async function getAlbum(id: string): Promise<MusicAlbum> {
   const { data, error } = await api.GET("/api/v1/music/albums/{id}", { params: { path: { id } } } as never);
@@ -45,15 +47,36 @@ export function endPlaybackSession(sessionId: string): void {
   void api.DELETE("/api/v1/music/playback-sessions/{id}", { params: { path: { id: sessionId } } } as never).catch(() => null);
 }
 
-/** An artist's tracks (web/'s useMusicTracks with artistId). */
-export const listArtistTracks = (artistId: string, offset = 0) =>
-  page<MusicTrack>(api.GET("/api/v1/music/tracks", { params: { query: { limit: 100, offset, artist_id: artistId } } } as never), "tracks");
+/** An artist's tracks, a page at a time in the chosen order (web/'s useMusicTracks with artistId). */
+export const listArtistTracks = (artistId: string, offset = 0, sort = "") =>
+  page<MusicTrack>(api.GET("/api/v1/music/tracks", { params: { query: { limit: PAGE_SIZE, offset, artist_id: artistId, sort: sort || undefined } } } as never), "tracks");
 
-/** Renames an artist at its revision (web/'s updateArtist). */
-export async function renameArtist(artist: MusicArtist, displayName: string): Promise<void> {
-  const { error, response } = await api.PATCH("/api/v1/music/artists/{id}", { params: { path: { id: artist.artist_id } }, body: { display_name: displayName, revision: artist.revision } } as never);
+/** Changes a Music Album at its revision: its title, or whether it is a favourite (web/'s updateAlbum). */
+export async function updateAlbum(id: string, body: components["schemas"]["MusicAlbumPatchRequestDTO"]): Promise<void> {
+  const { error, response } = await api.PATCH("/api/v1/music/albums/{id}", { params: { path: { id } }, body });
   if (!response.ok) throw error;
 }
+
+/** Changes an Artist at its revision: the name, or whether it is a favourite (web/'s updateArtist). */
+export async function updateArtist(id: string, body: components["schemas"]["MusicArtistPatchRequestDTO"]): Promise<void> {
+  const { error, response } = await api.PATCH("/api/v1/music/artists/{id}", { params: { path: { id } }, body });
+  if (!response.ok) throw error;
+}
+
+/** Likes or unlikes a track: the Asset's like (web/'s useTrackLike). */
+export async function setTrackLiked(id: string, liked: boolean): Promise<void> {
+  const { error, response } = await api.PUT("/api/v1/assets/{id}/like", { params: { path: { id } }, body: { liked } });
+  if (!response.ok) throw error;
+}
+
+/** Rates a track zero to five stars: the Asset's rating (web/'s MusicRating). */
+export async function setTrackRating(id: string, rating: number): Promise<void> {
+  const { error, response } = await api.PUT("/api/v1/assets/{id}/rating", { params: { path: { id } }, body: { rating } });
+  if (!response.ok) throw error;
+}
+
+/** Renames an artist at its revision (web/'s updateArtist). */
+export const renameArtist = (artist: MusicArtist, displayName: string) => updateArtist(artist.artist_id, { display_name: displayName, revision: artist.revision });
 
 export async function getTrack(id: string): Promise<MusicTrack> {
   const { data, error } = await api.GET("/api/v1/music/tracks/{id}", { params: { path: { id } } } as never);

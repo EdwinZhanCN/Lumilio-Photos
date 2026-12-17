@@ -12,6 +12,15 @@ export const onSessionExpired = (listener: () => void) => {
   expiredListeners.add(listener);
   return () => expiredListeners.delete(listener);
 };
-export const session = createSession({ origin, lock, onExpired: () => expiredListeners.forEach((listener) => listener()) });
+const REQUEST_TIMEOUT_MS = 15_000;
+export const session = createSession({ origin, lock, timeoutMs: REQUEST_TIMEOUT_MS, onExpired: () => expiredListeners.forEach((listener) => listener()) });
 export const api = createApiClient(session);
 export const queries = createQueryClient();
+
+/**
+ * A load's own abort signal (a resource's `info.signal`), still bounded by
+ * the session's timeout: the session times out only requests without a
+ * signal of their own (S5), so a superseded load aborts and a wedged one
+ * still ends.
+ */
+export const bounded = (signal: AbortSignal): AbortSignal => AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);

@@ -58,7 +58,8 @@ test("a person is merged with another after a search, a check and a confirmation
   await app.waitFor("text:3 assets");
   await app.press("label:Ana");
   await app.waitFor("label:Review faces");
-  expect(app.value("label:Name")).toBe("Ana");
+  // web/'s header edits the name in place (InlineEdit named Name), showing it until pressed.
+  await app.waitFor("label:Name >> text:Ana");
   expect(calls).toContain("list 7");
 
   await app.press("label:Review faces");
@@ -73,7 +74,7 @@ test("a person is merged with another after a search, a check and a confirmation
   await app.press("label:Move faces");
   await app.waitUntil(() => calls.some((call) => call.startsWith("move")));
   expect(calls.find((call) => call.startsWith("move"))).toBe('move 2/move {"target_person_id":8}');
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
 
   await app.press("label:More actions");
   await app.press("label:Merge people");
@@ -115,12 +116,14 @@ test("with nobody recognised and Person Recognition unavailable, People says so 
   expect(on.count("text:People are not available")).toBe(0);
 });
 
-test("People pages by 24 with Load more and shows the total", async () => {
+test("People pages by 24 as the end nears and shows the total", async () => {
   const offsets: string[] = [];
+  // 870 px: four columns of people, so the first 24 are six rows, taller than
+  // two of the page's viewports; the next page waits for a scroll.
   const app = await openApp({
     platform: "web",
-    width: 1400,
-    height: 1000,
+    width: 870,
+    height: 600,
     network: {
       [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
       [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
@@ -135,11 +138,17 @@ test("People pages by 24 with Load more and shows the total", async () => {
     },
   });
   await app.press("label:People");
-  await app.waitFor("label:P24");
+  await app.waitFor("label:P1");
   await app.waitFor("text:30");
   expect(app.count("label:P25")).toBe(0);
-  await app.press("label:Load more");
-  await app.waitFor("label:P30");
+  expect(offsets).toEqual(["0+24"]);
+  // No button: scrolling to the end asks for the next 24 by itself.
   expect(app.count("label:Load more")).toBe(0);
+  await app.scroll("id:people-grid", 5000);
+  await app.waitUntil(() => offsets.length === 2);
+  await app.scroll("id:people-grid", 5000);
+  await app.waitFor("label:P30");
+  // All 30 are in, the end shown: nothing more is asked for.
+  await app.wait(500);
   expect(offsets).toEqual(["0+24", "0+48"]);
 });

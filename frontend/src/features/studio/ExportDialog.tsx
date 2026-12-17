@@ -1,16 +1,19 @@
 // web/'s StudioExportDialog (the shared PhotoExportDialog with Studio's
-// formats): format, quality (not for PNG), size (the maximum, a percent, or a
-// long edge) and file name, with the output's pixel size shown as they change.
-// No byte estimate: the file is encoded only on export. While it runs the
-// controls are locked; a failure shows inside and the settings are kept.
-// A JPEG or WebP carries the original's EXIF (the host worker); the note says
-// so, as web/'s does. A PNG carries none.
+// formats and wording): format, quality (not for PNG, its percent under the
+// track), size (the maximum, a percent, or a long edge) and file name, with
+// the estimated output size and the file name shown as they change. No byte
+// estimate: the file is encoded only on export. While it runs the controls
+// are locked and the dialog cannot be dismissed; a failure shows inside it
+// and the settings are kept. A JPEG or WebP carries the original's EXIF (the
+// host worker); the note says so, as web/'s does. A PNG carries none.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field } from "lumilio-ui";
+import { Button, Field } from "lumilio-ui";
 import { Select, Slider } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
+import { DefinitionList } from "../../components/ledger";
 import { exportDimensions, photoExportFilename, type PhotoExportFormat, type PhotoExportSettings } from "../../lib/photoExport/model";
+import { FieldLabel } from "./PanelParts";
 
 const FORMATS: PhotoExportFormat[] = ["jpeg", "png", "webp"];
 
@@ -18,7 +21,7 @@ export function ExportDialog(props: {
   open: boolean;
   settings: () => PhotoExportSettings;
   onChange: (settings: PhotoExportSettings) => void;
-  /** The edited image's pixel size: the crop, turned. */
+  /** The composed output's pixel size: the crop, turned, with its frame. */
   width: number;
   height: number;
   onExport: () => Promise<void>;
@@ -29,8 +32,9 @@ export function ExportDialog(props: {
   const s = () => props.settings();
   const set = (patch: Partial<PhotoExportSettings>) => props.onChange({ ...s(), ...patch });
   const longEdge = () => Math.max(props.width, props.height, 1);
-  const output = () => exportDimensions(props.width, props.height, s().sizeMode);
+  const dimensions = () => exportDimensions(props.width, props.height, s().sizeMode);
   async function run() {
+    if (busy()) return;
     busy.set(true);
     failure.set("");
     try {
@@ -42,66 +46,101 @@ export function ExportDialog(props: {
       busy.set(false);
     }
   }
-  const number = (value: string, fallback: number) => (Number.isFinite(Number(value)) && value.trim() !== "" ? Number(value) : fallback);
+  const number = (value: string) => (value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : 1);
   return (
     <Dialog
       open={props.open}
       title={t("photoExport.title")}
       description={t("photoExport.studioSource")}
-      onClose={() => (busy() ? undefined : props.onClose())}
+      closeLabel={t("common.close")}
+      dismissible={!busy()}
+      error={failure() || undefined}
+      onClose={() => {
+        if (busy()) return;
+        failure.set("");
+        props.onClose();
+      }}
       footer={[
-        <Button variant="ghost" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />,
-        <Button variant="primary" label={busy() ? t("photoExport.exporting") : t("photoExport.confirm")} disabled={busy()} onPress={() => void run()} />,
+        <Button
+          label={t("common.cancel")}
+          disabled={busy()}
+          onPress={() => {
+            failure.set("");
+            props.onClose();
+          }}
+        />,
+        <Button variant="primary" label={busy() ? t("photoExport.exporting") : t("photoExport.confirm")} pending={busy()} onPress={() => void run()} />,
       ]}
     >
-      {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-      <View class="gap-3">
-        <Select label={t("photoExport.format")} value={s().format} onChange={(value) => set({ format: (FORMATS.find((f) => f === value) ?? "jpeg") as PhotoExportFormat })} options={FORMATS.map((format) => ({ value: format, title: format.toUpperCase() }))} />
-        {s().format !== "png" ? (
+      <View class="gap-4" disabled={busy()}>
+        <View class="gap-1.5">
+          <FieldLabel>{t("photoExport.format")}</FieldLabel>
+          <Select
+            label={t("photoExport.format")}
+            value={s().format}
+            onChange={(value) => {
+              const format = FORMATS.find((candidate) => candidate === value);
+              if (format) set({ format });
+            }}
+            options={FORMATS.map((format) => ({ value: format, title: format.toUpperCase() }))}
+          />
+        </View>
+        <If when={s().format !== "png"}>
           <View class="gap-1">
-            <Text class="text-xs text-fg-muted">{`${t("photoExport.quality")} · ${Math.round(s().quality * 100)}%`}</Text>
+            <FieldLabel>{t("photoExport.quality")}</FieldLabel>
             <Slider label={t("photoExport.quality")} min={1} max={100} step={1} value={Math.round(s().quality * 100)} onChange={(value) => set({ quality: value / 100 })} />
+            <Text class="tabular-nums text-xs text-fg-muted">{`${Math.round(s().quality * 100)}%`}</Text>
           </View>
-        ) : null}
-        <Select
-          label={t("photoExport.size")}
-          value={s().sizeMode.kind}
-          onChange={(value) =>
-            set({ sizeMode: value === "percent" ? { kind: "percent", percent: 50 } : value === "longEdge" ? { kind: "longEdge", longEdge: Math.min(2048, longEdge()) } : { kind: "original" } })
-          }
-          options={[
-            { value: "original", title: t("photoExport.maximum") },
-            { value: "percent", title: t("photoExport.percent") },
-            { value: "longEdge", title: t("photoExport.longEdge") },
-          ]}
-        />
-        {s().sizeMode.kind === "percent" ? (
+        </If>
+        <View class="gap-1.5">
+          <FieldLabel>{t("photoExport.size")}</FieldLabel>
+          <Select
+            label={t("photoExport.size")}
+            value={s().sizeMode.kind}
+            onChange={(value) =>
+              set({
+                sizeMode:
+                  value === "percent"
+                    ? { kind: "percent", percent: 50 }
+                    : value === "longEdge"
+                      ? { kind: "longEdge", longEdge: dimensions() ? Math.min(2048, longEdge()) : 2048 }
+                      : { kind: "original" },
+              })
+            }
+            options={[
+              { value: "original", title: t("photoExport.maximum") },
+              { value: "percent", title: t("photoExport.percent"), disabled: !dimensions() },
+              { value: "longEdge", title: t("photoExport.longEdge") },
+            ]}
+          />
+        </View>
+        <If when={s().sizeMode.kind === "percent"}>
           <Field
             label={t("photoExport.scale")}
             inputMode="numeric"
             value={String((s().sizeMode as { percent: number }).percent)}
-            onChange={(value) => set({ sizeMode: { kind: "percent", percent: Math.min(100, Math.max(1, number(value, 100))) } })}
+            onChange={(value) => set({ sizeMode: { kind: "percent", percent: Math.min(100, Math.max(1, number(value))) } })}
           />
-        ) : s().sizeMode.kind === "longEdge" ? (
+        </If>
+        <If when={s().sizeMode.kind === "longEdge"}>
           <Field
             label={t("photoExport.longEdgePx")}
             inputMode="numeric"
             value={String((s().sizeMode as { longEdge: number }).longEdge)}
-            onChange={(value) => set({ sizeMode: { kind: "longEdge", longEdge: Math.min(longEdge(), Math.max(1, number(value, longEdge()))) } })}
+            onChange={(value) => set({ sizeMode: { kind: "longEdge", longEdge: Math.min(dimensions() ? longEdge() : 60000, Math.max(1, number(value))) } })}
           />
-        ) : null}
+        </If>
         <Field label={t("photoExport.filename")} value={s().filename} onChange={(value) => set({ filename: value })} />
-        <Text class="text-xs text-fg-muted">{s().format === "png" ? t("photoExport.pngMetadata") : t("photoExport.studioMetadata")}</Text>
-        <View web={{ element: "ul" }} accessibilityLabel={t("photoExport.output")}>
-          <View web={{ element: "li" }} class="flex-row gap-3 border-t border-border py-1.5">
-            <Text class="w-40 text-sm text-fg-muted">{t("photoExport.output")}</Text>
-            <Text class="text-sm text-fg">{output() ? `${output()!.width} × ${output()!.height}` : "—"}</Text>
-          </View>
-          <View web={{ element: "li" }} class="flex-row gap-3 border-t border-border py-1.5">
-            <Text class="w-40 text-sm text-fg-muted">{t("photoExport.filename")}</Text>
-            <Text class="text-sm text-fg">{photoExportFilename(s())}</Text>
-          </View>
-        </View>
+      </View>
+      <View accessibilityLiveRegion="polite" class="mt-1 gap-2">
+        <DefinitionList
+          labelWidth={128}
+          items={[
+            { label: t("photoExport.output"), value: dimensions() ? `${dimensions()!.width} × ${dimensions()!.height}` : t("photoExport.sourceSize") },
+            { label: t("photoExport.filename"), value: <Text class="font-mono text-sm text-fg">{photoExportFilename(s())}</Text> },
+          ]}
+        />
+        <Text class="text-xs text-fg-subtle">{s().format === "png" ? t("photoExport.pngMetadata") : t("photoExport.studioMetadata")}</Text>
       </View>
     </Dialog>
   );

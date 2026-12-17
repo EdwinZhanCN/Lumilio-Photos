@@ -1,9 +1,11 @@
-// web/'s ShareLinkCreateModal for a selection of assets: the form, then the
-// one-time link (the Server keeps only an HMAC of the token, so the link is
-// shown once).
-import { Clipboard, signal, View } from "nsh";
+// web/'s ShareLinkCreateModal (behind CreateShareLinkModal and the Event's
+// share): the form (title, description, expiry, download policy), then the
+// one-time link with Copy inside its field (the Server keeps only an HMAC of
+// the token, so the link is shown once). A failure is a line above the
+// buttons.
+import { Clipboard, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, TextArea } from "lumilio-ui";
+import { Button, Field, TextArea } from "lumilio-ui";
 import { SegmentedControl, Switch } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
@@ -12,6 +14,19 @@ import { toast } from "../../lib/toast";
 import { createShareLink, shareEvent, shareUrls, type CreateShareLinkRequest } from "./api";
 
 const EXPIRY_PRESETS = [7, 30, 90] as const;
+
+/**
+ * The visible label over a control that is not a text field (web/'s Field
+ * label), drawn as lumilio-ui's Field draws its own and hidden from
+ * assistive technology: the control carries the same name.
+ */
+function FormLabel(props: { children: string }) {
+  return (
+    <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+      {props.children}
+    </Text>
+  );
+}
 
 export function ShareDialog(props: {
   source:
@@ -77,6 +92,9 @@ export function ShareDialog(props: {
   return (
     <Dialog
       open
+      size="sm"
+      closeLabel={t("common.close")}
+      dismissible={!busy()}
       title={token() ? t("share.create.createdTitle") : t("share.create.title")}
       description={token() ? t("share.create.createdHint") : undefined}
       onClose={props.onClose}
@@ -85,22 +103,21 @@ export function ShareDialog(props: {
           <Button variant="primary" label={t("common.done")} onPress={props.onClose} />
         ) : (
           <View class="flex-row gap-2">
-            <Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />
-            <Button variant="primary" label={t("share.create.submit")} disabled={!canSubmit()} onPress={() => void submit()} />
+            <Button label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />
+            <Button variant="primary" label={t("share.create.submit")} pending={busy()} disabled={!canSubmit()} onPress={() => void submit()} />
           </View>
         )
       }
     >
       <View class="gap-4">
-        {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
         {token() ? (
-          <View class="flex-row items-end gap-2">
-            <View class="flex-1">
-              {/* Read-only by ignoring edits: nsh's Input has no read-only mode. */}
-              <Field label={t("share.create.linkLabel")} value={shareUrls.publicShareUrl(token()!)} onChange={() => undefined} />
-            </View>
-            <Button size="sm" variant="ghost" leadingIcon={copied() ? "lucide/check" : "lucide/copy"} label={copied() ? t("common.copied") : t("common.copy")} onPress={() => void copy()} />
-          </View>
+          // Read-only by ignoring edits: nsh's Input has no read-only mode.
+          <Field
+            label={t("share.create.linkLabel")}
+            value={shareUrls.publicShareUrl(token()!)}
+            onChange={() => undefined}
+            trailing={<Button size="sm" variant="ghost" leadingIcon={copied() ? "lucide/check" : "lucide/copy"} label={copied() ? t("common.copied") : t("common.copy")} onPress={() => void copy()} />}
+          />
         ) : (
           <View class="gap-4">
             <Field
@@ -109,21 +126,28 @@ export function ShareDialog(props: {
               value={title()}
               onChange={(value) => title.set(value)}
               onSubmit={() => void submit()}
+              required
               autoFocus
             />
-            <TextArea
-              label={t("share.create.fields.description.label")}
-              placeholder={t("share.create.fields.description.placeholder")}
-              value={description()}
-              rows={3}
-              onCommit={(value) => description.set(value)}
-            />
-            <SegmentedControl
-              label={t("share.create.fields.expiry.label")}
-              value={String(expiresInDays())}
-              onChange={(value) => expiresInDays.set(Number(value))}
-              options={EXPIRY_PRESETS.map((days) => ({ value: String(days), title: tn("share.create.fields.expiry.days", days) }))}
-            />
+            <View class="gap-1.5">
+              <FormLabel>{t("share.create.fields.description.label")}</FormLabel>
+              <TextArea
+                label={t("share.create.fields.description.label")}
+                placeholder={t("share.create.fields.description.placeholder")}
+                value={description()}
+                rows={3}
+                onCommit={(value) => description.set(value)}
+              />
+            </View>
+            <View class="gap-1.5">
+              <FormLabel>{t("share.create.fields.expiry.label")}</FormLabel>
+              <SegmentedControl
+                label={t("share.create.fields.expiry.label")}
+                value={String(expiresInDays())}
+                onChange={(value) => expiresInDays.set(Number(value))}
+                options={EXPIRY_PRESETS.map((days) => ({ value: String(days), title: tn("share.create.fields.expiry.days", days) }))}
+              />
+            </View>
             <View class="gap-3 border-t border-border pt-4">
               <Switch label={t("share.create.fields.allowDownload.label")} checked={allowDownload()} onChange={(value) => allowDownload.set(value)} />
               {allowDownload() ? (
@@ -132,6 +156,12 @@ export function ShareDialog(props: {
             </View>
           </View>
         )}
+        {/* web/'s error slot: one caption line in `danger` above the buttons. */}
+        {failure() ? (
+          <Text role="alert" class="text-xs text-danger">
+            {failure()}
+          </Text>
+        ) : null}
       </View>
     </Dialog>
   );

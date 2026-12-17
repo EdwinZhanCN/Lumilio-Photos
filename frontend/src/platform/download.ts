@@ -1,6 +1,11 @@
 // Saves a Server file (an original, an export) as a download (D10).
 import { host, openUrl, platform } from "nsh";
 
+/** Save locally generated text without putting it in a URL or sending it to the Server. */
+export async function downloadText(text: string, filename: string): Promise<void> {
+  await host.call("download.text", { text, filename });
+}
+
 export async function download(url: string, filename?: string): Promise<void> {
   if (platform.os === "web") await host.call("download.url", { url, filename });
   else await openUrl(url);

@@ -75,20 +75,47 @@ test("the wall shows month groups and tiles, and loads the next page at the end"
       },
     },
   });
-  await app.waitFor("text:March 2025");
-  await app.waitFor("text:February 2025");
+  // Date headers are archive labels, drawn upper case (DESIGN.md `label`).
+  await app.waitFor("text:MARCH 2025");
+  await app.waitFor("text:FEBRUARY 2025");
   await app.waitFor("label:Photo: IMG_1.jpg");
-  // Scrolling to the end loads the second page into February and a new December.
-  await app.scroll("id:assets-wall", 4000);
-  // web/'s quiet date hint shows the month while scrolling, then goes.
+  // Scrolling shows web/'s quiet date hint, then hides it once scrolling settles.
+  await app.scroll("id:assets-wall", 1200);
   await app.waitFor("id:scroll-date-hint");
   await app.waitUntil(() => app.count("id:scroll-date-hint") === 0);
-  // The second page merges into February (20 + 1) and opens December.
-  await app.waitFor("text:21");
+  // Scrolling to the end loads the second page into February (20 + 1) and opens December.
   await app.scroll("id:assets-wall", 4000);
-  await app.waitFor("text:December 2024");
+  await app.waitFor("text:21");
+  await app.scroll("id:assets-wall", 1000);
+  await app.waitFor("text:DECEMBER 2024");
   await app.waitFor("label:Video: IMG_52.jpg, 1:15 duration");
   expect(offsets).toEqual([0, 50]);
+});
+
+test("a section's page stays as it was left while another shows: back to Assets, the wall is there without loading again", async () => {
+  const offsets: number[] = [];
+  const app = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    network: {
+      ...signedIn,
+      [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
+        offsets.push(JSON.parse(request.body ?? "{}").pagination.offset);
+        return { body: { items: Array.from({ length: 3 }, (_, i) => photo(i + 1, "2025-03-10T10:00:00Z")), limit: 50, offset: 0, total_visible: 3 } };
+      },
+      [`GET ${base}/api/v1/people*`]: { body: { people: [] } },
+    },
+  });
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  await app.press("label:Main >> label:People");
+  await app.waitFor("text:No people yet");
+  // The kept wall is hidden: nothing of it is on screen or pressable.
+  expect(app.count("label:Photo: IMG_1.jpg")).toBe(0);
+  await app.press("label:Main >> label:Assets");
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  expect(app.count("text:No people yet")).toBe(0);
+  expect(offsets).toEqual([0]);
 });
 
 test("an empty library shows the empty state", async () => {
@@ -158,6 +185,98 @@ test("a tile opens the viewer at /assets/:id; arrows page and the bar follows; C
   await app.press("label:Close");
   await app.waitFor("text:/^Assets$/");
   expect(app.count("id:viewer")).toBe(0);
+});
+
+test("the pager keeps the photo shown in place as the info panel opens and closes; Home and End go to the ends", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    network: {
+      ...signedIn,
+      [`POST ${base}/api/v1/assets/list`]: {
+        body: { items: Array.from({ length: 50 }, (_, i) => photo(i + 1, "2025-03-10T10:00:00Z")), limit: 50, offset: 0, total_visible: 50 },
+      },
+      [`GET ${base}/api/v1/assets/*/tags`]: { body: { tags: [] } },
+    },
+  });
+  await app.press("label:Photo: IMG_2.jpg");
+  await app.waitFor("text:2 of 50");
+  // Deep in the pager, past pages it never laid out: their place changes
+  // with the stage's width while the scroll offset stays.
+  await app.keyboard.press("end");
+  await app.waitFor("text:50 of 50");
+  // The page shown fills the stage exactly, whatever the stage's width.
+  const inPlace = () => {
+    const stage = app.layout("id:viewer");
+    const page = app.layout("id:viewer-page-49");
+    return Boolean(stage && page && Math.abs(page.x - stage.x) < 1 && Math.abs(page.width - stage.width) < 1);
+  };
+  await app.waitUntil(inPlace);
+  await app.press("label:Toggle asset information");
+  await app.waitFor("id:viewer-info");
+  await app.waitUntil(inPlace);
+  await app.press("label:Toggle asset information");
+  await app.waitUntil(() => app.count("id:viewer-info") === 0);
+  await app.waitUntil(inPlace);
+  await app.keyboard.press("home");
+  await app.waitFor("text:1 of 50");
+});
+
+test("into an asset and back: the viewer takes the tile's shared element, and paging leaves it", async () => {
+  // The move itself is native (nsh-core shared.rs) and headless frames are
+  // layout frames; this holds who carries the element's key.
+  const app = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    network: {
+      ...signedIn,
+      [`POST ${base}/api/v1/assets/list`]: {
+        body: { items: [photo(1, "2025-03-12T10:00:00Z"), photo(2, "2025-03-11T10:00:00Z"), photo(3, "2025-03-10T10:00:00Z")], limit: 50, offset: 0, total_visible: 3 },
+      },
+    },
+  });
+  await app.press("label:Photo: IMG_2.jpg");
+  await app.waitFor("id:viewer");
+  await app.waitFor("id:viewer-hero");
+  await app.keyboard.press("right");
+  await app.waitFor("text:3 of 3");
+  expect(app.count("id:viewer-hero")).toBe(0);
+  await app.press("label:Close");
+  await app.waitFor("id:viewer", { state: "gone" });
+});
+
+test("a closing viewer fades over the wall without holding it: the next tile opens at once", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    // A paused manual clock holds the exit fade where it stands.
+    clock: {},
+    network: {
+      ...signedIn,
+      [`POST ${base}/api/v1/assets/list`]: {
+        body: { items: [photo(1, "2025-03-12T10:00:00Z"), photo(2, "2025-03-11T10:00:00Z"), photo(3, "2025-03-10T10:00:00Z")], limit: 50, offset: 0, total_visible: 3 },
+      },
+    },
+  });
+  await app.press("label:Photo: IMG_2.jpg");
+  await app.waitFor("text:2 of 3");
+  try {
+    app.clock!.pause();
+  } catch (error) {
+    // A paused clock is headless-only under --target web for now (nsh 0.10).
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED" || /is unsupported here/.test(String(error))) return;
+    throw error;
+  }
+  await app.press("label:Close");
+  // Mid-fade the closing viewer is still drawn over the wall, but it is no
+  // longer the viewer, and (nsh 0.10 Overlay `closing`) the wall takes presses.
+  expect(app.count("id:viewer")).toBe(0);
+  await app.press("label:Photo: IMG_3.jpg");
+  await app.waitFor("text:3 of 3");
+  expect(app.count("id:viewer")).toBe(1);
 });
 
 test("Filters applies a draft, shows chips, and a chip removes its filter", async () => {
@@ -374,7 +493,8 @@ test("the viewer's info panel shows the facts, saves the rating, and the heart l
   await app.waitFor("text:FUJIFILM X-T5");
   await app.waitFor("text:6.0 MP");
   await app.waitFor("text:ƒ2.8");
-  await app.waitFor("label:beach");
+  // web/'s TagList: every tag is a badge; hand-added ones are managed in its popover.
+  await app.waitFor("text:beach");
   await app.waitFor("text:sea");
   await app.press("label:4 stars");
   await app.press("label:Toggle liked status");
@@ -489,6 +609,9 @@ test("a stack's badge opens its members in the viewer, with a filmstrip to move 
   await app.waitFor("text:1 of 3");
   await app.press("label:Stack >> label:BURST_12.jpg");
   await app.waitFor("text:3 of 3");
+  // The stack is a Carousel: the arrows step through its members too.
+  await app.keyboard.press("left");
+  await app.waitFor("text:2 of 3");
   await app.press("label:Close");
   expect(app.count("id:viewer")).toBe(0);
 });
@@ -554,7 +677,10 @@ test("Upload sends the chosen files to the chosen Repository, the tray reports t
       host: { handlers },
       network: {
         ...signedIn,
-        [`GET ${base}/api/v1/storage/targets`]: { body: { targets: [{ id: "repo-p", name: "primary", role: "primary" }, { id: "repo-f", name: "Family", role: "regular" }] } },
+        // A reachable Server: an unreachable one blocks the upload (web/'s offline reason).
+        [`GET ${base}/api/v1/health`]: { body: { status: "ok" } },
+        // The Server admits uploads to both (web/'s upload gate reads its decision).
+        [`GET ${base}/api/v1/storage/targets`]: { body: { targets: [{ id: "repo-p", name: "primary", role: "primary", upload: { allowed: true, reasons: [] } }, { id: "repo-f", name: "Family", role: "regular", upload: { allowed: true, reasons: [] } }] } },
         [`GET ${base}/api/v1/assets/batch/config`]: { body: { chunk_size: 5242880, max_concurrent: 2, max_in_flight_requests: 3, memory_buffer: 0, merge_concurrency: 1 } },
         [`GET ${base}/api/v1/assets/batch/operations*`]: () => {
           operationsAsked++;
@@ -656,6 +782,8 @@ test("files dropped onto the app upload to the Repository used last", async () =
       storage: { "pref:uploadRepositoryId": JSON.stringify("repo-f") },
       network: {
         ...signedIn,
+        // A reachable Server: a drop while it does not answer is kept as blocked (web/'s offline reason).
+        [`GET ${base}/api/v1/health`]: { body: { status: "ok" } },
         [`GET ${base}/api/v1/assets/batch/config`]: { body: { chunk_size: 5242880, max_concurrent: 2, max_in_flight_requests: 3, memory_buffer: 0, merge_concurrency: 1 } },
         [`GET ${base}/api/v1/assets/batch/operations*`]: { body: { operations: [{ receipt_id: "r9", terminal: true, success: true, status: "completed" }] } },
         [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
@@ -669,4 +797,72 @@ test("files dropped onto the app upload to the Repository used last", async () =
   await app.host.send("files.dropped", { files: [{ id: "d1", name: "drop.jpg", path: "drop.jpg", size: 100, type: "image/jpeg" }] });
   await app.waitFor("text:/^1 file uploaded in /");
   expect(forms[0].fields).toEqual({ repository_id: "repo-f" });
+});
+
+test("Agent selection chips exclude one send and return in the panel", async () => {
+  const bodies: string[] = [];
+  const items = [1, 2].map((n) => photo(n, "2025-03-10T10:00:00Z"));
+  const app = await openApp({
+    platform: "web", width: 1400, height: 900,
+    network: {
+      ...signedIn,
+      // The island offers the Agent only when the Server says it is ready (web/'s capability gate).
+      [`GET ${base}/api/v1/capabilities`]: { body: { llm: { availability: "ready", agent_enabled: true, configured: true }, ml: { tasks: {} } } },
+      [`POST ${base}/api/v1/assets/list`]: { body: { items, total_visible: 2, offset: 0, limit: 50 } },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 2 } },
+      [`POST ${base}/api/v1/agent/chat`]: (request: { body?: string | null }) => {
+        bodies.push(request.body ?? "");
+        return { status: 200, headers: { "content-type": "text/event-stream" }, body: 'event: message\ndata: {"output":"Received"}\n\nevent: done\ndata: {}\n\n' };
+      },
+    },
+  });
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  await app.press("label:Select");
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.press("label:Ask Lumilio");
+  await app.press("label:Remove 1 selected");
+  await app.type("label:Ask Lumilio", "no context");
+  await app.press("label:Send");
+  await app.waitUntil(() => bodies.length === 1);
+  expect(JSON.parse(bodies[0]!).context).toBe(undefined);
+  await app.press("label:Show the steps");
+  await app.press("label:Open in the Agent panel");
+  await app.waitFor("label:Remove 1 selected");
+  await app.type("label:Message to Lumilio Agent", "selection");
+  await app.press("label:Send");
+  await app.waitUntil(() => bodies.length === 2);
+  expect(JSON.parse(bodies[1]!).context).toEqual([{ type: "selection", label: "1 selected", asset_ids: [items[0]!.media_item.primary_asset.asset_id] }]);
+});
+
+test("the open viewer contributes the current photo until it closes", async () => {
+  const bodies: string[] = [];
+  const items = [1, 2].map((n) => photo(n, "2025-03-10T10:00:00Z"));
+  const app = await openApp({
+    platform: "web", width: 1400, height: 900,
+    network: {
+      ...signedIn,
+      // The island offers the Agent only when the Server says it is ready (web/'s capability gate).
+      [`GET ${base}/api/v1/capabilities`]: { body: { llm: { availability: "ready", agent_enabled: true, configured: true }, ml: { tasks: {} } } },
+      [`POST ${base}/api/v1/assets/list`]: { body: { items, total_visible: 2, offset: 0, limit: 50 } },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 2 } },
+      [`POST ${base}/api/v1/agent/chat`]: (request: { body?: string | null }) => {
+        bodies.push(request.body ?? "");
+        return { status: 200, headers: { "content-type": "text/event-stream" }, body: 'event: message\ndata: {"output":"Received"}\n\nevent: done\ndata: {}\n\n' };
+      },
+    },
+  });
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.press("label:Ask Lumilio about this asset");
+  await app.waitFor("label:Remove Viewing asset");
+  await app.keyboard.press("right");
+  await app.waitFor("text:2 of 2");
+  await app.type("label:Message to Lumilio Agent", "describe");
+  await app.press("label:Send");
+  await app.waitUntil(() => bodies.length === 1);
+  expect(JSON.parse(bodies[0]!).context).toEqual([{ type: "viewing", label: "Viewing asset", asset_ids: [items[1]!.media_item.primary_asset.asset_id] }]);
+  await app.press("label:Lumilio Agent >> label:Close");
+  await app.press("label:Close");
+  await app.waitFor("id:viewer", { state: "gone" });
+  await app.press("label:Ask Lumilio");
+  await app.waitFor("label:Remove Viewing asset", { state: "gone" });
 });

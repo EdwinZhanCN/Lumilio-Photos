@@ -8,7 +8,13 @@ Duplicates. Each page over assets is the Assets wall with a constraint.
 ## State
 
 Pages keep their lists in local signals; an album's assets are the wall with
-`albumId`. Folder and tag keys round-trip through `model/keys`.
+`albumId`. Folder and tag keys round-trip through `model/keys`. Albums,
+Tags, Folders, Utilities, Duplicates, Insights and a tag's or classifier's
+count follow the browse scope (the Repository picked in `ScopeSelect`); an
+album spans Repositories, so its page never filters by it. Folders, each
+Insights section and the count ([useTagAssetCount](./tags/api.ts)) load as resources
+(an async `computed`) on the scope: a new scope aborts the load it
+replaces, so an older scope's answer never lands over a newer one's.
 
 ## Flows
 
@@ -28,8 +34,11 @@ flowchart LR
 ## Data
 
 Albums are [listAlbums](./albums/api.ts), [createAlbum](./albums/api.ts), [updateAlbum](./albums/api.ts),
-[deleteAlbum](./albums/api.ts) and [removeFromAlbum](./albums/api.ts); the walls read the Assets
-browse contract with their constraint. Edited is Studio's list of this
+[deleteAlbum](./albums/api.ts), [removeFromAlbum](./albums/api.ts) and, for a field guide,
+[rebuildFieldGuide](./albums/api.ts); the walls read the Assets browse contract with
+their constraint, and a tag's page header reads [tagAssetCount](./tags/api.ts).
+Duplicates compares a set's candidates by [candidateFacts](./duplicates/candidateFacts.ts) and quiets
+the facts [differingFacts](./duplicates/candidateFacts.ts) finds equal. Edited is Studio's list of this
 device's edits, not a Server record. Insights reads the `/stats` endpoints
 under the Repository scope: [loadFocal](./insights/insights.ts), [loadCameras](./insights/insights.ts),
 [loadHours](./insights/insights.ts), and [loadYears](./insights/insights.ts), which sums each available year's

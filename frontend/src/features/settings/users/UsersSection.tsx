@@ -1,11 +1,17 @@
-// web/'s Users settings (administrators): the user directory, and a user's
+// Settings, Users (mirrors web/src/features/settings/flows/users/): a
+// LedgerPage with the user directory as a tabular Group (role, state, last
+// sign-in as a Timestamp), each row opening the user's dialog. web/'s Users
+// settings (administrators): the user directory, and a user's
 // dialog to change their username, display name, role and whether they may
 // sign in, or to reset their access (a temporary password, every MFA factor
 // cleared). Not yet here: the avatar picker.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Badge, Button, Field, Heading, Spinner } from "lumilio-ui";
-import { RadioList, Switch } from "lumilio-ui/controls";
+import { Alert, Badge, Button, Field, Skeleton } from "lumilio-ui";
+import { Avatar, RadioList, Switch } from "lumilio-ui/controls";
+import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { Group, Row, Timestamp } from "../../../components/ledger";
+import { assetUrls } from "../../../lib/assets";
 import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
 import { effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
@@ -72,8 +78,8 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
       >
         <View class="gap-3">
           {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-          <Field label={t("settings.users.username")} value={username()} onChange={(value) => username.set(value)} />
-          <Field label={t("settings.users.displayName")} maxLength={64} value={displayName()} onChange={(value) => displayName.set(value)} />
+          <Field label={t("settings.users.username")} hint={t("settings.users.usernameHint")} value={username()} onChange={(value) => username.set(value)} />
+          <Field label={t("settings.users.displayName")} hint={t("settings.users.displayNameHint")} maxLength={64} value={displayName()} onChange={(value) => displayName.set(value)} />
           <RadioList
             label={t("settings.users.role")}
             value={role()}
@@ -117,43 +123,66 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
 
 export function UsersSection() {
   const users = signal<User[] | null>(null);
-  const failure = signal("");
+  const failed = signal(false);
   const selected = signal<User | null>(null);
   const load = () =>
     void api.GET("/api/v1/users", { params: { query: { limit: 100, offset: 0 } } } as never).then(
-      ({ data, error }) => (data ? users.set(((data as { users?: User[] }).users ?? []) as User[]) : failure.set(localizeAPIProblem(error, t("settings.users.loadError")))),
-      (error) => failure.set(localizeAPIProblem(error, t("settings.users.loadError"))),
+      ({ data }) => (data ? (users.set(((data as { users?: User[] }).users ?? []) as User[]), failed.set(false)) : failed.set(true)),
+      () => failed.set(true),
     );
   load();
+  const nameOf = (entry: User) => entry.display_name || entry.username;
   return (
-    <View class="gap-4">
-      <Heading level={1}>{t("settings.nav.users")}</Heading>
-      {failure() ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{failure()}</Alert>
-      ) : users() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : (
-        <View role="table" accessibilityLabel={t("settings.users.listTitle")} class="overflow-hidden rounded-lg border border-border">
-          <View role="row" class="flex-row items-center gap-4 bg-bg-sunken px-3.5 py-2">
-            <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("settings.users.nameColumn")}</Text></View>
-            <View role="columnheader" class="w-24"><Text class="text-xs text-fg-subtle">{t("settings.users.role")}</Text></View>
-            <View role="columnheader" class="w-24"><Text class="text-xs text-fg-subtle">{t("settings.users.status")}</Text></View>
-            <View role="columnheader" class="w-44"><Text class="text-xs text-fg-subtle">{t("settings.users.lastSignIn")}</Text></View>
-          </View>
-          {users()!.map((entry) => (
-            <View role="row" accessibilityLabel={entry.display_name || entry.username} onPress={() => selected.set(entry)} class="flex-row items-center gap-4 border-t border-border px-3.5 py-2.5">
-              <View role="cell" class="min-w-0 flex-1">
-                <Text class="text-sm font-medium text-fg">{entry.display_name || entry.username}</Text>
-                <Text class="text-xs text-fg-muted">{entry.username}</Text>
-              </View>
-              <View role="cell" class="w-24"><Text class="text-sm text-fg">{entry.role === "admin" ? t("settings.users.roleAdmin") : t("settings.users.roleUser")}</Text></View>
-              <View role="cell" class="w-24"><Badge>{entry.is_active ? t("settings.users.active") : t("settings.users.inactive")}</Badge></View>
-              <View role="cell" class="w-44"><Text class="text-sm text-fg-muted">{when(entry.last_login)}</Text></View>
-            </View>
-          ))}
-        </View>
-      )}
-      {selected() ? <UserDialog user={selected()!} onClose={() => selected.set(null)} onSaved={load} /> : null}
-    </View>
+    <LedgerPage header={<PageHeader title={t("settings.nav.users")} />}>
+      <If when={currentUser()?.role === "admin"} else={<Alert tone="neutral">{t("settings.users.adminOnly")}</Alert>}>
+        <Section label={t("settings.users.listTitle")}>
+          <If
+            when={!failed()}
+            else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("settings.users.loadError")}</Alert>}
+          >
+            <If
+              when={users()}
+              else={
+                <View accessibilityState={{ busy: true }} class="gap-2">
+                  <Skeleton height={44} />
+                  <Skeleton height={44} />
+                </View>
+              }
+            >
+              {(list) => (
+                <If when={list().length > 0} else={<Text class="text-sm text-fg-muted">{t("settings.users.empty")}</Text>}>
+                  <Group
+                    label={t("settings.users.listTitle")}
+                    nameLabel={t("settings.users.nameColumn")}
+                    columns={[{ label: t("settings.users.role") }, { label: t("settings.users.status") }, { label: t("settings.users.lastSignIn"), width: 160 }]}
+                  >
+                    <Each of={list()} key={(entry) => entry.user_id}>
+                      {(entry) => (
+                        <Row
+                          leading={<Avatar name={nameOf(entry())} src={entry().avatar_asset_id ? assetUrls.thumbnail(entry().avatar_asset_id!, "medium") : undefined} size={32} />}
+                          name={nameOf(entry())}
+                          description={`@${entry().username}`}
+                          onPress={() => selected.set(entry())}
+                          cells={[
+                            <Badge>{entry().role === "admin" ? t("settings.users.roleAdmin") : t("settings.users.roleUser")}</Badge>,
+                            entry().is_active ? (
+                              <Badge variant="plain" icon="lucide/check">{t("settings.users.active")}</Badge>
+                            ) : (
+                              <Badge variant="plain" tone="warning" icon="lucide/triangle-alert">{t("settings.users.inactive")}</Badge>
+                            ),
+                            <Timestamp value={entry().last_login} absent={t("settings.users.neverLoggedIn")} />,
+                          ]}
+                        />
+                      )}
+                    </Each>
+                  </Group>
+                </If>
+              )}
+            </If>
+          </If>
+        </Section>
+      </If>
+      <If when={selected()}>{(entry) => <UserDialog user={entry()} onClose={() => selected.set(null)} onSaved={load} />}</If>
+    </LedgerPage>
   );
 }

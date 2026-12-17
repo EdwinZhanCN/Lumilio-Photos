@@ -1,15 +1,29 @@
 // web/'s AlbumFormModal: create or edit an album in one dialog. A new album
 // needs a name and a cover; the cover is chosen by swapping the form for a
-// photo picker (the Assets wall, a press picks), and Back returns to it.
-import { Image, signal, View } from "nsh";
+// photo picker (the Assets wall, a press picks), and Back returns to it. A
+// failure shows inside the dialog, which cannot be dismissed while saving.
+import { Image, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, TextArea } from "lumilio-ui";
+import { Button, Field, TextArea } from "lumilio-ui";
 import { Switch } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
 import { assetUrls } from "../../../lib/assets";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { AssetsWall, getBrowseItemAsset } from "../../assets";
 import { createAlbum, updateAlbum, type Album } from "./api";
+
+/**
+ * The visible label over a control that is not a text field (web/'s Field
+ * label): drawn as lumilio-ui's Field draws its own, and hidden from
+ * assistive technology because the control carries the same name.
+ */
+function FormLabel(props: { children: string }) {
+  return (
+    <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+      {props.children}
+    </Text>
+  );
+}
 
 export function AlbumFormDialog(props: { album?: Album; onClose: () => void; onSaved: (album?: Album) => void }) {
   const editing = props.album !== undefined;
@@ -55,18 +69,23 @@ export function AlbumFormDialog(props: { album?: Album; onClose: () => void; onS
   return (
     <Dialog
       open
+      size={choosingCover() ? "lg" : "md"}
       scrollBody={!choosingCover()}
+      dismissible={!busy()}
+      closeLabel={t("common.close")}
       title={choosingCover() ? t("collections.createModal.coverPicker.title") : editing ? t("collections.albumForm.editTitle") : t("collections.newAlbum")}
+      error={!choosingCover() && failure() ? failure() : undefined}
       onClose={() => (choosingCover() ? choosingCover.set(false) : props.onClose())}
       footer={
         choosingCover() ? (
-          <Button variant="ghost" label={t("common.back")} onPress={() => choosingCover.set(false)} />
+          <Button label={t("common.back")} onPress={() => choosingCover.set(false)} />
         ) : (
           <View class="flex-row gap-2">
-            <Button variant="ghost" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />
+            <Button label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />
             <Button
               variant="primary"
               label={editing ? t("collections.albumForm.save") : t("collections.createModal.actions.create")}
+              pending={busy()}
               disabled={!canSubmit()}
               onPress={() => void submit()}
             />
@@ -75,7 +94,7 @@ export function AlbumFormDialog(props: { album?: Album; onClose: () => void; onS
       }
     >
       {choosingCover() ? (
-        <View class="h-112 w-160">
+        <View class="h-112 w-full">
           <AssetsWall
             query={{ filter: { types: ["PHOTO"] } }}
             onOpen={(browse, tile) => {
@@ -88,24 +107,29 @@ export function AlbumFormDialog(props: { album?: Album; onClose: () => void; onS
         </View>
       ) : (
         <View class="gap-4">
-          {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
           <Field
             label={t("collections.createModal.fields.name.label")}
             placeholder={t("collections.createModal.fields.name.placeholder")}
             value={name()}
             onChange={(value) => name.set(value)}
+            onSubmit={() => void submit()}
+            required
             autoFocus
           />
-          <TextArea
-            label={t("collections.createModal.fields.description.label")}
-            placeholder={t("collections.createModal.fields.description.placeholder")}
-            value={description()}
-            rows={3}
-            onCommit={(value) => description.set(value)}
-          />
           <View class="gap-1.5">
+            <FormLabel>{t("collections.createModal.fields.description.label")}</FormLabel>
+            <TextArea
+              label={t("collections.createModal.fields.description.label")}
+              placeholder={t("collections.createModal.fields.description.placeholder")}
+              value={description()}
+              rows={3}
+              onCommit={(value) => description.set(value)}
+            />
+          </View>
+          <View class="gap-1.5">
+            <FormLabel>{t("collections.createModal.fields.cover.label")}</FormLabel>
             <View class="flex-row items-center gap-3">
-              <View class="size-20 overflow-hidden rounded-sm bg-bg-sunken">
+              <View class="size-20 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
                 {coverId() ? <Image src={assetUrls.thumbnail(coverId()!, "medium")} accessibilityElementsHidden class="size-20" style={{ objectFit: "cover" }} /> : null}
               </View>
               <Button
@@ -113,12 +137,15 @@ export function AlbumFormDialog(props: { album?: Album; onClose: () => void; onS
                 onPress={() => choosingCover.set(true)}
               />
             </View>
-            {!editing && !coverId() ? <Alert tone="neutral">{t("collections.createModal.fields.cover.requiredHint")}</Alert> : null}
+            {/* web/'s Field hint under the cover. */}
+            {!editing && !coverId() ? <Text class="text-xs text-fg-muted">{t("collections.createModal.fields.cover.requiredHint")}</Text> : null}
           </View>
-          <View class="gap-1">
-            <Switch label={t("collections.createModal.fields.bioAlbum.label")} checked={fieldGuide()} onChange={(value) => fieldGuide.set(value)} />
-            <Alert tone="neutral">{t("collections.createModal.fields.bioAlbum.hint")}</Alert>
-          </View>
+          <Switch
+            label={t("collections.createModal.fields.bioAlbum.label")}
+            description={t("collections.createModal.fields.bioAlbum.hint")}
+            checked={fieldGuide()}
+            onChange={(value) => fieldGuide.set(value)}
+          />
         </View>
       )}
     </Dialog>

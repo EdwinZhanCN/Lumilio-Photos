@@ -1,28 +1,28 @@
-// web/'s Map (first slice), on S10's design: Leaflet and Supercluster in an
-// inline-html WebView (scripts/gen-map-html.mjs), OSM tiles as web/ shows
-// them. web/'s photo markers: after each move the map reports its viewport,
-// the page reads that box's located photos (/assets/map-points) and hands
-// them over; the map clusters them as thumbnails with a count, a cluster
-// pressed zooms in, a photo pressed opens it. The viewport is kept in the URL
-// (lat, lng, zoom, as web/'s), which also opens the map there; otherwise it
-// fits the location clusters (GPS groups, /locations/clusters, as web/'s: they
-// need no geocoding, unlike the named places). Nothing located is the empty
-// state.
-import { signal, untracked, View, WebView } from "nsh";
+// web/'s MapFlow: the map (src/platform/map, Leaflet in the page on the web)
+// with the photographs of what it shows, and a panel of them. It starts at
+// the URL's viewport, else at the first named place, and fits the first
+// photographs; each move updates the URL and asks for the photographs there.
+// A marker selects its photographs (the panel lists them, Zoom to fits the
+// map to them); a press on the bare map clears the selection.
+import { computed, Image, linkedSignal, resource, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Empty, Heading, Icon, IconButton, Spinner } from "lumilio-ui";
+import { DefinitionList } from "../../components/ledger";
+import { SidePanel, WorkbenchPage } from "../../components/page";
+import { EmptyState, LoadMore } from "../../components/collection";
+import { Alert, Button, FilterChips, Heading, Icon, IconButton, Link, Spinner } from "lumilio-ui";
 import { assetUrls, refreshMediaToken } from "../../lib/assets";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
-import { MAP_HTML } from "./mapHtml";
+import { MapView, type MapPhoto, type MapRef, type MapSelection, type MapViewport } from "../../platform/map";
+import { ScopeSelect } from "../repositories";
+import { browseRepositoryId } from "../../lib/preferences";
 
-type Viewport = { west: number; south: number; east: number; north: number; lat: number; lng: number; zoom: number };
 const wrap = (lng: number) => {
   const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;
   return wrapped === -180 && lng > 0 ? 180 : wrapped;
 };
 /** web/'s normalizeViewportBBox: [-180, 180] longitudes (west > east across the antimeridian), clamped latitudes. */
-export function normalizeBox(v: Pick<Viewport, "west" | "south" | "east" | "north">) {
+export function normalizeBox(v: Pick<MapViewport, "west" | "south" | "east" | "north">) {
   const south = Math.max(-90, Math.min(90, v.south));
   const north = Math.max(south, Math.min(90, v.north));
   if (v.east - v.west >= 360) return { west: -180, south, east: 180, north };
@@ -33,75 +33,199 @@ const number = (value: string | null, min: number, max: number) => {
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
 
-export function MapPage(props: { path: string; navigate: (path: string, replace?: boolean) => void }) {
+type Cluster = { label?: string; geocode_status?: string; photo_count?: number; cluster_id: string; centroid_latitude: number; centroid_longitude: number; city?: string };
+
+export function MapPage(props: { narrow: boolean; path: string; navigate: (path: string, replace?: boolean) => void }) {
   const query = untracked(() => new URLSearchParams(props.path.split("?")[1] ?? ""));
   const lat = number(query.get("lat"), -90, 90);
   const lng = number(query.get("lng"), -180, 180);
   const zoom = number(query.get("zoom"), 1, 20);
-  const view = lat !== null && lng !== null && zoom !== null ? { lat, lng, zoom } : null;
+  const view = lat !== null && lng !== null ? { lat, lng, zoom: zoom ?? 10 } : null;
+  let map: MapRef | null = null;
   let request = 0;
-  async function showPhotos(v: Viewport) {
+  let viewport: MapViewport | undefined;
+
+  // What the map shows starts over with the Repository scope (web/ keys its
+  // map by the scope): the map is made again once the scope's places load.
+  const perScope = <T,>(start: T) =>
+    linkedSignal<T>(() => {
+      browseRepositoryId();
+      return start;
+    });
+  const photos = perScope<MapPhoto[]>([]);
+  const total = perScope(0);
+  const selection = perScope<MapSelection | null>(null);
+  const pending = perScope(true);
+  const problem = perScope("");
+  const ready = perScope(false);
+  const visible = computed(() => {
+    const area = selection();
+    if (!area) return photos();
+    const ids = new Set(area.ids);
+    return photos().filter((photo) => ids.has(photo.id));
+  });
+
+  async function showPhotos(v: MapViewport, offset = 0) {
     const mine = ++request;
-    props.navigate(`/collections/map?lat=${v.lat.toFixed(5)}&lng=${v.lng.toFixed(5)}&zoom=${v.zoom}`, true);
-    await refreshMediaToken();
-    const { data } = await api.GET("/api/v1/assets/map-points", { params: { query: { limit: 1000, ...normalizeBox(v) } } } as never).catch(() => ({ data: undefined }));
-    if (mine !== request || !ref) return;
-    const points = ((data as { points?: { asset_id: string; gps_latitude: number; gps_longitude: number; original_filename?: string }[] } | undefined)?.points ?? []).map((p) => ({
-      id: p.asset_id,
-      lat: p.gps_latitude,
-      lng: p.gps_longitude,
-      name: p.original_filename ?? "",
-      thumb: assetUrls.thumbnail(p.asset_id, "small"),
-    }));
-    ref.injectJavaScript(`setPhotos(${JSON.stringify(points).replace(/</g, "\\u003c")})`);
+    const scope = browseRepositoryId();
+    viewport = v;
+    pending.set(true);
+    problem.set("");
+    if (!offset) props.navigate(`/collections/map?lat=${v.lat.toFixed(5)}&lng=${v.lng.toFixed(5)}&zoom=${v.zoom}`, true);
+    try {
+      await refreshMediaToken();
+      // A newer move, or another scope, asked since.
+      if (mine !== request || scope !== browseRepositoryId()) return;
+      const { data, error } = await api.GET("/api/v1/assets/map-points", {
+        params: { query: { limit: 1000, offset, repository_id: scope ?? undefined, ...normalizeBox(v) } },
+      });
+      if (mine !== request || scope !== browseRepositoryId()) return;
+      if (!data) throw error;
+      const page = data.points.map((p) => ({
+        id: p.asset_id,
+        lat: p.gps_latitude,
+        lng: p.gps_longitude,
+        title: p.original_filename ?? "",
+        thumb: assetUrls.thumbnail(p.asset_id, "small"),
+      }));
+      const next = offset ? photos().concat(page) : page;
+      photos.set(next);
+      total.set(data.total ?? next.length);
+    } catch (error) {
+      if (mine === request) problem.set(localizeAPIProblem(error, t("home.errors.unknown")));
+    } finally {
+      if (mine === request) pending.set(false);
+    }
   }
-  type Cluster = { cluster_id: string; centroid_latitude: number; centroid_longitude: number; city?: string };
-  const places = signal<Cluster[] | null>(null);
-  const failure = signal("");
-  type Ref = { injectJavaScript(script: string): void };
-  let ref: Ref | null = null;
-  const load = () =>
-    void api.GET("/api/v1/locations/clusters", { params: { query: { limit: 500 } } } as never).then(
-      ({ data, error }) => (data ? places.set(((data as { clusters?: Cluster[] }).clusters ?? []) as Cluster[]) : failure.set(localizeAPIProblem(error, t("collections.places.clustersError")))),
-      (error) => failure.set(localizeAPIProblem(error, t("collections.places.clustersError"))),
-    );
-  load();
-  const html = () =>
-    MAP_HTML.replace("__VIEW__", JSON.stringify(view)).replace(
-      "__POINTS__",
-      // `<` escaped: names are data inside a <script>.
-      JSON.stringify((places() ?? []).map((p) => ({ key: p.cluster_id, name: p.city ?? "", lat: p.centroid_latitude, lng: p.centroid_longitude }))).replace(/</g, "\\u003c"),
-    );
-  return (
-    <View class="flex-1 gap-3">
-      <View class="flex-row items-center gap-2">
-        <View class="flex-1">
-          <Heading level={1}>{t("shell.nav.map")}</Heading>
-        </View>
-        <IconButton size="sm" label={t("collections.places.zoomIn")} icon={<Icon name="lucide/plus" />} onPress={() => ref?.injectJavaScript("zoomBy(1)")} />
-        <IconButton size="sm" label={t("collections.places.zoomOut")} icon={<Icon name="lucide/minus" />} onPress={() => ref?.injectJavaScript("zoomBy(-1)")} />
+
+  // Every page of the scope's named places: the first is where the map
+  // starts, and they name a selection.
+  const clusters = resource(() => browseRepositoryId() ?? "all", async (scope) => {
+    const result: Cluster[] = [];
+    for (;;) {
+      const { data, error } = await api.GET("/api/v1/locations/clusters", { params: { query: { limit: 500, offset: result.length, repository_id: scope === "all" ? undefined : scope } } });
+      if (!data) throw new Error(localizeAPIProblem(error, t("collections.places.clustersError")));
+      result.push(...data.clusters);
+      if (!data.clusters.length || result.length >= (data.total ?? result.length)) return result;
+    }
+  });
+  const located = computed(() => clusters()?.reduce((sum, p) => sum + (p.photo_count ?? 0), 0) ?? 0);
+  const failure = computed(() => {
+    const err = clusters.error();
+    return err ? localizeAPIProblem(err, t("collections.places.clustersError")) : "";
+  });
+  const loading = computed(() => !failure() && (clusters.loading() || clusters() === undefined));
+  // GPS points can be available before the Server has grouped them into places.
+  const empty = computed(() => !loading() && !failure() && clusters()?.length === 0 && !pending() && !problem() && photos().length === 0);
+  const hasMap = computed(() => !loading() && !empty());
+  const center = () => {
+    const first = clusters()?.[0];
+    return first ? { lat: first.centroid_latitude, lng: first.centroid_longitude, zoom: 10 } : null;
+  };
+
+  const loadMore = () => viewport && void showPhotos(viewport, photos().length);
+  const placeName = (area: MapSelection) => {
+    const matches = (clusters() ?? []).filter((p) => p.geocode_status === "resolved" && (p.city || p.label) &&
+      p.centroid_latitude >= area.south - 0.02 && p.centroid_latitude <= area.north + 0.02 &&
+      p.centroid_longitude >= area.west - 0.02 && p.centroid_longitude <= area.east + 0.02);
+    return (matches.length === 1 && (matches[0].city || matches[0].label)) || t("collections.places.panel.selectionChip");
+  };
+  function zoomSelection() {
+    const area = selection();
+    if (area) map?.fitBounds(area);
+  }
+  const panel = () => (
+    <SidePanel
+      title={selection() ? t("collections.places.panel.selectedTitle") : t("collections.places.panel.visibleTitle")}
+      stacked={props.narrow}
+      actions={selection() ? <Button size="sm" variant="ghost" leadingIcon="lucide/zoom-in" label={t("collections.places.panel.zoomTo")} onPress={zoomSelection} /> : null}
+    >
+      <If when={selection()}>
+        {(area) => <FilterChips chips={[{ key: "selection", label: placeName(area()), onRemove: () => selection.set(null), removeLabel: t("collections.places.panel.clearSelection") }]} />}
+      </If>
+      <DefinitionList items={[
+        { label: t("collections.places.panel.assets"), value: selection() ? visible().length : total() },
+        ...(selection() ? [
+          { label: t("collections.places.panel.latitude"), value: ((selection()!.south + selection()!.north) / 2).toFixed(5) },
+          { label: t("collections.places.panel.longitude"), value: ((selection()!.west + selection()!.east) / 2).toFixed(5) },
+        ] : []),
+      ]} />
+      <If when={visible().length === 0}>
+        <If when={pending()}><Spinner label={t("common.loading")} /></If>
+        <If when={problem()}>
+          <Alert tone="danger" action={<Button label={t("common.retry")} onPress={loadMore} />}>{problem()}</Alert>
+        </If>
+        <If when={!pending() && !problem()}>
+          <EmptyState icon="places"
+            action={selection() ? <Button size="sm" label={t("collectionState.filteredEmpty.clear")} onPress={() => selection.set(null)} /> : undefined}
+            title={selection() ? t("collections.places.panel.filteredTitle") : t("collections.places.panel.emptyTitle")} sentence={selection() ? t("collections.places.panel.filteredSentence") : t("collections.places.panel.emptySentence")} />
+        </If>
+      </If>
+      <View class="flex-row flex-wrap">
+        <Each of={visible()} key={(photo) => photo.id}>
+          {(photo) => (
+            <View class={props.narrow ? "w-1/2 p-px" : "w-1/4 p-px"} style={{ aspectRatio: 1 }}>
+              <Link label={photo().title || photo().id} feedback="opacity" class="flex-1 bg-bg-sunken"
+                onPress={() => props.navigate(`/assets/${photo().id}`)}>
+                <Image src={photo().thumb} style={{ width: "100%", height: "100%", objectFit: "cover" }} accessibilityElementsHidden />
+              </Link>
+            </View>
+          )}
+        </Each>
       </View>
-      {failure() ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{failure()}</Alert>
-      ) : places() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : places()!.length === 0 ? (
-        <Empty icon="places" title={t("collections.places.emptyTitle")} />
-      ) : (
-        <View class="flex-1 overflow-hidden rounded-lg border border-border">
-          <WebView
-            testID="places-map"
-            ref={(node: unknown) => (ref = node as Ref | null)}
-            html={html()}
-            style={{ flex: 1 }}
-            onMessage={({ data }: { data: string }) => {
-              const message = JSON.parse(data) as { asset?: string; viewport?: Viewport };
-              if (message.viewport) void showPhotos(message.viewport);
-              if (message.asset) props.navigate(`/assets/${message.asset}`);
-            }}
-          />
+      <If when={photos().length > 0 && photos().length < total()}>
+        <LoadMore status={pending() ? "pending" : problem() ? "error" : "idle"} onLoadMore={loadMore} />
+      </If>
+    </SidePanel>
+  );
+
+  return (
+    <WorkbenchPage
+      panel={!props.narrow && hasMap() ? panel() : null}
+      footer={props.narrow && hasMap() ? panel() : null}
+      bar={
+        <View class={`h-12 flex-row items-center border-b border-border ${props.narrow ? "gap-1 px-2" : "gap-3 px-4"}`}>
+          <Heading level={1}>{t("shell.nav.map")}</Heading>
+          <If when={located() > 0}><Text class="text-sm tabular-nums text-fg-muted">{located()}</Text></If>
+          <View class="flex-1" />
+          <ScopeSelect />
+          <IconButton disabled={!ready() || empty()} size="sm" label={t("collections.places.zoomIn")} icon={<Icon name="lucide/plus" />} onPress={() => map?.zoomBy(1)} />
+          <IconButton disabled={!ready() || empty()} size="sm" label={t("collections.places.zoomOut")} icon={<Icon name="lucide/minus" />} onPress={() => map?.zoomBy(-1)} />
         </View>
-      )}
-    </View>
+      }
+    >
+      <If when={failure()}>
+        <View class="border-b border-border px-4 py-2">
+          <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={clusters.refetch} />}>{failure()}</Alert>
+        </View>
+      </If>
+      <If when={loading()}>
+        <View class="p-6">
+          <Spinner label={t("common.loading")} />
+        </View>
+      </If>
+      <If when={empty()}>
+        <View class="px-6">
+          <EmptyState icon="places" title={t("collections.places.emptyTitle")} sentence={t("collections.places.emptySentence")} />
+        </View>
+      </If>
+      <If when={hasMap()}>
+        <MapView
+          testID="places-map"
+          class="flex-1"
+          ref={(node) => (map = node)}
+          photos={photos()}
+          view={view}
+          center={untracked(center)}
+          selectable
+          selection={selection()}
+          onReady={() => ready.set(true)}
+          onViewport={(next) => void showPhotos(next)}
+          onSelect={(next) => selection.set(next)}
+          onOpen={(id) => props.navigate(`/assets/${id}`)}
+          onError={(message) => problem.set(message)}
+        />
+      </If>
+    </WorkbenchPage>
   );
 }

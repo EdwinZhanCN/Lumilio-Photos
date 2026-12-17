@@ -9,7 +9,15 @@ likes and ratings stay with Assets.
 
 The player is module state ([queue](./player.ts), [current](./player.ts), [repeat](./player.ts),
 [shuffle](./player.ts), [volume](./player.ts)) with one nsh `AudioPlayer`, so sound outlives
-pages; [keepPlayback](./player.ts) saves and restores it per user.
+pages; [keepPlayback](./player.ts) saves and restores it per user. A like confirmed
+in this session ([toggleLike](./MusicParts.tsx)) shows in every like control at once: a
+table row, the dock, Now playing and the track page.
+
+The library opens on Playlists by default. The route selects the tab
+and query. Track requests include the sort and page. Creating a playlist
+from the library reuses the dialog for adding a track. Detail pages show
+[MusicDetailStatus](./MusicParts.tsx) until their item loads, and the result of a change
+as one quiet line ([musicFeedback](./MusicParts.tsx)), as web/'s useMusicFeedback.
 
 ## Flows
 

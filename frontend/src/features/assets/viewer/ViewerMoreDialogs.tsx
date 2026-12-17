@@ -6,9 +6,10 @@
 // dialog of theirs.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Spinner } from "lumilio-ui";
+import { Alert, Button, Pressable, Spinner } from "lumilio-ui";
 import { Checkbox } from "lumilio-ui/controls";
-import { Dialog } from "lumilio-ui/overlays";
+import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
+import { DefinitionList, SpecStrip } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
@@ -26,7 +27,6 @@ type DeleteImpact = { assets?: number; files?: number; bytes?: number; repositor
 export function TrashDialog(props: { assetId: string; filename: string; onClose: () => void; onTrashed: () => void }) {
   const impact = signal<DeleteImpact | "error" | null>(null);
   const failure = signal("");
-  const busy = signal(false);
   const load = () => {
     impact.set(null);
     void api.POST("/api/v1/assets/delete-impact" as never, { body: { asset_ids: [props.assetId] } } as never).then(
@@ -36,59 +36,50 @@ export function TrashDialog(props: { assetId: string; filename: string; onClose:
   };
   load();
   async function confirm() {
-    busy.set(true);
     failure.set("");
     try {
       await deleteAsset(props.assetId);
       props.onTrashed();
     } catch (error) {
       failure.set(localizeAPIProblem(error, t("delete.error")));
-    } finally {
-      busy.set(false);
+      throw error;
     }
   }
   const ready = () => impact() !== null && impact() !== "error";
+  const known = () => impact() as DeleteImpact;
   return (
-    <Dialog
+    <ConfirmDialog
       open
-      role="alertdialog"
+      destructive
       title={t("delete.confirmTitle")}
       description={t("delete.confirmMessage", { filename: props.filename })}
+      confirmLabel={t("delete.confirm")}
+      cancelLabel={t("common.cancel")}
+      confirmDisabled={!ready()}
+      error={failure() || undefined}
+      onConfirm={confirm}
       onClose={props.onClose}
-      footer={[
-        <Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />,
-        <Button variant="danger" label={t("delete.confirm")} disabled={!ready() || busy()} onPress={() => void confirm()} />,
-      ]}
     >
-      {impact() === "error" ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("assets.lifecycle.previewFailed")}</Alert>
-      ) : impact() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : (
-        <View class="gap-3">
-          <View web={{ element: "ul" }} accessibilityLabel={t("delete.confirmTitle")} class="flex-row gap-6">
-            {[
-              [t("assets.lifecycle.impactAssets"), String((impact() as DeleteImpact).assets ?? 0)],
-              [t("assets.lifecycle.impactFiles"), String((impact() as DeleteImpact).files ?? 0)],
-              [t("assets.lifecycle.impactSize"), formatBytes((impact() as DeleteImpact).bytes ?? 0)],
-            ].map(([label, value]) => (
-              <View web={{ element: "li" }} class="gap-0.5">
-                <Text class="text-xs text-fg-muted">{label}</Text>
-                <Text class="text-sm font-medium text-fg">{value}</Text>
-              </View>
-            ))}
+      {/* web/'s AssetDeleteImpact: what moves to the Trash, and for how long. */}
+      <If when={impact() !== "error"} else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("assets.lifecycle.previewFailed")}</Alert>}>
+        <If when={impact() !== null} else={<Spinner label={t("common.loading")} />}>
+          <View class="gap-3">
+            <SpecStrip
+              items={[
+                { label: t("assets.lifecycle.impactAssets"), value: known().assets },
+                { label: t("assets.lifecycle.impactFiles"), value: known().files },
+                { label: t("assets.lifecycle.impactSize"), value: formatBytes(known().bytes ?? 0) },
+              ]}
+            />
+            <DefinitionList
+              labelWidth={120}
+              items={[{ label: t("assets.lifecycle.repositoriesLabel"), value: known().repositories?.map((repo) => repo.name ?? "").join(", ") || null }]}
+            />
+            <Text class="text-sm text-fg-muted">{t("assets.lifecycle.retention", { days: known().retention_days ?? 0 })}</Text>
           </View>
-          {(impact() as DeleteImpact).repositories?.length ? (
-            <View class="flex-row gap-3">
-              <Text class="w-30 text-xs text-fg-muted">{t("assets.lifecycle.repositoriesLabel")}</Text>
-              <Text class="flex-1 text-sm text-fg">{(impact() as DeleteImpact).repositories!.map((repo) => repo.name ?? "").join(", ")}</Text>
-            </View>
-          ) : null}
-          <Text class="text-sm text-fg-muted">{t("assets.lifecycle.retention", { days: (impact() as DeleteImpact).retention_days ?? 0 })}</Text>
-        </View>
-      )}
-      {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-    </Dialog>
+        </If>
+      </If>
+    </ConfirmDialog>
   );
 }
 
@@ -109,14 +100,16 @@ export function AlbumPickDialog(props: { assetId: string; onClose: () => void })
     }
   }
   return (
-    <Dialog open title={t("exportModal.addToAlbum")} onClose={props.onClose} footer={<Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />}>
+    <Dialog open title={t("exportModal.addToAlbum")} onClose={props.onClose} footer={<Button label={t("common.cancel")} onPress={props.onClose} />}>
       {albums() === null ? (
         <Spinner label={t("common.loading")} />
       ) : (
-        <View web={{ element: "ul" }} accessibilityLabel={t("exportModal.addToAlbum")}>
+        <View web={{ element: "ul" }} accessibilityLabel={t("exportModal.addToAlbum")} class="gap-0.5">
           {albums()!.map((album) => (
-            <View web={{ element: "li" }} role="button" accessibilityLabel={album.album_name ?? ""} disabled={busy()} onPress={() => void pick(album)} class="rounded-md px-3 py-2">
-              <Text class="text-sm text-fg">{album.album_name ?? ""}</Text>
+            <View web={{ element: "li" }}>
+              <Pressable label={album.album_name ?? ""} disabled={busy()} onPress={() => void pick(album)} class="w-full rounded-md px-3 py-2 hover:bg-hover active:bg-active">
+                <Text class="text-sm text-fg">{album.album_name ?? ""}</Text>
+              </Pressable>
             </View>
           ))}
         </View>
@@ -167,7 +160,7 @@ export function RetryProcessingDialog(props: { assetId: string; type: string; on
       description={tn("exportModal.selectedCount", selected().length)}
       onClose={() => (busy() ? undefined : props.onClose())}
       footer={[
-        <Button variant="ghost" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />,
+        <Button label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />,
         <Button variant="primary" label={busy() ? t("exportModal.submitting") : t("exportModal.submitRetry")} disabled={busy() || (!force() && selected().length === 0)} onPress={() => void submit()} />,
       ]}
     >

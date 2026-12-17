@@ -154,6 +154,8 @@ test("Tags and Folders open walls of their tag and folder", async () => {
   await app.waitFor("label:Show subfolders of 2025");
   expect(app.count("label:Trip")).toBe(0);
   await app.press("label:2025");
+  // web/'s folder page lists its subfolders in the header's Subfolders menu.
+  await app.press("label:Subfolders");
   await app.waitFor("label:Trip");
   await app.waitUntil(() => filters.some((f) => f.includes("folder_path")));
   expect(filters).toContain(JSON.stringify({ folder_path: "2025", folder_recursive: true }));
@@ -210,4 +212,94 @@ test("Duplicates keeps one of a set after a confirmation, and dismisses another"
   await app.waitUntil(() => calls.length === 2);
   expect(calls[1]).toBe("dismiss g2/dismiss");
   await app.waitFor("text:No duplicates were found.");
+});
+
+// Stale answers: the scope moves while the previous scope's load is still
+// out; that answer, held until the newer one shows, must never replace it.
+const signedIn = {
+  [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+  [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+  [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+  [`GET ${base}/api/v1/auth/me`]: me,
+  [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+  [`GET ${base}/api/v1/storage/targets`]: { body: { targets: [{ id: "repo-p", name: "primary", role: "primary" }, { id: "repo-f", name: "Family", role: "regular" }] } },
+  [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
+  [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
+};
+/** How late the older scope's answer lands: a step does not wait for a
+ * delayed stub (only `waitFor` does), so the scope changes meanwhile. */
+const STALE_MS = 1500;
+
+test("Folders keeps the newer scope's folders when the older scope's answer lands last", async () => {
+  const folder = (repository: string, name: string) => ({ repository_id: repository, repository_name: repository, folder_path: name.toLowerCase(), display_name: name, asset_count: 1, depth: 1 });
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      ...signedIn,
+      [`GET ${base}/api/v1/assets/folders*`]: (request: { url: string }) =>
+        new URL(request.url).searchParams.get("repository_id") === "repo-f"
+          ? { body: { parent_path: "", folders: [folder("repo-f", "Fresh folder")] } }
+          : { body: { parent_path: "", folders: [folder("repo-p", "Stale folder")] }, delay: STALE_MS },
+    },
+  });
+  await app.press("label:Folders");
+  await app.waitFor("label:Repository scope");
+  await app.press("label:Repository scope");
+  await app.press("label:Family");
+  await app.waitFor("text:Fresh folder");
+  await app.wait(STALE_MS + 500);
+  expect(app.count("text:Stale folder")).toBe(0);
+  expect(app.shows("text:Fresh folder")).toBe(true);
+});
+
+test("Insights keeps the newer scope's figures when the older scope's answer lands last", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      ...signedIn,
+      [`GET ${base}/api/v1/stats/focal-length*`]: (request: { url: string }) =>
+        new URL(request.url).searchParams.get("repository_id") === "repo-f"
+          ? { body: { data: [{ focal_length: 50, count: 3 }] } }
+          : { body: { data: [{ focal_length: 35, count: 7 }] }, delay: STALE_MS },
+      [`GET ${base}/api/v1/stats/camera-lens*`]: { body: { data: [] } },
+      [`GET ${base}/api/v1/stats/time-distribution*`]: { body: { data: [] } },
+      [`GET ${base}/api/v1/stats/available-years*`]: { body: { years: [] } },
+    },
+  });
+  await app.press("label:Utilities");
+  await app.press("label:Insights");
+  await app.waitFor("label:Repository scope");
+  await app.press("label:Repository scope");
+  await app.press("label:Family");
+  await app.waitFor("text:50 mm");
+  await app.wait(STALE_MS + 500);
+  expect(app.count("text:35 mm")).toBe(0);
+  expect(app.shows("text:50 mm")).toBe(true);
+});
+
+// A tag's and a classifier's header count (useTagAssetCount), on the real
+// TagPage: neither page can move the scope, so the fixture does.
+test("a tag's count keeps the newer scope's answer when the older scope's lands last", async () => {
+  const app = await open("./TagCount.fixture.tsx", {
+    platform: "web",
+    width: 1400,
+    height: 900,
+    network: {
+      ...signedIn,
+      [`GET ${base}/api/v1/assets/tag-summaries*`]: (request: { url: string }) => {
+        const fresh = new URL(request.url).searchParams.get("repository_id") === "repo-f";
+        return { body: { tags: [{ tag_name: "beach", source: "user", asset_count: fresh ? 314 : 271 }] }, delay: fresh ? 0 : STALE_MS };
+      },
+    },
+  });
+  await app.waitFor("label:Family scope");
+  await app.press("label:Family scope");
+  await app.waitFor("text:314");
+  await app.wait(STALE_MS + 500);
+  expect(app.count("text:271")).toBe(0);
+  expect(app.shows("text:314")).toBe(true);
 });

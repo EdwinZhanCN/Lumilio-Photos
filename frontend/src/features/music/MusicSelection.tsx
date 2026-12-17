@@ -63,9 +63,10 @@ export function MusicSelection(props: {
                   onChange={(checked) => excluded.set(checked ? excluded().filter((id) => id !== trackId(track)) : [...excluded(), trackId(track)])}
                 />
                 <View class="min-w-0 flex-1">
-                  <Text class="text-sm text-fg">{trackTitle(track)}</Text>
-                  <Text class="text-xs text-fg-muted">{`${trackArtist(track)} · ${formatMusicDuration(track.duration)}`}</Text>
+                  <Text class="truncate text-sm text-fg">{trackTitle(track)}</Text>
+                  <Text class="truncate text-xs text-fg-muted">{trackArtist(track)}</Text>
                 </View>
+                <Text class="tabular-nums text-xs text-fg-muted">{formatMusicDuration(track.duration)}</Text>
                 <IconButton size="sm" label={t("music.agent.moveUp", { title: trackTitle(track) })} icon={<Icon name="lucide/arrow-up" />} disabled={index === 0} onPress={() => move(index, -1)} />
                 <IconButton size="sm" label={t("music.agent.moveDown", { title: trackTitle(track) })} icon={<Icon name="lucide/arrow-down" />} disabled={index === ordered().length - 1} onPress={() => move(index, 1)} />
               </View>

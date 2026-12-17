@@ -1,14 +1,16 @@
-// The signed-in shell: the sidebar and the routed page. Sections become
-// per-section NavStacks as their phases land (S4 design).
-import { computed, cleanup, effect, Scroll, Text, untracked, View } from "nsh";
+// The signed-in shell: the sidebar and the routed page. The pages of the
+// last few sections stay mounted, hidden, while another shows (nsh's pattern
+// for tabs), so going back to one finds it as it was left.
+import { computed, cleanup, effect, signal, untracked, View } from "nsh";
 import { Avatar } from "lumilio-ui/controls";
-import { Menu } from "lumilio-ui/overlays";
+import { Menu, Sheet } from "lumilio-ui/overlays";
 import { t } from "nsh/i18n";
-import { Heading } from "lumilio-ui";
+import { EmptyState } from "../src/components/collection";
+import { PageActive } from "../src/components/page";
 import { AssetsPage } from "../src/features/assets";
 import { SharedLinksPage } from "../src/features/share";
 import { MusicAlbumPage, MusicArtistPage, MusicPage, MusicTrackPage, MusicPlaylistPage, PlayerDock } from "../src/features/music";
-import { AgentPanel, PinboardPage, setAgentNavigator } from "../src/features/agent";
+import { AgentPanel, LumilioAgentStrings, PinboardPage, resetAgentSession, setAgentNavigator } from "../src/features/agent";
 import { StudioPage } from "../src/features/studio";
 import { AlbumPage, AlbumsPage, ClassifierPage, DuplicatesPage, FolderPage, FoldersPage, LikedPage, TagPage, TagsPage, UtilitiesPage, EditedPage, InsightsPage } from "../src/features/collections";
 import { EventPage, EventsPage } from "../src/features/events";
@@ -24,14 +26,19 @@ import { listenForDrops, UploadDialog, UploadTray, uploadDialogOpen } from "../s
 import { legacyRedirect } from "./router/legacy";
 import { LumenPage } from "../src/features/monitor";
 
+type Navigate = (path: string, replace?: boolean) => void;
+
+/** How many pages stay mounted: the one shown and the last ones left. */
+const KEPT_PAGES = 5;
+
 /** The page a route shows; sections land phase by phase, the rest name their route. */
-function Page(props: { route: Route | undefined; path: string; navigate: (path: string, replace?: boolean) => void }) {
+function Page(props: { route: Route | undefined; path: string; navigate: Navigate; narrow: boolean }) {
   // web/'s Settings redirects: /settings, ?tab= and /storage open a section.
   effect(() => {
-    const to = settingsRedirect(props.path) ?? legacyRedirect(props.path);
+    const to = settingsRedirect(props.path, props.narrow) ?? legacyRedirect(props.path);
     // web/'s Manage: a visit to the old Upload page opens the upload dialog.
     if (props.path.split("?")[0] === "/upload") untracked(() => uploadDialogOpen.set(true));
-    if (to) props.navigate(to, true);
+    if (to) untracked(() => props.navigate(to, true));
   });
   // The kind of page changes only when the section does, so moving within a
   // section (opening a photo, changing a filter) keeps its page mounted.
@@ -74,17 +81,62 @@ function Page(props: { route: Route | undefined; path: string; navigate: (path: 
     if (pattern === "/collections/events/:eventId" || pattern === "/collections/events/:eventId/:assetId") return `event:${props.route!.params.eventId}`;
     if ((pattern === "/collections/:albumId" || pattern === "/collections/:albumId/:assetId") && /^\d+$/.test(props.route!.params.albumId)) return `album:${props.route!.params.albumId}`;
     if (pattern?.startsWith("/settings/") && pattern.split("/").length === 3) return `settings:${pattern.slice("/settings/".length)}`;
+    // On a phone the Settings root stays: it is the list of sections.
+    if (pattern === "/settings" && props.narrow && !new URLSearchParams(props.path.split("#")[0].split("?")[1] ?? "").get("tab")) return "settings:";
     if (pattern === "/settings" || pattern === "/storage") return "redirecting";
     return "other";
   });
-  // Walls scroll themselves (a virtual list), as do the Studio, the map and
-  // Settings (its section column); every other page scrolls here, so a long
-  // page reaches its end.
-  const scrollsItself = computed(() => {
-    const k = kind();
-    return ["assets", "liked", "studio", "map", "lumen", "redirecting"].includes(k) || /^(trash|missing|album|event|person|place|tag|folder|classifier|settings):/.test(k);
+  // The pages kept mounted, the one shown last: a section's page stays as it
+  // was left (its scroll, filters and loaded data) while others show, hidden,
+  // as nsh keeps tabs. Each keeps the path and route it last showed, so a
+  // hidden page never acts on another page's URL. Not kept: a page left with
+  // a photo open (its viewer is an overlay), one-off flows, and Studio (its
+  // keys and its canvas).
+  type Kept = { kind: string; path: string; route: Route | undefined };
+  const kept = new Map<string, Kept>();
+  const keepable = (entry: Kept) => !entry.route?.params.assetId && !["studio", "change-password", "mfa", "redirecting", "other"].includes(entry.kind);
+  const pages = computed(() => {
+    const shown = kind();
+    const entry = kept.get(shown) ?? { kind: shown, path: untracked(() => props.path), route: untracked(() => props.route) };
+    kept.delete(shown);
+    for (const [key, other] of kept) if (!keepable(other)) kept.delete(key);
+    while (kept.size >= KEPT_PAGES) kept.delete(kept.keys().next().value!);
+    kept.set(shown, entry);
+    return [...kept.values()];
   });
-  const page = () =>
+  const page = (entry: Kept) => {
+    const active = computed(() => kind() === entry.kind);
+    // The page's own URL: the Shell's while it shows, the last it showed while
+    // hidden. Computed, so a page hears of a change only when its URL changes.
+    const path = computed(() => (active() ? (entry.path = props.path) : entry.path));
+    const route = computed(() => (active() ? (entry.route = props.route) : entry.route));
+    return (
+      <PageActive.Provider value={active}>
+        <View
+          class="absolute inset-0"
+          accessibilityElementsHidden={!active()}
+          style={{ visibility: active() ? "visible" : "hidden", pointerEvents: active() ? "auto" : "none" }}
+        >
+          <RoutedPage kind={entry.kind} path={path()} route={route()} navigate={props.navigate} narrow={props.narrow} />
+        </View>
+      </PageActive.Provider>
+    );
+  };
+  // Every page owns its grammar (LedgerPage, TablePage, WorkbenchPage or the
+  // Entry column): its gutter and its scroll. The Shell adds neither.
+  return (
+    <View class="min-h-0 flex-1">
+      <Each of={pages()} key={(entry) => entry.kind}>
+        {(entry) => page(entry())}
+      </Each>
+    </View>
+  );
+}
+
+/** The page of one kind (Page's discriminator, fixed for its life) on its own path and route. */
+function RoutedPage(props: { kind: string; route: Route | undefined; path: string; navigate: Navigate; narrow: boolean }) {
+  const kind = () => props.kind;
+  return (
       kind() === "assets" ? (
         <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
       ) : kind().startsWith("trash:") ? (
@@ -122,7 +174,7 @@ function Page(props: { route: Route | undefined; path: string; navigate: (path: 
       ) : kind() === "places" ? (
         <PlacesPage navigate={props.navigate} />
       ) : kind() === "map" ? (
-        <MapPage path={props.path} navigate={props.navigate} />
+        <MapPage narrow={props.narrow} path={props.path} navigate={props.navigate} />
       ) : kind().startsWith("place:") ? (
         <PlacePage placeKey={decodeURIComponent(kind().slice(6))} path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
       ) : kind() === "people" ? (
@@ -132,7 +184,7 @@ function Page(props: { route: Route | undefined; path: string; navigate: (path: 
       ) : kind() === "albums" ? (
         <AlbumsPage navigate={props.navigate} />
       ) : kind().startsWith("settings:") ? (
-        <SettingsArea section={kind().slice("settings:".length) as SettingsSection} navigate={props.navigate} />
+        <SettingsArea section={(kind().slice("settings:".length) || null) as SettingsSection | null} navigate={props.navigate} />
       ) : kind() === "change-password" ? (
         <ChangePasswordPage navigate={props.navigate} />
       ) : kind() === "mfa" ? (
@@ -140,7 +192,7 @@ function Page(props: { route: Route | undefined; path: string; navigate: (path: 
       ) : kind() === "studio" ? (
         <StudioPage assetId={new URLSearchParams(props.path.split("?")[1] ?? "").get("assetId") ?? undefined} navigate={props.navigate} />
       ) : kind() === "music" ? (
-        <MusicPage navigate={props.navigate} />
+        <MusicPage path={props.path} navigate={props.navigate} />
       ) : kind().startsWith("music-track:") ? (
         <MusicTrackPage trackId={kind().slice(12)} navigate={props.navigate} />
       ) : kind().startsWith("music-artist:") ? (
@@ -154,12 +206,11 @@ function Page(props: { route: Route | undefined; path: string; navigate: (path: 
       ) : kind() === "shared-links" ? (
         <SharedLinksPage />
       ) : kind() === "redirecting" ? null : (
-        <View class="gap-2">
-          <Heading level={1}>{props.route?.pattern ?? t("notFound.title")}</Heading>
-          <Text class="text-sm text-fg-muted">{JSON.stringify(props.route?.params ?? {})}</Text>
+        <View class="px-6">
+          <EmptyState title={t("notFound.title")} sentence={props.route?.pattern} />
         </View>
-      );
-  return <View class="flex-1">{scrollsItself() ? page() : <Scroll class="flex-1"><View class="pb-8">{page()}</View></Scroll>}</View>;
+      )
+  );
 }
 
 export function Shell(props: { path: string; route: Route | undefined; navigate: (path: string, replace?: boolean) => void }) {
@@ -167,25 +218,62 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   cleanup(listenForDrops());
   // The Agent opens pages (a saved playlist) through the Shell's navigation.
   setAgentNavigator(props.navigate);
+  cleanup(resetAgentSession);
+  const viewportWidth = signal(1280);
+  const narrow = computed(() => viewportWidth() < 768);
+  const menuOpen = signal(false);
+  const navigateFromDrawer = (to: string) => {
+    menuOpen.set(false);
+    props.navigate(to);
+  };
+  // Pages already assembled on a DESIGN.md Page Grammar (AreaNavLayout,
+  // LedgerPage, TablePage, WorkbenchPage) own their own gutter and scroll;
+  // pages not yet migrated keep the temporary p-4/p-6 shell wrapper below.
   return (
-    <View class="flex-1 flex-row bg-bg">
-      <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
-      <View class="flex-1">
-        <TopBar path={props.path} title={(key) => (key ? labels()[key] : "")} navigate={props.navigate} />
+    <LumilioAgentStrings>
+    <View
+      class="flex-1 flex-row bg-bg text-fg"
+      onLayout={(e) => {
+        if (e.bounds.size.width > 0) viewportWidth.set(e.bounds.size.width);
+      }}
+    >
+      <If when={!narrow()}>
+        <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
+      </If>
+      <View class="min-w-0 flex-1">
+        <TopBar
+          path={props.path}
+          title={(key) => (key ? labels()[key] : "")}
+          navigate={props.navigate}
+          narrow={narrow()}
+          onOpenMenu={() => menuOpen.set(true)}
+        />
         {/* No <main>: web/'s top bar and page headers are <header> banners,
             which a <main> around them would make generic (events spec). */}
-        <View class="flex-1 gap-2 p-6">
-          <Page route={props.route} path={props.path} navigate={props.navigate} />
+        <View class="min-h-0 min-w-0 flex-1">
+          <Page route={props.route} path={props.path} navigate={props.navigate} narrow={narrow()} />
         </View>
         {/* Outside the page, so playback survives navigation. */}
         <PlayerDock />
       </View>
+      <Sheet
+        open={narrow() && menuOpen()}
+        side="left"
+        title={t("shell.nav.label")}
+        padded={false}
+        hideHeader
+        widthClass="w-56"
+        onClose={() => menuOpen.set(false)}
+      >
+        <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={navigateFromDrawer} isAdmin={user()?.role === "admin"} />
+      </Sheet>
       <AgentPanel />
       <UploadDialog />
-      <UploadTray />
+      <UploadTray navigate={props.navigate} />
       {/* Last, so the toasts paint over the page. */}
       <Toaster />
     </View>
+    </LumilioAgentStrings>
   );
 }
 

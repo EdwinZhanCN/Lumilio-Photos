@@ -10,6 +10,11 @@ facts live in Settings and call back into it.
 
 [user](./state.ts) is the signed-in user; the session (tokens and CSRF) lives in
 `lib/session`. A replacement session from a security change is adopted there.
+[browserCapabilities](./state.ts) (an unencrypted connection, passkeys here) is
+asked once.
+
+Every signed-out and account-security screen is an [EntryShell](./EntryShell.tsx): the
+mark, the header (a step count on first-run screens), then the step.
 
 ## Flows
 

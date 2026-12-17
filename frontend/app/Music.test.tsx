@@ -29,6 +29,7 @@ test("Play album queues the album; the dock moves on, survives navigation, and c
       [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/music/playlists*`]: { body: { items: [], total: 0 } },
       [`GET ${base}/api/v1/music/tracks*`]: { body: { items: [track(2, "Light chamber"), track(1, "Dark chamber")], total: 2 } },
       [`GET ${base}/api/v1/music/albums/al1`]: { body: { album_id: "al1", title: "Chambers", artists: [{ display_name: "khoidauminh" }], tracks: [track(2, "Light chamber"), track(1, "Dark chamber")] } },
       [`GET ${base}/api/v1/music/albums*`]: { body: { items: [{ album_id: "al1", title: "Chambers", artists: [{ display_name: "khoidauminh" }], track_count: 2 }], total: 1 } },
@@ -44,8 +45,10 @@ test("Play album queues the album; the dock moves on, survives navigation, and c
     },
   });
   await app.press("label:Music");
+  await app.waitFor("label:New playlist");
+  await app.press("role:tablist >> label:Tracks");
   await app.waitFor("text:Light chamber");
-  await app.press("role:radiogroup >> label:Albums");
+  await app.press("role:tablist >> label:Albums");
   await app.press("label:Chambers");
   await app.waitFor("role:navigation >> label:Music");
   await app.press("label:Play album");

@@ -85,7 +85,8 @@ test("New album picks a cover from the wall, then the album page removes assets 
   await app.waitUntil(() => calls.length === 1);
   expect(JSON.parse(calls[0]!.slice("create ".length))).toEqual({ album_name: "Winter", description: "", cover_asset_id: assetId(2) });
 
-  // The new album opens: its name, note and wall.
+  // web/ stays on the index, which lists the new album; it opens with its name, note and wall.
+  await app.press("label:Winter");
   await app.waitFor("text:Snow");
   await app.waitFor("label:Photo: IMG_1.jpg");
 

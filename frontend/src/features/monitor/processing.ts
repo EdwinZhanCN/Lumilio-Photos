@@ -69,7 +69,11 @@ const STAGE_KEYS = {
   text_search: "monitor.processing.stages.textSearch",
   backup: "monitor.processing.stages.backup",
 } as const;
-export const stageLabel = (id: ProcessingStage["id"]) => t(STAGE_KEYS[id]);
+/** A stage's name; a stage this app does not know yet reads "Unknown" (web/'s default). */
+export const stageLabel = (id: ProcessingStage["id"] | undefined) => {
+  const key = id === undefined ? undefined : (STAGE_KEYS as Partial<Record<string, (typeof STAGE_KEYS)[keyof typeof STAGE_KEYS]>>)[id];
+  return key ? t(key) : t("common.unknown");
+};
 
 /** A count with its unit: "3 files", "1 update", "2 runs", "1 Repository". */
 export function stageCount(unit: ProcessingStage["unit"], count: number): string {
@@ -82,6 +86,20 @@ export function stageCount(unit: ProcessingStage["unit"], count: number): string
       return tn("monitor.processing.units.run", count);
     default:
       return tn("monitor.processing.units.file", count);
+  }
+}
+
+/** What a stage counts, in the plural (web/'s unitLabel): the caption under a stage's name. */
+export function unitLabel(unit: ProcessingStage["unit"]): string {
+  switch (unit) {
+    case "repositories":
+      return tn("monitor.processing.units.repositories", 2);
+    case "updates":
+      return tn("monitor.processing.units.updates", 2);
+    case "runs":
+      return tn("monitor.processing.units.runs", 2);
+    default:
+      return tn("monitor.processing.units.files", 2);
   }
 }
 
@@ -100,4 +118,16 @@ export function reasonLabel(code: ProcessingItem["reason_code"]): string {
     default:
       return t("monitor.processing.reasons.failed");
   }
+}
+
+/**
+ * web/'s formatDiagnosticTime: an absolute time for a support view, `null`
+ * when absent, and the raw value when the Server sent something unparseable,
+ * because an operator needs to see what arrived.
+ */
+export function diagnosticTime(value: string | undefined, language: string): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(parsed);
 }

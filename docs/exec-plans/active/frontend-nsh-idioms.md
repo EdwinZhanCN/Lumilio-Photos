@@ -1,0 +1,243 @@
+# Frontend: nsh 0.10 Idioms
+
+Status: active (created 2026-12-17 on branch `spike/frontend-nsh-phase-0`).
+Phase 0 (the map) is done and verified on radxa-x4, headless and in
+Chromium. So is Phase 1's Slider `onChangeEnd` fix. Phase 2 is done
+(2026-12-17, the owner's go: "the flagged points are all real, fix them"),
+and so are Phase 3's kept section pages and Phase 4's Agent Markdown and
+upload tray. Open: the rest of Phase 1, Phase 3's NavStacks and shared
+viewer transition, and Phase 4's form and data controls. The pin is nsh v0.10.0 (`138a434`). The reference
+checkout for this plan is a shallow clone of the `v0.10.0` tag (its
+`examples/gallery`, `examples/nsh-gallery-ui` and `website/` docs).
+
+Goal: `frontend/` uses what nsh 0.10 already provides instead of
+hand-built equivalents that are slower, lose state, or do not work. These
+are native motion, `List`/`Carousel`/`NavStack`, async `computed` and
+`linkedSignal`, `Plot`, `TextView`, and native components through the web
+host. Screens keep their parity with `web/` and `DESIGN.md`.
+[`frontend-nsh-design-parity.md`](./frontend-nsh-design-parity.md) owns
+the look. This plan owns the means. It is not a redesign.
+
+## Non-goals
+
+- Changing `server/`, `web/` or `deploy/` (frozen).
+- New product behaviour beyond `web/`. The exception is what the owner
+  asked for on 2026-12-17: the viewer's map (Phase 0) and the upload
+  tray's Pause/Resume/Retry with its speed graph (Phase 4).
+- Now playing's artwork colour (the owner deferred it on 2026-12-17).
+
+## How the survey was done
+
+Four read-only passes compared the v0.10.0 gallery, gallery-ui and element
+docs with `frontend/`. The slices were lists/media/gestures/motion,
+overlays/navigation/keyboard, controls/data/text, and ui-library
+architecture/reactivity. Each finding below is marked:
+
+- **verified**: checked against nsh source or docs and our code while
+  writing this plan;
+- **reported**: from the survey, to be confirmed when its phase starts.
+
+## Decisions (frozen)
+
+- **M1. Maps are a native component, never a WebView** (2026-12-17).
+  - On the web, `<WebView html>` is an `<iframe srcdoc>` sandboxed without
+    `allow-same-origin` (`crates/nsh-platform-web/web/nsh.js` `op_web`, the
+    same in 0.9.0). Its opaque origin sends no Referer. OpenStreetMap
+    answers tile requests that have none with HTTP **200** and its "403
+    Access blocked" picture.
+  - So S10's "24 tiles loaded, 0 errors" counted the blocked picture as a
+    success. The owner saw that picture on `:6681`, while `web/` drew real
+    tiles.
+  - Fix: `lumilio.map` is a native component (`src/platform/map.tsx`). The
+    web host registers it (`player.registerComponent`), and Leaflet draws
+    in the page itself (`host/src/map.js`).
+  - `scripts/gen-map-lib.mjs` bundles Leaflet 1.9.4 and Supercluster 8.0.1
+    (frontend's own pinned packages) into `assets/map/lumilio-map.js`. The
+    app ships that file with `?url`, and the host imports it with the first
+    map, so the first screen carries none of it.
+  - Headless tests drive the map through `app.nativeProps` and
+    `app.nativeEvent`. A native target registers the same name from the
+    app's crate later. Until then its view stays empty.
+- **M2. Shared elements pair only within one layout root** (verified).
+  - `Overlay` is a root (`nsh-core/src/core/mod.rs` `is_root`; `shared.rs`
+    `shared_root`; `animation.md`: "views pair within a Dialog or an
+    overlay, but not across one").
+  - The viewer is a `Lightbox` (an `Overlay`), so the wall-to-viewer hero
+    (`hero.ts`) never moves. The `Lightbox` comment claiming otherwise is
+    wrong.
+  - The supported route is a `NavStack` whose viewer page has
+    `animation="shared"` (Phase 3).
+
+## Execution phases
+
+### Phase 0: the map (done 2026-12-17)
+
+- `MapPage` is on `MapView`, as `web/`'s MapFlow does it:
+  - it starts at the URL view or the first named place, then fits the
+    first photographs;
+  - a marker selects (the panel lists the selection and names the place;
+    Zoom to fits it);
+  - a press on the bare map clears the selection;
+  - the bar zooms through `MapRef`;
+  - the Repository scope resets the page through `linkedSignal`, not
+    through writes in a fetcher.
+- The viewer's info panel has `web/`'s single-photo map (`h-48`, Leaflet's
+  zoom buttons) and follows the photo when paging.
+- The map follows the theme tokens (`token()` → CSS variables), dark mode,
+  and the region preference. With `china` it uses Gaode tiles and converts
+  between GCJ-02 and WGS-84, which `MapPage` ignored before.
+- Removed: `mapHtml.ts` (179 KB), `gen-map-html.mjs`, and the `webview`
+  capability.
+- Added: `task frontend:map`, and `gen-map-lib.mjs --check` in
+  `task frontend:check`.
+- Still open: `web/`'s LocationSection map in the filter (the `bounds`
+  prop draws its box).
+
+### Phase 1: native motion and control fixes (low risk, one PR)
+
+- **Slider `onChangeEnd`** (verified bug, fixed 2026-12-17).
+  - Our `Slider` hid it, so every step of a Studio develop drag called
+    `edit` → `remember()`, and one drag filled the 50-entry undo history.
+  - Fix: `Slider` exposes `onChangeEnd`. Studio's `ValueSlider` opens an
+    `EditGesture` (a context `StudioPage` provides) on a drag's first
+    change and closes it on `onChangeEnd`, so the drag is one undo step.
+  - `app/Studio.test.tsx` now undoes once more. Before the fix that Undo
+    landed on a value the drag had passed (Exposure 1.30); now it lands on
+    0.00.
+  - Still open: the server health-check interval writes on every step, and
+    the player seeks on every step.
+- **Switch, Progress** (verified).
+  - The thumb moves by `ml-4`/`ml-0` and Progress by width. Both are
+    layout, which nsh never transitions.
+  - Use `checked:translate-x-4 transition-transform` and gallery-ui's
+    progress glide (`look/meter.ts`).
+- **Motion tokens and reduced motion** (verified).
+  - There are 66 `duration-*` classes and zero `motion-reduce:`, and the
+    theme's `motion-*` tokens are read by nobody.
+  - Add `packages/ui/src/motion.ts`: classes, springs and a `follow()`, as
+    gallery-ui's `theme.ts` does. The gate then rejects `duration-*`
+    outside it, and any `transition` without `motion-reduce:`.
+- **Popup entrance/exit** (reported): `popupStartingClass` and
+  `popupEndingClass` on Menu, Popover, Select and Combobox (gallery-ui
+  `popup.tsx`).
+- **Press sink and semantic state variants** (reported): `active:scale-[0.97]`,
+  plus `checked:` / `selected:` / `aria-pressed:` instead of JS ternaries.
+- **Images** (reported): the viewer's large image takes the cached small
+  thumbnail as `placeholder`. Wall tiles get a short `fadeDuration`.
+
+### Phase 2: reactivity and lists
+
+- **Fetch races** (done). `FoldersPage`, `InsightsPage` and the tag and
+  classifier counts (`useTagAssetCount`) load through async `computed`,
+  whose `ResourceInfo.signal` aborts the superseded load (`bounded()` in
+  `lib/session.ts` keeps the session's timeout on it). Music, People and
+  Processing already guard theirs by hand; left as they are.
+- **Viewer index** (done): `linkedSignal` of the URL's tile, and one effect
+  that scrolls the pager to the index, as a `Carousel` follows its own.
+- **Wall rows** (done): `<Each key="index">`; a failed thumbnail is the
+  asset's, not the recycled tile view's.
+- **Scroll date hint** (done): `scrollValue` + `interpolate` into a
+  `translate` (nsh animates only a sticky view's `top`), shown on throttled
+  scroll events.
+- **Wall load-more jitter** (done; owner report). `timeline-core` returned
+  a month's header as the first changed item whenever the next page
+  continued the month, so the `List` spliced, and re-measured, every row of
+  that month on screen. It now returns the first item that differs (the old
+  last row). The footer keeps one height, the next page loads two viewports
+  ahead, and `onPrefetch` warms the next rows' thumbnails.
+- **Viewer pager** (done; owner report). It behaves as nsh's `Carousel`:
+  no scroll bar, one page per fling (`disableIntervalMomentum`), Home/End,
+  a rest of a superseded scroll moves nothing, and the `List` is made
+  again at the page shown when the stage width changes. Without the last,
+  Chromium keeps the pages off screen at their old measured width after
+  the info panel opens, so the offsets and paging snaps fall between
+  pages deep in the pager (it rested on 47 of 50): the test fails there,
+  not headless. A re-snap on `onContentSizeChange` did not fix it.
+- **Collection grids** (done). Albums, Places, People, Events, Music,
+  Edited, Duplicates and the public share are a `TileList`
+  (`components/collection`): `List numColumns={n}` with
+  `viewport="parent"` inside the page's own `Scroll`, rebuilt when n
+  changes, loading the next page by itself (owner: yes, 2026-12-17) above
+  a fixed-height footer with Retry.
+- **Stack viewer as a `Carousel`** (done). A stack is bounded, which is
+  what `Carousel` is for: every `CarouselItem` is a live view the carousel
+  registers (`nsh-base/src/carousel.rs`, `register`), with no recycling,
+  so the library-wide viewer stays a `List horizontal pagingEnabled`.
+  `lumilio-ui/carousel` styles it (`MediaCarousel*`): slides, and a
+  scrolling row of thumbnail pagination items whose indicator springs
+  natively.
+
+### Phase 3: navigation (one PR, owner review first)
+
+- **Sections.** `Shell` keyed a ternary on the route kind, so every section
+  change remounted its page. Done (2026-12-17): the last five pages stay
+  mounted, `visibility: hidden` while another shows (nsh's tabs pattern;
+  `display: none` would lose their size and scroll offset), each on the
+  URL it last showed. `PageActive` (`lib/pageActive.ts`) tells a page
+  whether it shows: breadcrumbs, shortcuts, polls and the Agent selection
+  follow it. Not kept: a page left with a photo open, Studio, one-off
+  flows. Still open below: a stack per section for drill-downs.
+  - Give each sidebar section its own `NavStack`, all mounted and hidden
+    when inactive.
+  - Drill-downs become pushes, with `onChange` → `UrlScheme.setUrl`.
+  - Settings becomes a `SplitView`.
+  - The URL parser stays the source of truth.
+- **Viewer.** It becomes a `NavPage animation="shared"` over the wall
+  (M2), which retires `hero.ts` and the `Lightbox` key juggling.
+- **Links and overlays.**
+  - `lumilio-ui` `Link` on nsh `Link` with `href`, `openWith="app"` and
+    `current`, so middle/Cmd-click and the browser's link menu work
+    (reported).
+  - The toaster in an `Overlay` (it can paint under the Agent panel), with
+    a role per tone (reported).
+  - The Agent panel on `ResizablePanel` (wide) or `Sheet` (narrow),
+    dropping the app-wide Escape binding (reported).
+
+### Phase 4: elements the app should be using
+
+- **Agent replies** (done): `lumilio-ui/agent` `AgentMarkdown` on
+  `TextView` (streaming), links through `openReplyLink` (app paths to the
+  Agent's navigation, `http(s)`/`mailto` outside). `nsh.json` now grants
+  `openUrl` for those schemes: without it every `openExternal` (View
+  original, licences) was refused.
+- **Upload tray** (done): Pause/Resume (requests not yet sent wait at the
+  job's gate; a slot semaphore of the Server's `max_in_flight_requests`),
+  Retry with the host's kept files, a queue of jobs, a blocked state, and
+  the speed graph as a `Plot` (`Area`/`Line`). Open: a large file's retry
+  starts a new session and sends it whole.
+- **Forms and data controls**:
+  - Filter dates: `DatePicker range`.
+  - Numeric settings: `NumberInput` (commit on submit/blur).
+  - Music: `Pagination compact`.
+  - Insights and Agent histograms: `Plot` + `Bar`.
+  - Paths: `textOverflow: "ellipsis-middle"`.
+  - Agent `/` and `@` pickers: in an `Overlay` anchored at the caret
+    (`onCaretMove` `pageBounds`).
+  - Theme menu items: `menuitemradio`. ⌘K label: `keymap.label`.
+- **Kept on purpose**: the ledger `Group`. `DataTable` has fixed row
+  heights and scrolls in its own box, `Table` needs given widths, and grid
+  has no subgrid.
+
+## Validation boundaries
+
+- Phase 0:
+  - The `:6681` map shows real tiles: no "Access blocked" picture, in
+    light and dark.
+  - The viewer's info map follows the photo.
+  - `app/Places.test.tsx` drives viewport → photos → selection → clear
+    headless.
+- Every phase:
+  - `task frontend:check`, `task frontend:test` and
+    `task frontend:test:web` on radxa-x4. Warnings stay inside
+    `allowedWarnings`.
+  - `task frontend:package` within the first-screen budget.
+  - A screenshot check in light and dark (nsh Design Guides finishing
+    checklist).
+- Phase 1: a drag on a Studio slider adds one undo step. Switches and
+  progress bars move under motion and jump under reduced motion.
+- Phase 3:
+  - Section switches keep scroll and state.
+  - Browser back/forward walks drill-downs.
+  - The wall-to-viewer picture moves (`onTransitionStart`/`End` fire on
+    the `NavPage`).
+  - The Playwright parity suite (D13) stays green.

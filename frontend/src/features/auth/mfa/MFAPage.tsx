@@ -1,18 +1,21 @@
 // web/'s two-factor page (auth/flows/mfa) on nsh, reached from Settings →
-// Account. Off: Set up TOTP asks for the current password, shows the QR and
-// setup key, takes a code, and shows the new recovery codes. On: regenerate
-// the recovery codes or disable TOTP, each confirmed with the password and a
-// current factor (an authenticator or a recovery code). Every change returns
-// a replacement session, which is adopted. `?mfa=setup` starts the setup and
-// `?action=disable|regenerate` opens that action, as web/'s links do.
-import { Image, signal, Text, untracked, View } from "nsh";
+// Account. Off: Set up two-factor asks for the current password, shows the QR
+// and setup key, takes a code, and shows the new recovery codes. On:
+// regenerate the recovery codes or disable two-factor, each confirmed with the
+// password and a current factor (an authenticator or a recovery code). Every
+// change returns a replacement session, which is adopted. `?mfa=setup` starts
+// the setup and `?action=disable|regenerate` opens that action, as web/'s
+// links do. Each state is one EntryShell (on the EntryColumn), its actions
+// stacked full width.
+import { signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading, Spinner } from "lumilio-ui";
-import { Checkbox, SegmentedControl } from "lumilio-ui/controls";
+import { Alert, Button, Field, PasswordInput, Spinner } from "lumilio-ui";
+import { SegmentedControl } from "lumilio-ui/controls";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api, session } from "../../../lib/session";
-import { qrSource } from "../qr";
+import { EntryShell } from "../EntryShell";
+import { RecoveryCodes, TotpSetup } from "../RegistrationFields";
 
 type Status = { totp_enabled: boolean; passkey_count: number; recovery_codes_remaining: number };
 type Setup = { setup_token: string; otpauth_uri: string; secret: string };
@@ -25,14 +28,13 @@ export function MFAPage(props: { path: string; navigate: (path: string) => void 
   const action = signal<Action>(null);
   const setup = signal<Setup | null>(null);
   const codes = signal<string[]>([]);
-  const saved = signal(false);
   const password = signal("");
   const factorCode = signal("");
   const method = signal<Method>("totp");
   const code = signal("");
-  const showKey = signal(false);
   const error = signal("");
   const busy = signal(false);
+  const backTo = "/settings/account";
 
   const load = () =>
     api.GET("/api/v1/auth/mfa", {}).then(({ data }) => {
@@ -55,6 +57,7 @@ export function MFAPage(props: { path: string; navigate: (path: string) => void 
     error.set("");
   };
   async function run(work: () => Promise<void>, fallback: string) {
+    if (busy()) return;
     busy.set(true);
     error.set("");
     try {
@@ -85,19 +88,26 @@ export function MFAPage(props: { path: string; navigate: (path: string) => void 
       if (!(data as Setup | undefined)?.setup_token) throw problem;
       setup.set(data as Setup);
       code.set("");
+      codes.set([]);
       reset();
     }, t("settings.account.mfa.setupError"));
   const enable = () =>
     run(async () => {
-      const { data, error: problem } = await api.POST("/api/v1/auth/mfa/totp/enable", { body: { setup_token: setup()!.setup_token, code: code() } });
-      const payload = data as { status?: Status; session?: { token?: string; csrfToken?: string }; recovery_codes?: string[] } | undefined;
-      if (!payload) throw problem;
-      if (payload.status?.totp_enabled !== true || !payload.recovery_codes?.length) throw new Error(t("settings.account.mfa.enableError"));
-      adopt(payload, t("settings.account.mfa.enableError"));
-      codes.set(payload.recovery_codes);
-      saved.set(false);
-      setup.set(null);
-      await load();
+      try {
+        const { data, error: problem } = await api.POST("/api/v1/auth/mfa/totp/enable", { body: { setup_token: setup()!.setup_token, code: code() } });
+        const payload = data as { status?: Status; session?: { token?: string; csrfToken?: string }; recovery_codes?: string[] } | undefined;
+        if (!payload) throw problem;
+        if (payload.status?.totp_enabled !== true || !payload.recovery_codes?.length) throw new Error(t("settings.account.mfa.enableError"));
+        adopt(payload, t("settings.account.mfa.enableError"));
+        codes.set(payload.recovery_codes);
+        setup.set(null);
+        code.set("");
+        await load();
+      } catch (failure) {
+        // web/'s handleEnable: a refused code is cleared for the next one.
+        code.set("");
+        throw failure;
+      }
     }, t("settings.account.mfa.enableError"));
   const disable = () =>
     run(async () => {
@@ -116,123 +126,143 @@ export function MFAPage(props: { path: string; navigate: (path: string) => void 
       if (!data) throw problem;
       adopt(data as never, t("settings.account.mfa.regenerateError"));
       codes.set((data as { recovery_codes?: string[] }).recovery_codes ?? []);
-      saved.set(false);
       reset();
       await load();
     }, t("settings.account.mfa.regenerateError"));
 
-  const back = <Button variant="ghost" label={t("auth.mfa.backToSettings")} onPress={() => props.navigate("/settings/account")} />;
-  const passwordField = <Field label={t("settings.account.mfa.currentPassword")} masked autoComplete="current-password" value={password()} onChange={password.set} />;
-  const factorFields = (
-    <View class="gap-3">
-      <SegmentedControl
-        label={t("auth.mfa.existingFactor")}
-        value={method()}
-        onChange={(value) => {
-          method.set(value as Method);
-          factorCode.set("");
-        }}
-        options={[
-          { value: "totp", title: t("auth.mfa.totpCode") },
-          { value: "recovery_code", title: t("auth.mfa.recoveryCode") },
-        ]}
+  const back = (label: string) => <Button variant="ghost" fullWidth label={label} onPress={() => props.navigate(backTo)} />;
+  const errorAlert = () => (
+    <If when={error()}>
+      <Alert tone="danger">{error()}</Alert>
+    </If>
+  );
+  const passwordField = () => (
+    <PasswordInput
+      label={t("settings.account.mfa.currentPassword")}
+      showPasswordLabel={t("ui.showPassword")}
+      hidePasswordLabel={t("ui.hidePassword")}
+      autoComplete="current-password"
+      value={password()}
+      onChange={(value) => password.set(value)}
+    />
+  );
+  // web/'s existingFactor: which factor, as a labelled segmented control, then its code.
+  const factorFields = () => (
+    <>
+      <View class="gap-1.5">
+        <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">{t("auth.mfa.existingFactor")}</Text>
+        <SegmentedControl
+          label={t("auth.mfa.existingFactor")}
+          value={method()}
+          onChange={(value) => {
+            method.set(value as Method);
+            factorCode.set("");
+          }}
+          options={[
+            { value: "totp", title: t("auth.mfa.totpCode") },
+            { value: "recovery_code", title: t("auth.mfa.recoveryCode") },
+          ]}
+        />
+      </View>
+      <Field
+        label={t("auth.mfa.existingFactorCode")}
+        required
+        inputMode={method() === "totp" ? "numeric" : "text"}
+        autoComplete="one-time-code"
+        value={factorCode()}
+        onChange={(value) => factorCode.set(value)}
       />
-      <Field label={t("auth.mfa.existingFactorCode")} autoComplete="one-time-code" value={factorCode()} onChange={factorCode.set} />
-    </View>
+    </>
   );
-  const form = (title: string, description: string, body: unknown, submit: { label: string; danger?: boolean; ready: boolean; onPress: () => void }) => (
-    <View class="gap-4">
-      <View class="gap-1">
-        <Heading level={1}>{title}</Heading>
-        <Text class="text-sm text-fg-muted">{description}</Text>
-      </View>
-      {error() ? <Alert tone="danger">{error()}</Alert> : null}
-      {body as never}
-      <View class="flex-row gap-2">
-        <Button variant={submit.danger ? "danger" : "primary"} label={submit.label} disabled={busy() || !submit.ready} onPress={submit.onPress} />
-        <Button variant="ghost" label={t("common.cancel")} disabled={busy()} onPress={reset} />
-      </View>
-    </View>
-  );
+  const confirmReady = () => password().length > 0 && factorCode().trim().length > 0;
 
   return (
-    <View class="w-full max-w-md gap-4 self-center py-8">
-      {status() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : codes().length > 0 ? (
-        <View class="gap-4">
-          <View class="gap-1">
-            <Heading level={1}>{t("settings.account.mfa.recoveryCodesTitle")}</Heading>
-            <Text class="text-sm text-fg-muted">{t("auth.mfa.recoverySubtitle")}</Text>
+    <View class="min-h-0 flex-1">
+      <If when={status() === null}>
+        <EntryShell title={t("auth.mfa.introTitle")}>
+          <View class="flex-row items-center gap-2">
+            <Spinner size={16} label={t("common.loading")} />
+            <Text class="text-sm text-fg-muted">{t("common.loading")}</Text>
           </View>
-          <View testID="recovery-codes" selectable class="flex-row flex-wrap gap-2 rounded-md bg-bg-sunken p-3">
-            {codes().map((value) => <Text class="w-40 font-mono text-sm text-fg">{value}</Text>)}
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length > 0}>
+        <EntryShell title={t("settings.account.mfa.recoveryCodesTitle")} description={t("auth.mfa.recoverySubtitle")}>
+          <RecoveryCodes
+            codes={codes()}
+            confirmLabel={t("common.done")}
+            checkboxLabel={t("auth.register.recoverySavedConfirm")}
+            onConfirm={() => props.navigate(backTo)}
+          />
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length === 0 && action() === "setup"}>
+        <EntryShell title={t("auth.mfa.confirmSetup")} description={t("auth.mfa.confirmSetupSubtitle")}>
+          <View class="gap-4">
+            {passwordField()}
+            <If when={status()?.totp_enabled}>{factorFields()}</If>
+            {errorAlert()}
+            <Button variant="primary" fullWidth label={t("auth.mfa.continueSetup")} pending={busy()} disabled={!password()} onPress={() => void begin()} />
+            <Button variant="ghost" fullWidth label={t("common.cancel")} onPress={reset} />
           </View>
-          <Checkbox label={t("auth.register.recoverySavedConfirm")} checked={saved()} onChange={saved.set} />
-          <Button variant="primary" label={t("common.done")} disabled={!saved()} onPress={() => props.navigate("/settings/account")} />
-        </View>
-      ) : setup() ? (
-        <View class="gap-4">
-          <View class="gap-1">
-            <Heading level={1}>{t("auth.mfa.setupTitle")}</Heading>
-            <Text class="text-sm text-fg-muted">{t("auth.mfa.setupSubtitle")}</Text>
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length === 0 && action() === null && setup() !== null}>
+        <EntryShell title={t("auth.mfa.setupTitle")} description={t("auth.mfa.setupSubtitle")}>
+          <TotpSetup
+            otpauthUri={setup()?.otpauth_uri ?? ""}
+            secret={setup()?.secret ?? ""}
+            code={code()}
+            onCodeChange={(value) => code.set(value)}
+            onVerify={() => void enable()}
+            busy={busy()}
+            error={error() || undefined}
+            verifyLabel={t("settings.account.mfa.enableButton")}
+          />
+          {back(t("common.cancel"))}
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length === 0 && setup() === null && action() === "disable"}>
+        <EntryShell title={t("settings.account.mfa.confirmDisable")} description={t("auth.mfa.disableSubtitle")}>
+          <View class="gap-4">
+            {passwordField()}
+            {factorFields()}
+            {errorAlert()}
+            <Button variant="danger" fullWidth label={t("settings.account.mfa.confirmDisable")} pending={busy()} disabled={!confirmReady()} onPress={() => void disable()} />
+            <Button variant="ghost" fullWidth label={t("common.cancel")} onPress={reset} />
           </View>
-          {error() ? <Alert tone="danger">{error()}</Alert> : null}
-          {/* A named image (nsh's Image takes no image role; as RouteStrip). */}
-          <View role="image" accessibilityLabel={t("auth.mfa.qrAlt")} style={{ width: 176, height: 176 }}>
-            <Image src={qrSource(setup()!.otpauth_uri)} style={{ width: 176, height: 176 }} />
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length === 0 && setup() === null && action() === "regenerate"}>
+        <EntryShell title={t("settings.account.mfa.regenerateTitle")} description={t("auth.mfa.regenerateSubtitle")}>
+          <View class="gap-4">
+            {passwordField()}
+            {factorFields()}
+            {errorAlert()}
+            <Button variant="primary" fullWidth label={t("settings.account.mfa.confirmRegenerate")} pending={busy()} disabled={!confirmReady()} onPress={() => void regenerate()} />
+            <Button variant="ghost" fullWidth label={t("common.cancel")} onPress={reset} />
           </View>
-          <Button variant="ghost" size="sm" label={showKey() ? t("auth.bootstrap.totp.setup.hideKey") : t("auth.bootstrap.totp.setup.showKey")} onPress={() => showKey.set(!showKey())} />
-          {showKey() ? (
-            <View selectable>
-              <Text class="font-mono text-sm text-fg">{setup()!.secret}</Text>
-            </View>
-          ) : null}
-          <Field label={t("auth.bootstrap.totp.setup.enterCode")} value={code()} inputMode="numeric" maxLength={6} autoComplete="one-time-code" onChange={(v) => code.set(v.replace(/\D/g, "").slice(0, 6))} />
-          <View class="flex-row gap-2">
-            <Button variant="primary" label={t("auth.bootstrap.totp.setup.verifyButton")} disabled={busy() || code().length < 6} onPress={() => void enable()} />
-            <Button variant="ghost" label={t("common.cancel")} disabled={busy()} onPress={() => setup.set(null)} />
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length === 0 && setup() === null && action() === null && status()!.totp_enabled}>
+        <EntryShell title={t("auth.mfa.enabledTitle")} description={tn("settings.account.mfa.remainingCodes", status()?.recovery_codes_remaining ?? 0)}>
+          <View class="gap-3">
+            {errorAlert()}
+            <Button variant="primary" fullWidth label={t("settings.account.mfa.regenerateButton")} onPress={() => action.set("regenerate")} />
+            <Button variant="ghost" fullWidth label={t("settings.account.mfa.disableButton")} onPress={() => action.set("disable")} />
+            {back(t("auth.mfa.backToSettings"))}
           </View>
-        </View>
-      ) : action() === "setup" ? (
-        form(t("auth.mfa.confirmSetup"), t("auth.mfa.confirmSetupSubtitle"), passwordField, { label: t("auth.mfa.continueSetup"), ready: password().length > 0, onPress: () => void begin() })
-      ) : action() === "disable" ? (
-        form(t("settings.account.mfa.confirmDisable"), t("auth.mfa.disableSubtitle"), <View class="gap-3">{passwordField}{factorFields}</View>, {
-          label: t("settings.account.mfa.confirmDisable"),
-          danger: true,
-          ready: password().length > 0 && factorCode().trim().length > 0,
-          onPress: () => void disable(),
-        })
-      ) : action() === "regenerate" ? (
-        form(t("settings.account.mfa.regenerateTitle"), t("auth.mfa.regenerateSubtitle"), <View class="gap-3">{passwordField}{factorFields}</View>, {
-          label: t("settings.account.mfa.confirmRegenerate"),
-          ready: password().length > 0 && factorCode().trim().length > 0,
-          onPress: () => void regenerate(),
-        })
-      ) : status()!.totp_enabled ? (
-        <View class="gap-4">
-          <View class="gap-1">
-            <Heading level={1}>{t("auth.mfa.enabledTitle")}</Heading>
-            <Text class="text-sm text-fg-muted">{tn("settings.account.mfa.remainingCodes", status()!.recovery_codes_remaining)}</Text>
+        </EntryShell>
+      </If>
+      <If when={status() !== null && codes().length === 0 && setup() === null && action() === null && !status()!.totp_enabled}>
+        <EntryShell title={t("auth.mfa.introTitle")} description={t("auth.mfa.introSubtitle")}>
+          <View class="gap-3">
+            {errorAlert()}
+            <Button variant="primary" fullWidth label={t("settings.account.mfa.beginSetup")} onPress={() => action.set("setup")} />
+            {back(t("auth.mfa.backToSettings"))}
           </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Button label={t("settings.account.mfa.regenerateButton")} onPress={() => action.set("regenerate")} />
-            <Button variant="danger" label={t("settings.account.mfa.disableButton")} onPress={() => action.set("disable")} />
-            {back}
-          </View>
-        </View>
-      ) : (
-        <View class="gap-4">
-          <View class="gap-1">
-            <Heading level={1}>{t("auth.mfa.introTitle")}</Heading>
-            <Text class="text-sm text-fg-muted">{t("auth.mfa.introSubtitle")}</Text>
-          </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Button variant="primary" label={t("settings.account.mfa.beginSetup")} onPress={() => action.set("setup")} />
-            {back}
-          </View>
-        </View>
-      )}
+        </EntryShell>
+      </If>
     </View>
   );
 }

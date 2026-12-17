@@ -4,11 +4,10 @@ import { api } from "../../lib/session";
 
 export type Place = components["schemas"]["PlaceSummaryDTO"];
 
-export async function listPlaces(offset = 0, limit = 60): Promise<{ places: Place[]; total: number }> {
-  const { data, error } = await api.GET("/api/v1/locations/places", { params: { query: { limit, offset } } } as never);
+export async function listPlaces(offset = 0, limit = 60, repositoryId?: string): Promise<{ places: Place[]; total: number; geocoding: boolean }> {
+  const { data, error } = await api.GET("/api/v1/locations/places", { params: { query: { limit, offset, repository_id: repositoryId } } });
   if (!data) throw error ?? new Error("places failed");
-  const page = data as { places?: Place[]; total?: number };
-  return { places: page.places ?? [], total: page.total ?? 0 };
+  return { places: data.places ?? [], total: data.total ?? data.places?.length ?? 0, geocoding: data.geocoding_enabled ?? true };
 }
 
 /** web/'s formatPlaceQualifier: "Kyoto Prefecture, Japan" or "Japan". */

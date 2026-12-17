@@ -1,7 +1,7 @@
 // web/'s Event correction dialogs: Merge Events (other Events into this one,
 // reviewed then confirmed), Move to another Event (one Event), and Add assets
 // (a picker over the library's wall).
-import { computed, signal, Text, View } from "nsh";
+import { computed, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, SearchField, Spinner } from "lumilio-ui";
 import { Checkbox, RadioList } from "lumilio-ui/controls";
@@ -35,15 +35,17 @@ function EventPicker(props: { excludeId: string; multi: boolean; selected: strin
       ) : options().length === 0 ? (
         <Text class="py-4 text-sm text-fg-muted">{t("events.picker.empty")}</Text>
       ) : props.multi ? (
-        <View role="group" accessibilityLabel={t("events.title")} class="max-h-72 gap-3">
-          {options().map((event) => (
-            <Checkbox
-              label={titleOf(event)}
-              checked={props.selected.includes(event.event_id)}
-              onChange={(checked) => props.onChange(checked ? [...props.selected, event.event_id] : props.selected.filter((id) => id !== event.event_id))}
-            />
-          ))}
-        </View>
+        <Scroll class="max-h-72">
+          <View role="group" accessibilityLabel={t("events.title")} class="gap-3">
+            {options().map((event) => (
+              <Checkbox
+                label={titleOf(event)}
+                checked={props.selected.includes(event.event_id)}
+                onChange={(checked) => props.onChange(checked ? [...props.selected, event.event_id] : props.selected.filter((id) => id !== event.event_id))}
+              />
+            ))}
+          </View>
+        </Scroll>
       ) : (
         <RadioList
           label={t("events.title")}
@@ -60,14 +62,20 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
   const selected = signal<string[]>([]);
   const confirming = signal(false);
   const failure = signal("");
+  const merging = signal(false);
   async function merge() {
+    if (merging()) return;
+    merging.set(true);
     try {
       await mergeEvents([props.eventId, ...selected()], props.eventId);
       toast(tn("events.mergeSuccess", selected().length + 1), { tone: "success" });
       props.onMerged();
       props.onClose();
     } catch (error) {
+      confirming.set(false);
       failure.set(localizeAPIProblem(error, t("events.mergeError")));
+    } finally {
+      merging.set(false);
     }
   }
   return (
@@ -75,10 +83,11 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
       <Dialog
         open
         title={t("events.mergeTitle")}
+        description={t("events.mergeDescription", { name: props.title })}
         onClose={props.onClose}
         footer={
           <View class="flex-row gap-2">
-            <Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />
+            <Button label={t("common.cancel")} onPress={props.onClose} />
             <Button variant="primary" label={t("events.mergeReview")} disabled={selected().length === 0} onPress={() => confirming.set(true)} />
           </View>
         }
@@ -91,6 +100,9 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
       <ConfirmDialog
         open={confirming()}
         title={tn("events.mergeConfirmTitle", selected().length, { name: props.title })}
+        description={t("events.mergeConfirmMessage")}
+        destructive
+        pending={merging()}
         confirmLabel={t("events.mergeConfirm")}
         cancelLabel={t("common.cancel")}
         onConfirm={() => void merge()}
@@ -118,10 +130,11 @@ export function MoveToEventDialog(props: { eventId: string; assetIds: string[]; 
     <Dialog
       open
       title={t("events.moveTitle")}
+      description={tn("events.moveDescription", props.assetIds.length)}
       onClose={props.onClose}
       footer={
         <View class="flex-row gap-2">
-          <Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />
+          <Button label={t("common.cancel")} onPress={props.onClose} />
           <Button variant="primary" label={t("events.moveConfirm")} disabled={!target()[0]} onPress={() => void move()} />
         </View>
       }
@@ -160,7 +173,7 @@ export function AddToEventDialog(props: { eventId: string; onClose: () => void; 
       onClose={props.onClose}
       footer={
         <View class="flex-row gap-2">
-          <Button variant="ghost" label={t("common.close")} onPress={props.onClose} />
+          <Button label={t("common.close")} onPress={props.onClose} />
           <Button variant="primary" label={t("events.addSelectedMedia")} disabled={count() === 0} onPress={() => void add()} />
         </View>
       }

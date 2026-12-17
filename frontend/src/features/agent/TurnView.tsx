@@ -1,99 +1,149 @@
-// One turn of the conversation, as both the island's trace and the panel show
-// it: the question, the answer as it streams, a paused action's confirmation,
-// the receipts of confirmed actions (a polite live region), and a failure or a
-// stop.
-import { Text, View } from "nsh";
+// One turn of the conversation in the Agent panel (web/'s ChatMessages and
+// ConfirmBlock on lumilio-ui/agent): the question with the exact scope it was
+// sent with, the run's tool steps as AgentSteps, the answer as Markdown as it
+// streams (its links open a page of the app or, outside it, a web page),
+// results, a paused action as an ApprovalCard (Confirm / Cancel, then its
+// receipt in a polite live region), and a stop. A failure is the panel's
+// (web/'s connection error, above the conversation).
+import { computed, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button } from "lumilio-ui";
-import { tn } from "../../lib/i18n";
+import { Badge, Spinner, TextLink } from "lumilio-ui";
+import { AgentMarkdown, AgentSteps, ApprovalCard } from "lumilio-ui/agent";
 import { ChatWidget } from "./widgets/WidgetCard";
 import { MusicSelection } from "../music";
-import { agentNavigate, currentThreadId, generating, resume, send, type Turn } from "./store";
-
-/** web/'s confirmationCopy: the question a paused action asks, naming its object and count. */
-function confirmationMessage(info: Record<string, unknown>): string {
-  const action = info.action ?? info.Action;
-  const count = info.count ?? info.Count;
-  const title = (info.title ?? info.Title) as string | undefined;
-  if (action === "save_music_playlist" && title && typeof count === "number")
-    return info.playlist_id ? tn("music.agent.confirmAppend", count, { title }) : tn("music.agent.confirmCreate", count, { title });
-  if (action === "create_album" && title && typeof count === "number") return tn("lumilio.chat.confirmation.createAlbum", count, { title });
-  if (action === "add_to_album" && typeof count === "number") return tn("lumilio.chat.confirmation.addToAlbum", count);
-  return String(info.message ?? info.Message ?? "");
-}
+import { agentNavigate, currentThreadId, generating, openReplyLink, resume, sendSelection, type Turn } from "./store";
+import type { PickedMode } from "./composer";
+import { approvalReceipt, approvalState, confirmationMessage, panelStep, traceCopy } from "./trace";
 
 export function TurnView(props: { turn: Turn; showQuery?: boolean }) {
+  const copy = computed(traceCopy);
+  const steps = computed(() => props.turn.tools.map((tool) => panelStep(tool, copy())));
   const info = () => props.turn.confirm?.interrupt.info ?? {};
-  const message = () => confirmationMessage(info());
-  const playlistId = () => props.turn.receipts.find((receipt) => receipt.status === "committed" && receipt.playlist_id)?.playlist_id;
-  // A selection's follow-up: refine or save, with the selected tracks attached (web/'s WidgetBlockView).
-  const sendSelection = (title: string | undefined) => (prompt: string, ids: string[]) =>
-    void send(prompt, { mode: "curate", context: [{ type: "selection", label: title || t("music.title"), asset_ids: ids }] });
+  const action = () => info().action ?? info().Action;
+  const state = computed(() => approvalState(props.turn));
+  const receipt = () => approvalReceipt(props.turn);
+  const playlistId = () => props.turn.receipts.find((candidate) => candidate.status === "committed" && candidate.playlist_id)?.playlist_id;
+  /** web/'s ConfirmBlock outcome: the receipt once the Server has answered, or what it is doing. */
+  const outcome = () => {
+    switch (state()) {
+      case "committed":
+        return receipt()?.message ?? t("lumilio.chat.confirmation.committed");
+      case "rejected":
+        return receipt()?.message ?? t("lumilio.chat.confirmation.rejected");
+      case "cancelled":
+        return t("lumilio.messages.stopped");
+      case "submitting_approval":
+        return t("lumilio.chat.confirmation.applying");
+      case "submitting_rejection":
+        return t("lumilio.chat.confirmation.rejecting");
+      default:
+        return undefined;
+    }
+  };
+  const waiting = () => state() === "pending" || state() === "failed";
+  // Receipts the paused action's card does not already show.
+  const otherReceipts = () => props.turn.receipts.filter((candidate) => candidate !== receipt() || !props.turn.confirm);
   return (
     <View class="gap-2">
-      {props.showQuery ? (
-        <View class="self-end gap-1">
-          <View class="rounded-lg bg-accent-soft px-3 py-1.5">
-            <Text class="text-sm text-fg">{props.turn.query}</Text>
+      <If when={props.showQuery}>
+        <View class="items-end gap-1">
+          <View class="rounded-lg bg-bg-sunken px-3 py-2" style={{ maxWidth: "80%" }}>
+            <Text class="text-sm text-fg">
+              {props.turn.query}
+            </Text>
           </View>
-          {props.turn.mode !== "free" || props.turn.mentions.length > 0 ? (
-            // web/'s turn scope: exactly what this turn was sent with.
-            <View role="group" accessibilityLabel={t("lumilio.turnScope.label")} class="flex-row flex-wrap justify-end gap-1">
-              {props.turn.mode !== "free" ? <Text class="rounded-sm bg-bg-sunken px-1.5 text-xs text-fg-muted">{t(`lumilio.quickActions.${props.turn.mode}.label`)}</Text> : null}
-              {props.turn.mentions.map((mention) => (
-                <Text class="rounded-sm bg-bg-sunken px-1.5 text-xs text-fg-muted">{mention.label}</Text>
-              ))}
+          <If when={props.turn.mode !== "free" || props.turn.mentions.length > 0 || Boolean(props.turn.context?.length)}>
+            {/* web/'s turn scope: exactly what this turn was sent with. */}
+            <View role="group" accessibilityLabel={t("lumilio.turnScope.label")} class="flex-row flex-wrap justify-end gap-1" style={{ maxWidth: "80%" }}>
+              <If when={props.turn.mode !== "free"}>
+                <Badge>{t(`lumilio.quickActions.${props.turn.mode as PickedMode}.label`)}</Badge>
+              </If>
+              <Each of={props.turn.context ?? []} key={(item) => item.type}>
+                {(item) => <Badge>{item().label}</Badge>}
+              </Each>
+              <Each of={props.turn.mentions} key={(mention) => `${mention.type}:${mention.id}`}>
+                {(mention) => <Badge tone={props.turn.dropped.includes(`${mention().type}:${mention().id}`) ? "warning" : "neutral"}>{mention().label}</Badge>}
+              </Each>
             </View>
-          ) : null}
-          {props.turn.mentions
-            .filter((mention) => props.turn.dropped.includes(`${mention.type}:${mention.id}`))
-            .map((mention) => (
-              <Text class="text-xs text-warning">{t("lumilio.turnScope.mentionDropped", { label: mention.label })}</Text>
-            ))}
+          </If>
+          <Each of={props.turn.mentions.filter((mention) => props.turn.dropped.includes(`${mention.type}:${mention.id}`))} key={(mention) => `${mention.type}:${mention.id}`}>
+            {(mention) => <Text class="text-xs text-warning">{t("lumilio.turnScope.mentionDropped", { label: mention().label })}</Text>}
+          </Each>
         </View>
-      ) : null}
-      {props.turn.text ? <Text class="text-sm text-fg">{props.turn.text}</Text> : null}
-      {props.turn.status === "running" && !props.turn.text ? <Text class="text-sm text-fg-muted">{t("lumilio.messages.thinking")}</Text> : null}
-      {props.turn.widgets
-        .filter((widget) => widget.widget === "music_tracks" && currentThreadId())
-        .map((widget) => (
-          <MusicSelection refId={widget.refId} threadId={currentThreadId()!} title={widget.title} disabled={generating()} onSend={sendSelection(widget.title)} />
-        ))}
-      {/* Asset results: web/'s widget cards, each with Pin. */}
-      {props.turn.widgets
-        .filter((widget) => widget.widget !== "music_tracks" && currentThreadId())
-        .map((widget) => (
-          <ChatWidget refId={widget.refId} threadId={currentThreadId()!} widget={widget.widget} title={widget.title} />
-        ))}
-      {props.turn.confirm && props.turn.confirm.state !== "done" ? (
-        <View class="gap-2 rounded-lg border border-border bg-bg-sunken p-3">
-          <Text class="text-sm font-medium text-fg">{t("lumilio.chat.confirmation.title")}</Text>
-          {message() ? <Text class="text-sm text-fg-muted">{message()}</Text> : null}
-          {(info().action ?? info().Action) === "save_music_playlist" && info().ref_id && currentThreadId() && props.turn.confirm.state === "pending" ? (
-            <MusicSelection refId={String(info().ref_id)} threadId={currentThreadId()!} />
-          ) : null}
-          {props.turn.confirm.state === "pending" ? (
-            <View class="flex-row gap-2">
-              <Button size="sm" variant="primary" label={t("lumilio.chat.confirmation.confirm")} onPress={() => void resume(true)} />
-              <Button size="sm" variant="ghost" label={t("common.cancel")} onPress={() => void resume(false)} />
-            </View>
-          ) : (
-            <Text class="text-xs text-fg-muted">{props.turn.confirm.approved ? t("lumilio.chat.confirmation.applying") : t("lumilio.chat.confirmation.rejecting")}</Text>
-          )}
+      </If>
+      <If when={steps().length > 0}>
+        <AgentSteps steps={steps()} />
+      </If>
+      <If when={Boolean(props.turn.text)}>
+        {/* web/'s ChatMessages: the answer is Markdown, formatted as it streams. */}
+        <AgentMarkdown markdown={props.turn.text} streaming={props.turn.status === "running"} onLinkPress={openReplyLink} />
+      </If>
+      <If when={props.turn.status === "running" && !props.turn.text && steps().length === 0}>
+        <View class="flex-row items-center gap-2">
+          <Spinner size={16} label={t("lumilio.dock.busy")} />
+          <Text class="text-sm text-fg-muted">{t("lumilio.messages.thinking")}</Text>
         </View>
-      ) : null}
-      {props.turn.receipts.map((receipt) => (
-        <View accessibilityLiveRegion="polite" class="rounded-md border border-border px-3 py-2">
-          <Text class="text-sm text-fg">{receipt.message}</Text>
-        </View>
-      ))}
-      {playlistId() ? (
-        <View role="link" accessibilityLabel={t("music.agent.openPlaylist")} onPress={() => agentNavigate(`/music/playlists/${playlistId()}`)} class="self-start">
-          <Text class="text-sm text-accent-text">{t("music.agent.openPlaylist")}</Text>
-        </View>
-      ) : null}
-      {props.turn.error ? <Alert tone="danger">{props.turn.error}</Alert> : null}
-      {props.turn.status === "stopped" ? <Text class="text-xs text-fg-muted">{t("lumilio.messages.stopped")}</Text> : null}
+      </If>
+      <If when={currentThreadId()}>
+        {(thread) => (
+          <Each of={props.turn.widgets} key={(widget) => widget.refId}>
+            {(widget) => (
+              <If
+                when={widget().widget === "music_tracks"}
+                else={<ChatWidget refId={widget().refId} threadId={thread()} widget={widget().widget} title={widget().title} />}
+              >
+                <MusicSelection refId={widget().refId} threadId={thread()} title={widget().title} disabled={generating() || props.turn.status === "awaiting"} onSend={sendSelection(widget().title)} />
+              </If>
+            )}
+          </Each>
+        )}
+      </If>
+      <If when={state()}>
+        {(current) => (
+          <ApprovalCard
+            heading={t("lumilio.chat.confirmation.title")}
+            message={confirmationMessage(info()) || undefined}
+            state={current()}
+            outcome={outcome()}
+            error={t("lumilio.chat.confirmation.failed")}
+            confirmLabel={current() === "failed" ? t("lumilio.chat.confirmation.retry") : t("lumilio.chat.confirmation.confirm")}
+            cancelLabel={t("common.cancel")}
+            onConfirm={() => void resume(true)}
+            onCancel={() => void resume(false)}
+          >
+            <If when={action() === "save_music_playlist"}>
+              <View class="gap-2">
+                <If when={Boolean(info().skip_existing)}>
+                  <Text class="text-xs text-fg-muted">{t("music.agent.skipExisting")}</Text>
+                </If>
+                <If when={Boolean(info().ref_id && currentThreadId() && waiting())}>
+                  <MusicSelection refId={String(info().ref_id)} threadId={currentThreadId()!} />
+                </If>
+                <If when={current() === "committed" && playlistId()}>
+                  {(id) => (
+                    <TextLink label={t("music.agent.openPlaylist")} class="self-start" onPress={() => agentNavigate(`/music/playlists/${id()}`)} />
+                  )}
+                </If>
+              </View>
+            </If>
+          </ApprovalCard>
+        )}
+      </If>
+      <Each of={otherReceipts()} key={(candidate) => candidate.effect_id}>
+        {(candidate) => (
+          <View accessibilityLiveRegion="polite" class="rounded-md border border-border px-3 py-2">
+            <Text class="text-sm text-fg">{candidate().message}</Text>
+          </View>
+        )}
+      </Each>
+      <If when={!props.turn.confirm && playlistId()}>
+        {(id) => (
+          <TextLink label={t("music.agent.openPlaylist")} class="self-start" onPress={() => agentNavigate(`/music/playlists/${id()}`)} />
+        )}
+      </If>
+      <If when={props.turn.status === "stopped"}>
+        <Text class="text-xs text-fg-subtle">{t("lumilio.messages.stopped")}</Text>
+      </If>
     </View>
   );
 }

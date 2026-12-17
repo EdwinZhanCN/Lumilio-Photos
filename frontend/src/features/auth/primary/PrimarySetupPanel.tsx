@@ -5,8 +5,9 @@
 // guesses past the review state. Used by first-run setup and by the gate.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading } from "lumilio-ui";
+import { Alert, Button, Field } from "lumilio-ui";
 import { Checkbox, RadioList } from "lumilio-ui/controls";
+import { DefinitionList } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem, localizeProblemType } from "../../../lib/problem";
@@ -61,15 +62,8 @@ function blockedReviewCopy(state: string): string {
   }
 }
 
-/** A label and a value on one line (web/'s DefinitionList row). */
-function Fact(props: { label: string; value: string; mono?: boolean }) {
-  return (
-    <View class="flex-row gap-3">
-      <Text class="w-44 text-sm text-fg-muted">{props.label}</Text>
-      <Text class={`min-w-0 flex-1 text-sm text-fg ${props.mono ? "font-mono" : ""}`}>{props.value}</Text>
-    </View>
-  );
-}
+/** A value in web/'s `font-mono text-mono`. */
+const mono = (value: string) => <Text class="font-mono text-xs text-fg">{value}</Text>;
 
 export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onCompleted: (outcome: PrimarySetupOutcome) => void }) {
   const target = signal<PrimaryTarget | null>(null);
@@ -82,9 +76,9 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
   const error = signal("");
 
   // An acknowledgement never outlives the facts it was given for.
-  async function refresh() {
-    acknowledged.set(false);
-    loading.set(true);
+  // The first load runs in the body, so it writes only when the answer
+  // arrives; Check again (an event) clears the acknowledgement first.
+  async function load() {
     try {
       target.set(await loadPrimaryTarget());
       loadFailed.set(false);
@@ -94,7 +88,12 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
       loading.set(false);
     }
   }
-  void refresh();
+  function refresh() {
+    acknowledged.set(false);
+    loading.set(true);
+    return load();
+  }
+  void load();
 
   const review = (): PrimaryReview | undefined => target()?.target;
   const risks = () => review()?.assessment.risks ?? [];
@@ -123,10 +122,16 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
     }
   }
 
-  const checkAgain = () => <Button variant="secondary" leadingIcon="lucide/refresh-cw" label={t("auth.storageRecovery.checkAgain")} onPress={() => void refresh()} />;
+  // First-run screens carry 40 px controls; the later gate is an ordinary surface.
+  const size = () => (props.variant === "bootstrap" ? "lg" : "md");
+  const checkAgain = () => (
+    <View class="flex-row">
+      <Button variant="secondary" size={size()} leadingIcon="lucide/refresh-cw" label={t("auth.storageRecovery.checkAgain")} onPress={() => void refresh()} />
+    </View>
+  );
   const freshElsewhere = () => (
     <View class="gap-1">
-      <Heading level={3}>{t("auth.primarySetup.freshElsewhere.title")}</Heading>
+      <Text role="header" accessibilityLevel={2} class="text-sm font-medium text-fg">{t("auth.primarySetup.freshElsewhere.title")}</Text>
       <Text class="text-sm text-fg-muted">
         {target()?.native_host ? t("auth.primarySetup.freshElsewhere.desktop") : t("auth.primarySetup.freshElsewhere.server")}
       </Text>
@@ -136,8 +141,13 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
     risks().length === 0 ? null : (
       <View class="gap-3 rounded-lg border border-border bg-bg-sunken p-3">
         <View class="gap-1">{risks().map((risk) => <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>)}</View>
-        <Checkbox label={t("manage.repositories.createRiskConfirmationTitle")} checked={acknowledged()} disabled={pending()} onChange={(v) => acknowledged.set(v)} />
-        <Text class="text-xs text-fg-muted">{t("manage.repositories.createRiskConfirmationDescription")}</Text>
+        <Checkbox
+          label={t("manage.repositories.createRiskConfirmationTitle")}
+          description={t("manage.repositories.createRiskConfirmationDescription")}
+          checked={acknowledged()}
+          disabled={pending()}
+          onChange={(v) => acknowledged.set(v)}
+        />
       </View>
     );
 
@@ -173,21 +183,24 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
           <Alert tone="neutral" title={t("auth.primarySetup.adopt.title")}>
             {t("auth.primarySetup.adopt.body", { name: review()!.existing!.name || t("auth.primarySetup.adopt.unnamed") })}
           </Alert>
-          <View class="gap-1.5">
-            <Fact label={t("auth.primarySetup.adopt.identity")} value={review()!.existing!.repository_id} mono />
-            {review()!.recovery ? (
-              <View class="gap-1.5">
-                <Fact
-                  label={t("auth.primarySetup.adopt.heldTrash")}
-                  value={tn("auth.primarySetup.adopt.heldTrashValue", review()!.recovery!.trash_files ?? 0, { size: formatBytes(review()!.recovery!.trash_bytes ?? 0) })}
-                />
-                <Fact label={t("auth.primarySetup.adopt.studio")} value={String(review()!.recovery!.studio_records ?? 0)} />
-                <Fact label={t("auth.primarySetup.adopt.assetSidecars")} value={String(review()!.recovery!.asset_sidecar_files ?? 0)} />
-                <Fact label={t("auth.primarySetup.adopt.staging")} value={String(review()!.recovery!.staging_files ?? 0)} />
-                <Fact label={t("auth.primarySetup.adopt.unknown")} value={String(review()!.recovery!.unknown_files ?? 0)} />
-              </View>
-            ) : null}
-          </View>
+          <DefinitionList
+            labelWidth={176}
+            items={[
+              { label: t("auth.primarySetup.adopt.identity"), value: mono(review()!.existing!.repository_id) },
+              ...(review()!.recovery
+                ? [
+                    {
+                      label: t("auth.primarySetup.adopt.heldTrash"),
+                      value: tn("auth.primarySetup.adopt.heldTrashValue", review()!.recovery!.trash_files ?? 0, { size: formatBytes(review()!.recovery!.trash_bytes ?? 0) }),
+                    },
+                    { label: t("auth.primarySetup.adopt.studio"), value: String(review()!.recovery!.studio_records ?? 0) },
+                    { label: t("auth.primarySetup.adopt.assetSidecars"), value: String(review()!.recovery!.asset_sidecar_files ?? 0) },
+                    { label: t("auth.primarySetup.adopt.staging"), value: String(review()!.recovery!.staging_files ?? 0) },
+                    { label: t("auth.primarySetup.adopt.unknown"), value: String(review()!.recovery!.unknown_files ?? 0) },
+                  ]
+                : []),
+            ]}
+          />
           {(review()!.layout_missing ?? []).length > 0 ? (
             <Text class="text-xs text-fg-muted">{t("auth.primarySetup.adopt.layoutRepair", { folders: (review()!.layout_missing ?? []).join(", ") })}</Text>
           ) : null}
@@ -195,8 +208,11 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
           {riskConfirmation()}
           <Button
             variant="primary"
+            size={size()}
+            fullWidth
+            pending={pending()}
             label={t("auth.primarySetup.adopt.submit")}
-            disabled={pending() || !review()!.assessment.token || !risksAcknowledged()}
+            disabled={!review()!.assessment.token || !risksAcknowledged()}
             onPress={() => void submit(() => adoptPrimary(review()!), "adopted")}
           />
           {freshElsewhere()}
@@ -216,15 +232,17 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
         <View class="gap-4">
           {error() ? <Alert tone="danger">{error()}</Alert> : null}
           <Field
+            size={size()}
+            required
             label={t("auth.primaryRepository.name")}
             value={name()}
             disabled={pending()}
             error={name().length > 0 && nameError() ? repositoryNameErrorMessage(nameError()!) : undefined}
-            hint={t("auth.primaryRepository.nameHint")}
+            hint={name().length > 0 && nameError() ? undefined : t("auth.primaryRepository.nameHint")}
             onChange={(v) => name.set(v)}
           />
           <View class="gap-1">
-            <Fact label={t("auth.primaryRepository.storageLocation")} value={target()!.default_storage?.path ?? ""} mono />
+            <DefinitionList labelWidth={176} items={[{ label: t("auth.primaryRepository.storageLocation"), value: mono(target()!.default_storage?.path ?? "") }]} />
             <Text class="text-xs text-fg-muted">{t("auth.primaryRepository.storageLocationHint")}</Text>
           </View>
           <RadioList
@@ -239,8 +257,11 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
           {riskConfirmation()}
           <Button
             variant="primary"
+            size={size()}
+            fullWidth
+            pending={pending()}
             label={props.variant === "bootstrap" ? t("auth.bootstrap.repository.submit") : t("auth.primaryRepository.submit")}
-            disabled={pending() || nameError() !== null || !risksAcknowledged()}
+            disabled={nameError() !== null || !risksAcknowledged()}
             onPress={() => void submit(() => createPrimary(review()!, name(), strategy()), "created")}
           />
         </View>

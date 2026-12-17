@@ -36,6 +36,13 @@ export async function deleteAlbum(id: number): Promise<void> {
   if (!response.ok) throw error;
 }
 
+/** web/'s Run field guide recognition: queues the album's assets for BioCLIP; resolves how many were queued. */
+export async function rebuildFieldGuide(id: number): Promise<number> {
+  const { data, error } = await api.POST("/api/v1/albums/{id}/bioclip/rebuild", { params: { path: { id } } });
+  if (!data) throw error ?? new Error("rebuild failed");
+  return (data as { queued_assets?: number }).queued_assets ?? 0;
+}
+
 /** web/'s removeFromAlbum bulk action: each asset leaves the album. */
 export async function removeFromAlbum(id: number, assetIds: string[]): Promise<void> {
   await Promise.all(

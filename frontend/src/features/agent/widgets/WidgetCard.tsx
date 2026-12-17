@@ -6,9 +6,10 @@
 // turn it offers Pin (POST /agent/pins, then a link to the Pinboard); on the
 // Pinboard the owner renames, changes the view or removes it.
 import { Image, signal, Text, untracked, View } from "nsh";
+import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import type { components } from "lumilio-api";
-import { Button } from "lumilio-ui";
+import { Button, TextLink } from "lumilio-ui";
 import { Select } from "lumilio-ui/controls";
 import { assetUrls } from "../../../lib/assets";
 import { tn } from "../../../lib/i18n";
@@ -61,7 +62,7 @@ export function WidgetCard(props: {
   /** Pins carry their own snapshot count and mode. */
   pinned?: { count: number; mode: "live" | "frozen" };
   onViewChange?: (view: string) => void;
-  actions?: unknown;
+  actions?: JSX.Element;
 }) {
   const meta = signal<Meta | null>(null);
   const assets = signal<AssetLite[]>([]);
@@ -146,7 +147,10 @@ export function WidgetCard(props: {
       <View class="flex-row items-center gap-2">
         <View class="min-w-0 flex-1">
           <Text class="text-sm font-medium text-fg">{props.title || t("lumilio.widgets.untitled")}</Text>
-          <Text class="text-xs text-fg-subtle">{`${fmt(data().count, locale())} · ${data().mode === "live" ? t("lumilio.widgets.live") : t("lumilio.widgets.frozen")}`}</Text>
+          <View class="flex-row items-baseline gap-2">
+            <Text class="tabular-nums text-xs text-fg-subtle">{fmt(data().count, locale())}</Text>
+            <Text class="text-xs text-fg-subtle">{data().mode === "live" ? t("lumilio.widgets.live") : t("lumilio.widgets.frozen")}</Text>
+          </View>
         </View>
         <View class="w-28">
           <Select
@@ -173,7 +177,7 @@ export function WidgetCard(props: {
       ) : (
         body()
       )}
-      {props.actions as never}
+      {props.actions}
     </View>
   );
 }
@@ -202,9 +206,7 @@ export function PinButton(props: { refId: string; threadId: string; title?: stri
       {pinned() ? (
         <View class="flex-row items-center gap-2">
           <Text class="text-xs text-fg-muted">{t("lumilio.widgets.pinned")}</Text>
-          <View role="link" accessibilityLabel={t("shell.nav.pinboard")} onPress={() => props.navigate("/collections/pinboard")}>
-            <Text class="text-xs text-accent-text">{t("shell.nav.pinboard")}</Text>
-          </View>
+          <TextLink label={t("shell.nav.pinboard")} size="xs" onPress={() => props.navigate("/collections/pinboard")} />
         </View>
       ) : (
         <View class="flex-row items-center gap-2">
@@ -218,7 +220,7 @@ export function PinButton(props: { refId: string; threadId: string; title?: stri
 
 /** A result in a chat turn: the card in the widget's view, with Pin. */
 export function ChatWidget(props: { refId: string; threadId: string; widget: string; title?: string }) {
-  const view = signal(untracked(() => (VIEWS.includes(props.widget as never) ? props.widget : "mosaic_card")));
+  const view = signal(untracked(() => ((VIEWS as readonly string[]).includes(props.widget) ? props.widget : "mosaic_card")));
   return (
     <WidgetCard
       source={{ kind: "ref", refId: props.refId, threadId: props.threadId }}

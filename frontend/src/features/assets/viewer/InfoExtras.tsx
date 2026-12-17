@@ -1,22 +1,41 @@
-// The info panel's remaining parts from web/ (PhotoInfoView and
-// FullScreenBasicInfo): the place a photo was taken (the location cluster at
-// its geohash, as web/'s useAssetLocationCluster), the OCR text the Server
-// stored (with its region count and Copy), and View EXIF (the original's raw
-// EXIF in a dialog, web/'s ExifDataDisplay), and the BioCLIP field guide with
-// its species references. Each is mounted per asset.
-import { Clipboard, Scroll, signal, Text, View } from "nsh";
+// The info panel's parts from web/ (InfoParts, PhotoInfoView,
+// OCRTextSection, ExifDataDisplay, AssetFieldGuide and
+// SpeciesReferenceTrigger): a section with its archive label, the place a
+// photo was taken (the location cluster at its geohash, as web/'s
+// useAssetLocationCluster), the OCR text the Server stored (its region count
+// and Copy beside the label), View EXIF (the original's raw EXIF in a dialog,
+// with its JSON download), and the BioCLIP field guide with its species
+// references. Each is mounted per asset. The viewer is always dark, so the
+// parts take the media roles where web/ scopes its dark theme.
+import { Clipboard, Image, signal, Text, View } from "nsh";
+import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
-import { Button, Icon, IconButton, Spinner } from "lumilio-ui";
+import { Alert, Badge, Button, Icon, IconButton, LabelText, Skeleton, Spinner, TextLink } from "lumilio-ui";
 import { Dialog, Popover } from "lumilio-ui/overlays";
-import { openExternal } from "../../../platform/download";
+import { DefinitionList } from "../../../components/ledger";
+import { downloadText, openExternal } from "../../../platform/download";
 import { formatSpeciesScore, getSpeciesScorePercent, normalizeSpeciesPredictions, parseSpeciesPrediction, TAXONOMY_RANKS, type ParsedSpeciesPrediction, type TaxonomyRank } from "./fieldGuide";
 import { encodeGeohash } from "../../../lib/geohash";
 import { tn } from "../../../lib/i18n";
 import { effectiveLanguage } from "../../../lib/preferences";
+import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
 
-/** The place name: the cluster's label, or its city, region and country. */
+/** web/'s InfoSection: a block of the info panel under an archive label, with a quiet fact or control at the label's end. */
+export function InfoSection(props: { label: string; trailing?: JSX.Element | null; children?: JSX.Element }) {
+  return (
+    <View role="group" accessibilityLabel={props.label} class="gap-2">
+      <View class="min-h-6 flex-row items-center justify-between gap-2">
+        <LabelText role="header" accessibilityLevel={3} tone="onMedia" class="min-w-0 shrink truncate">{props.label}</LabelText>
+        {props.trailing ?? null}
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+/** The place name: the cluster's label, or its city, region and country; a dash when there is none. */
 export function PlaceName(props: { latitude: number; longitude: number }) {
   const name = signal<string | null | undefined>(undefined);
   const geohash = encodeGeohash(props.latitude, props.longitude, 7);
@@ -30,28 +49,37 @@ export function PlaceName(props: { latitude: number; longitude: number }) {
     );
   else name.set(null);
   // Chosen in JSX: a component body runs once.
-  return <View>{name() === undefined ? (
-    <View class="flex-row items-center gap-2">
-      <Spinner size={14} label={t("assets.basicInfo.loadingLocation")} />
-      <Text class="text-xs text-on-media-muted">{t("assets.basicInfo.loadingLocation")}</Text>
+  return (
+    <View>
+      {name() === undefined ? (
+        <View class="flex-row items-center gap-2">
+          <Spinner size={12} label={t("assets.basicInfo.loadingLocation")} />
+          <Text class="text-sm text-on-media-muted">{t("assets.basicInfo.loadingLocation")}</Text>
+        </View>
+      ) : (
+        <Text class={`text-sm ${name() ? "text-on-media" : "text-on-media-muted"}`}>{name() || "—"}</Text>
+      )}
     </View>
-  ) : (
-    <Text class="text-sm text-on-media">{name() || "—"}</Text>)}</View>;
+  );
 }
 
 type OCR = { text_items?: { text_content?: string }[]; total_count?: number };
 
-/** web/'s OCRTextSection: the stored OCR text of a photo, with Copy. */
-export function OCRSection(props: { assetId: string }) {
+/**
+ * web/'s OCRTextSection: the stored OCR text of a photo, its region count and
+ * Copy beside the label. With no stored result it points to Processing when
+ * the caller can go there.
+ */
+export function OCRSection(props: { assetId: string; navigate?: (path: string) => void }) {
   const result = signal<OCR | null | undefined>(undefined);
-  const failed = signal(false);
+  const failure = signal<unknown>(null);
   const copied = signal(false);
   const load = () => {
-    failed.set(false);
+    failure.set(null);
     result.set(undefined);
     void api
       .GET("/api/v1/assets/{id}", { params: { path: { id: props.assetId }, query: { include_thumbnails: false, include_tags: false, include_albums: false, include_species: false, include_ocr: true, include_faces: false } } } as never)
-      .then(({ data }) => (data ? result.set((data as { ocr_result?: OCR }).ocr_result ?? null) : failed.set(true)), () => failed.set(true));
+      .then(({ data, error }) => (data ? result.set((data as { ocr_result?: OCR }).ocr_result ?? null) : failure.set(error ?? true)), (error) => failure.set(error ?? true));
   };
   load();
   const lines = () => (result()?.text_items ?? []).map((item) => item.text_content ?? "").filter((line) => line.trim().length > 0);
@@ -60,41 +88,56 @@ export function OCRSection(props: { assetId: string }) {
       await Clipboard.writeText(lines().join("\n"));
       copied.set(true);
     } catch {
+      copied.set(false);
       toast(t("common.copyFailed"), { tone: "danger" });
     }
   }
   return (
-    <View role="group" accessibilityLabel={t("assets.ocr.title")} class="gap-2">
-      <View class="flex-row items-center gap-2">
-        <Text class="flex-1 text-xs font-medium text-on-media-muted">{t("assets.ocr.title")}</Text>
-        {lines().length > 0 ? <Button size="sm" variant="ghost" label={copied() ? t("common.copied") : t("common.copy")} onPress={() => void copy()} /> : null}
-      </View>
-      {failed() ? (
-        <View class="flex-row items-center gap-2">
-          <Text class="flex-1 text-sm text-on-media-muted">{t("assets.ocr.loadFailed")}</Text>
-          <Button size="sm" label={t("common.retry")} onPress={load} />
+    <InfoSection
+      label={t("assets.ocr.title")}
+      trailing={
+        <View class="shrink-0 flex-row items-center gap-2">
+          <If when={result()}>
+            <Text class="text-xs text-on-media-muted">{tn("assets.ocr.regions", result()?.total_count ?? result()?.text_items?.length ?? 0)}</Text>
+          </If>
+          <If when={lines().length > 0}>
+            <Button size="sm" variant="ghost" leadingIcon={copied() ? "lucide/check" : "lucide/copy"} label={copied() ? t("common.copied") : t("common.copy")} onPress={() => void copy()} />
+          </If>
         </View>
+      }
+    >
+      {failure() ? (
+        <Alert tone="danger" action={<Button size="sm" leadingIcon="lucide/refresh-cw" label={t("common.retry")} onPress={load} />}>
+          {localizeAPIProblem(failure() === true ? null : failure(), t("assets.ocr.loadFailed"))}
+        </Alert>
       ) : result() === undefined ? (
-        <Spinner size={14} label={t("assets.ocr.loading")} />
+        <View role="status" accessibilityLabel={t("assets.ocr.loading")} class="gap-2 py-1">
+          <Skeleton width={296} height={12} />
+          <Skeleton width={236} height={12} />
+        </View>
       ) : result() === null ? (
-        <Text class="text-sm text-on-media-muted">{t("assets.ocr.unavailable")}</Text>
+        <View class="flex-row flex-wrap items-baseline gap-x-1">
+          <Text class="text-sm text-on-media-muted">{t("assets.ocr.unavailable")}</Text>
+          <If when={props.navigate}>
+            <TextLink tone="onMedia" label={t("assets.info.openProcessing")} onPress={() => props.navigate?.("/settings/processing")} />
+          </If>
+        </View>
       ) : lines().length === 0 ? (
         <Text class="text-sm text-on-media-muted">{t("assets.ocr.empty")}</Text>
       ) : (
-        <View class="gap-1">
-          <Text class="text-xs text-on-media-muted">{tn("assets.ocr.regions", result()!.total_count ?? lines().length)}</Text>
-          <View selectable class="gap-0.5">
-            {lines().map((line) => (
+        <View selectable web={{ element: "ol" }} class="gap-1.5">
+          {lines().map((line) => (
+            <View web={{ element: "li" }}>
               <Text class="text-sm text-on-media">{line}</Text>
-            ))}
-          </View>
+            </View>
+          ))}
         </View>
       )}
-    </View>
+    </InfoSection>
   );
 }
 
-// web/'s ExifDataDisplay helpers (copied): which fields show, and how a value reads.
+// web/'s ExifDataDisplay helpers: which fields show, and how a value reads.
 const EXCLUDED = ["success", "error", "exitcode", "sourcefile", "directory"];
 export function exifEntries(raw: unknown): [string, unknown][] {
   if (!raw || (Array.isArray(raw) && raw.length === 0)) return [];
@@ -113,51 +156,74 @@ export function exifEntries(raw: unknown): [string, unknown][] {
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 export function exifValue(key: string, value: unknown): string {
-  if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) return "—";
-  if (key.toLowerCase().includes("date") && typeof value !== "object" && !Number.isNaN(new Date(value as string).getTime())) return new Date(value as string).toLocaleString(effectiveLanguage());
+  if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) return t("common.na");
+  if (key.toLowerCase().includes("date") && typeof value !== "object" && !Number.isNaN(new Date(value as string).getTime()))
+    return new Intl.DateTimeFormat(effectiveLanguage(), { dateStyle: "medium", timeStyle: "medium" }).format(new Date(value as string));
   if (key.toLowerCase().includes("exposuretime") && typeof value === "number" && value > 0 && value < 1) return `1/${Math.round(1 / value)}`;
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(2);
-  if (typeof value === "object") return JSON.stringify(value);
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
   return String(value);
 }
 
-/** View EXIF: reads the original's EXIF and shows its fields. */
-export function ExifButton(props: { assetId: string }) {
+/**
+ * View EXIF (web/'s FullScreenBasicInfo): the dialog opens at once and reads
+ * the original's EXIF; Download JSON saves it. A failure or an empty result
+ * is also said in a message.
+ */
+export function ExifButton(props: { assetId: string; disabled?: boolean }) {
   const open = signal(false);
   const busy = signal(false);
-  const entries = signal<[string, unknown][]>([]);
+  const raw = signal<Record<string, unknown> | null>(null);
+  const entries = () => exifEntries(raw());
   async function view() {
+    open.set(true);
     busy.set(true);
     try {
       const { data, error } = await api.GET("/api/v1/assets/{id}/exif", { params: { path: { id: props.assetId } } } as never);
       if (!data) throw error;
-      entries.set(exifEntries((data as { exif_raw?: unknown }).exif_raw));
-      open.set(true);
-    } catch {
-      toast(t("assets.basicInfo.errors.extractFailed", { message: t("home.errors.unknown") }), { tone: "danger" });
+      const exif = (data as { exif_raw?: Record<string, unknown> }).exif_raw;
+      raw.set(exif && Object.keys(exif).length > 0 ? exif : null);
+      if (!exif || Object.keys(exif).length === 0) toast(t("assets.basicInfo.exifNotAvailable"), { tone: "neutral" });
+    } catch (error) {
+      toast(localizeAPIProblem(error, t("assets.basicInfo.errors.extractFailed", { message: t("home.errors.unknown") })), { tone: "danger" });
     } finally {
       busy.set(false);
     }
   }
+  const loading = () => busy() && !raw();
   return (
     <View>
-      <Button label={busy() ? t("assets.basicInfo.extracting") : t("assets.basicInfo.viewExif")} disabled={busy()} onPress={() => void view()} />
-      <Dialog open={open()} title={t("studio.exif.title")} description={tn("studio.exif.fieldsCount", entries().length)} onClose={() => open.set(false)} footer={<Button variant="ghost" label={t("common.close")} onPress={() => open.set(false)} />}>
-        {entries().length === 0 ? (
+      <Button fullWidth pending={loading()} disabled={props.disabled} label={loading() ? t("assets.basicInfo.extracting") : t("assets.basicInfo.viewExif")} onPress={() => void view()} />
+      <Dialog
+        open={open()}
+        size="lg"
+        title={t("studio.exif.title")}
+        description={raw() ? tn("studio.exif.fieldsCount", entries().length) : undefined}
+        onClose={() => open.set(false)}
+        secondaryAction={
+          <Button label={t("studio.exif.download")} disabled={loading() || !raw()} onPress={() => void downloadText(JSON.stringify(raw() ?? {}, null, 2), "exif.json")} />
+        }
+        footer={<Button label={t("common.close")} onPress={() => open.set(false)} />}
+      >
+        {loading() ? (
+          <View class="flex-row items-center gap-2">
+            <Spinner size={16} label={t("studio.exif.extracting")} />
+            <Text class="text-sm text-fg-muted">{t("studio.exif.extracting")}</Text>
+          </View>
+        ) : entries().length === 0 ? (
           <Text class="text-sm text-fg-muted">{t("studio.exif.empty")}</Text>
         ) : (
-          <Scroll style={{ maxHeight: 384 }}>
-          <View web={{ element: "ul" }} accessibilityLabel={t("studio.exif.title")}>
-            {entries().map(([key, value]) => (
-              <View web={{ element: "li" }} class="flex-row gap-3 border-t border-border py-1">
-                <Text class="w-40 text-xs text-fg-muted">{key}</Text>
-                <View selectable class="min-w-0 flex-1">
-                  <Text class="text-xs text-fg">{exifValue(key, value)}</Text>
+          <DefinitionList
+            labelWidth={160}
+            items={entries().map(([key, value]) => ({
+              label: key,
+              value: (
+                <View selectable>
+                  <Text class="font-mono text-xs text-fg">{exifValue(key, value)}</Text>
                 </View>
-              </View>
-            ))}
-          </View>
-          </Scroll>
+              ),
+            }))}
+          />
         )}
       </Dialog>
     </View>
@@ -183,58 +249,63 @@ export function FieldGuide(props: { assetId: string }) {
       () => failed.set(true),
     );
   const rank = (name: TaxonomyRank) => (t as unknown as (key: string) => string)(`assets.photos.fullscreen.fieldGuide.ranks.${name}`);
+  const loading = () => predictions() === null && !failed();
   // Chosen in JSX: a component body runs once.
-  return <View>{!failed() && predictions() !== null && predictions()!.length === 0 ? null : (
-    <View role="group" accessibilityLabel={t("assets.photos.fullscreen.fieldGuide.topLabels")} class="gap-2">
-      <View class="flex-row items-center gap-2">
-        <Text class="flex-1 text-xs font-medium text-on-media-muted">{t("assets.photos.fullscreen.fieldGuide.topLabels")}</Text>
-        <Text class="text-xs text-on-media-muted">
-          {predictions() === null && !failed() ? t("assets.photos.fullscreen.fieldGuide.loading") : failed() ? t("assets.photos.fullscreen.fieldGuide.loadError") : tn("assets.photos.fullscreen.fieldGuide.predictionsCount", predictions()!.length)}
-        </Text>
-      </View>
-      {predictions() && predictions()!.length > 0 ? (
-        <View class="gap-3">
-          <View web={{ element: "ol" }} class="gap-3">
-            {predictions()!.map((prediction) => (
-              <View web={{ element: "li" }} class="gap-1">
-                <View class="flex-row items-start gap-3">
-                  <View class="min-w-0 flex-1">
-                    <View class="flex-row items-center gap-1">
-                      <Text class="text-sm font-medium text-on-media">{prediction.displayName}</Text>
-                      <SpeciesReference prediction={prediction} />
+  return (
+    <View>
+      {!loading() && !failed() && predictions()!.length === 0 ? null : (
+        <InfoSection
+          label={t("assets.photos.fullscreen.fieldGuide.topLabels")}
+          trailing={
+            <Text class="shrink-0 text-xs text-on-media-muted">
+              {loading() ? t("assets.photos.fullscreen.fieldGuide.loading") : failed() ? t("assets.photos.fullscreen.fieldGuide.loadError") : tn("assets.photos.fullscreen.fieldGuide.predictionsCount", predictions()!.length)}
+            </Text>
+          }
+        >
+          {loading() ? (
+            <View class="gap-3">
+              <Skeleton width={296} height={32} />
+              <Skeleton width={296} height={32} />
+              <Skeleton width={296} height={32} />
+            </View>
+          ) : predictions() && predictions()!.length > 0 ? (
+            <View class="gap-2">
+              <View web={{ element: "ol" }} class="gap-3">
+                {predictions()!.map((prediction) => (
+                  <View web={{ element: "li" }} class="gap-1.5">
+                    <View class="flex-row items-start justify-between gap-3">
+                      <View class="min-w-0 shrink">
+                        <View class="min-w-0 flex-row items-center gap-1">
+                          <Text class="min-w-0 shrink truncate text-sm font-medium text-on-media">{prediction.displayName}</Text>
+                          <SpeciesReference prediction={prediction} />
+                        </View>
+                        {prediction.scientificName !== prediction.displayName ? <Text class="truncate text-xs italic text-on-media-muted">{prediction.scientificName}</Text> : null}
+                      </View>
+                      <Text class="shrink-0 text-sm font-medium text-on-media">{formatSpeciesScore(prediction.score)}</Text>
                     </View>
-                    {prediction.scientificName !== prediction.displayName ? <Text class="text-xs italic text-on-media-muted">{prediction.scientificName}</Text> : null}
+                    <View class="h-1 rounded-full bg-on-media-hover">
+                      <View class="h-full rounded-full bg-on-media-muted" style={{ width: `${getSpeciesScorePercent(prediction.score)}%` }} />
+                    </View>
                   </View>
-                  <Text class="text-sm font-medium text-on-media">{formatSpeciesScore(prediction.score)}</Text>
-                </View>
-                <View class="h-1 rounded-full bg-on-media-border">
-                  <View class="h-full rounded-full bg-on-media-muted" style={{ width: `${getSpeciesScorePercent(prediction.score)}%` }} />
-                </View>
+                ))}
               </View>
-            ))}
-          </View>
-          <View class="gap-1">
-            {TAXONOMY_RANKS.map((name) => (
-              <View class="flex-row gap-3">
-                <Text class="w-24 text-xs text-on-media-muted">{rank(name)}</Text>
-                <Text class="text-xs text-on-media">{predictions()![0]!.taxonomy[name] ?? "—"}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-    </View>)}</View>;
+              <DefinitionList onMedia items={TAXONOMY_RANKS.map((name) => ({ label: rank(name), value: predictions()![0]!.taxonomy[name] }))} />
+            </View>
+          ) : null}
+        </InfoSection>
+      )}
+    </View>
+  );
 }
 
 type SpeciesReferenceDTO = { common_name?: string; scientific_name?: string; wikipedia_summary?: string; wikipedia_url?: string; reference_url?: string; image_url?: string; image_license?: string; image_attribution?: string };
 
-/** web/'s SpeciesReferenceTrigger: the reference, fetched when opened. */
+/** web/'s SpeciesReferenceTrigger: the reference from iNaturalist and Wikipedia, fetched when opened. */
 function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
   const open = signal(false);
   const reference = signal<SpeciesReferenceDTO | null | undefined>(undefined);
   const load = () => {
     if (reference() !== undefined) return;
-    reference.set(undefined);
     void api
       .GET("/api/v1/species/reference", { params: { query: { scientific_name: props.prediction.scientificName, common_name: props.prediction.commonName ?? props.prediction.displayName, locale: effectiveLanguage() } } } as never)
       .then(({ data }) => reference.set((data as SpeciesReferenceDTO | undefined) ?? null), () => reference.set(null));
@@ -242,26 +313,62 @@ function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
   return (
     <Popover
       open={open()}
+      align="start"
+      placement="bottom"
       onOpenChange={(next) => {
         open.set(next);
         if (next) load();
       }}
-      trigger={<IconButton size="sm" label={t("assets.photos.fullscreen.fieldGuide.reference")} icon={<Icon name="lucide/info" />} onPress={() => undefined} />}
+      trigger={<IconButton size="sm" onMedia label={t("assets.photos.fullscreen.fieldGuide.reference")} icon={<Icon name="lucide/telescope" />} onPress={() => undefined} />}
     >
-      <View class="w-72 gap-2">
-        <Text class="text-xs font-medium text-fg-muted">{`${t("assets.photos.fullscreen.fieldGuide.reference")} · ${t("assets.photos.fullscreen.fieldGuide.fromINaturalist")}`}</Text>
+      <View class="w-80 max-w-full gap-3">
+        <View class="flex-row items-start justify-between gap-3">
+          <View class="min-w-0 shrink">
+            <Text class="text-sm font-medium text-fg">{t("assets.photos.fullscreen.fieldGuide.reference")}</Text>
+            <Text class="text-xs text-fg-subtle">{t("assets.photos.fullscreen.fieldGuide.fromINaturalist")}</Text>
+          </View>
+          <If when={reference()?.reference_url}>
+            <IconButton size="sm" label={t("assets.photos.fullscreen.fieldGuide.openINaturalist")} icon={<Icon name="lucide/external-link" />} onPress={() => void openExternal(reference()!.reference_url!)} />
+          </If>
+        </View>
         {reference() === undefined ? (
-          <Spinner size={14} label={t("common.loading")} />
+          <View accessibilityState={{ busy: true }} class="flex-row gap-3">
+            <Skeleton width={72} height={80} />
+            <View class="flex-1 gap-2">
+              <Skeleton width={128} height={16} />
+              <Skeleton width={224} height={12} />
+              <Skeleton width={186} height={12} />
+            </View>
+          </View>
         ) : reference() === null ? (
-          <Text class="text-sm text-fg-muted">{t("assets.photos.fullscreen.fieldGuide.referenceError")}</Text>
+          <Text class="text-xs text-fg-muted">{t("assets.photos.fullscreen.fieldGuide.referenceError")}</Text>
         ) : (
-          <View class="gap-1">
-            <Text class="text-sm font-medium text-fg">{reference()!.common_name ?? props.prediction.displayName}</Text>
-            {reference()!.scientific_name ? <Text class="text-xs italic text-fg-muted">{reference()!.scientific_name}</Text> : null}
-            {reference()!.wikipedia_summary ? <Text class="text-xs text-fg">{reference()!.wikipedia_summary}</Text> : null}
-            <View class="flex-row flex-wrap gap-2">
-              {reference()!.reference_url ? <Button size="sm" variant="ghost" label={t("assets.photos.fullscreen.fieldGuide.openINaturalist")} onPress={() => void openExternal(reference()!.reference_url!)} /> : null}
-              {reference()!.wikipedia_url ? <Button size="sm" variant="ghost" label={t("assets.photos.fullscreen.fieldGuide.openWikipedia")} onPress={() => void openExternal(reference()!.wikipedia_url!)} /> : null}
+          <View class="gap-3">
+            <View class="flex-row gap-3">
+              {reference()!.image_url ? (
+                <Image
+                  src={reference()!.image_url!}
+                  accessibilityLabel={reference()!.common_name ?? reference()!.scientific_name ?? props.prediction.displayName}
+                  class="shrink-0 rounded-md"
+                  style={{ width: 72, height: 80, objectFit: "cover" }}
+                />
+              ) : (
+                <View class="shrink-0 items-center justify-center rounded-md bg-bg-sunken text-fg-faint" style={{ width: 72, height: 80 }}>
+                  <Icon name="lucide/image-off" size={20} />
+                </View>
+              )}
+              <View class="min-w-0 shrink">
+                <Text role="header" accessibilityLevel={4} class="truncate text-sm font-medium text-fg">{reference()!.common_name ?? props.prediction.displayName}</Text>
+                {reference()!.scientific_name ? <Text class="truncate text-xs italic text-fg-subtle">{reference()!.scientific_name}</Text> : null}
+                {reference()!.wikipedia_summary ? <Text class="mt-1.5 line-clamp-3 text-xs text-fg-muted">{reference()!.wikipedia_summary}</Text> : null}
+              </View>
+            </View>
+            <View class="flex-row flex-wrap items-center gap-2">
+              {reference()!.image_license ? <Badge>{reference()!.image_license!}</Badge> : null}
+              {reference()!.wikipedia_url ? (
+                <TextLink size="xs" label={t("assets.photos.fullscreen.fieldGuide.openWikipedia")} onPress={() => void openExternal(reference()!.wikipedia_url!)} />
+              ) : null}
+              {reference()!.image_attribution ? <Text class="min-w-0 shrink truncate text-xs text-fg-subtle">{reference()!.image_attribution}</Text> : null}
             </View>
           </View>
         )}
@@ -269,3 +376,4 @@ function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
     </Popover>
   );
 }
+

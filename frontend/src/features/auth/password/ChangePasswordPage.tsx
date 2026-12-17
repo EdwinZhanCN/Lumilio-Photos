@@ -1,11 +1,13 @@
 // web/'s ChangePasswordFlow: the current password, a new one twice; the
-// Server changes it and the person signs in again with the new password.
-import { signal, Text, View } from "nsh";
+// Server changes it and the person signs in again with the new password. An
+// EntryShell (on the EntryColumn), as every entry page.
+import { signal, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading } from "lumilio-ui";
+import { Alert, Button, PasswordInput } from "lumilio-ui";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { signOut } from "../state";
+import { EntryShell } from "../EntryShell";
 
 export function ChangePasswordPage(props: { navigate: (path: string) => void }) {
   const current = signal("");
@@ -30,28 +32,50 @@ export function ChangePasswordPage(props: { navigate: (path: string) => void }) 
     }
   }
   return (
-    <View class="max-w-md gap-4">
-      <View class="gap-1">
-        <Heading level={1}>{t("auth.changePassword.pageTitle")}</Heading>
-        <Text class="text-sm text-fg-muted">{t("auth.changePassword.pageSubtitle")}</Text>
+    <EntryShell title={t("auth.changePassword.pageTitle")} description={t("auth.changePassword.pageSubtitle")}>
+      <View class="gap-4">
+        <PasswordInput
+          showPasswordLabel={t("ui.showPassword")}
+          hidePasswordLabel={t("ui.hidePassword")}
+          label={t("auth.changePassword.currentPassword")}
+          hint={t("auth.changePassword.currentPasswordHint")}
+          required
+          autoComplete="current-password"
+          value={current()}
+          onChange={(value) => current.set(value)}
+        />
+        <PasswordInput
+          showPasswordLabel={t("ui.showPassword")}
+          hidePasswordLabel={t("ui.hidePassword")}
+          label={t("auth.changePassword.newPassword")}
+          hint={t("auth.changePassword.passwordHint")}
+          required
+          autoComplete="new-password"
+          maxLength={72}
+          value={next()}
+          onChange={(value) => next.set(value)}
+        />
+        {/* web/ checks the match when submitting; here the mismatch shows as
+            soon as the confirmation differs, and Update waits for it. */}
+        <PasswordInput
+          showPasswordLabel={t("ui.showPassword")}
+          hidePasswordLabel={t("ui.hidePassword")}
+          label={t("auth.changePassword.confirmPassword")}
+          hint={mismatch() ? undefined : t("auth.changePassword.mismatch")}
+          error={mismatch() ? t("auth.changePassword.mismatch") : undefined}
+          required
+          autoComplete="new-password"
+          maxLength={72}
+          value={confirm()}
+          onChange={(value) => confirm.set(value)}
+          onSubmit={() => void submit()}
+        />
+        <If when={failure()}>
+          <Alert tone="danger">{failure()}</Alert>
+        </If>
+        <Button variant="primary" fullWidth label={t("auth.changePassword.submit")} pending={busy()} disabled={!current() || !next() || mismatch()} onPress={() => void submit()} />
       </View>
-      {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-      <Field label={t("auth.changePassword.currentPassword")} hint={t("auth.changePassword.currentPasswordHint")} masked autoComplete="current-password" value={current()} onChange={(value) => current.set(value)} />
-      <Field label={t("auth.changePassword.newPassword")} hint={t("auth.changePassword.passwordHint")} masked autoComplete="new-password" maxLength={72} value={next()} onChange={(value) => next.set(value)} />
-      <Field
-        label={t("auth.changePassword.confirmPassword")}
-        masked
-        autoComplete="new-password"
-        maxLength={72}
-        value={confirm()}
-        error={mismatch() ? t("auth.changePassword.mismatch") : undefined}
-        onChange={(value) => confirm.set(value)}
-        onSubmit={() => void submit()}
-      />
-      <View class="flex-row gap-2">
-        <Button variant="primary" label={t("auth.changePassword.submit")} disabled={!current() || !next() || mismatch() || busy()} onPress={() => void submit()} />
-        <Button variant="ghost" label={t("auth.changePassword.backToSettings")} onPress={() => props.navigate("/settings/account")} />
-      </View>
-    </View>
+      <Button variant="ghost" fullWidth label={t("auth.changePassword.backToSettings")} onPress={() => props.navigate("/settings/account")} />
+    </EntryShell>
   );
 }

@@ -56,14 +56,14 @@ export function coverageOf(data: Stats): LumenCoverage[] {
 }
 
 export async function loadCoverage(): Promise<{ items: LumenCoverage[]; reindexJobs: number }> {
-  const { data, error } = await api.GET("/api/v1/assets/indexing/stats" as never, { params: { query: {} } } as never);
+  const { data, error } = await api.GET("/api/v1/assets/indexing/stats", { params: { query: {} } });
   if (!data) throw error ?? new Error("indexing stats failed");
   const stats = data as Stats;
   return { items: coverageOf(stats), reindexJobs: (stats as { reindex_jobs?: number }).reindex_jobs ?? 0 };
 }
 
 export async function loadNodes(): Promise<{ items: LumenNodeFact[]; discoveryDegraded: boolean }> {
-  const { data, error } = await api.GET("/api/v1/admin/lumen/runtime" as never, {} as never);
+  const { data, error } = await api.GET("/api/v1/admin/lumen/runtime", {});
   if (!data) throw error ?? new Error("lumen runtime failed");
   const runtime = data as Schemas["LumenRuntimeDTO"] & { nodes?: NodeRuntime[]; discovery_state?: string };
   return { items: (runtime.nodes ?? []).map(nodeFactOf).sort((a, b) => a.id.localeCompare(b.id)), discoveryDegraded: runtime.discovery_state === "degraded" };
@@ -72,7 +72,7 @@ export async function loadNodes(): Promise<{ items: LumenNodeFact[]; discoveryDe
 
 /** web/'s useRebuildAssetIndexes: the capabilities to read again; it names the ones turned off. */
 export async function rebuildIndexes(task: string, missingOnly: boolean): Promise<string[]> {
-  const { data, error } = await api.POST("/api/v1/assets/indexing/rebuild" as never, { body: { tasks: [task], missing_only: missingOnly } } as never);
+  const { data, error } = await api.POST("/api/v1/assets/indexing/rebuild", { body: { tasks: [task], missing_only: missingOnly } });
   if (!data) throw error ?? new Error("reindex failed");
   const result = data as { disabled_tasks?: string[]; data?: { disabled_tasks?: string[] } };
   return result.disabled_tasks ?? result.data?.disabled_tasks ?? [];

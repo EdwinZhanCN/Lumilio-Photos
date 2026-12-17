@@ -3,43 +3,32 @@
 // steps, TOTP first because a passkey may only be added once TOTP is on, and
 // the recovery codes. Skipping TOTP skips all of them. The calls are first-run
 // setup's (bootstrap/flow.ts): it registers the first admin the same way.
-import { Image, signal, Text, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button, Field, Heading } from "lumilio-ui";
-import { Checkbox } from "lumilio-ui/controls";
+import { Alert, Button, Field, PasswordInput, TextLink } from "lumilio-ui";
 import { localizeAPIProblem } from "../../../lib/problem";
-import { beginTotp, createAdminPasskey, enableTotp, passkeySupported, registerAdmin, type TotpSetup } from "../bootstrap/flow";
-import { qrSource } from "../qr";
+import { beginTotp, createAdminPasskey, enableTotp, passkeySupported, registerAdmin, type TotpSetup as TotpSetupData } from "../bootstrap/flow";
+import { EntryShell } from "../EntryShell";
+import { PasskeySetup, PasswordStrength, RecoveryCodes, TotpSetup } from "../RegistrationFields";
 
 type Step = "credentials" | "totp" | "passkey" | "recovery";
-
-function Page(props: { title: string; description?: string; children: unknown }) {
-  return (
-    <View web={{ element: "main" }} class="w-full max-w-sm gap-4 self-center p-6">
-      <Heading level={1}>{props.title}</Heading>
-      {props.description ? <Text class="text-sm text-fg-muted">{props.description}</Text> : null}
-      {props.children as never}
-    </View>
-  );
-}
 
 export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => void }) {
   const step = signal<Step>("credentials");
   const username = signal("");
   const password = signal("");
   const confirm = signal("");
+  const mismatch = signal(false);
   const error = signal("");
   const busy = signal(false);
-  const totp = signal<TotpSetup | null>(null);
-  const showKey = signal(false);
+  const totp = signal<TotpSetupData | null>(null);
   const code = signal("");
   const passkeyCode = signal("");
   const codes = signal<string[]>([]);
-  const saved = signal(false);
   let registered = false;
   let passkeys = false;
 
-  async function run(action: () => Promise<void>, fallback: string) {
+  async function run(action: () => Promise<void>, fallback: string, onFailure?: () => void) {
     if (busy()) return;
     busy.set(true);
     error.set("");
@@ -47,13 +36,16 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
       await action();
     } catch (failure) {
       error.set(localizeAPIProblem(failure, fallback));
+      onFailure?.();
     } finally {
       busy.set(false);
     }
   }
 
   const submitAccount = () => {
-    if (password() !== confirm()) return error.set(t("auth.register.confirmPasswordHint"));
+    if (!username() || !password()) return;
+    // web/ checks the match on submit (the confirm field's validity).
+    if (password() !== confirm()) return mismatch.set(true);
     void run(async () => {
       // The account exists once registered: a retry restarts only TOTP setup.
       if (!registered) {
@@ -61,17 +53,22 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
         registered = true;
       }
       totp.set(await beginTotp(password()));
+      code.set("");
       passkeys = await passkeySupported().catch(() => false);
       step.set("totp");
     }, t("auth.register.startError"));
   };
   const submitTotp = () =>
-    void run(async () => {
-      codes.set(await enableTotp(totp()!, code()));
-      // Enabling TOTP spends this code; the passkey asks for a fresh one.
-      passkeyCode.set("");
-      step.set(passkeys ? "passkey" : "recovery");
-    }, t("auth.register.totpSetupCompleteError"));
+    void run(
+      async () => {
+        codes.set(await enableTotp(totp()!, code()));
+        // Enabling TOTP spends this code; the passkey asks for a fresh one.
+        passkeyCode.set("");
+        step.set(passkeys ? "passkey" : "recovery");
+      },
+      t("auth.register.totpSetupCompleteError"),
+      () => code.set(""),
+    );
   const submitPasskey = () =>
     void run(async () => {
       await createAdminPasskey(password(), passkeyCode());
@@ -79,81 +76,105 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
     }, t("auth.register.passkeyVerifyError"));
 
   return (
-    <View class="flex-1">
-      {step() === "credentials" ? (
-        <Page title={t("auth.register.title")} description={t("auth.register.subtitle")}>
+    <View class="min-h-0 flex-1">
+      <If when={step() === "credentials"}>
+        <EntryShell title={t("auth.register.title")} description={t("auth.register.subtitle")}>
           <View class="gap-4">
-            <Field label={t("auth.register.username")} placeholder={t("auth.register.usernamePlaceholder")} value={username()} autoComplete="username" autoFocus onChange={(v) => username.set(v.trim().toLowerCase())} />
-            <Field label={t("auth.register.password")} value={password()} masked autoComplete="new-password" onChange={(v) => password.set(v)} />
             <Field
+              label={t("auth.register.username")}
+              placeholder={t("auth.register.usernamePlaceholder")}
+              hint={t("auth.register.usernameHint")}
+              maxLength={32}
+              value={username()}
+              autoComplete="username"
+              onChange={(v) => username.set(v.trim().toLowerCase())}
+            />
+            <View class="gap-2">
+              <PasswordInput
+                label={t("auth.register.password")}
+                hint={t("auth.register.passwordHint")}
+                showPasswordLabel={t("ui.showPassword")}
+                hidePasswordLabel={t("ui.hidePassword")}
+                maxLength={72}
+                value={password()}
+                autoComplete="new-password"
+                onChange={(v) => password.set(v)}
+              />
+              <PasswordStrength value={password()} />
+            </View>
+            <PasswordInput
               label={t("auth.register.confirmPassword")}
               placeholder={t("auth.register.confirmPasswordPlaceholder")}
+              hint={mismatch() ? undefined : t("auth.register.confirmPasswordHint")}
+              error={mismatch() ? t("auth.register.confirmPasswordHint") : undefined}
+              showPasswordLabel={t("ui.showPassword")}
+              hidePasswordLabel={t("ui.hidePassword")}
+              maxLength={72}
               value={confirm()}
-              masked
               autoComplete="new-password"
-              error={error() || undefined}
-              onChange={(v) => confirm.set(v)}
+              onChange={(v) => {
+                mismatch.set(false);
+                confirm.set(v);
+              }}
               onSubmit={submitAccount}
             />
             <Text class="text-xs text-fg-muted">{t("auth.register.mfaOptionalNotice")}</Text>
-            <Button variant="primary" label={t("auth.register.submit")} disabled={busy() || !username() || !password()} onPress={submitAccount} />
-            <View class="flex-row items-center justify-center gap-1">
-              <Text class="text-sm text-fg-muted">{t("auth.register.haveAccount")}</Text>
-              <View role="link" accessibilityLabel={t("auth.register.login")} onPress={props.onSignIn}>
-                <Text class="text-sm font-medium text-accent-text">{t("auth.register.login")}</Text>
-              </View>
-            </View>
+            <If when={error()}>
+              <Alert tone="danger">{error()}</Alert>
+            </If>
+            <Button variant="primary" fullWidth label={t("auth.register.submit")} pending={busy()} disabled={!username() || !password()} onPress={submitAccount} />
           </View>
-        </Page>
-      ) : step() === "totp" ? (
-        <Page title={t("auth.register.totpTitle")} description={t("auth.register.totpSubtitle")}>
-          <View class="gap-4">
-            {totp() ? (
-              <View role="image" accessibilityLabel={t("auth.mfa.qrAlt")} style={{ width: 176, height: 176 }}>
-                <Image src={qrSource(totp()!.otpauth_uri)} style={{ width: 176, height: 176 }} />
-              </View>
-            ) : null}
-            <Button variant="ghost" size="sm" label={showKey() ? t("auth.bootstrap.totp.setup.hideKey") : t("auth.bootstrap.totp.setup.showKey")} onPress={() => showKey.set(!showKey())} />
-            {showKey() ? <View selectable><Text class="font-mono text-sm text-fg">{totp()?.secret ?? ""}</Text></View> : null}
-            <Field
-              label={t("auth.bootstrap.totp.setup.enterCode")}
-              value={code()}
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="one-time-code"
-              error={error() || undefined}
-              onChange={(v) => code.set(v.replace(/\D/g, "").slice(0, 6))}
-            />
-            <Button variant="primary" label={t("auth.register.verifyAndEnable")} disabled={busy() || code().length < 6} onPress={submitTotp} />
-            <Button variant="ghost" label={t("auth.register.skipTotp")} disabled={busy()} onPress={props.onFinished} />
+          <View class="flex-row flex-wrap items-center gap-1">
+            <Text class="text-sm text-fg-muted">{t("auth.register.haveAccount")}</Text>
+            <TextLink label={t("auth.register.login")} onPress={props.onSignIn} />
           </View>
-        </Page>
-      ) : step() === "passkey" ? (
-        <Page title={t("auth.register.passkeyStepTitle")} description={t("auth.register.passkeyStepSubtitle")}>
-          <View class="gap-4">
-            <Field
-              label={t("auth.register.passkeySecurityCode")}
-              value={passkeyCode()}
-              inputMode="numeric"
-              maxLength={6}
-              error={error() || undefined}
-              onChange={(v) => passkeyCode.set(v.replace(/\D/g, "").slice(0, 6))}
-            />
-            <Button variant="primary" label={t("auth.register.passkeyAction")} disabled={busy() || passkeyCode().length < 6} onPress={submitPasskey} />
-            <Button variant="ghost" label={t("auth.register.skipPasskey")} disabled={busy()} onPress={() => step.set("recovery")} />
-          </View>
-        </Page>
-      ) : (
-        <Page title={t("auth.register.recoveryTitle")} description={t("auth.register.recoverySubtitle")}>
-          <View class="gap-4">
-            <View testID="recovery-codes" selectable class="flex-row flex-wrap gap-2 rounded-md bg-bg-sunken p-3">
-              {codes().map((value) => <Text class="w-40 font-mono text-sm text-fg">{value}</Text>)}
-            </View>
-            <Checkbox label={t("auth.register.recoverySavedConfirm")} checked={saved()} onChange={(v) => saved.set(v)} />
-            <Button variant="primary" label={t("auth.register.finish")} disabled={!saved()} onPress={props.onFinished} />
-          </View>
-        </Page>
-      )}
+        </EntryShell>
+      </If>
+      <If when={step() === "totp"}>
+        <EntryShell title={t("auth.register.totpTitle")} description={t("auth.register.totpSubtitle")}>
+          <TotpSetup
+            otpauthUri={totp()?.otpauth_uri ?? ""}
+            secret={totp()?.secret ?? ""}
+            code={code()}
+            onCodeChange={(value) => code.set(value)}
+            onVerify={submitTotp}
+            busy={busy()}
+            error={error() || undefined}
+            verifyLabel={t("auth.register.verifyAndEnable")}
+            secondary={{ label: t("auth.register.skipTotp"), onPress: props.onFinished, disabled: busy() }}
+          />
+        </EntryShell>
+      </If>
+      <If when={step() === "passkey"}>
+        <EntryShell title={t("auth.register.passkeyStepTitle")} description={t("auth.register.passkeyStepSubtitle")}>
+          <PasskeySetup
+            code={passkeyCode()}
+            onCodeChange={(value) => passkeyCode.set(value)}
+            onCreate={submitPasskey}
+            busy={busy()}
+            error={error() || undefined}
+            actionLabel={t("auth.register.passkeyAction")}
+            secondary={{
+              label: t("auth.register.skipPasskey"),
+              onPress: () => {
+                error.set("");
+                step.set("recovery");
+              },
+              disabled: busy(),
+            }}
+          />
+        </EntryShell>
+      </If>
+      <If when={step() === "recovery"}>
+        <EntryShell title={t("auth.register.recoveryTitle")} description={t("auth.register.recoverySubtitle")}>
+          <RecoveryCodes
+            codes={codes()}
+            confirmLabel={t("auth.register.finish")}
+            checkboxLabel={t("auth.register.recoverySavedConfirm")}
+            onConfirm={props.onFinished}
+          />
+        </EntryShell>
+      </If>
     </View>
   );
 }

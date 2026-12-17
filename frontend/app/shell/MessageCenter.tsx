@@ -1,15 +1,15 @@
 // web/'s MessageCenter: the top bar's Notifications, a popover of the newest
-// messages (20), each with when it happened. Closing it marks what was shown
+// messages (20) as Ledger rows, each with its Timestamp, and the unread count
+// on the bell. Closing it marks what was shown
 // as read; See all opens Processing.
-import { signal, Text, View } from "nsh";
+import { Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button, Icon, IconButton } from "lumilio-ui";
+import { Button, Icon, IconButton, LabelText } from "lumilio-ui";
 import { Popover } from "lumilio-ui/overlays";
 import { tn } from "../../src/lib/i18n";
-import { effectiveLanguage } from "../../src/lib/preferences";
+import { Timestamp } from "../../src/components/ledger";
 import { clearNotifications, markAllNotificationsRead, notifications } from "../../src/lib/notifications";
 
-const time = (at: number) => new Intl.DateTimeFormat(effectiveLanguage(), { hour: "2-digit", minute: "2-digit" }).format(new Date(at));
 
 export function MessageCenter(props: { navigate: (path: string) => void }) {
   const open = signal(false);
@@ -25,36 +25,52 @@ export function MessageCenter(props: { navigate: (path: string) => void }) {
       trigger={
         <IconButton
           label={unread() > 0 ? tn("notifications.triggerUnread", unread()) : t("notifications.trigger")}
-          icon={<Icon name="lucide/bell" />}
+          icon={
+            <View class="relative">
+              <Icon name="lucide/bell" />
+              <If when={unread() > 0}>
+                {/* web/'s badge: 4 px outside the 32 px button's corner (the 16 px icon sits 8 px in). */}
+                <View accessibilityElementsHidden class="h-4 min-w-4 items-center justify-center rounded-full bg-fg px-1" style={{ position: "absolute", top: -12, right: -12 }}>
+                  <LabelText tone="ink" numeric>{unread() > 99 ? "99+" : String(unread())}</LabelText>
+                </View>
+              </If>
+            </View>
+          }
           pressed={open()}
-          onPress={() => setOpen(!open())}
+          onPress={() => undefined}
         />
       }
     >
       <View accessibilityLabel={t("notifications.title")} class="w-80 gap-1">
         <View class="h-8 flex-row items-center gap-2">
-          <Text class="flex-1 text-sm font-medium text-fg">{t("notifications.title")}</Text>
+          <Text role="header" accessibilityLevel={3} class="min-w-0 flex-1 text-sm font-medium text-fg">{t("notifications.title")}</Text>
           <IconButton size="sm" label={t("notifications.markAllRead")} icon={<Icon name="lucide/check-check" />} disabled={unread() === 0} onPress={markAllNotificationsRead} />
           <IconButton size="sm" label={t("notifications.clear")} icon={<Icon name="lucide/trash-2" />} disabled={notifications().length === 0} onPress={clearNotifications} />
         </View>
-        {notifications().length === 0 ? (
-          <Text class="py-6 text-sm text-fg-muted">{t("notifications.empty")}</Text>
-        ) : (
-          <View web={{ element: "ul" }} class="max-h-80 border-y border-border">
-            {notifications()
-              .slice(0, 20)
-              .map((item) => (
-                <View web={{ element: "li" }} class="flex-row items-start gap-3 border-b border-border py-2">
-                  <Text class={`min-w-0 flex-1 text-sm ${item.read ? "text-fg-muted" : "font-medium text-fg"}`}>{item.message}</Text>
-                  <Text class="text-xs text-fg-subtle">{time(item.createdAt)}</Text>
-                </View>
-              ))}
-          </View>
-        )}
-        <View class="flex-row justify-end pt-1">
+        <If
+          when={notifications().length > 0}
+          else={<Text class="py-6 text-sm text-fg-muted">{t("notifications.empty")}</Text>}
+        >
+          {/* web/'s list bleeds to the popover's edges; the outline hides the last row's hairline. */}
+          <Scroll class="-mx-3 mt-1 max-h-80 border-y border-border">
+            <View web={{ element: "ul" }} style={{ marginBottom: -1 }}>
+              <Each of={notifications().slice(0, 20)} key={(item) => item.id}>
+                {(item) => (
+                  <View web={{ element: "li" }} class="flex-row items-start justify-between gap-3 border-b border-border px-3 py-2">
+                    <Text class={`min-w-0 flex-1 text-sm ${item().read ? "text-fg-muted" : "font-medium text-fg"}`}>{item().message}</Text>
+                    <View class="shrink-0 pt-0.5">
+                      <Timestamp value={item().createdAt} size="caption" />
+                    </View>
+                  </View>
+                )}
+              </Each>
+            </View>
+          </Scroll>
+        </If>
+        <View class="flex-row justify-end pt-2">
           <Button
             size="sm"
-            variant="ghost"
+            variant="link"
             label={t("notifications.seeAll")}
             onPress={() => {
               setOpen(false);

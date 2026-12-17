@@ -90,8 +90,11 @@ export function playTracks(tracks: MusicTrack[], selectedIndex = 0) {
   void start(Math.max(0, Math.min(selectedIndex, tracks.length - 1)));
 }
 
-/** web/'s playSource: the Server's queue of the source, all its pages, then the selected track. */
-export async function playSource(source: MusicPlaybackSource, selected?: MusicTrack) {
+/**
+ * web/'s playSource: the Server's queue of the source, all its pages, then
+ * the selected track (a playlist's entry, when a track is in it twice).
+ */
+export async function playSource(source: MusicPlaybackSource, selected?: MusicTrack, entryId?: string) {
   const mine = ++request;
   isLoading.set(true);
   playerError.set("");
@@ -109,7 +112,7 @@ export async function playSource(source: MusicPlaybackSource, selected?: MusicTr
     sessionId = session.sessionId;
     const list = items.map(playbackEntryToQueueItem).filter((item): item is MusicQueueItem => item !== null);
     queue.set(list);
-    const at = selected ? Math.max(0, list.findIndex((item) => trackId(item.track) === trackId(selected))) : 0;
+    const at = selected ? Math.max(0, list.findIndex((item) => (entryId ? item.entryId === entryId : trackId(item.track) === trackId(selected)))) : 0;
     await start(at);
   } catch (error) {
     if (mine === request) playerError.set(error instanceof Error ? error.message : "The music queue could not be loaded.");
@@ -171,10 +174,46 @@ export function playQueueIndex(index: number) {
   void start(index);
 }
 
-/** Stops playback and forgets the queue (the dock closes). */
+export const next = () => move(1);
+export const previous = () => move(-1);
+
+/**
+ * web/'s removeQueueIndex: the entry leaves the queue. Removing the playing
+ * one plays the entry that takes its place, if it was playing.
+ */
+export function removeQueueIndex(index: number) {
+  const items = queue();
+  if (!items[index]) return;
+  const playing = currentIndex();
+  const rest = items.filter((_, position) => position !== index);
+  queue.set(rest);
+  if (rest.length === 0) return clear();
+  const nextIndex = Math.max(0, Math.min(rest.length - 1, playing - (index < playing ? 1 : 0)));
+  if (index === playing) {
+    const wasPlaying = isPlaying();
+    release();
+    isPlaying.set(false);
+    if (wasPlaying) void start(nextIndex);
+    else {
+      currentIndex.set(nextIndex);
+      currentTime.set(0);
+      duration.set(rest[nextIndex]?.track.duration ?? 0);
+    }
+  } else currentIndex.set(nextIndex);
+}
+
+/** web/'s enqueue: the track goes to the end of the queue; nothing starts. */
+export function enqueue(track: MusicTrack) {
+  if (!trackId(track)) return;
+  queue.set([...queue(), { track, available: true }]);
+}
+
+/** Stops playback and forgets the queue and its failure (the dock closes). */
 export function clear() {
   request++;
   release();
+  playerError.set("");
+  isLoading.set(false);
   if (sessionId) endPlaybackSession(sessionId);
   sessionId = undefined;
   queue.set([]);

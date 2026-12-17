@@ -3,7 +3,7 @@
 // optional TOTP, passkey and recovery-code steps. Engine-neutral.
 import { api, session } from "../../../lib/session";
 import { createCredential, passkeysAvailable } from "../../../platform/webauthn";
-import { loadUser } from "../state";
+import { browserCapabilities, loadUser } from "../state";
 
 export interface TotpSetup {
   secret: string;
@@ -89,8 +89,7 @@ export async function enableTotp(setup: TotpSetup, code: string): Promise<string
 /** Whether this browser and the Server offer passkeys (web/'s check). */
 export async function passkeySupported(): Promise<boolean> {
   if (!passkeysAvailable()) return false;
-  const { data } = await api.GET("/api/v1/auth/browser-capabilities");
-  return (data as { passkey_available?: boolean } | undefined)?.passkey_available === true;
+  return (await browserCapabilities())?.passkey_available === true;
 }
 
 export async function createAdminPasskey(password: string, code: string): Promise<void> {

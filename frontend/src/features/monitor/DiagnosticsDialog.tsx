@@ -1,132 +1,161 @@
 // web/'s Diagnostics dialog and QueueList: the background queues' delivery
-// totals (not file progress), then each queue: what it is, what remains, its
-// errors and latest activity. A queue with errors lists its recent samples
-// (kind, state, attempt, message) with Copy error, which copies the operator's
-// diagnostic text.
-import { Clipboard, signal, Text, View } from "nsh";
+// totals (not file progress), read every 5 s while open, then each queue:
+// what it is, what remains, its errors and latest activity. A queue with
+// errors lists its recent samples (kind, state, attempt, message) with Copy
+// error, which copies the operator's diagnostic text.
+import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Badge, Button } from "lumilio-ui";
+import { Alert, Badge, Button, Skeleton } from "lumilio-ui";
+import { Disclosure } from "lumilio-ui/controls";
+import { DefinitionList, Group, HairlineItem, HairlineList, Row, SpecStrip, Timestamp } from "../../components/ledger";
+import { copyText } from "../../platform/clipboard";
 import { Dialog } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
 import { effectiveLanguage } from "../../lib/preferences";
 import { api } from "../../lib/session";
 import { toast } from "../../lib/toast";
+import { poll } from "./poll";
 import { buildDiagnosticText, errorStateLabel, formatDuration, kindLabel, queueCopy, queueStatus, type QueueErrorSample, type QueueSummary } from "./queues";
 
 type Diagnostics = { available?: number; scheduled?: number; running?: number; retryable?: number; completed?: number; discarded?: number; cancelled?: number; queues?: QueueSummary[] };
-const when = (value?: string) => (value ? new Intl.DateTimeFormat(effectiveLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—");
 
+/** web/'s QueueErrors: a disclosure with the queue's timings and its recent error samples. */
 function QueueErrors(props: { queue: QueueSummary }) {
-  const open = signal(false);
   const copied = signal<number | null>(null);
   const samples = () => props.queue.error_samples ?? [];
   async function copy(sample: QueueErrorSample) {
-    try {
-      await Clipboard.writeText(buildDiagnosticText(props.queue.name ?? "", sample));
+    if (await copyText(buildDiagnosticText(props.queue.name ?? "", sample)).catch(() => false)) {
       copied.set(sample.job_id ?? null);
       setTimeout(() => copied() === sample.job_id && copied.set(null), 1600);
-    } catch {
+    } else {
       toast(t("common.copyFailed"), { tone: "danger" });
     }
   }
   return (
-    <View class="gap-2 pl-4">
-      <Button size="sm" variant="ghost" leadingIcon={open() ? "lucide/chevron-down" : "lucide/chevron-right"} label={tn("monitor.diagnostics.review", props.queue.attention_jobs ?? 0)} onPress={() => open.set(!open())} />
-      {open() ? (
-        <View class="gap-3">
-          <Text class="text-xs text-fg-muted">{`${t("monitor.diagnostics.averageRuntime")}: ${formatDuration(props.queue.average_runtime_ms) ?? "—"} · ${t("monitor.diagnostics.averageLatency")}: ${formatDuration(props.queue.average_latency_ms) ?? "—"}`}</Text>
-          {samples().length === 0 ? (
-            <Text class="text-sm text-fg-muted">{t("monitor.diagnostics.noSamples")}</Text>
-          ) : (
-            <View web={{ element: "ul" }} class="rounded-lg border border-border">
-              {samples().map((sample) => (
-                <View web={{ element: "li" }} class="gap-1.5 border-t border-border px-3.5 py-3">
+    <Disclosure title={tn("monitor.diagnostics.review", props.queue.attention_jobs ?? 0)}>
+      <View class="gap-3 pt-2">
+        <DefinitionList
+          labelWidth={160}
+          items={[
+            { label: t("monitor.diagnostics.averageRuntime"), value: formatDuration(props.queue.average_runtime_ms) },
+            { label: t("monitor.diagnostics.averageLatency"), value: formatDuration(props.queue.average_latency_ms) },
+          ]}
+        />
+        <If when={samples().length > 0} else={<Text class="text-sm text-fg-muted">{t("monitor.diagnostics.noSamples")}</Text>}>
+          <HairlineList>
+            <Each of={samples()} key={(sample) => String(sample.job_id)}>
+              {(sample) => (
+                <HairlineItem>
                   <View class="flex-row flex-wrap items-center gap-2">
-                    <Text class="text-sm font-medium text-fg">{kindLabel(sample.kind)}</Text>
-                    <Badge tone="warning">{errorStateLabel(sample.state)}</Badge>
-                    <Text class="ml-auto text-xs text-fg-muted">{when(sample.attempted_at ?? sample.finalized_at ?? sample.created_at)}</Text>
+                    <Text class="text-sm font-medium text-fg">{kindLabel(sample().kind)}</Text>
+                    <Badge tone="warning">{errorStateLabel(sample().state)}</Badge>
+                    <View class="ml-auto">
+                      <Timestamp value={sample().attempted_at ?? sample().finalized_at ?? sample().created_at} size="caption" />
+                    </View>
                   </View>
-                  <Text class="text-xs text-fg-muted">{t("monitor.diagnostics.attempt", { current: sample.attempt ?? 0, max: sample.max_attempts ?? 0 })}</Text>
+                  <Text class="text-xs text-fg-muted">{t("monitor.diagnostics.attempt", { current: sample().attempt ?? 0, max: sample().max_attempts ?? 0 })}</Text>
                   <View selectable>
-                    <Text class="font-mono text-xs text-fg">{sample.last_error || t("monitor.diagnostics.noMessage")}</Text>
+                    <Text class="font-mono text-xs text-fg">{sample().last_error || t("monitor.diagnostics.noMessage")}</Text>
                   </View>
                   <View class="flex-row">
-                    <Button size="sm" variant="ghost" leadingIcon="lucide/copy" label={copied() === sample.job_id ? t("monitor.diagnostics.copied") : t("monitor.diagnostics.copy")} onPress={() => void copy(sample)} />
+                    <Button size="sm" variant="ghost" leadingIcon="lucide/copy" label={copied() === sample().job_id ? t("monitor.diagnostics.copied") : t("monitor.diagnostics.copy")} onPress={() => void copy(sample())} />
                   </View>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-      ) : null}
-    </View>
+                </HairlineItem>
+              )}
+            </Each>
+          </HairlineList>
+        </If>
+      </View>
+    </Disclosure>
   );
 }
 
+/** web/'s QueueList: one Ledger group per queue (what it is, what remains, its errors, its latest activity). */
+function QueueList(props: { queues: QueueSummary[] }) {
+  const number = (value: number) => new Intl.NumberFormat(effectiveLanguage()).format(value);
+  return (
+    <If when={props.queues.length > 0} else={<Text class="text-sm text-fg-muted">{t("monitor.diagnostics.noQueues")}</Text>}>
+      <View class="gap-4">
+        <Each of={props.queues} key={(queue) => queue.name ?? ""}>
+          {(queue) => {
+            const known = () => queueCopy(queue().name ?? "");
+            const remaining = () => queue().remaining_jobs ?? 0;
+            const attention = () => queue().attention_jobs ?? 0;
+            return (
+              <View class="gap-2">
+                <Group
+                  nameLabel={t("monitor.diagnostics.queue")}
+                  columns={[
+                    { label: t("monitor.diagnostics.remaining"), align: "right", width: 88 },
+                    { label: t("monitor.diagnostics.attention"), align: "right", width: 72 },
+                    { label: t("monitor.diagnostics.latest"), width: 120 },
+                  ]}
+                >
+                  <Row
+                    name={known()?.name ?? t("monitor.diagnostics.otherQueue")}
+                    description={known()?.description}
+                    mono={known() ? undefined : queue().name}
+                    cells={[
+                      <Text class={`tabular-nums text-sm ${remaining() === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{number(remaining())}</Text>,
+                      <Text class={`tabular-nums text-sm ${attention() === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{number(attention())}</Text>,
+                      <Timestamp value={queue().latest_activity_at} />,
+                    ]}
+                    state={queueStatus(queue()) === "needsAttention" ? <Badge tone="warning" icon="lucide/triangle-alert">{t("monitor.queueSummary.status.needsAttention")}</Badge> : undefined}
+                  />
+                </Group>
+                <If when={attention() > 0}>
+                  <QueueErrors queue={queue()} />
+                </If>
+              </View>
+            );
+          }}
+        </Each>
+      </View>
+    </If>
+  );
+}
+
+/** River delivery records: execution attempts, never file progress. Read every 5 s while open. */
 export function DiagnosticsDialog(props: { onClose: () => void }) {
   const data = signal<Diagnostics | null>(null);
   const failed = signal(false);
-  void api.GET("/api/v1/admin/processing/diagnostics", {}).then(
-    ({ data: body }) => (body ? data.set(body as Diagnostics) : failed.set(true)),
-    () => failed.set(true),
+  // A read that fails keeps the last totals; it says so above the footer (web/'s `error`).
+  poll(5000, () =>
+    api.GET("/api/v1/admin/processing/diagnostics", { params: { query: { error_limit: 5 } } }).then(
+      ({ data: body }) => {
+        if (!body) return failed.set(true);
+        data.set(body as Diagnostics);
+        failed.set(false);
+      },
+      () => failed.set(true),
+    ),
   );
   const number = (value: number) => new Intl.NumberFormat(effectiveLanguage()).format(value);
   const d = () => data()!;
   return (
-    <Dialog open title={t("monitor.processing.diagnostics.title")} description={t("monitor.diagnostics.description")} onClose={props.onClose} footer={<Button variant="ghost" label={t("common.close")} onPress={props.onClose} />}>
-      {failed() ? (
-        <Alert tone="warning">{t("monitor.diagnostics.failed")}</Alert>
-      ) : data() === null ? (
-        <Text class="text-sm text-fg-muted">{t("common.loading")}</Text>
-      ) : (
-        <View class="gap-5">
-          <View web={{ element: "ul" }} accessibilityLabel={t("monitor.processing.diagnostics.title")} class="flex-row flex-wrap gap-4">
-            {[
-              [t("monitor.delivery.active"), (d().available ?? 0) + (d().scheduled ?? 0) + (d().running ?? 0) + (d().retryable ?? 0)],
-              [t("monitor.delivery.completed"), d().completed ?? 0],
-              [t("monitor.delivery.discarded"), d().discarded ?? 0],
-              [t("monitor.delivery.cancelled"), d().cancelled ?? 0],
-            ].map(([label, value]) => (
-              <View web={{ element: "li" }} class="gap-0.5">
-                <Text class="text-xs text-fg-muted">{label as string}</Text>
-                <Text class="font-mono text-sm text-fg">{number(value as number)}</Text>
-              </View>
-            ))}
-          </View>
-          {(d().queues ?? []).length === 0 ? (
-            <Text class="text-sm text-fg-muted">{t("monitor.diagnostics.noQueues")}</Text>
-          ) : (
-            <View role="table" accessibilityLabel={t("monitor.diagnostics.queue")} class="gap-2">
-              <View role="row" class="flex-row gap-3 px-1">
-                <View role="columnheader" class="flex-1"><Text class="text-xs text-fg-subtle">{t("monitor.diagnostics.queue")}</Text></View>
-                <View role="columnheader" class="w-20 items-end"><Text class="text-xs text-fg-subtle">{t("monitor.diagnostics.remaining")}</Text></View>
-                <View role="columnheader" class="w-16 items-end"><Text class="text-xs text-fg-subtle">{t("monitor.diagnostics.attention")}</Text></View>
-                <View role="columnheader" class="w-32"><Text class="text-xs text-fg-subtle">{t("monitor.diagnostics.latest")}</Text></View>
-              </View>
-              {(d().queues ?? []).map((queue) => {
-                const known = queueCopy(queue.name ?? "");
-                return (
-                  <View class="gap-1">
-                    <View role="row" class="flex-row items-center gap-3 border-t border-border px-1 py-2">
-                      <View role="cell" class="min-w-0 flex-1">
-                        <View class="flex-row items-center gap-2">
-                          <Text class="text-sm font-medium text-fg">{known?.name ?? t("monitor.diagnostics.otherQueue")}</Text>
-                          {queueStatus(queue) === "needsAttention" ? <Badge tone="warning">{t("monitor.queueSummary.status.needsAttention")}</Badge> : null}
-                        </View>
-                        <Text class={known ? "text-xs text-fg-muted" : "font-mono text-xs text-fg-muted"}>{known?.description ?? queue.name ?? ""}</Text>
-                      </View>
-                      <View role="cell" class="w-20 items-end"><Text class="font-mono text-sm text-fg">{number(queue.remaining_jobs ?? 0)}</Text></View>
-                      <View role="cell" class="w-16 items-end"><Text class="font-mono text-sm text-fg">{number(queue.attention_jobs ?? 0)}</Text></View>
-                      <View role="cell" class="w-32"><Text class="text-xs text-fg-muted">{when(queue.latest_activity_at)}</Text></View>
-                    </View>
-                    {(queue.attention_jobs ?? 0) > 0 ? <QueueErrors queue={queue} /> : null}
-                  </View>
-                );
-              })}
-            </View>
-          )}
+    <Dialog open size="lg" title={t("monitor.processing.diagnostics.title")} description={t("monitor.diagnostics.description")} onClose={props.onClose} footer={<Button label={t("common.close")} onPress={props.onClose} />}>
+      <If when={!failed() && data() === null}>
+        <View accessibilityState={{ busy: true }} class="gap-2">
+          <Skeleton height={40} />
+          <Skeleton height={64} />
         </View>
-      )}
+      </If>
+      <If when={data()}>
+        <View class="gap-5">
+          <SpecStrip
+            items={[
+              { label: t("monitor.delivery.active"), value: number((d().available ?? 0) + (d().scheduled ?? 0) + (d().running ?? 0) + (d().retryable ?? 0)) },
+              { label: t("monitor.delivery.completed"), value: number(d().completed ?? 0) },
+              { label: t("monitor.delivery.discarded"), value: number(d().discarded ?? 0) },
+              { label: t("monitor.delivery.cancelled"), value: number(d().cancelled ?? 0) },
+            ]}
+          />
+          <QueueList queues={d().queues ?? []} />
+        </View>
+      </If>
+      <If when={failed()}>
+        <Alert tone="warning">{t("monitor.diagnostics.failed")}</Alert>
+      </If>
     </Dialog>
   );
 }

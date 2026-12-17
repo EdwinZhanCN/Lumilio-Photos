@@ -1,151 +1,244 @@
-// web/'s playlist page: the playlist's title and description, its entries in
-// order (Unavailable when the audio is gone), Play all and Shuffle from the
-// playlist's Server queue; Edit playlist (title, description at the
-// playlist's revision), Delete playlist (after confirming; the audio files
-// are kept), Remove entry, and moving an entry up or down (web/ drags; each
-// move is one reorder at the revision).
-import { signal, Text, View } from "nsh";
+// web/'s MusicPlaylistDetailsFlow: a typographic header (the "Playlist"
+// eyebrow, the title and its entry count, the description; Sort, Shuffle,
+// More with Edit and Delete, and Play) with the quiet result of the last
+// change under it, then the entries whose audio is gone (Unavailable, each
+// removable), then the rest in the playlist's order (or a sort, which turns
+// reordering off), fifty at a time. Delete asks first; the audio is kept.
+// web/ reorders by dragging; here each entry's menu moves it up or down (one
+// reorder at the playlist's revision each), with the same result.
+import { computed, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading, Icon, IconButton, Spinner, TextArea } from "lumilio-ui";
-import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
+import { Button, Field, Icon, IconButton, TextArea } from "lumilio-ui";
+import { Table, TableBody, TableCell, TableRow } from "lumilio-ui/controls";
+import { ConfirmDialog, Dialog, Menu } from "lumilio-ui/overlays";
+import { CollectionState, EmptyState } from "../../components/collection";
+import { PageHeader, TablePage } from "../../components/page";
 import { useBreadcrumbs } from "../../lib/breadcrumbs";
-import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
-import { toast } from "../../lib/toast";
-import { formatMusicDuration, type MusicPlaylist, type MusicPlaylistEntry } from "./model";
+import { sortMusicTracks, type MusicPlaylist, type MusicPlaylistEntry } from "./model";
+import { FeedbackLine, musicFeedback, MusicDetailStatus, MusicPagination } from "./MusicParts";
 import { playSource, shuffle } from "./player";
+import { SortMenu, type MusicSortValue } from "./SortMenu";
+import { TrackTable } from "./TrackTable";
+
+const PAGE_SIZE = 50;
 
 export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: string) => void }) {
   const playlist = signal<MusicPlaylist | null>(null);
-  const entries = signal<MusicPlaylistEntry[]>([]);
-  const failure = signal("");
-  const actionError = signal("");
-  const busy = signal(false);
+  const entries = signal<MusicPlaylistEntry[] | null>(null);
+  const failed = signal(false);
   const editing = signal(false);
   const deleting = signal(false);
   const title = signal("");
   const description = signal("");
-  const fail = (error: unknown) => failure.set(localizeAPIProblem(error, t("music.loadError")));
-  const id = props.playlistId;
+  const sort = signal<MusicSortValue>("");
+  const offset = signal(0);
+  const feedback = musicFeedback();
+  // The Shell makes a page per playlist: its id is read once.
+  const id = untracked(() => props.playlistId);
+  // Writes only when the answers arrive: the first load runs in the body.
   const load = () => {
-    void api.GET("/api/v1/music/playlists/{id}", { params: { path: { id } } } as never).then(({ data, error }) => (data ? playlist.set(data as MusicPlaylist) : fail(error)), fail);
-    void api.GET("/api/v1/music/playlists/{id}/entries", { params: { path: { id }, query: { limit: 500 } } } as never).then(({ data }) => entries.set(((data as { items?: MusicPlaylistEntry[] } | undefined)?.items ?? []) as MusicPlaylistEntry[]), () => null);
+    void api.GET("/api/v1/music/playlists/{id}", { params: { path: { id } } }).then(
+      ({ data }) => (data ? playlist.set(data) : failed.set(true)),
+      () => failed.set(true),
+    );
+    void api.GET("/api/v1/music/playlists/{id}/entries", { params: { path: { id } } }).then(
+      ({ data }) => (data ? entries.set(data.items ?? []) : failed.set(true)),
+      () => failed.set(true),
+    );
   };
   load();
-  useBreadcrumbs(() => [{ label: t("music.title"), to: "/music" }, { label: t("music.views.playlists"), to: "/music" }, { label: playlist()?.title ?? "" }]);
-  const revision = () => (playlist() as { revision?: number } | null)?.revision;
-  async function run(work: () => Promise<{ response: Response; error?: unknown }>, after?: () => void) {
-    busy.set(true);
-    actionError.set("");
-    try {
+  useBreadcrumbs(() => [
+    { label: t("music.title"), to: "/music" },
+    { label: t("music.views.playlists"), to: "/music?view=playlists" },
+    { label: playlist()?.title || t("music.views.playlists") },
+  ]);
+  const revision = () => playlist()?.revision;
+  /** One change at a time, then the playlist again; the result is the line under the header. */
+  const change = (work: () => Promise<{ response: Response; error?: unknown }>) =>
+    feedback.run(async () => {
       const { response, error } = await work();
       if (!response.ok) throw error;
-      after?.();
       load();
-    } catch (error) {
-      actionError.set(localizeAPIProblem(error, t("music.loadError")));
-    } finally {
-      busy.set(false);
-    }
-  }
-  const save = () =>
-    run(() => api.PATCH("/api/v1/music/playlists/{id}", { params: { path: { id } }, body: { title: title().trim(), description: description(), revision: revision() } } as never), () => {
-      editing.set(false);
-      toast(t("settings.section.saved"), { tone: "success" });
     });
-  const remove = (entry: MusicPlaylistEntry) => run(() => api.DELETE("/api/v1/music/playlists/{id}/entries/{entryId}", { params: { path: { id, entryId: entry.entry_id }, query: { revision: revision() } } } as never));
-  const move = (from: number, to: number) => {
-    const list = [...entries()];
-    const [moved] = list.splice(from, 1);
-    if (!moved) return;
-    list.splice(to, 0, moved);
-    void run(() => api.PUT("/api/v1/music/playlists/{id}/entries/reorder", { params: { path: { id } }, body: { revision: revision(), entries: list.map((entry, position) => ({ entry_id: entry.entry_id ?? "", position })) } } as never));
+  const save = () => {
+    if (!title().trim()) return;
+    void change(() => api.PATCH("/api/v1/music/playlists/{id}", { params: { path: { id } }, body: { title: title(), description: description(), revision: revision() } })).then((ok) => ok && editing.set(false));
   };
-  const destroy = () =>
-    run(() => api.DELETE("/api/v1/music/playlists/{id}", { params: { path: { id } } } as never), () => {
-      toast(t("settings.section.saved"), { tone: "success" });
-      props.navigate("/music");
+  const remove = (entry: MusicPlaylistEntry) =>
+    void change(() => api.DELETE("/api/v1/music/playlists/{id}/entries/{entryId}", { params: { path: { id, entryId: entry.entry_id ?? "" }, query: { revision: revision() } } }));
+  // web/'s handleReorder: the entry moves to where the other one was, in the whole list.
+  const reorder = (from: MusicPlaylistEntry, to: MusicPlaylistEntry) => {
+    const list = [...(entries() ?? [])];
+    const a = list.indexOf(from);
+    const b = list.indexOf(to);
+    if (a === -1 || b === -1 || a === b) return;
+    const [moved] = list.splice(a, 1);
+    list.splice(b, 0, moved!);
+    void change(() =>
+      api.PUT("/api/v1/music/playlists/{id}/entries/reorder", {
+        params: { path: { id } },
+        body: { revision: revision(), entries: list.map((entry, position) => ({ entry_id: entry.entry_id ?? "", position })) },
+      }),
+    );
+  };
+  // Async: the confirmation waits, and stays open with the failure inside.
+  const destroy = async () => {
+    const ok = await feedback.run(async () => {
+      const { response, error } = await api.DELETE("/api/v1/music/playlists/{id}", { params: { path: { id } } });
+      if (!response.ok) throw error;
     });
-  const entryTitle = (entry: MusicPlaylistEntry) => entry.track?.title || entry.saved_title || "";
+    if (!ok) throw new Error("delete failed");
+    props.navigate("/music?view=playlists");
+  };
+  // Entries whose audio is gone are listed apart; the rest play in the
+  // playlist's order, or a sort's (which aligns the entries, not just the tracks).
+  const unavailable = () => (entries() ?? []).filter((entry) => !entry.track);
+  const ordered = computed(() => {
+    const playable = (entries() ?? []).filter((entry) => entry.track);
+    if (sort() === "") return playable;
+    const sorted = sortMusicTracks(playable.map((entry) => entry.track!), sort());
+    const rest = [...playable];
+    return sorted.map((track) => rest.splice(rest.findIndex((entry) => entry.track === track), 1)[0]!);
+  });
+  const pageEntries = () => ordered().slice(offset(), offset() + PAGE_SIZE);
+  const changeSort = (value: MusicSortValue) => {
+    sort.set(value);
+    offset.set(0);
+  };
+  const source = () => ({ kind: "playlist" as const, id });
   return (
-    <View class="flex-1 gap-4">
-      {failure() ? (
-        <Alert tone="danger">{failure()}</Alert>
-      ) : !playlist() ? (
-        <Spinner label={t("common.loading")} />
-      ) : (
-        <View class="gap-4">
-          <View class="flex-row flex-wrap items-end gap-3">
-            <View class="min-w-0 flex-1 gap-0.5">
-              <Text class="text-xs text-fg-subtle">{t("music.playlist.label")}</Text>
-              <Heading level={1}>{playlist()!.title}</Heading>
-              {playlist()!.description ? <Text class="text-sm text-fg-muted">{playlist()!.description}</Text> : null}
-            </View>
-            <Button
-              variant="ghost"
-              label={t("music.playlist.edit")}
-              onPress={() => {
-                title.set(playlist()!.title ?? "");
-                description.set(playlist()!.description ?? "");
-                editing.set(true);
-              }}
+    <If
+      when={playlist() && entries()}
+      else={<MusicDetailStatus title={t("music.playlist.label")} status={failed() ? "error" : "loading"} onRetry={() => { failed.set(false); load(); }} />}
+    >
+      <TablePage
+        header={
+          <View class="gap-2">
+            <PageHeader
+              eyebrow={t("music.playlist.label")}
+              title={playlist()?.title ?? ""}
+              count={(entries() ?? []).length}
+              facts={playlist()?.description || undefined}
+              actions={
+                <>
+                  <SortMenu sort={sort()} onSortChange={changeSort} emptyLabel={t("music.playlist.entryHeading")} />
+                  <IconButton
+                    label={t("music.player.shuffle")}
+                    pressed={shuffle()}
+                    icon={<Icon name="lucide/shuffle" />}
+                    onPress={() => {
+                      shuffle.set(true);
+                      void playSource(source());
+                    }}
+                  />
+                  <Menu
+                    items={[
+                      { id: "edit", label: t("music.playlist.edit"), icon: "lucide/pencil" },
+                      { id: "delete", label: t("music.playlist.delete"), icon: "lucide/trash-2", destructive: true, separatorBefore: true },
+                    ]}
+                    onSelect={(choice) => {
+                      feedback.reset();
+                      if (choice === "delete") return deleting.set(true);
+                      title.set(playlist()?.title ?? "");
+                      description.set(playlist()?.description ?? "");
+                      editing.set(true);
+                    }}
+                    trigger={<IconButton hasPopup label={t("music.actions.more")} icon={<Icon name="lucide/ellipsis" />} onPress={() => {}} />}
+                  />
+                  <Button variant="primary" leadingIcon="lucide/play" label={t("music.player.play")} disabled={(entries() ?? []).length === 0} onPress={() => void playSource(source())} />
+                </>
+              }
             />
-            <Button variant="ghost" label={t("music.playlist.delete")} onPress={() => deleting.set(true)} />
-            <Button
-              label={t("music.player.shuffle")}
-              leadingIcon="lucide/shuffle"
-              disabled={entries().length === 0}
-              onPress={() => {
-                shuffle.set(true);
-                void playSource({ kind: "playlist", id });
-              }}
-            />
-            <Button variant="primary" leadingIcon="lucide/play" label={t("music.actions.playAll")} disabled={entries().length === 0} onPress={() => void playSource({ kind: "playlist", id })} />
+            <If when={!editing() && !deleting()}>
+              <FeedbackLine feedback={feedback} />
+            </If>
           </View>
-          {actionError() ? <Alert tone="danger">{actionError()}</Alert> : null}
-          {entries().length === 0 ? (
-            <Text class="text-sm text-fg-muted">{t("music.playlist.empty")}</Text>
-          ) : (
-            <View web={{ element: "ul" }} accessibilityLabel={t("music.playlist.entryHeading")} class="gap-0">
-              {entries().map((entry, index) => (
-                <View web={{ element: "li" }} class="flex-row items-center gap-3 border-t border-border py-2">
-                  <Text class="w-8 text-sm text-fg-subtle">{String(index + 1)}</Text>
-                  <View class="min-w-0 flex-1">
-                    <Text class={`text-sm ${entry.available === false ? "text-fg-subtle" : "text-fg"}`}>{entryTitle(entry)}</Text>
-                    {entry.available === false ? <Text class="text-xs text-fg-subtle">{t("music.queue.unavailable")}</Text> : null}
-                  </View>
-                  <Text class="text-sm text-fg-muted">{formatMusicDuration(entry.track?.duration)}</Text>
-                  <IconButton label={t("music.agent.moveUp", { title: entryTitle(entry) })} icon={<Icon name="lucide/arrow-up" />} disabled={busy() || index === 0} onPress={() => move(index, index - 1)} />
-                  <IconButton label={t("music.agent.moveDown", { title: entryTitle(entry) })} icon={<Icon name="lucide/arrow-down" />} disabled={busy() || index === entries().length - 1} onPress={() => move(index, index + 1)} />
-                  <IconButton label={`${t("music.playlist.remove")}: ${entryTitle(entry)}`} icon={<Icon name="lucide/x" />} disabled={busy()} onPress={() => void remove(entry)} />
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-      )}
-      <Dialog
-        open={editing()}
-        title={t("music.playlist.edit")}
-        onClose={() => editing.set(false)}
-        footer={[
-          <Button variant="ghost" label={t("common.cancel")} disabled={busy()} onPress={() => editing.set(false)} />,
-          <Button variant="primary" label={t("music.actions.save")} disabled={busy() || title().trim().length === 0} onPress={() => void save()} />,
-        ]}
+        }
       >
-        <Field label={t("music.fields.playlistTitle")} value={title()} onChange={title.set} />
-        <TextArea label={t("music.fields.description")} value={description()} onCommit={description.set} />
-      </Dialog>
-      <ConfirmDialog
-        open={deleting()}
-        title={t("music.playlist.deleteTitle")}
-        description={t("music.playlist.confirmDelete")}
-        confirmLabel={t("music.playlist.delete")}
-        cancelLabel={t("common.cancel")}
-        destructive
-        onConfirm={() => void destroy()}
-        onClose={() => deleting.set(false)}
-      />
-    </View>
+        <CollectionState
+          status={(entries() ?? []).length === 0 ? "empty" : "ready"}
+          empty={<EmptyState icon="music" title={t("music.playlist.empty")} />}
+          error={{}}
+        >
+          <View class="gap-4">
+            <If when={unavailable().length > 0}>
+              <Table label={t("music.queue.unavailable")}>
+                <TableBody>
+                  <Each of={unavailable()} key={(entry) => entry.entry_id ?? entry.saved_title ?? ""}>
+                    {(entry) => (
+                      <TableRow>
+                        <TableCell muted>{entry().saved_title ?? ""}</TableCell>
+                        <TableCell width={128} muted>{t("music.queue.unavailable")}</TableCell>
+                        <TableCell width={160} align="right">
+                          <Button size="sm" variant="ghost" label={t("music.playlist.remove")} disabled={feedback.pending()} onPress={() => remove(entry())} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Each>
+                </TableBody>
+              </Table>
+            </If>
+            <TrackTable
+              tracks={pageEntries().map((entry) => entry.track!)}
+              source={source()}
+              indexOffset={offset()}
+              navigate={props.navigate}
+              entryId={(index) => pageEntries()[index]?.entry_id}
+              onRemove={(index) => remove(pageEntries()[index]!)}
+              onMove={
+                sort() === ""
+                  ? (from, to) => {
+                      const a = pageEntries()[from];
+                      const b = pageEntries()[to];
+                      if (a && b) reorder(a, b);
+                    }
+                  : undefined
+              }
+              onChanged={load}
+              busy={feedback.pending()}
+            />
+            <If when={ordered().length > PAGE_SIZE}>
+              <MusicPagination
+                offset={offset()}
+                pageSize={PAGE_SIZE}
+                total={ordered().length}
+                onPrevious={() => offset.set(Math.max(0, offset() - PAGE_SIZE))}
+                onNext={() => offset.set(offset() + PAGE_SIZE)}
+              />
+            </If>
+          </View>
+        </CollectionState>
+        <Dialog
+          open={editing()}
+          size="sm"
+          title={t("music.playlist.edit")}
+          dismissible={!feedback.pending()}
+          onClose={() => editing.set(false)}
+          error={feedback.status() === "error" ? feedback.message() : undefined}
+          footer={
+            <>
+              <Button variant="ghost" label={t("common.cancel")} disabled={feedback.pending()} onPress={() => editing.set(false)} />
+              <Button variant="primary" label={t("music.actions.save")} pending={feedback.pending()} disabled={!title().trim()} onPress={save} />
+            </>
+          }
+        >
+          <Field label={t("music.fields.playlistTitle")} required value={title()} onChange={(value) => title.set(value)} />
+          <TextArea label={t("music.fields.description")} value={description()} onCommit={(value) => description.set(value)} />
+        </Dialog>
+        <ConfirmDialog
+          open={deleting()}
+          title={t("music.playlist.deleteTitle")}
+          description={t("music.playlist.confirmDelete")}
+          confirmLabel={t("music.playlist.delete")}
+          cancelLabel={t("common.cancel")}
+          destructive
+          pending={feedback.pending()}
+          error={feedback.status() === "error" ? feedback.message() : undefined}
+          onConfirm={destroy}
+          onClose={() => deleting.set(false)}
+        />
+      </TablePage>
+    </If>
   );
 }

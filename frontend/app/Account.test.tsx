@@ -1,6 +1,7 @@
 // Account settings against stubbed facts: the display name saves through the
-// profile endpoint, Security shows the MFA state, and Change leads to the
-// password change, which signs out to the login screen.
+// profile endpoint, Security shows the MFA state, and Change opens the
+// password dialog, which leads to the password change, which signs out to the
+// login screen.
 import { expect, open, test } from "nsh/test";
 
 const base = "*";
@@ -57,7 +58,9 @@ test("the profile saves, Security shows MFA, and a password change signs out", a
   await app.waitUntil(() => calls.length === 1);
   expect(calls[0]).toBe('profile {"display_name":"Ana","avatar_asset_id":""}');
 
+  // web/'s PasswordDialog: Change opens it, and it leads to the change.
   await app.press("label:Change");
+  await app.press("role:dialog >> label:Change password");
   await app.type("label:Current password", "old-Password1");
   await app.type("label:New password", "New-Password-2");
   await app.type("label:Confirm new password", "New-Password-3");

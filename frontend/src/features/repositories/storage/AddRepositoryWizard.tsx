@@ -114,7 +114,13 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
     <Dialog
       open={props.open}
       title={t("manage.repositories.createTitle")}
-      description={`${step() + 1} / 4 · ${STEP_TITLES[step()]()}`}
+      step={t("auth.bootstrap.stepCount", { current: step() + 1, total: 4 })}
+      description={[
+        t("manage.repositories.createWizard.detailsDescription"),
+        t("manage.repositories.createWizard.locationDescription"),
+        t("manage.repositories.createWizard.layoutDescription"),
+        t("manage.repositories.createWizard.reviewDescription"),
+      ][step()]}
       onClose={close}
       footer={
         <View class="flex-row gap-2">
@@ -133,10 +139,14 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
       }
     >
       <View class="gap-4">
+        <Text role="header" accessibilityLevel={3} class="text-sm font-medium text-fg">
+          {STEP_TITLES[step()]()}
+        </Text>
         {step() === 0 ? (
           <View class="gap-3">
             <Field
               label={t("manage.repositories.createNameLabel")}
+              hint={t("manage.repositories.createNameHint")}
               value={name()}
               error={name().length > 0 && nameError() ? repositoryNameErrorMessage(nameError()!) : undefined}
               onChange={(value) => {
@@ -146,6 +156,7 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
             />
             <Field
               label={t("manage.repositories.createDirectoryLabel")}
+              hint={t("manage.repositories.createDirectoryHint")}
               value={directory()}
               error={directory().length > 0 && directoryError() ? t("manage.repositories.createDirectoryRequired") : undefined}
               onChange={(value) => {
@@ -176,7 +187,9 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
           <View class="gap-3">
             <View class="gap-1">
               <Text class="text-sm font-medium text-fg">{name()}</Text>
-              <Text class="text-xs text-fg-muted">{`${props.locations.find((group) => group.id === location()) ? locationName(props.locations.find((group) => group.id === location())!) : ""} · ${directory()} · ${strategyLabel(strategy())}`}</Text>
+              <Text class="text-xs text-fg-muted">{props.locations.find((group) => group.id === location()) ? locationName(props.locations.find((group) => group.id === location())!) : ""}</Text>
+              <Text class="font-mono text-xs text-fg-muted">{directory()}</Text>
+              <Text class="text-xs text-fg-muted">{strategyLabel(strategy())}</Text>
             </View>
             {assessing() ? <Text class="text-sm text-fg-muted">{t("manage.repositories.review.assessing")}</Text> : null}
             {assessment()?.problem ? (

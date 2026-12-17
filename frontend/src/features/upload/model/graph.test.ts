@@ -1,62 +1,67 @@
 import { describe, expect, test as it } from "nsh/test";
 import { GRAPH_HEIGHT, buildGraph } from "./graph";
-import { createMeter, mergeSample, type TransferMeter } from "./transfer-meter";
+import { GRAPH_BUCKETS, createMeter, mergeSample, type TransferMeter } from "./transfer-meter";
 
 const withSamples = (samples: Array<[number, number]>, rate: number | null): TransferMeter => {
   let meter = createMeter();
-  for (const [fraction, value] of samples)
-    meter = { ...meter, ...mergeSample(meter, fraction, value) };
+  for (const [fraction, value] of samples) meter = { ...meter, ...mergeSample(meter, fraction, value) };
   return { ...meter, rate };
 };
 
 describe("buildGraph", () => {
   it("draws nothing before the first sample", () => {
     const graph = buildGraph(createMeter());
-    expect(graph.area).toBe("");
-    expect(graph.edge).toBe("");
+    expect(graph.rows).toEqual([]);
+    expect(graph.span).toBe(GRAPH_BUCKETS);
   });
 
-  it("closes the area down to the baseline", () => {
+  it("puts each bucket at its middle along the job, filling from the left", () => {
     const graph = buildGraph(
       withSamples(
         [
           [0, 10],
-          [0.1, 20],
+          [2.5 / GRAPH_BUCKETS, 20],
         ],
         20,
       ),
     );
-    expect(graph.edge.startsWith("M")).toBe(true);
-    expect(graph.area.endsWith("Z")).toBe(true);
-    expect(graph.area).toContain(` ${GRAPH_HEIGHT} `);
+    // Bucket 1 was jumped over and takes the reading after it, so the area stays continuous.
+    expect(graph.rows).toEqual([
+      { x: 0.5, rate: 10 },
+      { x: 1.5, rate: 20 },
+      { x: 2.5, rate: 20 },
+    ]);
   });
 
-  it("puts the fastest moment highest and the speed now at its own height", () => {
-    const meter = withSamples(
-      [
-        [0, 100],
-        [0.5, 50],
-      ],
-      50,
-    );
-    const graph = buildGraph(meter);
-    // Half the peak sits lower on the page than the peak.
-    expect(graph.nowTopPercent).toBeGreaterThan(10);
-    expect(graph.nowTopPercent).toBeLessThan(100);
-    const fast = buildGraph(
+  it("leaves headroom above the fastest moment", () => {
+    const graph = buildGraph(
       withSamples(
         [
           [0, 100],
           [0.5, 50],
         ],
-        100,
+        50,
       ),
     );
-    expect(fast.nowTopPercent).toBeLessThan(graph.nowTopPercent);
+    expect(graph.top).toBeGreaterThan(100);
+    // The peak sits ten points below the top of the 72-point frame.
+    expect(Math.round((100 / graph.top) * GRAPH_HEIGHT)).toBe(GRAPH_HEIGHT - 10);
+    expect(graph.now).toBe(50);
+    expect(graph.labelAt).toBe(50);
   });
 
-  it("rests on the baseline when nothing has moved", () => {
+  it("scales to the speed now when it is the fastest", () => {
+    const graph = buildGraph(withSamples([[0, 100]], 400));
+    expect(graph.top).toBeGreaterThan(400);
+    // The label stays clear of the top edge.
+    expect(graph.labelAt).toBeLessThan(graph.top * 0.9);
+  });
+
+  it("rests on the baseline when nothing has moved, its label clear of the bottom edge", () => {
     const graph = buildGraph(withSamples([[0, 0]], 0));
-    expect(graph.nowTopPercent).toBe(100);
+    expect(graph.rows).toEqual([{ x: 0.5, rate: 0 }]);
+    expect(graph.now).toBe(0);
+    expect(graph.top).toBeGreaterThan(0);
+    expect(graph.labelAt).toBeGreaterThan(0);
   });
 });

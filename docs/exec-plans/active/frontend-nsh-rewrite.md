@@ -9,9 +9,17 @@ progress** (upload, Storage, scan, backups, storage recovery and
 collections; see its "Progress"); **Phase 6 mostly done** (music, the Agent and notifications; all its
 frozen specs pass); **Phase 7 in progress** (Studio: develop, crop, undo,
 save, export); **Phase 8 done** (every Settings section, Processing with its failed
-files and Diagnostics, and the sidebar status line). Every frozen
-`web/e2e` spec has a passing port on the Radxa. All
-verification runs on Radxa X4 (Intel N100), one of the owner's workers. The
+files and Diagnostics, and the sidebar status line). **UI, reactivity, dark-mode,
+and narrow-shell parity hardening done on 2026-12-16**
+([decision](../../../.agents/decisions/2026-12-16-frontend-nsh-ui-and-reactivity-contracts.md)):
+`theme.json` ink CTA roles, `lumilio-ui` `nsh/base` alignment & `ControlSize`
+scale, coarse `<If>`/`<Each>` reactive boundaries, `<Scroll>` bounds, `gate.mjs`
+regression rules, and Light + Dark + 390 px Playwright audit clean. Every frozen
+`web/e2e` spec has a passing port on the Radxa. **DESIGN.md Page Grammar &
+Agent Island visual parity is tracked and handed off in
+[`frontend-nsh-design-parity.md`](./frontend-nsh-design-parity.md)** (Phase 0
+primitives + `SettingsArea`/`Appearance`/`About` landed locally on 2026-12-16).
+All verification runs on Radxa X4 (Intel N100), one of the owner's workers. The
 details are under "Phase 0 measurements".
 
 - **Hard gates passed:** S1 grid, S2 viewer, S4 router, S5 session, S7
@@ -56,7 +64,7 @@ Owner decisions on 2026-12-13, after the first draft:
 - The server is not touched. Every server change the rewrite would benefit from
   is recorded under "Server backlog" and is outside this plan.
 
-The toolchain is pinned to nsh **v0.9.0** (released 2026-12-09). The research
+The toolchain is pinned to nsh **v0.10.0** (parity Phase 0.5, 2026-12-16). The research
 basis is:
 
 - all 139 English doc pages of 0.9.0, read in nine topic groups;
@@ -66,7 +74,7 @@ basis is:
 
 The open questions each spike must answer are listed with the spike.
 
-Goal: `frontend/` is an nsh 0.9 app in mixed mode (TSX plus Rust `ext/` crates)
+Goal: `frontend/` is an nsh 0.10 app in mixed mode (TSX plus Rust `ext/` crates)
 that publishes a static web build. Its routes and product behaviour match
 today's `web/`. The 21 browser E2E specs pass against it. One PR then switches
 every consumer (Docker image, Desktop staging, CI, Taskfiles, terminology gate,
@@ -113,7 +121,7 @@ desktop) from the same code. Shipping those targets is not part of this plan.
 | # | Decision | Basis |
 |---|---|---|
 | D1 | Atomic cutover. `web/` is the frozen reference and `frontend/` is written fresh beside it. | Owner, 2026-12-13 |
-| D2 | nsh v0.9.0, mixed mode: TSX for UI and Rust `ext/` nshm crates for heavy or native work. 0.9.0 is the first release under nsh's compatibility promise (TSX/JS surface, types, Tailwind, package formats; not Rust). Releases only: nightlies cannot build mixed apps reliably. | Owner (official announcement), compatibility and installation docs |
+| D2 | nsh v0.10.0, mixed mode: TSX for UI and Rust `ext/` nshm crates for heavy or native work. 0.9.0 is the first release under nsh's compatibility promise (TSX/JS surface, types, Tailwind, package formats; not Rust). Releases only: nightlies cannot build mixed apps reliably. | Owner (official announcement), compatibility and installation docs |
 | D3 | No Vite+ in `frontend/`. nsh is the bundler, checker (`nsh check`: tsgo plus `cargo check`) and test runner. oxlint and oxfmt remain only as lint and format, because nsh ships neither. | Probe; CLI docs |
 | D4 | `packages/ui` is a TSX nshm built on `nsh/base`, consumed by path. It is the only importer of `nsh/base` controls (the design guide's app `ui` layer) and has its own `gallery/` sub-app. | Owner; design-guides; probe |
 | D5 | `packages/api` is a TSX nshm wrapping `openapi-fetch`, `@tanstack/query-core` and session handling, consumed by path. Its npm deps resolve from its own `node_modules`. | Probe (6/6 tests, QuickJS and Chromium) |
@@ -160,7 +168,7 @@ The work must not violate these.
    about 70 routes, including deep links, share links and the paths E2E opens.
    A route table test pins them.
 4. **Toolchain pin.** The nsh CLI, the `web` component and the nsh crates on
-   crates.io are one version (v0.9.0). A version bump is its own PR, which runs
+   crates.io are one version (v0.10.0). A version bump is its own PR, which runs
    every frontend gate and updates this pin. CI verifies the release tarball's
    `.sha256`.
 5. **Engine-neutral code (D8).** The following are banned in `frontend/src` and
@@ -528,7 +536,12 @@ and the owner decides.
   zoom 3. A photo marker reached the app through
   `window.nsh.postMessage` (`opened=1729`). `capabilities.webview.hosts`
   lists only `tile.openstreetmap.org`. The frozen Server sends no CSP, so
-  `frame-src` waits for backlog B-2.
+  `frame-src` waits for backlog B-2. **Corrected 2026-12-17:** the pass was
+  false. The srcdoc frame's opaque origin sends no Referer, and
+  OpenStreetMap answers such tile requests with HTTP 200 and an "Access
+  blocked" picture, which the count took for tiles. The map is now a
+  native component drawn in the page
+  ([frontend-nsh-idioms.md](./frontend-nsh-idioms.md) M1).
 - S11 in `spikes/media` on Radxa, with Chromium 159 and a Range-capable
   loopback server. **S11 pass for progressive video and the queue.** The
   file was 2.23 GB: a 30-minute 1280×720 VP9 WebM at about 10 Mbit/s.
@@ -1259,11 +1272,7 @@ Verified on Radxa.
   compile nsh-testing 0.9.0 for wasm32: `Screen::chain` is compiled out
   there while the pointer hit test calls it. This is upstream
   longbridge/nsh#5348, fixed on main by #5115 after v0.9.0.
-  `scripts/patch-nsh-testing.sh` (run by `task frontend:install` and
-  `install:ci`) fetches the pinned crate from crates.io, checks its
-  digest, and applies #5115's one-line change under `target/vendor`.
-  `.cargo/config.toml` patches crates.io with it. Drop both when nsh is
-  upgraded.
+  The v0.10.0 upgrade removed the vendor script and Cargo override.
 - **`auth-session`: all five tests are covered.** "Exhausted session clears
   user A before user B data loads" is ported (`spikes/nsh/e2e-session`) and
   passes against the frozen Server. User A's private photo shows under the
@@ -2760,8 +2769,8 @@ Verified on Radxa.
   - 60 fps: re-measured on the Radxa's N100 iGPU with GPU/ANGLE flags,
     not on another worker. Done; see the entry above.
   - Combobox upstream report: filed as `longbridge/nsh#6168` and fixed
-    upstream in `longbridge/nsh#6182` (post-v0.9.0; keep the lazy-chunk
-    guard while pinned on v0.9.0).
+    upstream in `longbridge/nsh#6182`. The packaged v0.10.0 lazy picker
+    passed the Chromium selection probe in `spikes/nsh/combobox`.
 - **Depth (owner decided, 2026-12-15: dropped).** `web/` runs Depth Anything
   V2 through transformers.js on WebGPU, fetching the model from Hugging
   Face against the local-first no-CDN rule, and headless Chromium on

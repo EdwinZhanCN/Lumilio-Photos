@@ -1,16 +1,19 @@
-// web/'s Server settings: the unencrypted-connection warning, the health check
+// Settings, Server (mirrors web/src/features/settings/flows/server/), a
+// LedgerPage of Sections: the unencrypted-connection warning, the health check
 // interval (this app's preference; the sidebar's status line polls with it),
 // reverse geocoding (a draft saved to the Server's settings), backups, and the
 // Server's runtime configuration (read only; changed in TOML).
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import type { components } from "lumilio-api";
-import { Alert, Button, Field, Heading } from "lumilio-ui";
+import { Alert, Button, Field, Skeleton } from "lumilio-ui";
+import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { DefinitionList, Group, Row } from "../../../components/ledger";
+import { SaveBar, savedFlag } from "../SaveBar";
 import { Select, Slider } from "lumilio-ui/controls";
 import { DEFAULT_HEALTH_CHECK_MS, healthCheckIntervalMs, setHealthCheckInterval } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
-import { toast } from "../../../lib/toast";
 import { BackupSection } from "./BackupSection";
 
 type Runtime = components["schemas"]["RuntimeInfoDTO"];
@@ -41,15 +44,22 @@ function GeocodingSection() {
       () => failed.set(true),
     );
   load();
-  const set = <K extends keyof Geocoding>(key: K, value: Geocoding[K]) => draft.set({ ...draft()!, [key]: value });
+  const justSaved = savedFlag();
+  const set = <K extends keyof Geocoding>(key: K, value: Geocoding[K]) => {
+    justSaved.clear();
+    draft.set({ ...draft()!, [key]: value });
+  };
   const dirty = () => draft() !== null && JSON.stringify(draft()) !== server();
   async function save() {
+    if (!dirty() || saving()) return;
     saving.set(true);
     saveError.set("");
     try {
       const { error, response } = await api.PATCH("/api/v1/settings/system", { body: { geocoding: draft()! } as never });
       if (!response.ok) throw error;
-      toast(t("settings.section.saved"), { tone: "success" });
+      // The draft is what the Server now holds; the reload confirms it.
+      server.set(JSON.stringify(draft()));
+      justSaved.flash();
       load();
     } catch (error) {
       saveError.set(localizeAPIProblem(error, t("settings.section.saveFailed")));
@@ -57,40 +67,92 @@ function GeocodingSection() {
       saving.set(false);
     }
   }
+  const providerLabel = () => t("settings.serverSettings.geocoding.providerLabel");
+  const endpointLabel = () => t("settings.serverSettings.geocoding.endpointLabel");
+  const languageLabel = () => t("settings.serverSettings.geocoding.languageLabel");
+  const userAgentLabel = () => t("settings.serverSettings.geocoding.userAgentLabel");
   return (
-    <View role="group" accessibilityLabel={t("settings.serverSettings.geocoding.title")} class="gap-3">
-      <View class="gap-0.5">
-        <Heading level={2}>{t("settings.serverSettings.geocoding.title")}</Heading>
-        <Text class="text-xs text-fg-muted">{t("settings.serverSettings.geocoding.description")}</Text>
-      </View>
-      {failed() ? (
-        <Alert tone="warning">{t("settings.serverSettings.geocoding.loadError")}</Alert>
-      ) : draft() === null ? (
-        <Text class="text-sm text-fg-muted">{t("common.loading")}</Text>
-      ) : (
-        <View class="w-96 gap-3">
-          {saveError() ? <Alert tone="danger">{saveError()}</Alert> : null}
-          <Select
-            label={t("settings.serverSettings.geocoding.providerLabel")}
-            value={draft()!.provider}
-            onChange={(value) => set("provider", value === "nominatim" ? "nominatim" : "disabled")}
-            options={[
-              { value: "disabled", title: t("settings.serverSettings.geocoding.providers.disabled") },
-              { value: "nominatim", title: t("settings.serverSettings.geocoding.providers.nominatim") },
-            ]}
-          />
-          <Text class="text-xs text-fg-muted">{t("settings.serverSettings.geocoding.providerDescription")}</Text>
-          <Field label={t("settings.serverSettings.geocoding.endpointLabel")} hint={t("settings.serverSettings.geocoding.endpointDescription")} value={draft()!.nominatim_endpoint} onChange={(value) => set("nominatim_endpoint", value)} />
-          <Field label={t("settings.serverSettings.geocoding.languageLabel")} hint={t("settings.serverSettings.geocoding.languageDescription")} value={draft()!.language} onChange={(value) => set("language", value)} />
-          <Field label={t("settings.serverSettings.geocoding.userAgentLabel")} hint={t("settings.serverSettings.geocoding.userAgentDescription")} value={draft()!.user_agent} onChange={(value) => set("user_agent", value)} />
-          <View class="flex-row items-center gap-2">
-            <Text class="flex-1 text-xs text-fg-muted">{dirty() ? t("settings.section.unsaved") : ""}</Text>
-            <Button size="sm" variant="ghost" label={t("settings.section.reset")} disabled={!dirty() || saving()} onPress={() => draft.set(JSON.parse(server()))} />
-            <Button size="sm" variant="primary" label={t("settings.section.save")} disabled={!dirty() || saving()} onPress={() => void save()} />
-          </View>
-        </View>
-      )}
-    </View>
+    <Section label={t("settings.serverSettings.geocoding.title")} description={t("settings.serverSettings.geocoding.description")}>
+      <If
+        when={!failed()}
+        else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("settings.serverSettings.geocoding.loadError")}</Alert>}
+      >
+        <If
+          when={draft()}
+          else={
+            <View accessibilityState={{ busy: true }} class="gap-2">
+              <Skeleton height={44} />
+              <Skeleton height={44} />
+            </View>
+          }
+        >
+          {(current) => (
+            <View class="gap-3">
+              <Group>
+                <Row
+                  icon="places"
+                  name={providerLabel()}
+                  description={t("settings.serverSettings.geocoding.providerDescription")}
+                  action={
+                    <View class="w-40">
+                      <Select
+                        label={providerLabel()}
+                        disabled={saving()}
+                        value={current().provider}
+                        onChange={(value) => set("provider", value === "nominatim" ? "nominatim" : "disabled")}
+                        options={[
+                          { value: "disabled", title: t("settings.serverSettings.geocoding.providers.disabled") },
+                          { value: "nominatim", title: t("settings.serverSettings.geocoding.providers.nominatim") },
+                        ]}
+                      />
+                    </View>
+                  }
+                />
+                <Row
+                  name={endpointLabel()}
+                  description={t("settings.serverSettings.geocoding.endpointDescription")}
+                  action={
+                    <View class="w-64">
+                      <Field size="sm" hideLabel label={endpointLabel()} maxLength={2048} autoComplete="off" disabled={saving()} value={current().nominatim_endpoint} onChange={(value) => set("nominatim_endpoint", value)} />
+                    </View>
+                  }
+                />
+                <Row
+                  name={languageLabel()}
+                  description={t("settings.serverSettings.geocoding.languageDescription")}
+                  action={
+                    <View class="w-28">
+                      <Field size="sm" hideLabel label={languageLabel()} maxLength={64} autoComplete="off" disabled={saving()} value={current().language} onChange={(value) => set("language", value)} />
+                    </View>
+                  }
+                />
+                <Row
+                  name={userAgentLabel()}
+                  description={t("settings.serverSettings.geocoding.userAgentDescription")}
+                  action={
+                    <View class="w-64">
+                      <Field size="sm" hideLabel label={userAgentLabel()} maxLength={512} autoComplete="off" disabled={saving()} value={current().user_agent} onChange={(value) => set("user_agent", value)} />
+                    </View>
+                  }
+                />
+              </Group>
+              <SaveBar
+                dirty={dirty()}
+                saving={saving()}
+                saved={justSaved.saved()}
+                localizedError={saveError() || null}
+                canSave={dirty() && !saving()}
+                onSave={() => void save()}
+                onReset={() => {
+                  justSaved.clear();
+                  draft.set(JSON.parse(server()));
+                }}
+              />
+            </View>
+          )}
+        </If>
+      </If>
+    </Section>
   );
 }
 
@@ -128,52 +190,48 @@ export function ServerSection() {
     ];
   };
   const seconds = () => healthCheckIntervalMs() / 1000;
+  const intervalLabel = () => t("settings.serverSettings.healthCheckInterval");
   return (
-    <View class="gap-8">
-      <Heading level={1}>{t("settings.nav.server")}</Heading>
-      {capabilities()?.insecure_transport ? (
+    <LedgerPage header={<PageHeader title={t("settings.nav.server")} />}>
+      <If when={capabilities()?.insecure_transport}>
         <Alert tone="warning" title={t("auth.browserSecurity.insecureTitle")}>
           {t("auth.browserSecurity.insecureBody")}
         </Alert>
-      ) : null}
-      <View role="group" accessibilityLabel={t("settings.serverSettings.healthCheckInterval")} class="gap-3">
-        <View class="gap-0.5">
-          <Heading level={2}>{t("settings.serverSettings.healthCheckInterval")}</Heading>
-          <Text class="text-xs text-fg-muted">{t("settings.serverSettings.healthCheckDescription")}</Text>
-        </View>
-        <View class="flex-row items-center gap-3">
-          <View class="w-40">
-            <Slider label={t("settings.serverSettings.healthCheckInterval")} min={1} max={50} step={0.5} value={seconds()} onChange={(value) => void setHealthCheckInterval(value * 1000)} />
-          </View>
-          <Text class="w-16 text-right font-mono text-sm text-fg">{`${seconds().toFixed(1)} s`}</Text>
-          <Button size="sm" variant="ghost" label={t("settings.serverSettings.reset")} disabled={healthCheckIntervalMs() === DEFAULT_HEALTH_CHECK_MS} onPress={() => void setHealthCheckInterval(DEFAULT_HEALTH_CHECK_MS)} />
-        </View>
-      </View>
+      </If>
+      <Section label={intervalLabel()} description={t("settings.serverSettings.healthCheckDescription")}>
+        <Group>
+          <Row
+            name={intervalLabel()}
+            action={
+              <>
+                <View class="w-40">
+                  <Slider label={intervalLabel()} min={1} max={50} step={0.5} value={seconds()} onChange={(value) => void setHealthCheckInterval(Math.min(50, Math.max(1, value)) * 1000)} />
+                </View>
+                <Text class="w-16 text-right font-mono tabular-nums text-xs text-fg">{`${seconds().toFixed(1)} s`}</Text>
+                <Button size="sm" variant="ghost" label={t("settings.serverSettings.reset")} disabled={healthCheckIntervalMs() === DEFAULT_HEALTH_CHECK_MS} onPress={() => void setHealthCheckInterval(DEFAULT_HEALTH_CHECK_MS)} />
+              </>
+            }
+          />
+        </Group>
+      </Section>
       <GeocodingSection />
       <BackupSection />
-      <View class="gap-3">
-        <View class="gap-0.5">
-          <Heading level={2}>{t("settings.serverSettings.runtimeInfoTitle")}</Heading>
-          <Text class="text-xs text-fg-muted">{t("settings.serverSettings.runtimeInfoDescription")}</Text>
-        </View>
-        {runtimeFailed() ? (
-          <Alert tone="warning">{t("settings.serverSettings.runtimeInfoLoadError")}</Alert>
-        ) : runtime() === null ? (
-          <Text class="text-sm text-fg-muted">{t("common.loading")}</Text>
-        ) : (
-          // A labelled list: nsh offers no dl/dt/dd elements.
-          <View web={{ element: "ul" }} accessibilityLabel={t("settings.serverSettings.runtimeInfoTitle")}>
-            {fields().map((field) => (
-              <View web={{ element: "li" }} class="flex-row gap-4 border-t border-border py-2">
-                <Text class="w-60 text-sm text-fg-muted">{field.label}</Text>
-                <View selectable class="min-w-0 flex-1">
-                  <Text class="font-mono text-sm text-fg">{field.value === undefined || field.value === "" ? "—" : String(field.value)}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-      </View>
-    </View>
+      <Section label={t("settings.serverSettings.runtimeInfoTitle")} description={t("settings.serverSettings.runtimeInfoDescription")}>
+        <If
+          when={!runtimeFailed()}
+          else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={loadRuntime} />}>{t("settings.serverSettings.runtimeInfoLoadError")}</Alert>}
+        >
+          <If when={runtime()} else={<Text class="text-sm text-fg-muted">{t("common.loading")}</Text>}>
+            <DefinitionList
+              labelWidth={240}
+              items={fields().map(({ label, value }) => ({
+                label,
+                value: value === undefined || value === "" ? null : <Text class="font-mono text-xs text-fg">{String(value)}</Text>,
+              }))}
+            />
+          </If>
+        </If>
+      </Section>
+    </LedgerPage>
   );
 }

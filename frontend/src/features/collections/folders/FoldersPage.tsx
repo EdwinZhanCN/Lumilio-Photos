@@ -1,21 +1,28 @@
-// web/'s Folders: each Repository's top folders with their counts, a folder
+// web/'s Folders: a LedgerPage with one Section per Repository, its top
+// folders as tree rows with their counts, a folder
 // opening its assets (recursive) with its subfolders. Folders come from the
 // files' paths: there is no folder entity, so a key packs the Repository and
 // path. A row's chevron opens its subfolders in place (web/'s FolderNode),
 // loaded only then.
-import { signal, Text, View } from "nsh";
+import { computed, resource, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import type { JSX } from "nsh/jsx-runtime";
-import { Alert, Button, Empty, Heading, Icon, Spinner } from "lumilio-ui";
+import { Button, Count, Icon, IconButton, Skeleton } from "lumilio-ui";
+import { Menu } from "lumilio-ui/overlays";
+import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { Group, Row } from "../../../components/ledger";
+import { CollectionState, EmptyState, type CollectionStatus } from "../../../components/collection";
+import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../../lib/problem";
-import { api } from "../../../lib/session";
+import { api, bounded } from "../../../lib/session";
+import { browseRepositoryId, effectiveLanguage } from "../../../lib/preferences";
+import { ScopeSelect } from "../../repositories";
 import { AssetsPage } from "../../assets";
 import { decodeFolderKey, encodeFolderKey } from "../model/keys";
 
 export type Folder = { repository_id: string; repository_name: string; folder_path: string; display_name: string; asset_count: number; depth: number };
 
-export async function listFolders(repositoryId?: string, path?: string): Promise<Folder[]> {
-  const { data, error } = await api.GET("/api/v1/assets/folders", { params: { query: { repository_id: repositoryId, path } } } as never);
+export async function listFolders(repositoryId?: string, path?: string, signal?: AbortSignal): Promise<Folder[]> {
+  const { data, error } = await api.GET("/api/v1/assets/folders", { params: { query: { repository_id: repositoryId, path } }, signal: signal && bounded(signal) } as never);
   if (!data) throw error ?? new Error("folders failed");
   return ((data as { folders?: Folder[] }).folders ?? []) as Folder[];
 }
@@ -23,152 +30,175 @@ export async function listFolders(repositoryId?: string, path?: string): Promise
 const INDENT = 20;
 const folderLink = (folder: Folder) => `/collections/folders/${encodeFolderKey({ repositoryId: folder.repository_id, folderPath: folder.folder_path })}`;
 
-/** One folder row (web/'s FolderNode); its subfolders load only when it is opened. */
+/** One folder row (web/'s FolderNode): a link to its wall; its chevron opens its subfolders in place, loaded only then. */
 function FolderNode(props: { folder: Folder; depth: number; navigate: (path: string) => void }) {
   const open = signal(false);
-  const name = props.folder.display_name || props.folder.folder_path || t("collections.folders.root");
+  const name = () => props.folder.display_name || props.folder.folder_path || t("collections.folders.root");
   return (
-    <View>
-      <View role="row" class="flex-row items-center gap-4 border-t border-border px-3.5 py-2">
-        <View role="cell" class="min-w-0 flex-1 flex-row items-center gap-1" style={{ paddingLeft: props.depth * INDENT }}>
-          <View
-            role="button"
-            accessibilityLabel={open() ? t("collections.folders.hideSubfolders", { name }) : t("collections.folders.showSubfolders", { name })}
-            accessibilityState={{ expanded: open() }}
-            onPress={() => open.set(!open())}
-            class="size-6 items-center justify-center rounded-sm"
-          >
-            <Icon name={open() ? "lucide/chevron-down" : "lucide/chevron-right"} size={14} />
+    <>
+      <Row
+        name={name()}
+        mono={props.folder.folder_path}
+        onPress={() => props.navigate(folderLink(props.folder))}
+        leading={
+          <View class="flex-row items-center" style={{ paddingLeft: props.depth * INDENT }}>
+            <IconButton
+              size="sm"
+              expanded={open()}
+              label={open() ? t("collections.folders.hideSubfolders", { name: name() }) : t("collections.folders.showSubfolders", { name: name() })}
+              icon={<Icon name={open() ? "lucide/chevron-down" : "lucide/chevron-right"} />}
+              onPress={() => open.set(!open())}
+            />
           </View>
-          <View role="link" accessibilityLabel={name} onPress={() => props.navigate(folderLink(props.folder))} class="min-w-0 flex-1">
-            <Text class="text-sm font-medium text-fg">{name}</Text>
-          </View>
-        </View>
-        <View role="cell" class="w-24 items-end">
-          <Text class={props.folder.asset_count ? "text-sm text-fg" : "text-sm text-fg-subtle"}>{String(props.folder.asset_count ?? 0)}</Text>
-        </View>
-      </View>
-      {open() ? <FolderBranch repositoryId={props.folder.repository_id} parentPath={props.folder.folder_path} depth={props.depth + 1} navigate={props.navigate} /> : null}
-    </View>
+        }
+        cells={[<Count value={props.folder.asset_count ?? 0} zeroMuted />]}
+      />
+      <If when={open()}>
+        <FolderBranch repositoryId={props.folder.repository_id} parentPath={props.folder.folder_path} depth={props.depth + 1} navigate={props.navigate} />
+      </If>
+    </>
   );
 }
 
 /** The subfolders of one folder, as rows indented under it (web/'s FolderBranch). */
 function FolderBranch(props: { repositoryId: string; parentPath: string; depth: number; navigate: (path: string) => void }) {
-  const folders = signal<Folder[] | null>(null);
-  const failed = signal(false);
-  const load = () => {
-    failed.set(false);
-    folders.set(null);
-    void listFolders(props.repositoryId, props.parentPath).then(folders.set, () => failed.set(true));
-  };
-  load();
-  const note = (children: JSX.Element) => (
-    <View role="row" class="flex-row items-center gap-4 border-t border-border px-3.5 py-2">
-      <View role="cell" class="min-w-0 flex-1 flex-row items-center gap-2" style={{ paddingLeft: props.depth * INDENT + 28 }}>{children}</View>
-    </View>
-  );
+  // Loads when the branch opens; closing it aborts the load.
+  const folders = resource(({ signal }) => listFolders(props.repositoryId, props.parentPath, signal));
+  const failure = computed(() => (folders.state() === "errored" ? localizeAPIProblem(folders.error(), t("collections.folders.subfoldersError")) : ""));
+  // web/ indents a note past the chevron (28 px button + 4 px).
+  const indent = () => <View style={{ width: props.depth * INDENT + 32 }} />;
   return (
-    <View>
-      {failed()
-        ? note(
-            <>
-              <Text class="flex-1 text-sm text-danger">{t("collections.folders.subfoldersError")}</Text>
-              <Button size="sm" label={t("common.retry")} onPress={load} />
-            </>,
-          )
-        : folders() === null
-          ? note(<Spinner label={t("common.loading")} />)
-          : folders()!.length === 0
-            ? note(<Text class="text-sm text-fg-muted">{t("collections.folders.noSubfolders")}</Text>)
-            : folders()!.map((folder) => <FolderNode folder={folder} depth={props.depth} navigate={props.navigate} />)}
-    </View>
-  );
-}
-
-function FolderRows(props: { folders: Folder[]; navigate: (path: string) => void }) {
-  return (
-    <View role="table" accessibilityLabel={t("collections.sections.folders")} class="overflow-hidden rounded-lg border border-border">
-      <View role="row" class="flex-row items-center gap-4 bg-bg-sunken px-3.5 py-2">
-        <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("collections.folders.nameColumn")}</Text></View>
-        <View role="columnheader" class="w-24 items-end"><Text class="text-xs text-fg-subtle">{t("collections.folders.assetsColumn")}</Text></View>
-      </View>
-      {props.folders.map((folder) => (
-        <FolderNode folder={folder} depth={0} navigate={props.navigate} />
-      ))}
-    </View>
+    <>
+      <If when={failure()}>
+        <Row name={failure()} nameTone="danger" leading={indent()} action={<Button size="sm" label={t("common.retry")} onPress={folders.refetch} />} />
+      </If>
+      <If when={!failure() && folders.loading()}>
+        <Row name="" leading={<View class="flex-row items-center">{indent()}<Skeleton width={128} height={16} /></View>} />
+      </If>
+      <If when={!failure() && !folders.loading() && folders()?.length === 0}>
+        <Row name={t("collections.folders.noSubfolders")} nameTone="muted" leading={indent()} />
+      </If>
+      <Each of={folders() ?? []} key={(folder) => `${folder.repository_id}:${folder.folder_path}`}>
+        {(folder) => <FolderNode folder={folder()} depth={props.depth} navigate={props.navigate} />}
+      </Each>
+    </>
   );
 }
 
 export function FoldersPage(props: { navigate: (path: string) => void }) {
-  const folders = signal<Folder[] | null>(null);
-  const failure = signal("");
-  const load = () => void listFolders().then((list) => folders.set(list), (error) => failure.set(localizeAPIProblem(error, t("collections.folders.loadError"))));
-  load();
+  useBreadcrumbs(() => [{ label: t("collections.sections.folders") }]);
+  // web/'s useFolders keys on the browse scope: a new scope loads again, and
+  // aborts the load it replaces, so an older scope's folders never land over
+  // the newer scope's.
+  const folders = computed(async ({ signal }) => {
+    const scope = browseRepositoryId() ?? undefined;
+    return listFolders(scope, undefined, signal);
+  });
+  const failure = computed(() => (folders.state() === "errored" ? localizeAPIProblem(folders.error(), t("collections.folders.loadError")) : ""));
   // Grouped by Repository, in the order the Server lists them.
-  const groups = () => {
-    const map = new Map<string, { name: string; folders: Folder[] }>();
+  const groups = computed(() => {
+    const map = new Map<string, { id: string; name: string; folders: Folder[] }>();
     for (const folder of folders() ?? []) {
-      const group = map.get(folder.repository_id) ?? { name: folder.repository_name || folder.repository_id, folders: [] };
+      const group = map.get(folder.repository_id) ?? { id: folder.repository_id, name: folder.repository_name || folder.repository_id, folders: [] };
       group.folders.push(folder);
       map.set(folder.repository_id, group);
     }
     return [...map.values()];
-  };
+  });
+  // A new scope or a retry shows the loading state, never the previous
+  // scope's folders (the resource keeps them while it loads again).
+  const status = (): CollectionStatus => (folders.loading() ? "loading" : failure() ? "error" : (folders() ?? []).length === 0 ? "empty" : "ready");
   return (
-    <View class="flex-1 gap-4">
-      <Heading level={1}>{t("collections.sections.folders")}</Heading>
-      {failure() ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{failure()}</Alert>
-      ) : folders() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : folders()!.length === 0 ? (
-        <Empty icon="folders" title={t("collections.sections.folders")} description={t("collections.folders.empty")} />
-      ) : (
-        <View class="gap-6">
-          {groups().map((group) => (
-            <View class="gap-2">
-              <Heading level={2}>{group.name}</Heading>
-              <FolderRows folders={group.folders} navigate={props.navigate} />
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
+    <LedgerPage header={<PageHeader title={t("collections.sections.folders")} actions={<ScopeSelect />} />}>
+      <CollectionState
+        status={status()}
+        empty={<EmptyState icon="folders" title={t("collections.emptyFolders")} sentence={t("collections.folders.empty")} />}
+        error={{ message: failure(), onRetry: folders.refetch }}
+      >
+        <Each of={groups()} key={(group) => group.id}>
+          {(group) => (
+            <Section label={group().name}>
+              <Group label={group().name} nameLabel={t("collections.folders.nameColumn")} columns={[{ label: t("collections.folders.assetsColumn"), align: "right", width: 96 }]}>
+                <Each of={group().folders} key={(folder) => `${folder.repository_id}:${folder.folder_path}`}>
+                  {(folder) => <FolderNode folder={folder()} depth={0} navigate={props.navigate} />}
+                </Each>
+              </Group>
+            </Section>
+          )}
+        </Each>
+      </CollectionState>
+    </LedgerPage>
   );
 }
 
+type FolderSummary = { display_name?: string; repository_name?: string; asset_count?: number; date_start?: string; date_end?: string };
+
+/** web/'s formatDateRange: "Mar 2024 – Jun 2025", one month alone when both ends agree. */
+function formatDateRange(start?: string, end?: string): string {
+  if (!start && !end) return "";
+  const format = (value: string) => new Intl.DateTimeFormat(effectiveLanguage(), { year: "numeric", month: "short" }).format(new Date(value));
+  if (start && end) {
+    const from = format(start);
+    const to = format(end);
+    return from === to ? from : `${from} – ${to}`;
+  }
+  return format(start ?? end ?? "");
+}
+
+/**
+ * web/'s folder page (FolderDetailsFlow): its assets (recursive) under a
+ * PageHeader with the Repository's name above the folder's, its count and
+ * dates, and a Subfolders menu when it has any. The trail names every folder
+ * of its path, each a link but the last.
+ */
 export function FolderPage(props: { folderKey: string; path: string; assetId?: string; navigate: (path: string, replace?: boolean) => void }) {
   const identity = decodeFolderKey(props.folderKey);
-  const children = signal<Folder[]>([]);
+  const segments = identity && identity.folderPath !== ""
+    ? identity.folderPath.split("/").map((label, index, parts) => ({ label, folderPath: parts.slice(0, index + 1).join("/") }))
+    : [];
+  useBreadcrumbs(() =>
+    identity
+      ? [
+          { label: t("collections.sections.folders"), to: "/collections/folders" },
+          ...segments.map((segment, index) => ({
+            label: segment.label,
+            to: index === segments.length - 1 ? undefined : `/collections/folders/${encodeFolderKey({ repositoryId: identity.repositoryId, folderPath: segment.folderPath })}`,
+          })),
+        ]
+      : [],
+  );
   if (!identity) return <Text class="text-sm text-fg-muted">{t("notFound.title")}</Text>;
+  const children = signal<Folder[]>([]);
+  const summary = signal<FolderSummary | null>(null);
   void listFolders(identity.repositoryId, identity.folderPath).then((list) => children.set(list.filter((f) => f.folder_path !== identity.folderPath)), () => null);
-  const name = identity.folderPath.split("/").filter(Boolean).pop() || t("collections.folders.root");
+  void api
+    .GET("/api/v1/assets/folders/summary", { params: { query: { repository_id: identity.repositoryId, path: identity.folderPath } } } as never)
+    .then(({ data }) => summary.set((data as FolderSummary | undefined) ?? null), () => null);
+  const title = () => summary()?.display_name || identity.folderPath || t("collections.folders.root");
+  const childKey = (child: Folder) => encodeFolderKey({ repositoryId: child.repository_id || identity.repositoryId, folderPath: child.folder_path });
   return (
-    <View class="flex-1 gap-3">
-      {children().length > 0 ? (
-        <View class="gap-1.5">
-          <Text class="text-xs font-medium text-fg-muted">{t("collections.folders.subfolders")}</Text>
-          <View class="flex-row flex-wrap gap-2">
-            {children().map((child) => (
-              <Button
-                size="sm"
-                variant="secondary"
-                leadingIcon="folders"
-                label={child.display_name || child.folder_path}
-                onPress={() => props.navigate(`/collections/folders/${encodeFolderKey({ repositoryId: child.repository_id || identity.repositoryId, folderPath: child.folder_path })}`)}
+    <AssetsPage
+      path={props.path}
+      assetId={props.assetId}
+      navigate={props.navigate}
+      constraint={{ base: `/collections/folders/${props.folderKey}`, filter: { repository_id: identity.repositoryId, folder_path: identity.folderPath, folder_recursive: true } }}
+      header={() => (
+        <PageHeader
+          eyebrow={summary()?.repository_name || undefined}
+          title={title()}
+          count={summary()?.asset_count}
+          facts={formatDateRange(summary()?.date_start, summary()?.date_end) || undefined}
+          actions={
+            children().length > 0 ? (
+              <Menu
+                trigger={<Button size="sm" trailingIcon="lucide/chevron-down" label={t("collections.folders.subfolders")} onPress={() => undefined} />}
+                items={children().map((child) => ({ id: childKey(child), label: child.display_name || child.folder_path }))}
+                onSelect={(key) => props.navigate(`/collections/folders/${key}`)}
               />
-            ))}
-          </View>
-        </View>
-      ) : null}
-      <AssetsPage
-        path={props.path}
-        assetId={props.assetId}
-        navigate={props.navigate}
-        constraint={{ base: `/collections/folders/${props.folderKey}`, filter: { repository_id: identity.repositoryId, folder_path: identity.folderPath, folder_recursive: true } }}
-        header={<Heading level={1}>{name}</Heading>}
-      />
-    </View>
+            ) : undefined
+          }
+        />
+      )}
+    />
   );
 }

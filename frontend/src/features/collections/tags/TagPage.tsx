@@ -1,25 +1,27 @@
-// web/'s tag page: the assets with the tag, from that source.
-import { Text, View } from "nsh";
+// web/'s tag page (TagDetailsFlow): the assets with the tag, from that
+// source, under a PageHeader with the tag's name, how many assets carry it
+// (in the browse scope) and who added it.
+import { Text } from "nsh";
 import { t } from "nsh/i18n";
-import { Heading } from "lumilio-ui";
+import { PageHeader } from "../../../components/page";
+import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { AssetsPage } from "../../assets";
 import { decodeTagKey } from "../model/keys";
+import { useTagAssetCount } from "./api";
 
 export function TagPage(props: { tagKey: string; path: string; assetId?: string; navigate: (path: string, replace?: boolean) => void }) {
   const identity = decodeTagKey(props.tagKey);
+  useBreadcrumbs(() => (identity ? [{ label: t("collections.sections.tags"), to: "/collections/tags" }, { label: identity.tagName }] : []));
   if (!identity) return <Text class="text-sm text-fg-muted">{t("notFound.title")}</Text>;
+  const count = useTagAssetCount(identity.tagName, identity.source);
+  const facts = () => (identity.source === "zeroshot" ? t("collections.tags.byAnalysis") : identity.source ? t("collections.tags.byYou") : undefined);
   return (
     <AssetsPage
       path={props.path}
       assetId={props.assetId}
       navigate={props.navigate}
       constraint={{ base: `/collections/tags/${props.tagKey}`, filter: { tag_name: identity.tagName, tag_source: identity.source || undefined } }}
-      header={
-        <View class="gap-0.5">
-          <Heading level={1}>{identity.tagName}</Heading>
-          <Text class="text-sm text-fg-muted">{identity.source === "zeroshot" ? t("collections.tags.byAnalysis") : t("collections.tags.byYou")}</Text>
-        </View>
-      }
+      header={() => <PageHeader title={identity.tagName} count={count()} facts={facts()} />}
     />
   );
 }

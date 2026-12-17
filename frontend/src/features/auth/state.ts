@@ -9,7 +9,7 @@ export type User = components["schemas"]["UserDTO"];
 export type MFAMethod = "totp" | "recovery_code";
 export type SignInResult =
   | { status: "signedIn" }
-  | { status: "mfa"; mfaToken: string; methods: string[] }
+  | { status: "mfa"; mfaToken: string; methods: string[]; user?: User }
   | { status: "passwordChange"; token: string }
   | { status: "failed"; problem: unknown };
 
@@ -23,7 +23,7 @@ export async function loadUser(): Promise<User | null> {
 
 export async function signIn(username: string, password: string): Promise<SignInResult> {
   const { data, error } = await api.POST("/api/v1/auth/login", { body: { username, password } });
-  if (data?.requires_mfa && data.mfa_token) return { status: "mfa", mfaToken: data.mfa_token, methods: data.mfa_methods ?? ["totp"] };
+  if (data?.requires_mfa && data.mfa_token) return { status: "mfa", mfaToken: data.mfa_token, methods: data.mfa_methods ?? ["totp"], user: data.user };
   if (data?.requires_password_change && data.password_change_token) return { status: "passwordChange", token: data.password_change_token };
   if (data && session.adopt(data)) {
     await loadUser().catch(() => null);
@@ -40,6 +40,28 @@ export async function verifyMFA(mfaToken: string, code: string, method: MFAMetho
     return { status: "signedIn" };
   }
   return { status: "failed", problem: error };
+}
+
+export type BrowserCapabilities = components["schemas"]["BrowserCapabilitiesDTO"];
+let capabilities: Promise<BrowserCapabilities | null> | null = null;
+
+/**
+ * What this connection allows (web/'s useBrowserCapabilities): whether it is
+ * unencrypted, and whether passkeys work here and, if not, why. Asked once;
+ * a failed answer is asked again next time.
+ */
+export function browserCapabilities(): Promise<BrowserCapabilities | null> {
+  capabilities ??= api.GET("/api/v1/auth/browser-capabilities").then(
+    ({ data }) => {
+      if (!data) capabilities = null;
+      return (data as BrowserCapabilities | undefined) ?? null;
+    },
+    () => {
+      capabilities = null;
+      return null;
+    },
+  );
+  return capabilities;
 }
 
 /** What the account offers after the username step (web/'s handleIdentify). */

@@ -811,7 +811,7 @@ jobs:
             - name: Install and build docs site
               run: task ci:site
 
-    # The nsh 0.9 frontend (frontend/). nsh is pinned to one release and its
+    # The nsh 0.10 frontend (frontend/). nsh is pinned to one release and its
     # tarball checked against the digest below (plan contract 4). The Rust
     # ext/ and crates/ need the wasm32-unknown-unknown target and `clang llvm`
     # (zstd-sys's C for wasm32 and llvm-ar, plan S14). An app with a Rust ext
@@ -822,8 +822,8 @@ jobs:
         if: needs.changes.outputs.frontend == 'true'
         runs-on: ubuntu-24.04
         env:
-            NSH_VERSION: v0.9.0
-            NSH_SHA256: d6fd87bed647299bafbe81da9b1f5d65a035e4c8af420a237c285cbd632cd200
+            NSH_VERSION: v0.10.0
+            NSH_SHA256: e3cf02629ba3efc781f76a60a29b7a85d89c5fba700dc868f346136f987e7f01
         steps:
             - uses: actions/checkout@v7
 

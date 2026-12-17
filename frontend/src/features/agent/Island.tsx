@@ -1,185 +1,109 @@
-// web/'s Search / Agent Island, in the top bar: Ask Lumilio turns the search
-// field into the Agent's prompt. A turn runs (Stop), waits for approval
-// (Confirm / Cancel), or settles folded: Show the steps expands its trace,
-// which a follow-up continues and Open in the Agent panel moves to the panel.
-// The prompt is a textbox: nsh's Input takes no combobox role.
-import { signal, Text, View } from "nsh";
-import { t } from "nsh/i18n";
-import { Button, Field, Icon, IconButton } from "lumilio-ui";
-import { TurnView } from "./TurnView";
-import { createMentionSources, type MentionSource } from "./mentionSources";
-import { api } from "../../lib/session";
-import { generating, islandActive, islandExpanded, lastTurn, panelOpen, send, stop, type Mention, type Mode } from "./store";
+// web/'s LumilioIsland: the top bar's one field, drawn as lumilio-ui/agent's
+// Search / Agent Island. Searching stays the shell's (it owns where a query
+// goes); the island's toggle turns the same pill into the Agent's prompt,
+// which talks to the same thread as the panel, so a run started here can be
+// followed, stopped, approved, or continued in either. A run lights the rim;
+// a paused action breathes amber and asks in the expanded island; a settled
+// run folds to "Done" and opens to its steps.
+import { computed, signal, Text, View } from "nsh";
+import type { JSX } from "nsh/jsx-runtime";
+import { AgentIsland, AgentMarkdown, type AgentIslandHandle, type IslandPhase, type IslandTraceBlock } from "lumilio-ui/agent";
+import { MusicSelection } from "../music";
+import { agentAvailable, isPickedMode, loadAgentAvailability, loadMentionCandidates, mentionCandidates, modeOptions, toMention } from "./composer";
+import { activeContext, exclude } from "../../lib/agent/contextStore";
+import { currentThreadId, generating, islandActive, islandExpanded, lastTurn, openReplyLink, panelOpen, resume, send, sendSelection, stop } from "./store";
+import { ANSWER_ID, islandTrace, runningStep, traceCopy } from "./trace";
+import { ChatWidget } from "./widgets/WidgetCard";
 
-export function IslandToggle() {
+export interface IslandSearch {
+  value: string;
+  /** The field's name and placeholder ("Search assets", "Search music"). */
+  label: string;
+  onChange: (value: string) => void;
+  onSubmit: (value: string) => void;
+  /** Shown at the right of the empty field (the shortcut that focuses it). */
+  hint?: JSX.Element;
+}
+
+export function Island(props: { search: IslandSearch; islandRef?: (handle: AgentIslandHandle | null) => void }) {
+  loadAgentAvailability();
+  const selectedTraceId = signal<string | null>(null);
+  const copy = computed(traceCopy);
+  const blocks = computed(() => islandTrace(lastTurn(), copy()));
+  const agentOn = computed(() => islandActive() && agentAvailable());
+  const phase = computed<IslandPhase>(() => {
+    if (!agentOn()) return "search";
+    if (generating()) return "running";
+    if (lastTurn()?.status === "awaiting") return "approval";
+    return blocks().length > 0 ? "done" : "agent";
+  });
+
+  const renderBody = (block: IslandTraceBlock) => {
+    const thread = currentThreadId();
+    const widget = block.kind === "result" ? lastTurn()?.widgets.find((candidate) => `widget:${candidate.refId}` === block.id) : undefined;
+    if (widget && thread) {
+      // web/'s IslandResultBody: the result itself, which opens what it shows.
+      if (widget.widget === "music_tracks") return <MusicSelection refId={widget.refId} threadId={thread} title={widget.title} disabled={generating()} onSend={sendSelection(widget.title)} />;
+      return <ChatWidget refId={widget.refId} threadId={thread} widget={widget.widget} title={widget.title} />;
+    }
+    // The answer is Markdown, as in the panel; a failure's message stays plain.
+    if (block.id === ANSWER_ID) return <AgentMarkdown markdown={block.body} streaming={lastTurn()?.status === "running"} onLinkPress={openReplyLink} />;
+    return (
+      <Text class="text-sm text-fg">
+        {block.body}
+      </Text>
+    );
+  };
+
   return (
-    <IconButton
-      label={islandActive() ? t("lumilio.island.deactivate") : t("lumilio.island.activate")}
-      icon={<Icon name={islandActive() ? "lucide/search" : "lucide/sparkles"} />}
-      onPress={() => islandActive.set(!islandActive())}
+    <AgentIsland
+      islandRef={props.islandRef}
+      phase={phase()}
+      expanded={islandExpanded()}
+      agentAvailable={agentAvailable()}
+      searchQuery={props.search.value}
+      searchLabel={props.search.label}
+      searchHint={props.search.hint}
+      onSearchChange={props.search.onChange}
+      onSubmitSearch={props.search.onSubmit}
+      modes={modeOptions()}
+      mentionOptions={mentionCandidates()}
+      onOpenMentions={loadMentionCandidates}
+      context={activeContext()}
+      onRemoveContext={exclude}
+      blocks={blocks()}
+      runningStep={generating() ? runningStep(blocks(), lastTurn(), copy()) : null}
+      selectedTraceId={selectedTraceId()}
+      renderBody={renderBody}
+      onPhaseChange={(next) => {
+        islandActive.set(next !== "search");
+        if (next === "search") islandExpanded.set(false);
+      }}
+      onExpandedChange={(open) => islandExpanded.set(open)}
+      onSubmitPrompt={({ prompt, mode, mentions }) => {
+        selectedTraceId.set(null);
+        void send(prompt, { mode: isPickedMode(mode) ? mode : undefined, mentions: mentions.map(toMention) });
+      }}
+      onStop={() => void stop()}
+      onSelectTrace={(id) => selectedTraceId.set(id)}
+      onApprove={(_, approved) => void resume(approved)}
+      onOpenFull={() => {
+        islandExpanded.set(false);
+        panelOpen.set(true);
+      }}
     />
   );
 }
 
-type PickedMode = Exclude<Mode, "free">;
-const MODES: PickedMode[] = ["review", "organize", "analyze", "curate"];
-
-/** The island's field: a follow-up once there is a turn. */
-export function Island() {
-  return <PromptField label={() => (lastTurn() ? t("lumilio.island.followUp") : t("lumilio.input.prompt"))} autoFocus />;
-}
-
 /**
- * The Agent's composer, in the island and the panel: `/` picks the turn's
- * mode, `@` mentions a person, album, pin, camera or lens (web/'s pickers and
- * mentionSources), shown as removable chips; Enter or Send asks, Stop stops.
+ * The island's 36 px slot in the top bar. The island grows down from it over
+ * the page (the bar stacks above the page), so opening it never pushes the
+ * page or the bar.
  */
-export function PromptField(props: { label: () => string; autoFocus?: boolean }) {
-  const draft = signal("");
-  const mode = signal<PickedMode | null>(null);
-  const mentions = signal<Mention[]>([]);
-  const sources = signal<MentionSource[] | null>(null);
-  const picker = () => (draft().startsWith("/") ? "modes" : draft().startsWith("@") ? "mentions" : null);
-  const needle = () => draft().slice(1).trim().toLowerCase();
-  // web/'s useMentionCandidates: loaded once, the first time `@` opens. Pins
-  // answer 404 while the Agent is off, which leaves that kind empty.
-  const loadCandidates = () => {
-    if (sources() !== null) return;
-    sources.set([]);
-    const list = <T,>(promise: Promise<{ data?: unknown }>, pick: (data: unknown) => T[]) => promise.then(({ data }) => (data ? pick(data) : []), () => [] as T[]);
-    void Promise.all([
-      list(api.GET("/api/v1/people", { params: { query: { limit: 200, offset: 0 } } } as never), (data) => (data as { people?: { person_id?: number; name?: string | null }[] }).people ?? []),
-      list(api.GET("/api/v1/albums", { params: { query: { limit: 100 } } } as never), (data) => (data as { albums?: { album_id?: number; album_name?: string }[] }).albums ?? []),
-      list(api.GET("/api/v1/agent/pins", {}), (data) => (data as { pin_id?: string; title?: string | null; summary?: string | null }[]) ?? []),
-      api.GET("/api/v1/assets/filter-options").then(({ data }) => data, () => undefined),
-    ]).then(([people, albums, pins, options]) =>
-      sources.set(createMentionSources({ people, albums, pins, cameras: (options as { camera_models?: string[] } | undefined)?.camera_models ?? [], lenses: (options as { lenses?: string[] } | undefined)?.lenses ?? [] })),
-    );
-  };
-  const candidates = () => (sources() ?? []).flatMap((source) => source.search(needle(), 20));
-  const submit = () => {
-    if (picker()) return;
-    const text = draft();
-    draft.set("");
-    const scope = { mode: mode() ?? undefined, mentions: mentions() };
-    mode.set(null);
-    mentions.set([]);
-    void send(text, scope);
-  };
-  const label = (value: PickedMode) => t(`lumilio.quickActions.${value}.label`);
+export function IslandSlot(props: { class?: string; children?: JSX.Element }) {
   return (
-    <View class="flex-1 gap-1">
-      <View class="flex-row items-center gap-2">
-        {mode() ? (
-          <View class="flex-row items-center rounded-sm bg-accent-soft pl-1.5">
-            <Text class="text-xs text-fg">{label(mode()!)}</Text>
-            <IconButton size="sm" label={t("lumilio.mention.remove", { label: label(mode()!) })} icon={<Icon name="lucide/x" />} onPress={() => mode.set(null)} />
-          </View>
-        ) : null}
-        {mentions().map((mention) => (
-          <View class="flex-row items-center rounded-sm bg-bg-sunken pl-1.5">
-            <Text class="text-xs text-fg">{mention.label}</Text>
-            <IconButton size="sm" label={t("lumilio.mention.remove", { label: mention.label })} icon={<Icon name="lucide/x" />} onPress={() => mentions.set(mentions().filter((other) => other !== mention))} />
-          </View>
-        ))}
-        <View class="flex-1">
-          <Field
-            label={props.label()}
-            value={draft()}
-            onChange={(value) => {
-              draft.set(value);
-              if (value.startsWith("@")) loadCandidates();
-            }}
-            onSubmit={submit}
-            autoFocus={props.autoFocus}
-          />
-        </View>
-        {generating() ? (
-          <IconButton label={t("lumilio.input.stop")} icon={<Icon name="lucide/square" />} onPress={() => void stop()} />
-        ) : (
-          <IconButton label={t("lumilio.input.send")} icon={<Icon name="lucide/arrow-up" />} disabled={!draft().trim() || picker() !== null} onPress={submit} />
-        )}
-      </View>
-      {picker() === "modes" ? (
-        <View role="listbox" accessibilityLabel={t("lumilio.mention.quickActions")} class="rounded-md border border-border bg-bg-raised p-1">
-          {MODES.filter((value) => !needle() || label(value).toLowerCase().includes(needle())).map((value) => (
-            <View
-              role="option"
-              accessibilityLabel={`/${label(value)}`}
-              onPress={() => {
-                mode.set(value);
-                draft.set("");
-              }}
-              class="rounded-sm px-2 py-1"
-            >
-              <Text class="text-sm text-fg">{`/${label(value)}`}</Text>
-            </View>
-          ))}
-        </View>
-      ) : picker() === "mentions" ? (
-        <View role="listbox" accessibilityLabel={t("lumilio.mention.mention")} class="rounded-md border border-border bg-bg-raised p-1">
-          {candidates().map((entity) => (
-            <View
-              role="option"
-              accessibilityLabel={entity.label}
-              onPress={() => {
-                if (!mentions().some((mention) => mention.type === entity.type && mention.id === entity.id)) mentions.set([...mentions(), { type: entity.type, id: entity.id, label: entity.label }]);
-                draft.set("");
-              }}
-              class="flex-row items-center gap-2 rounded-sm px-2 py-1"
-            >
-              <Text class="text-xs text-fg-subtle">{t(`lumilio.mention.${entity.type}`)}</Text>
-              <Text class="text-sm text-fg">{entity.label}</Text>
-            </View>
-          ))}
-          {sources() !== null && candidates().length === 0 ? <Text class="px-2 py-1 text-sm text-fg-muted">{t("lumilio.mention.noResults")}</Text> : null}
-        </View>
-      ) : null}
+    <View class={`relative h-9 ${props.class ?? ""}`}>
+      <View style={{ position: "absolute", left: 0, right: 0, top: 0 }}>{props.children}</View>
     </View>
-  );
-}
-
-/**
- * The island's trace, under the top bar's row and inside its <header>: in
- * flow, so the bar grows to hold it (an overlay would sit under the page that
- * follows the bar).
- */
-export function IslandTrace() {
-  const settled = () => {
-    const turn = lastTurn();
-    return Boolean(turn) && !generating() && turn!.status !== "awaiting";
-  };
-  return (
-    <>
-      {islandActive() && lastTurn() ? (
-        <View class="gap-2 border-t border-border px-6 py-3">
-          {lastTurn()!.status === "awaiting" || generating() ? (
-            <TurnView turn={lastTurn()!} />
-          ) : islandExpanded() ? (
-            <View class="gap-2">
-              <TurnView turn={lastTurn()!} />
-              <View class="flex-row gap-2">
-                <Button size="sm" variant="ghost" label={t("lumilio.island.collapse")} onPress={() => islandExpanded.set(false)} />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  leadingIcon="lucide/panel-right"
-                  label={t("lumilio.island.openInPanel")}
-                  onPress={() => {
-                    panelOpen.set(true);
-                    islandActive.set(false);
-                  }}
-                />
-              </View>
-            </View>
-          ) : settled() ? (
-            <View class="flex-row items-center gap-2">
-              <Text class="flex-1 text-sm text-fg-muted">{lastTurn()!.query}</Text>
-              <Button size="sm" variant="ghost" label={t("lumilio.island.expand")} onPress={() => islandExpanded.set(true)} />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-    </>
   );
 }

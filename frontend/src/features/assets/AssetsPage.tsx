@@ -13,14 +13,16 @@
 // `lifecycle: "missing"` is the same flow for a Repository's Missing view
 // (`/storage/:repositoryId/missing`): Remove missing items for the selection
 // or the whole view, confirmed, with web/'s copy (no files are deleted).
-import { computed, effect, signal, Text, View } from "nsh";
+import { computed, resource, Scroll, signal, Text, untracked, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
+import { contribute } from "../../lib/agent/contextStore";
 import { tn } from "../../lib/i18n";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
 import { api } from "../../lib/session";
 import { t } from "nsh/i18n";
-import { Button, FilterChips, Heading, SelectionBar } from "lumilio-ui";
+import { Button, FilterChips, SelectionBar } from "lumilio-ui";
+import { PageActive, PageHeader, TablePage } from "../../components/page";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog, Menu, type MenuEntry } from "lumilio-ui/overlays";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
@@ -43,6 +45,7 @@ import { ShareDialog } from "../share";
 import { formatMonth, TimeJumpControl } from "./TimeJumpControl";
 import { loadTimelineHistogram, type TimelineBucket } from "./timeline";
 import { parseAssetBrowseParams, serializeAssetBrowseParams } from "./model/browseRouteState";
+import { hero, moveHero } from "./hero";
 
 /** web/'s DEFAULT_ASSET_TYPES: the wall lists photos and videos; audio stays in Music. */
 const DEFAULT_TYPES = ["PHOTO", "VIDEO"];
@@ -53,6 +56,9 @@ const UNDO_TOAST_MS = 8000;
 type ViewerModule = typeof import("./viewer/AssetViewer");
 const viewerModule = signal<ViewerModule | null>(null);
 const loadViewer = () => import("./viewer/AssetViewer").then((m) => viewerModule.set(m));
+
+/** Numbers each wall's Agent contribution. */
+let walls = 0;
 
 export function AssetsPage(props: {
   path: string;
@@ -74,6 +80,8 @@ export function AssetsPage(props: {
    * folder).
    */
   constraint?: { base: string; filter: NonNullable<BrowseQuery["filter"]> };
+  /** Content between the header and the wall (an Event's route strip, a folder's subfolders). */
+  lead?: JSX.Element;
   /** The album or Event page's header: its name and actions in place of the heading. */
   header?: JSX.Element | ((total: number | undefined) => JSX.Element);
   /**
@@ -126,7 +134,6 @@ export function AssetsPage(props: {
   const pendingTags = signal<string[]>([]);
   // web/'s time jump: an unloaded month reopens the wall at its list offset.
   const jumped = signal<TimelineBucket | null>(null);
-  const buckets = signal<TimelineBucket[]>([]);
   const browse = signal<Browse | null>(null);
   if (props.assetId) void loadViewer();
   // web/'s stack carousel: a stack's members in the viewer, over the wall.
@@ -180,18 +187,15 @@ export function AssetsPage(props: {
   // The histogram follows the wall's scope, filter and sort (not the jump).
   const histogramKey = computed(() => {
     const { startOffset: _jump, ...rest } = query();
-    return rest.search || rest.similar || rest.image || lifecycleView ? "" : JSON.stringify(rest);
+    return rest.search || rest.similar || rest.image || lifecycleView ? null : JSON.stringify(rest);
   });
-  effect(() => {
-    const key = histogramKey();
-    if (!key) {
-      buckets.set([]);
-      return;
-    }
-    const { startOffset: _jump, ...rest } = query();
+  const histogram = resource(histogramKey, async () => {
+    const { startOffset: _jump, ...rest } = untracked(query);
     // A failed histogram hides the time jump, as in web/.
-    void loadTimelineHistogram(rest).then((result) => buckets.set(result?.buckets ?? []), () => buckets.set([]));
+    const result = await loadTimelineHistogram(rest).catch(() => null);
+    return result?.buckets ?? [];
   });
+  const buckets = () => (histogramKey() ? (histogram() ?? []) : []);
   function jumpTo(bucket: TimelineBucket) {
     const current = browse();
     if (!current) return;
@@ -230,6 +234,9 @@ export function AssetsPage(props: {
   // The branch follows only open / closed: paging within the viewer replaces
   // the URL and must not remount it.
   const viewerOpen = computed(() => openTile() >= 0 && viewerModule() !== null);
+  // The viewer stays mounted through its exit fade after its route is gone.
+  const exiting = signal(false);
+  const viewerShown = computed(() => viewerOpen() || (exiting() && viewerModule() !== null && browse() !== undefined));
   const commit = (next: ReturnType<typeof route>) => {
     const search = serializeAssetBrowseParams(next, params()).toString();
     props.navigate(pathname() + (search ? `?${search}` : ""), true);
@@ -248,6 +255,14 @@ export function AssetsPage(props: {
     const items = current.selectedItems();
     return resolveBrowseSelectedAssetIds(items.map((item) => item.id), items);
   };
+  // Only the page shown offers its selection (the Shell keeps recent pages
+  // mounted, hidden); each wall is its own contributor.
+  const shown = PageActive();
+  contribute(`gallery-selection:${++walls}`, () => {
+    if (!shown()) return null;
+    const assetIds = selectedAssetIds();
+    return { type: "selection", assetIds, label: tn("lumilio.context.selected", assetIds.length) };
+  });
   // The selection as media items (web/'s selectedLogicalMedia), for actions
   // that correct by media item (an Event's split, move, remove).
   const selectedLogical = () => (browse()?.selectedItems() ?? []).map(toSelectedLogicalMedia);
@@ -371,98 +386,18 @@ export function AssetsPage(props: {
   const sortLabel = () =>
     route().sort === "recently_added" ? t("assets.assetsPageHeader.sortByOptions.recentlyAdded") : t("assets.assetsPageHeader.sortByOptions.dateCaptured");
 
-  return (
-    <View class="flex-1 gap-3">
-      {browse()?.selecting() ? (
-        <SelectionBar
-          label={t("selection.toolbar")}
-          clearLabel={t("selection.clear")}
-          countLabel={tn("selection.count", selectedCount())}
-          onClose={() => browse()?.setSelecting(false)}
-          actions={
-            missing ? (
-              <Button size="sm" variant="danger" leadingIcon="lucide/trash-2" disabled={selectedCount() === 0} label={t("assets.lifecycle.removeMissing")} onPress={() => confirming.set("remove")} />
-            ) : trash ? (
-              <View class="flex-row gap-1.5">
-                <Button size="sm" variant="primary" leadingIcon="lucide/rotate-ccw" disabled={selectedCount() === 0} label={tn("assets.trash.bulkActions.restore.label", selectedCount())} onPress={() => void restore()} />
-                <Button size="sm" variant="danger" leadingIcon="lucide/trash-2" disabled={selectedCount() === 0} label={t("assets.lifecycle.deletePermanently")} onPress={() => confirming.set("delete")} />
-              </View>
-            ) : (
-              <Menu
-                trigger={<Button size="sm" disabled={selectedCount() === 0} label={t("assets.assetsPageHeader.actions.title")} onPress={() => undefined} />}
-                items={[
-                  {
-                    id: "rating",
-                    label: t("assets.assetsPageHeader.actions.setRating"),
-                    children: [
-                      ...[5, 4, 3, 2, 1].map((n) => ({ id: `rating:${n}`, label: t("assets.filterTool.ratingSection.rating_n", { n }) })),
-                      { id: "rating:0", label: t("assets.assetsPageHeader.actions.unrated") },
-                    ],
-                  },
-                  {
-                    id: "liked",
-                    label: t("assets.assetsPageHeader.actions.likedMenu"),
-                    children: [
-                      { id: "liked:true", label: t("assets.assetsPageHeader.actions.like") },
-                      { id: "liked:false", label: t("assets.assetsPageHeader.actions.unlike") },
-                    ],
-                  },
-                  { id: "stack", label: t("assets.assetsPageHeader.actions.stackSelected"), disabled: selectedCount() < 2 },
-                  { id: "tags", label: t("assets.assetsPageHeader.actions.addTags"), separatorBefore: true },
-                  { id: "album", label: t("assets.assetsPageHeader.actions.addToAlbum") },
-                  { id: "download", label: t("assets.assetsPageHeader.actions.downloadAll") },
-                  { id: "share", label: t("assets.assetsPageHeader.bulkActions.share.label") },
-                  ...extraSelectionItems(),
-                  { id: "trash", label: t("assets.assetsPageHeader.actions.deleteSelected"), destructive: true, separatorBefore: true },
-                ]}
-                onSelect={(id) => {
-                  if (id === "trash") void moveToTrash();
-                  else if (id === "download") void downloadSelected();
-                  else if (id === "stack") void stackSelected();
-                  else if (extraSelectionItems().some((item) => item.id === id)) {
-                    props.selectionActions!.onSelect(
-                      id,
-                      selectedAssetIds(),
-                      () => {
-                        browse()?.setSelecting(false);
-                        void browse()?.reload();
-                      },
-                      selectedLogical(),
-                    );
-                  } else if (id === "share") {
-                    shareIds.set(selectedAssetIds());
-                    dialog.set("share");
-                  }
-                  else if (id === "tags") {
-                    pendingTags.set([]);
-                    dialog.set("tags");
-                  } else if (id === "album") {
-                    albums.set(null);
-                    dialog.set("album");
-                    void loadAlbums().then((list) => albums.set(list), () => albums.set([]));
-                  }
-                  else if (id.startsWith("rating:")) void update((ids) => setRating(ids, Number(id.slice(7))));
-                  else if (id.startsWith("liked:")) void update((ids) => setLiked(ids, id === "liked:true"));
-                }}
-              />
-            )
-          }
-        />
-      ) : (
-      <View class="flex-row flex-wrap items-center gap-2">
-        <View class="flex-1 flex-row items-baseline gap-2">
-          {/* A header function places the wall's count itself (beside its title, before its actions). */}
-          {typeof props.header === "function"
-            ? props.header(browse()?.state().total)
-            : (props.header ?? <Heading level={1}>{missing ? t("assets.lifecycle.missing") : trash ? t("assets.trash.title") : album ? albumName() : t("assets.all.title")}</Heading>)}
-          {typeof props.header !== "function" && typeof browse()?.state().total === "number" ? <Text class="text-sm text-fg-muted">{String(browse()!.state().total)}</Text> : null}
-        </View>
-        {buckets().length > 0 ? (
-          <TimeJumpControl buckets={buckets()} activeMonth={browse()?.activeMonth() ?? null} onJump={jumpTo} onLatest={() => (jumped() ? jumped.set(null) : browse()?.scrollToTile(0))} />
-        ) : null}
-        {trash && total() > 0 ? <Button variant="secondary" size="sm" label={t("assets.lifecycle.emptyTrash")} onPress={() => confirming.set("empty")} /> : null}
-        {missing && total() > 0 && props.repositoryId ? <Button variant="secondary" size="sm" label={t("assets.lifecycle.removeMissing")} onPress={() => confirming.set("removeAll")} /> : null}
-        {lifecycleView ? null : <SegmentedControl
+  const defaultTitle = () => (missing ? t("assets.lifecycle.missing") : trash ? t("assets.trash.title") : album ? albumName() : t("assets.all.title"));
+  const knownTotal = () => (typeof browse()?.state().total === "number" ? browse()!.state().total : undefined);
+  const controls = () => (
+    <>
+      {buckets().length > 0 ? (
+        <TimeJumpControl buckets={buckets()} activeMonth={browse()?.activeMonth() ?? null} onJump={jumpTo} onLatest={() => (jumped() ? jumped.set(null) : browse()?.scrollToTile(0))} />
+      ) : null}
+      {trash && total() > 0 ? <Button variant="secondary" size="sm" label={t("assets.lifecycle.emptyTrash")} onPress={() => confirming.set("empty")} /> : null}
+      {missing && total() > 0 && props.repositoryId ? <Button variant="secondary" size="sm" label={t("assets.lifecycle.removeMissing")} onPress={() => confirming.set("removeAll")} /> : null}
+      {lifecycleView ? null : (
+        <SegmentedControl
+          size="sm"
           label={t("assets.filterTool.typeSection.title")}
           value={typeValue()}
           onChange={setType}
@@ -471,96 +406,218 @@ export function AssetsPage(props: {
             { value: "photo", title: t("assets.typeSwitch.photos") },
             { value: "video", title: t("assets.typeSwitch.videos") },
           ]}
-        />}
-        <Menu
-          trigger={<Button variant="ghost" size="sm" leadingIcon="lucide/arrow-up-down" label={sortLabel()} onPress={() => undefined} />}
-          items={[
-            { id: "date_captured", label: t("assets.assetsPageHeader.sortByOptions.dateCaptured"), checked: route().sort === "date_captured" },
-            { id: "recently_added", label: t("assets.assetsPageHeader.sortByOptions.recentlyAdded"), checked: route().sort === "recently_added" },
-          ]}
-          onSelect={(id) => commit({ ...route(), sort: id === "recently_added" ? "recently_added" : "date_captured" })}
         />
-        {!lifecycleView && !album && !event && !person && !place && !scoped && repositories().length > 0 ? (
-          <Select
-            label={t("assets.assetsPageHeader.scope.title")}
-            value={browseRepositoryId() ?? "all"}
-            options={[{ value: "all", title: t("navbar.repository.all") }, ...repositories().map((r) => ({ value: r.id, title: repositoryDisplayName(r) }))]}
-            onChange={(value) => void setBrowseRepositoryId(value === "all" ? null : value)}
-          />
-        ) : null}
-        <FilterTool initial={route().filter} onChange={(filter: AssetUserFilter) => commit({ ...route(), filter })} />
-        {/* Only the main wall searches (web/'s searchEnabled): a person's,
-            album's, event's or place's header has no room or use for it. */}
-        {!lifecycleView && !album && !event && !person && !place && !scoped ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            leadingIcon="lucide/image-up"
-            label={t("assets.searchByImage.entry")}
-            onPress={() =>
-              void pickFiles("files", SEARCH_BY_IMAGE_ACCEPT).then((files) => {
-                const picture = files.find(isSearchByImageFile);
-                if (!picture) return;
-                imageQuery.set(picture);
-                if (route().query || route().similarAssetId) commit({ ...route(), query: "", similarAssetId: undefined });
-              })
-            }
-          />
-        ) : null}
+      )}
+      <Menu
+        trigger={<Button variant="ghost" size="sm" leadingIcon="lucide/arrow-up-down" label={sortLabel()} onPress={() => undefined} />}
+        items={[
+          { id: "date_captured", label: t("assets.assetsPageHeader.sortByOptions.dateCaptured"), checked: route().sort === "date_captured" },
+          { id: "recently_added", label: t("assets.assetsPageHeader.sortByOptions.recentlyAdded"), checked: route().sort === "recently_added" },
+        ]}
+        onSelect={(id) => commit({ ...route(), sort: id === "recently_added" ? "recently_added" : "date_captured" })}
+      />
+      {!lifecycleView && !album && !event && !person && !place && !scoped && repositories().length > 0 ? (
+        <Select
+          size="sm"
+          label={t("assets.assetsPageHeader.scope.title")}
+          value={browseRepositoryId() ?? "all"}
+          options={[{ value: "all", title: t("navbar.repository.all") }, ...repositories().map((r) => ({ value: r.id, title: repositoryDisplayName(r) }))]}
+          onChange={(value) => void setBrowseRepositoryId(value === "all" ? null : value)}
+        />
+      ) : null}
+      <FilterTool initial={route().filter} onChange={(filter: AssetUserFilter) => commit({ ...route(), filter })} />
+      {/* Only the main wall searches (web/'s searchEnabled): a person's,
+          album's, event's or place's header has no room or use for it. */}
+      {!lifecycleView && !album && !event && !person && !place && !scoped ? (
         <Button
           variant="ghost"
           size="sm"
-          leadingIcon="lucide/square-mouse-pointer"
-          label={t("assets.assetsPageHeader.selectionMode.label")}
-          pressed={browse()?.selecting() ?? false}
-          onPress={() => browse()?.setSelecting(!browse()!.selecting())}
+          leadingIcon="lucide/image-up"
+          label={t("assets.searchByImage.entry")}
+          onPress={() =>
+            void pickFiles("files", SEARCH_BY_IMAGE_ACCEPT).then((files) => {
+              const picture = files.find(isSearchByImageFile);
+              if (!picture) return;
+              imageQuery.set(picture);
+              if (route().query || route().similarAssetId) commit({ ...route(), query: "", similarAssetId: undefined });
+            })
+          }
         />
-      </View>
-      )}
-      {trash ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.trashRetention")}</Text> : null}
-      {missing ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.missingHelp")}</Text> : null}
-      {trash ? <TrashHoldNotice repositoryId={props.repositoryId} version={0} /> : null}
-      {jumped() ? (
-        <View testID="time-jump-banner" class="flex-row items-center justify-between gap-2 rounded-md border border-border bg-bg-sunken px-3 py-1.5">
-          <Text class="text-xs text-fg-muted">{t("assets.timeJump.viewingFrom", { month: formatMonth(jumped()!.month) })}</Text>
-          <Button size="sm" variant="ghost" leadingIcon="lucide/corner-up-left" label={t("assets.timeJump.backToLatest")} onPress={() => jumped.set(null)} />
-        </View>
       ) : null}
-      <FilterChips
-        chips={[
-          ...(query().image
-            ? [{ key: "image", label: query().image!.name || t("assets.searchByImageChipFallback"), onRemove: () => imageQuery.set(null), removeLabel: t("assets.assetsPageHeader.activeFilters.removeQuery", { query: query().image!.name || t("assets.searchByImageChipFallback") }) }]
-            : []),
-          ...browseChips({
-            query: route().query,
-            filter: route().filter,
-            onClearQuery: () => commit({ ...route(), query: "" }),
-            onRemoveFilter: (key) => {
-              const { [key]: _removed, ...rest } = route().filter;
-              commit({ ...route(), filter: rest });
-            },
-          }),
-        ]}
-        clearAllLabel={t("collectionState.filteredEmpty.clear")}
-        onClearAll={() => {
-          imageQuery.set(null);
-          commit({ ...route(), query: "", filter: route().filter.type && route().filter.type !== "AUDIO" ? { type: route().filter.type } : {} });
-        }}
+      <Button
+        variant="ghost"
+        size="sm"
+        leadingIcon="lucide/square-mouse-pointer"
+        label={t("assets.assetsPageHeader.selectionMode.label")}
+        pressed={browse()?.selecting() ?? false}
+        onPress={() => browse()?.setSelecting(!browse()!.selecting())}
       />
+    </>
+  );
+  const header = () =>
+    typeof props.header === "function" ? (
+      <View class="gap-3">
+        {props.header(browse()?.state().total)}
+        <View class="min-w-0 max-w-full flex-row flex-wrap items-center gap-1.5">{controls()}</View>
+      </View>
+    ) : props.header ? (
+      <View web={{ element: "header" }} class="min-w-0 flex-row flex-wrap items-end gap-x-3 gap-y-2">
+        <View class="min-w-40 flex-1 flex-row items-baseline gap-2">
+          {props.header}
+          <If when={knownTotal() !== undefined}>
+            <Text class="shrink-0 tabular-nums text-sm text-fg-muted">{(knownTotal() ?? 0).toLocaleString()}</Text>
+          </If>
+        </View>
+        <View class="shrink-0 flex-row flex-wrap items-center gap-1.5">{controls()}</View>
+      </View>
+    ) : (
+      <PageHeader title={defaultTitle()} count={knownTotal()} actions={controls()} />
+    );
+  const selectionBar = () => (
+  <SelectionBar
+    label={t("selection.toolbar")}
+    clearLabel={t("selection.clear")}
+    countLabel={tn("selection.count", selectedCount())}
+    onClose={() => browse()?.setSelecting(false)}
+    actions={
+      missing ? (
+        <Button size="sm" variant="danger" leadingIcon="lucide/trash-2" disabled={selectedCount() === 0} label={t("assets.lifecycle.removeMissing")} onPress={() => confirming.set("remove")} />
+      ) : trash ? (
+        <View class="flex-row gap-1.5">
+          <Button size="sm" variant="primary" leadingIcon="lucide/rotate-ccw" disabled={selectedCount() === 0} label={tn("assets.trash.bulkActions.restore.label", selectedCount())} onPress={() => void restore()} />
+          <Button size="sm" variant="danger" leadingIcon="lucide/trash-2" disabled={selectedCount() === 0} label={t("assets.lifecycle.deletePermanently")} onPress={() => confirming.set("delete")} />
+        </View>
+      ) : (
+        <Menu
+          trigger={<Button size="sm" disabled={selectedCount() === 0} label={t("assets.assetsPageHeader.actions.title")} onPress={() => undefined} />}
+          items={[
+            {
+              id: "rating",
+              label: t("assets.assetsPageHeader.actions.setRating"),
+              children: [
+                ...[5, 4, 3, 2, 1].map((n) => ({ id: `rating:${n}`, label: t("assets.filterTool.ratingSection.rating_n", { n }) })),
+                { id: "rating:0", label: t("assets.assetsPageHeader.actions.unrated") },
+              ],
+            },
+            {
+              id: "liked",
+              label: t("assets.assetsPageHeader.actions.likedMenu"),
+              children: [
+                { id: "liked:true", label: t("assets.assetsPageHeader.actions.like") },
+                { id: "liked:false", label: t("assets.assetsPageHeader.actions.unlike") },
+              ],
+            },
+            { id: "stack", label: t("assets.assetsPageHeader.actions.stackSelected"), disabled: selectedCount() < 2 },
+            { id: "tags", label: t("assets.assetsPageHeader.actions.addTags"), separatorBefore: true },
+            { id: "album", label: t("assets.assetsPageHeader.actions.addToAlbum") },
+            { id: "download", label: t("assets.assetsPageHeader.actions.downloadAll") },
+            { id: "share", label: t("assets.assetsPageHeader.bulkActions.share.label") },
+            ...extraSelectionItems(),
+            { id: "trash", label: t("assets.assetsPageHeader.actions.deleteSelected"), destructive: true, separatorBefore: true },
+          ]}
+          onSelect={(id) => {
+            if (id === "trash") void moveToTrash();
+            else if (id === "download") void downloadSelected();
+            else if (id === "stack") void stackSelected();
+            else if (extraSelectionItems().some((item) => item.id === id)) {
+              props.selectionActions!.onSelect(
+                id,
+                selectedAssetIds(),
+                () => {
+                  browse()?.setSelecting(false);
+                  void browse()?.reload();
+                },
+                selectedLogical(),
+              );
+            } else if (id === "share") {
+              shareIds.set(selectedAssetIds());
+              dialog.set("share");
+            }
+            else if (id === "tags") {
+              pendingTags.set([]);
+              dialog.set("tags");
+            } else if (id === "album") {
+              albums.set(null);
+              dialog.set("album");
+              void loadAlbums().then((list) => albums.set(list), () => albums.set([]));
+            }
+            else if (id.startsWith("rating:")) void update((ids) => setRating(ids, Number(id.slice(7))));
+            else if (id.startsWith("liked:")) void update((ids) => setLiked(ids, id === "liked:true"));
+          }}
+        />
+      )
+    }
+  />
+  );
+
+  return (
+    <TablePage
+      scroll="content"
+      inset
+      header={header()}
+      selection={browse()?.selecting() ? selectionBar() : null}
+      toolbar={
+        <View class="gap-2">
+          {props.lead ?? null}
+          {trash ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.trashRetention")}</Text> : null}
+          {missing ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.missingHelp")}</Text> : null}
+          {trash ? <TrashHoldNotice repositoryId={props.repositoryId} version={0} /> : null}
+          {jumped() ? (
+            <View testID="time-jump-banner" class="flex-row items-center justify-between gap-2 rounded-md border border-border bg-bg-sunken px-3 py-1.5">
+              <Text class="text-xs text-fg-muted">{t("assets.timeJump.viewingFrom", { month: formatMonth(jumped()!.month) })}</Text>
+              <Button size="sm" variant="ghost" leadingIcon="lucide/corner-up-left" label={t("assets.timeJump.backToLatest")} onPress={() => jumped.set(null)} />
+            </View>
+          ) : null}
+          <FilterChips
+            chips={[
+              ...(query().image
+                ? [{ key: "image", label: query().image!.name || t("assets.searchByImageChipFallback"), onRemove: () => imageQuery.set(null), removeLabel: t("assets.assetsPageHeader.activeFilters.removeQuery", { query: query().image!.name || t("assets.searchByImageChipFallback") }) }]
+                : []),
+              ...browseChips({
+                query: route().query,
+                filter: route().filter,
+                onClearQuery: () => commit({ ...route(), query: "" }),
+                onRemoveFilter: (key) => {
+                  const { [key]: _removed, ...rest } = route().filter;
+                  commit({ ...route(), filter: rest });
+                },
+              }),
+            ]}
+            clearAllLabel={t("collectionState.filteredEmpty.clear")}
+            onClearAll={() => {
+              imageQuery.set(null);
+              commit({ ...route(), query: "", filter: route().filter.type && route().filter.type !== "AUDIO" ? { type: route().filter.type } : {} });
+            }}
+          />
+        </View>
+      }
+    >
       <AssetsWall
         empty={
           missing
             ? { title: t("assets.lifecycle.missingEmpty"), description: t("assets.lifecycle.missingEmptyHelp") }
             : trash
               ? { title: t("assets.trash.emptyTitle"), description: t("assets.trash.emptyDescription") }
-              : undefined
+              : query().similar || query().image
+                ? { title: t("assets.all.emptySimilarTitle"), description: t("assets.all.emptySimilarDescription") }
+                : query().search
+                  ? { title: t("assets.all.emptySearchTitle"), description: t("assets.all.emptySearchDescription") }
+                  : Object.values(route().filter).some((value) => value != null)
+                    ? { title: t("assets.all.emptyFilteredTitle"), description: t("assets.all.emptyFilteredDescription") }
+                    : undefined
         }
         query={query()}
         onBrowse={(next) => browse.set(next)}
         onOpenStack={(wall, tile) => void openStack(wall, tile)}
-        onOpen={(_, tile) => {
+        onOpen={(wall, tile) => {
           const path = assetPath(tile);
-          if (path) void loadViewer().then(() => props.navigate(path));
+          if (!path) return;
+          // A viewer still fading out goes now: the next one opens fresh.
+          exiting.set(false);
+          // "Into an asset and back": the tile holds the element until the viewer takes it (hero.ts).
+          const item = wall.item(tile);
+          if (item) moveHero({ id: getBrowseItemAsset(item).asset_id, at: "wall" });
+          void loadViewer().then(() => props.navigate(path));
         }}
       />
       {dialog() === "share" ? <ShareDialog source={{ kind: "asset_snapshot", assetIds: shareIds() }} onClose={() => dialog.set(null)} /> : null}
@@ -575,17 +632,19 @@ export function AssetsPage(props: {
         ) : albums()!.length === 0 ? (
           <Text class="text-sm text-fg-muted">{t("assets.assetsPageHeader.addToAlbumModal.noAlbumsFound")}</Text>
         ) : (
-          <View class="max-h-80 gap-1">
-            {albums()!.map((album) => (
-              <View class="flex-row items-center justify-between gap-3 py-1">
-                <View class="min-w-0 flex-1">
-                  <Text class="text-sm text-fg">{album.album_name}</Text>
-                  <Text class="text-xs text-fg-muted">{tn("assets.assetsPageHeader.addToAlbumModal.itemCount", album.asset_count || 0)}</Text>
+          <Scroll class="max-h-80">
+            <View class="gap-1">
+              {albums()!.map((album) => (
+                <View class="flex-row items-center justify-between gap-3 py-1">
+                  <View class="min-w-0 flex-1">
+                    <Text class="text-sm text-fg">{album.album_name}</Text>
+                    <Text class="text-xs text-fg-muted">{tn("assets.assetsPageHeader.addToAlbumModal.itemCount", album.asset_count || 0)}</Text>
+                  </View>
+                  <Button size="sm" label={t("assets.assetsPageHeader.addToAlbumModal.add")} onPress={() => void addSelectedToAlbum(album.album_id)} />
                 </View>
-                <Button size="sm" label={t("assets.assetsPageHeader.addToAlbumModal.add")} onPress={() => void addSelectedToAlbum(album.album_id)} />
-              </View>
-            ))}
-          </View>
+              ))}
+            </View>
+          </Scroll>
         )}
       </Dialog>
       <Dialog
@@ -644,7 +703,7 @@ export function AssetsPage(props: {
           return <AssetViewer browse={stackView()!.browse} tile={stackView()!.tile} stack onShow={() => undefined} onClose={() => stackView.set(null)} />;
         })()
       ) : null}
-      {viewerOpen() ? (
+      {viewerShown() ? (
         (() => {
           const { AssetViewer } = viewerModule()!;
           return (
@@ -655,7 +714,16 @@ export function AssetsPage(props: {
                 const path = assetPath(tile);
                 if (path) props.navigate(path, true);
               }}
-              onClose={() => props.navigate(`${base}${searchWithout()}`)}
+              onClose={() => {
+                // Kept while it fades (Lightbox `closing`); the wall is usable at once.
+                exiting.set(true);
+                props.navigate(`${base}${searchWithout()}`);
+              }}
+              closing={!viewerOpen()}
+              onExited={() => {
+                exiting.set(false);
+                hero.set(null);
+              }}
               startMs={Number(params().get("t_ms")) || undefined}
               onEdit={(assetId) => props.navigate(`/studio?assetId=${encodeURIComponent(assetId)}`)}
               onSimilar={(queryId, hitId) => props.navigate(`/assets${hitId ? `/${hitId}` : ""}?similar=${encodeURIComponent(queryId)}`)}
@@ -663,6 +731,6 @@ export function AssetsPage(props: {
           );
         })()
       ) : null}
-    </View>
+    </TablePage>
   );
 }

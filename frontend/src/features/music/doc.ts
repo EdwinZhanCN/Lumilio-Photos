@@ -9,7 +9,15 @@
  *
  * The player is module state ({@link queue}, {@link current}, {@link repeat},
  * {@link shuffle}, {@link volume}) with one nsh `AudioPlayer`, so sound outlives
- * pages; {@link keepPlayback} saves and restores it per user.
+ * pages; {@link keepPlayback} saves and restores it per user. A like confirmed
+ * in this session ({@link toggleLike}) shows in every like control at once: a
+ * table row, the dock, Now playing and the track page.
+ *
+ * The library opens on Playlists by default. The route selects the tab
+ * and query. Track requests include the sort and page. Creating a playlist
+ * from the library reuses the dialog for adding a track. Detail pages show
+ * {@link MusicDetailStatus} until their item loads, and the result of a change
+ * as one quiet line ({@link musicFeedback}), as web/'s useMusicFeedback.
  *
  * ## Flows
  *
@@ -42,5 +50,6 @@ import type { NowPlaying } from "./NowPlaying";
 import type { PlayerDock } from "./PlayerDock";
 import type { correctTrack, createPlaybackSession, getTrack, listTracks, resetTrack } from "./api";
 import type { current, keepPlayback, playSource, queue, repeat, shuffle, volume } from "./player";
+import type { MusicDetailStatus, musicFeedback, toggleLike } from "./MusicParts";
 
 export {};

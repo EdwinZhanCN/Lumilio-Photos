@@ -10,18 +10,38 @@ through the Shell's navigation.
 ## State
 
 [turns](./store.ts) holds the session's turns in module state ([send](./store.ts),
-[resume](./store.ts), [stop](./store.ts)); there is no Server history, as in web/. The
-island and the panel share one composer, [PromptField](./Island.tsx): `/` picks a mode
-and `@` mentions candidates from [createMentionSources](./mentionSources.ts). A result card
+[resume](./store.ts), [stop](./store.ts)); there is no Server history, as in web/. Both
+surfaces are drawn by `lumilio-ui/agent` with copy from
+[LumilioAgentStrings](./strings.tsx): the [Island](./Island.tsx) is its Search / Agent Island
+and the [AgentPanel](./Panel.tsx) its AgentComposer, AgentSteps and ApprovalCard.
+[islandTrace](./trace.ts) reads a turn as the steps both draw. Both show the
+answer as Markdown (AgentMarkdown, on TextView), formatted as it streams;
+[openReplyLink](./store.ts) opens a link's app path through the Shell's
+navigation and a web page outside the app. Both composers
+offer the same `/` modes ([modeOptions](./composer.ts)) and `@` candidates
+([loadMentionCandidates](./composer.ts), from [createMentionSources](./mentionSources.ts)). The
+island stays a search field until the Server says the Agent is ready
+([agentAvailable](./composer.ts)). The panel reads [availability](./composer.ts) again when
+it opens and every 5 s while open; while the Agent is not ready it says why
+in one sentence, linking an administrator to Settings → AI. A result card
 ([WidgetCard](./widgets/WidgetCard.tsx)) keeps its own view; pins live on the Server.
+
+Browse selection and the viewer each own a contribution in
+src/lib/agent/contextStore.ts. Both composers read the same chips.
+Removing a chip drops it until the next send, or until its contributor
+offers something else (another selection, the next photo). A turn keeps
+a copy of the submitted IDs. A new conversation keeps mounted
+contributors, dropped chips and the composer's draft. Leaving the
+signed-in shell clears the session: turns, contributions, `@` candidates,
+the panel and the island's mode. The docked width persists locally.
 
 ## Flows
 
 ```mermaid
 flowchart LR
-  Island --> PromptField
-  AgentPanel --> PromptField
-  PromptField --> send
+  Island --> send
+  AgentPanel --> send
+  Island --> islandTrace
   send --> streamAgent
   streamAgent --> TurnView
   TurnView --> ChatWidget
@@ -32,7 +52,8 @@ flowchart LR
 ## Data
 
 [streamAgent](./stream.ts) reads the chat and resume SSE streams ([sseParser](./stream.ts)):
-session, run status, chunks, interrupts, receipts and `widget_show` results.
+session, run status, chunks, interrupts, receipts, `tool_execution` steps
+and `widget_show` results.
 [effectStatus](./stream.ts) and [cancelRun](./stream.ts) wrap the effect and cancel routes.
 Widgets read `/agent/refs/{id}` or `/agent/pins/{id}` and their assets; the
 Pinboard lists, renames, re-views and deletes `/agent/pins`.

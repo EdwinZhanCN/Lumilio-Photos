@@ -2,9 +2,10 @@
 // sidebar. Unreachable wins; an administrator also sees processing (up to
 // date, processing N, N need attention) and the line opens Processing. A
 // member sees only that the Server is down. Nothing is shown until something
-// true can be said. Announced politely (nsh has no status role).
+// true can be said. Announced politely.
 import { cleanup, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
+import { Link } from "lumilio-ui";
 import { pollHealth, reachability, type Reachability } from "../../src/lib/health";
 import { tn } from "../../src/lib/i18n";
 import { pollProcessing, processingState, type ProcessingState } from "../../src/features/monitor";
@@ -50,20 +51,24 @@ export function SystemStatusLine(props: { isAdmin: boolean; navigate: (path: str
   if (untracked(() => props.isAdmin)) cleanup(pollProcessing());
   const status = () => resolveSystemStatus(reachability(), props.isAdmin ? processingState() : { state: "unknown", waiting: 0, failed: 0 });
   return (
-    <View accessibilityLiveRegion="polite">
-      {status() ? (
-        <View
-          role={props.isAdmin ? "link" : undefined}
-          accessibilityLabel={props.isAdmin ? text(status()!) : undefined}
-          onPress={props.isAdmin ? () => props.navigate("/settings/processing") : undefined}
-          class="min-h-8 flex-row items-center gap-2 rounded-md px-2"
-        >
-          <View class={`size-1.5 rounded-full ${dot[status()!.tone]}`} />
-          <Text class={`truncate text-xs ${status()!.tone === "attention" ? "text-warning" : "text-fg-subtle"}`}>
-            {text(status()!)}
-          </Text>
-        </View>
-      ) : null}
+    <View role="status" accessibilityLiveRegion="polite">
+      <If when={status()}>
+        {(current) => {
+          const line = () => (
+            <>
+              <View class={`size-1.5 rounded-full ${dot[current().tone]}`} />
+              <Text class={`truncate text-xs ${current().tone === "attention" ? "text-warning" : "text-fg-subtle"}`}>{text(current())}</Text>
+            </>
+          );
+          return (
+            <If when={props.isAdmin} else={<View class="min-h-8 flex-row items-center gap-2 rounded-md px-2">{line()}</View>}>
+              <Link label={text(current())} onPress={() => props.navigate("/settings/processing")} class="min-h-8 flex-row items-center gap-2 rounded-md px-2">
+                {line()}
+              </Link>
+            </If>
+          );
+        }}
+      </If>
     </View>
   );
 }

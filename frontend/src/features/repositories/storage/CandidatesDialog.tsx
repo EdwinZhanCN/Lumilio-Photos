@@ -124,7 +124,7 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
             <Button variant="primary" label={confirmLabel(pending()!.action)} disabled={confirmDisabled()} onPress={() => void confirm()} />
           </View>
         ) : (
-          <Button variant="ghost" label={t("common.close")} onPress={props.onClose} />
+          <Button label={t("common.close")} onPress={props.onClose} />
         )
       }
     >

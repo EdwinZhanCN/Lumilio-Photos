@@ -15,19 +15,41 @@ export interface EffectReceipt {
   playlist_id?: string;
 }
 
+/** One tool execution (web/'s ToolBlock), upserted by `executionId` as side events arrive. */
+export interface ToolStep {
+  executionId: string;
+  name: string;
+  status: "running" | "success" | "error" | "cancelled";
+  message?: string;
+  error?: { code: string; message: string; hint?: string };
+  refId?: string;
+  count?: number;
+}
+
+/** A result shown in the turn (web/'s widget_show). */
+export interface Widget {
+  refId: string;
+  widget: string;
+  title?: string;
+  count?: number;
+}
+
 export interface Interrupt {
   id: string;
   info: Record<string, unknown>;
 }
 
 export interface StreamCallbacks {
+  onUsage?: (tokens: { promptTokens: number; completionTokens: number }) => void;
   onSession: (threadId: string, runId: string, dropped: { id: string; type: string }[]) => void;
   onRunStatus: (runId: string, status: RunStatus) => void;
   onChunk: (output: string) => void;
   onInterrupt: (interrupt: Interrupt) => void;
   onReceipt: (receipt: EffectReceipt) => void;
-  /** A result to show in the turn (web/'s widget_show): a music selection. */
-  onWidget: (widget: { refId: string; widget: string; title?: string }) => void;
+  /** A result to show in the turn (web/'s widget_show): assets or a music selection. */
+  onWidget: (widget: Widget) => void;
+  /** A tool step started, progressed or settled (web/'s tool_execution). */
+  onTool: (tool: ToolStep) => void;
   onError: (problem: unknown) => void;
   onDone: () => void;
 }
@@ -110,9 +132,30 @@ export async function streamAgent(path: "/api/v1/agent/chat" | "/api/v1/agent/ch
         break;
       }
       case "side_event": {
-        const side = payload as { type?: string; receipt?: EffectReceipt; data?: { refId?: string; widget?: string; params?: { title?: string } } } | undefined;
+        const side = payload as
+          | {
+              type?: string;
+              usage?: { promptTokens: number; completionTokens: number };
+              receipt?: EffectReceipt;
+              tool?: { name?: string; executionId?: string };
+              execution?: { status?: ToolStep["status"]; message?: string; error?: ToolStep["error"] };
+              data?: { refId?: string; widget?: string; count?: number; params?: { title?: string } };
+            }
+          | undefined;
+        if (side?.type === "token_usage" && side.usage) callbacks.onUsage?.(side.usage);
         if (side?.type === "effect_receipt" && side.receipt) callbacks.onReceipt(side.receipt);
-        if (side?.type === "widget_show" && side.data?.refId) callbacks.onWidget({ refId: side.data.refId, widget: side.data.widget ?? "asset_grid", title: side.data.params?.title });
+        if (side?.type === "widget_show" && side.data?.refId)
+          callbacks.onWidget({ refId: side.data.refId, widget: side.data.widget ?? "asset_grid", title: side.data.params?.title, count: side.data.count });
+        if (side?.type === "tool_execution" && side.tool?.executionId)
+          callbacks.onTool({
+            executionId: side.tool.executionId,
+            name: side.tool.name ?? "",
+            status: side.execution?.status ?? "running",
+            message: side.execution?.message,
+            error: side.execution?.error,
+            refId: side.data?.refId,
+            count: side.data?.count,
+          });
         break;
       }
       case "error":

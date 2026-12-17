@@ -2,6 +2,7 @@
 // 7). Messages arrive from the app (no product copy here).
 import { Toast, ToastManager, ToastStack } from "nsh/base";
 import { signal, Text, View } from "nsh";
+import { Button, Icon, IconButton } from "./index";
 
 export type ToastTone = "neutral" | "success" | "danger";
 
@@ -74,33 +75,47 @@ export function createToaster(limit = 3) {
             if (newest) dismiss(newest.id);
           }}
         >
-          {visible().map((entry) => {
-            const message = messages.get(entry.id);
-            if (!message) return null;
-            return (
-              <Toast
-                transitionStatus={entry.status}
-                accessibilityLabel={message.description ? `${message.title}. ${message.description}` : message.title}
-                onDismissRequest={() => dismiss(entry.id)}
-                startingClass="opacity-0 translate-y-2"
-                endingClass="opacity-0"
-                class={`flex-row gap-3 rounded-lg border bg-bg-raised p-3 transition ${toneClass[message.tone ?? "neutral"]}`}
-              >
-                <View class="flex-1 gap-0.5">
-                  <Text class="text-sm font-medium text-fg">{message.title}</Text>
-                  {message.description ? <Text class="text-xs text-fg-muted">{message.description}</Text> : null}
-                </View>
-                {message.action ? (
-                  <View role="button" accessibilityLabel={message.action.label} onPress={() => { message.action?.onPress(); dismiss(entry.id); }}>
-                    <Text class="text-sm font-medium text-accent-text">{message.action.label}</Text>
-                  </View>
-                ) : null}
-                <View role="button" accessibilityLabel={message.dismissLabel} onPress={() => dismiss(entry.id)}>
-                  <Text class="text-sm text-fg-muted">×</Text>
-                </View>
-              </Toast>
-            );
-          })}
+          <Each of={visible()} key={(entry) => entry.id}>
+            {(entry) => {
+              const message = () => messages.get(entry().id);
+              return (
+                <If when={message()}>
+                  {(msg) => (
+                    <Toast
+                      transitionStatus={entry().status}
+                      accessibilityLabel={msg().description ? `${msg().title}. ${msg().description}` : msg().title}
+                      onDismissRequest={() => dismiss(entry().id)}
+                      startingClass="opacity-0 translate-y-2"
+                      endingClass="opacity-0"
+                      class={`flex-row items-start gap-2 rounded-lg border bg-bg-raised p-3 shadow-md transition ${toneClass[msg().tone ?? "neutral"]}`}
+                    >
+                      <View class="min-w-0 flex-1 gap-0.5">
+                        <Text class="text-sm font-medium text-fg">{msg().title}</Text>
+                        <If when={msg().description}>
+                          <Text class="text-xs text-fg-muted">{msg().description}</Text>
+                        </If>
+                      </View>
+                      <If when={msg().action}>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          label={msg().action!.label}
+                          onPress={() => { msg().action?.onPress(); dismiss(entry().id); }}
+                        />
+                      </If>
+                      <IconButton
+                        size="sm"
+                        tooltip={false}
+                        label={msg().dismissLabel}
+                        icon={<Icon name="lucide/x" size={14} />}
+                        onPress={() => dismiss(entry().id)}
+                      />
+                    </Toast>
+                  )}
+                </If>
+              );
+            }}
+          </Each>
         </ToastStack>
       </View>
     );

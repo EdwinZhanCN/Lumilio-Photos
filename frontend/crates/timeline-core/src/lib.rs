@@ -116,11 +116,39 @@ impl Grid {
         self.groups.len()
     }
 
+    /// Packs the groups from `group` on again. Returns the first item that
+    /// differs from before: packing is greedy, so the rows before a group's
+    /// old last row come out the same, and a list that splices from here
+    /// keeps the cells (and measured heights) of every row on screen above.
     fn repack_from(&mut self, group: usize) -> usize {
         let (first_item, first_tile) = self.groups.get(group).map_or((self.items.len(), self.tiles.len()), |g| (g.first_item, g.first_tile));
-        self.items.truncate(first_item);
-        self.heights.truncate(first_item);
-        self.tiles.truncate(first_tile);
+        let old_items = self.items.split_off(first_item);
+        let old_heights = self.heights.split_off(first_item);
+        let old_tiles = self.tiles.split_off(first_tile);
+        self.pack_groups_from(group);
+        let same_tiles = |range: &Range<usize>| {
+            range.clone().all(|i| {
+                let (new, old) = (&self.tiles[i], old_tiles.get(i - first_tile));
+                old.is_some_and(|old| old.left == new.left && old.width == new.width && old.item == new.item)
+            })
+        };
+        let mut changed = first_item;
+        while let (Some(new), Some(old)) = (self.items.get(changed), old_items.get(changed - first_item)) {
+            let same = new == old
+                && self.heights[changed] == old_heights[changed - first_item]
+                && match new {
+                    Item::Row(range) => same_tiles(range),
+                    Item::Header(_) => true,
+                };
+            if !same {
+                break;
+            }
+            changed += 1;
+        }
+        changed
+    }
+
+    fn pack_groups_from(&mut self, group: usize) {
         let target = target_height(self.width);
         for index in group..self.groups.len() {
             self.groups[index].first_item = self.items.len();
@@ -133,7 +161,6 @@ impl Grid {
             self.pack(&ratios, target * self.groups[index].scale);
             self.groups[index].ratios = ratios;
         }
-        first_item
     }
 
     fn pack(&mut self, ratios: &[f32], target: f32) {
@@ -280,12 +307,33 @@ mod tests {
         let second = grid.items.len();
         assert_eq!(grid.append(false, true, &[1.0; 3]), second);
         let before = grid.items[..second].to_vec();
-        assert_eq!(grid.append(true, true, &[1.0; 40]), second);
+        // The header stays; its one short row is the first item that changes.
+        assert_eq!(grid.append(true, true, &[1.0; 40]), second + 1);
         assert_eq!(&grid.items[..second], &before[..]);
         assert_eq!(grid.tiles.len(), 53);
         assert_eq!(grid.selected.len(), 53);
         assert_eq!(grid.group_count(), 2);
         assert!(matches!(grid.items[second], Item::Header(1)));
+    }
+
+    #[test]
+    fn the_next_page_of_a_month_changes_it_from_its_old_last_row() {
+        let mut grid = Grid::new(1280.0);
+        let ratios: Vec<f32> = (0..50).map(|i| [1.5, 0.67, 1.0, 1.78][i % 4]).collect();
+        assert_eq!(grid.append(false, true, &ratios), 0);
+        let last = grid.items.len() - 1;
+        assert!(last > 3, "a month of several rows");
+        let (items, heights) = (grid.items.clone(), grid.heights.clone());
+        let widths: Vec<f32> = grid.tiles.iter().map(|t| t.width).collect();
+        // The rows on screen above the old last row keep their cells.
+        assert_eq!(grid.append(true, true, &ratios), last);
+        assert_eq!(&grid.items[..last], &items[..last]);
+        assert_eq!(&grid.heights[..last], &heights[..last]);
+        let Item::Row(range) = &items[last] else { panic!("a row") };
+        assert!(grid.tiles[..range.start].iter().map(|t| t.width).eq(widths[..range.start].iter().copied()));
+        // A page that leaves everything already there alone reports the end.
+        let end = grid.items.len();
+        assert_eq!(grid.append(false, true, &[1.5; 4]), end);
     }
 
     #[test]

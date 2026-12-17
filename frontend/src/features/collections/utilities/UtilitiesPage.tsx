@@ -1,69 +1,82 @@
-// web/'s Utilities: one table of derived views, each with its count where the
-// API has one (a dash otherwise). Edited counts this device's own list of
-// Studio edits (studio/recentEdits).
-import { signal, Text, View } from "nsh";
+// web/'s Utilities (UtilitiesFlow): a LedgerPage with one Group of derived
+// views, each a pressable Row with its tier-one icon and its count where the
+// API has one (a dash otherwise, a faint zero); no tiles. The counts follow
+// the browse scope (web/'s useUtilityCounts(repositoryId)); Edited counts this
+// device's own list of Studio edits (studio/recentEdits).
+import { effect, signal, Text, untracked } from "nsh";
 import { t } from "nsh/i18n";
-import { Heading, Icon } from "lumilio-ui";
+import type { IconName } from "lumilio-ui";
+import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { Group, Row } from "../../../components/ledger";
+import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
+import { browseRepositoryId } from "../../../lib/preferences";
 import { api } from "../../../lib/session";
+import { ScopeSelect } from "../../repositories";
 import { readRecentEdits } from "../../studio";
 import { UTILITY_CLASSIFIERS, type UtilityClassifierSlug } from "./classifiers";
 
+/** `null`: the Server has not told us (loading or unavailable), drawn as a dash. */
 type Count = number | null;
 
 export function UtilitiesPage(props: { navigate: (path: string) => void }) {
+  useBreadcrumbs(() => [{ label: t("collections.sections.utilities") }]);
   const duplicates = signal<Count>(null);
   const links = signal<Count>(null);
   const edited = signal<Count>(null);
-  void readRecentEdits().then((list) => edited.set(list.length));
   const classifiers = signal<Partial<Record<UtilityClassifierSlug, Count>>>({});
-  void api.GET("/api/v1/duplicates/summary", { params: { query: {} } } as never).then(({ data }) => duplicates.set(data ? ((data as { pending_groups?: number }).pending_groups ?? 0) : null), () => null);
+  void readRecentEdits().then((list) => edited.set(list.length));
   void api.GET("/api/v1/share-links", {}).then(({ data }) => links.set(data ? (data.items ?? []).filter((link) => link.status === "active").length : null), () => null);
-  for (const classifier of UTILITY_CLASSIFIERS) {
+  // Only the latest scope's answers count.
+  let generation = 0;
+  const loadScoped = (repositoryId: string | undefined) => {
+    const mine = ++generation;
     void api
-      .GET("/api/v1/assets/tag-summaries", { params: { query: { source: "zeroshot", q: classifier.tagName, limit: 20 } } } as never)
+      .GET("/api/v1/duplicates/summary", { params: { query: repositoryId ? { repository_id: repositoryId } : {} } } as never)
       .then(({ data }) => {
-        const tags = (data as { tags?: { tag_name: string; asset_count?: number }[] } | undefined)?.tags;
-        if (tags) classifiers.set({ ...classifiers(), [classifier.slug]: tags.find((tag) => tag.tag_name === classifier.tagName)?.asset_count ?? 0 });
+        if (mine === generation) duplicates.set(data ? ((data as { pending_groups?: number }).pending_groups ?? 0) : null);
       }, () => null);
-  }
-  const unit = (key: string, count: Count) => (count === null ? "—" : tn(key, count));
-  const views = () => [
-    { key: "duplicates", to: "/collections/utilities/duplicates", name: t("collections.utilities.duplicates.title"), sentence: t("collections.utilities.duplicates.sentence"), count: unit("collections.utilities.units.sets", duplicates()) },
+    for (const classifier of UTILITY_CLASSIFIERS) {
+      void api
+        .GET("/api/v1/assets/tag-summaries", { params: { query: { repository_id: repositoryId, source: "zeroshot", q: classifier.tagName, limit: 20 } } } as never)
+        .then(({ data }) => {
+          if (mine !== generation) return;
+          const tags = (data as { tags?: { tag_name: string; asset_count?: number }[] } | undefined)?.tags;
+          classifiers.update((counts) => ({ ...counts, [classifier.slug]: tags ? (tags.find((tag) => tag.tag_name === classifier.tagName)?.asset_count ?? 0) : null }));
+        }, () => null);
+    }
+  };
+  effect(() => {
+    const scope = browseRepositoryId() ?? undefined;
+    untracked(() => loadScoped(scope));
+  });
+  // web/'s count cell: phrased with its unit, a zero in `fg-faint`, a dash while unknown.
+  const cell = (key: string, count: Count) =>
+    count === null ? null : <Text class={`tabular-nums text-sm ${count === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{tn(key, count)}</Text>;
+  const views = (): { key: string; to: string; icon: IconName; name: string; description: string; count: Count; unit: string }[] => [
+    { key: "duplicates", to: "/collections/utilities/duplicates", icon: "duplicates", name: t("collections.utilities.duplicates.title"), description: t("collections.utilities.duplicates.sentence"), count: duplicates(), unit: "collections.utilities.units.sets" },
     ...UTILITY_CLASSIFIERS.map((classifier) => ({
       key: classifier.slug,
       to: `/collections/utilities/${classifier.slug}`,
+      icon: classifier.icon as IconName,
       name: t(`collections.utilities.classifiers.${classifier.slug}.title`),
-      sentence: t(`collections.utilities.classifiers.${classifier.slug}.sentence`),
-      count: unit("collections.utilities.units.assets", classifiers()[classifier.slug] ?? null),
+      description: t(`collections.utilities.classifiers.${classifier.slug}.sentence`),
+      count: classifiers()[classifier.slug] ?? null,
+      unit: "collections.utilities.units.assets",
     })),
-    { key: "edited", to: "/collections/utilities/edited", name: t("collections.utilities.edited.title"), sentence: t("collections.utilities.edited.sentence"), count: unit("collections.utilities.units.assets", edited()) },
-    { key: "shared-links", to: "/collections/shared-links", name: t("collections.utilities.sharedLinks.title"), sentence: t("collections.utilities.sharedLinks.sentence"), count: unit("collections.utilities.units.links", links()) },
-    { key: "insights", to: "/collections/utilities/insights", name: t("collections.utilities.insights.title"), sentence: t("collections.utilities.insights.sentence"), count: "—" },
+    { key: "edited", to: "/collections/utilities/edited", icon: "edited", name: t("collections.utilities.edited.title"), description: t("collections.utilities.edited.sentence"), count: edited(), unit: "collections.utilities.units.assets" },
+    { key: "shared-links", to: "/collections/shared-links", icon: "shared-links", name: t("collections.utilities.sharedLinks.title"), description: t("collections.utilities.sharedLinks.sentence"), count: links(), unit: "collections.utilities.units.links" },
+    { key: "insights", to: "/collections/utilities/insights", icon: "insights", name: t("collections.utilities.insights.title"), description: t("collections.utilities.insights.sentence"), count: null, unit: "" },
   ];
   return (
-    <View class="flex-1 gap-4">
-      <Heading level={1}>{t("collections.sections.utilities")}</Heading>
-      <View role="table" accessibilityLabel={t("collections.sections.utilities")} class="overflow-hidden rounded-lg border border-border">
-        <View role="row" class="flex-row items-center gap-4 bg-bg-sunken px-3.5 py-2">
-          <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("collections.utilities.section")}</Text></View>
-          <View role="columnheader" class="w-28 items-end"><Text class="text-xs text-fg-subtle">{t("collections.utilities.countColumn")}</Text></View>
-        </View>
-        {views().map((view) => (
-          <View role="row" class="flex-row items-center gap-4 border-t border-border px-3.5 py-2.5">
-            <View role="cell" class="min-w-0 flex-1">
-              <View role="link" accessibilityLabel={view.name} onPress={() => props.navigate(view.to)} class="flex-row items-center gap-2">
-                <Text class="text-sm font-medium text-fg">{view.name}</Text>
-                <Icon name="lucide/chevron-right" size={14} />
-              </View>
-              <Text class="text-xs text-fg-muted">{view.sentence}</Text>
-            </View>
-            <View role="cell" class="w-28 items-end">
-              <Text class="text-sm text-fg">{view.count}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-    </View>
+    <LedgerPage header={<PageHeader title={t("collections.sections.utilities")} actions={<ScopeSelect />} />}>
+      <Section label={t("collections.utilities.section")} description={t("collections.utilities.sectionSentence")}>
+        <Group label={t("collections.sections.utilities")} columns={[{ label: t("collections.utilities.countColumn"), align: "right", width: 112 }]}>
+          <Each of={views()} key={(view) => view.key}>
+            {(view) => <Row icon={view().icon} name={view().name} description={view().description} cells={[cell(view().unit, view().count)]} onPress={() => props.navigate(view().to)} />}
+          </Each>
+        </Group>
+      </Section>
+    </LedgerPage>
   );
 }

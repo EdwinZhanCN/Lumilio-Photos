@@ -79,7 +79,8 @@ test("Storage lists Repositories by location, adds one through the wizard, and s
   await app.press("label:Add Repository");
   await app.type("label:Repository name", "Family");
   await app.press("label:Next");
-  await app.waitFor("text:2 / 4 · Choose a Storage Location");
+  await app.waitFor("text:Step 2 of 4");
+  await app.waitFor("text:Choose a Storage Location");
   expect(String(app.accessibility("role:dialog >> label:Default Storage Location")?.checked)).toBe("true");
   await app.press("label:Next");
   await app.press("label:Next");
@@ -90,8 +91,9 @@ test("Storage lists Repositories by location, adds one through the wizard, and s
   expect(JSON.parse(posts[1].slice("create ".length))).toMatchObject({ name: "Family", directory_name: "Family", storage_location_id: "loc-default", storage_strategy: "date", assessment_token: "tok" });
 
   await app.waitFor("id:repository-row-repo-f");
-  // web/'s RepositoryRowAction: Scan now is the row's visible action.
-  await app.press("id:repository-row-repo-f >> label:Scan now");
+  // web/'s RepositoryRowAction: Scan (storagePanel.actionName.verify, as
+  // web/'s spec names it) is the row's visible action; Scan now is the menu's.
+  await app.press("id:repository-row-repo-f >> label:Scan");
   await app.waitUntil(() => posts.length === 3);
   await app.waitFor("text:Scan queued for Family. You can keep using Lumilio while it runs.");
   expect(posts[2]).toBe("scan repo-f/verifications");
@@ -247,7 +249,7 @@ test("a row's commands: Review missing opens the Missing view, which removes the
   await app.press("text:Failed");
   await app.waitFor("text:Scheduled");
   await app.waitFor("text:op1");
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
 
   // Details: the inspector's facts, quiet zeros left out, the diagnostics' identity.
   await app.press("label:Actions for Family");
@@ -256,7 +258,7 @@ test("a row's commands: Review missing opens the Missing view, which removes the
   await app.waitFor("text:marker-123");
   await app.waitFor("text:Case-sensitive");
   expect(app.count("text:Held in Trash")).toBe(0);
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
 
   await app.press("label:Actions for Family");
   await app.press("label:Detect stacks");
@@ -278,7 +280,7 @@ test("a row's commands: Review missing opens the Missing view, which removes the
   await app.press("role:alertdialog >> label:Delete upload-1.part");
   await app.waitUntil(() => posts.includes("delete-item i1"));
   await app.waitFor("text:upload-1.part was deleted.");
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
 
   // An empty external Storage Location: its folder and capacity, and Remove,
   // which removes the registration only.

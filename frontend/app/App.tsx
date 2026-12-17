@@ -1,13 +1,14 @@
 // Lumilio Photos on nsh: the app root. Routing follows web/'s frozen URLs
 // (contract 3); heavy screens load with import() and are warmed after the
 // first screen (P8).
-import { ErrorBoundary, mount, signal, Text, untracked, UrlScheme, View } from "nsh";
+import { computed, ErrorBoundary, mount, signal, Text, untracked, UrlScheme, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { Head } from "nsh/web";
+import "./fonts";
 import { LoginScreen, loadUser, RegisterScreen } from "../src/features/auth";
 import { effectiveLanguage, loadPreferences } from "../src/lib/preferences";
 import { setupStatus, type SetupStatus } from "../src/features/auth/bootstrap/flow";
-import { Alert, Button } from "lumilio-ui";
+import { Alert, Button, UIStringsContext } from "lumilio-ui";
 import { onSessionExpired, session } from "../src/lib/session";
 import { readPreference, writePreference } from "../src/platform/storage";
 import { t } from "nsh/i18n";
@@ -107,26 +108,54 @@ function App() {
     if (!signedIn) setTimeout(() => void loadShell(), 1000);
   });
 
+  // Coarse screen discriminator: navigating between signed-in routes or
+  // updating query params (search, map viewport) keeps screen() === "shell",
+  // so <If> never unmounts <Shell>, <SideBar>, or <SystemStatusLine>.
+  const shareToken = computed(() => publicShareToken(path()) ?? null);
+  const onLogin = computed(() => path().startsWith("/login"));
+  const onRegister = computed(() => path().startsWith("/register"));
+  const screen = computed<"publicShare" | "restoring" | "bootstrap" | "primaryGate" | "shell" | "register" | "login">(() => {
+    if (shareToken()) return publicShareModule() ? "publicShare" : "restoring";
+    if (status() === "restoring") return "restoring";
+    if (status() === "bootstrap" && bootstrapModule()) return "bootstrap";
+    if (status() === "signedIn" && !onLogin() && primaryMissing()) {
+      return gateModule() ? "primaryGate" : "restoring";
+    }
+    if (status() === "signedIn" && !onLogin() && shellModule()) return "shell";
+    return onRegister() ? "register" : "login";
+  });
+  const route = computed(() => parse(path()));
+
   return (
-    <ErrorBoundary fallback={(error) => <Text role="alert">{String(error)}</Text>}>
-      <View class="flex-1 bg-bg">
+    <ErrorBoundary fallback={(error) => <View class="flex-1 bg-bg p-6"><Text role="alert" class="text-sm text-danger">{String(error)}</Text></View>}>
+      <UIStringsContext.Provider value={() => ({ close: t("common.close") })}>
+      <View class="flex-1 bg-bg text-fg">
         {/* <html lang> follows the language shown (frozen language-switch spec). */}
         <Head lang={effectiveLanguage()} />
-        {publicShareToken(path()) ? (
-          publicShareModule() ? (() => { const { PublicSharePage } = publicShareModule()!; return <PublicSharePage token={decodeURIComponent(publicShareToken(path())!)} />; })() : null
-        ) : status() === "restoring" ? null : status() === "bootstrap" && bootstrapModule() ? (
-          (() => {
+        <If when={screen() === "publicShare"}>
+          {() => {
+            const { PublicSharePage } = publicShareModule()!;
+            return <PublicSharePage token={decodeURIComponent(shareToken()!)} />;
+          }}
+        </If>
+        <If when={screen() === "bootstrap"}>
+          {() => {
             const { BootstrapScreen } = bootstrapModule()!;
             return <BootstrapScreen onFinished={() => void Promise.all([loadShell(), refreshSetup()]).then(() => { status.set("signedIn"); navigate("/", true); })} />;
-          })()
-        ) : status() === "signedIn" && !path().startsWith("/login") && primaryMissing() ? (
-          gateModule() ? (() => { const { PrimaryRepositoryGate } = gateModule()!; return <PrimaryRepositoryGate onCompleted={() => void refreshSetup()} />; })() : null
-        ) : status() === "signedIn" && !path().startsWith("/login") && shellModule() ? (
-          (() => {
+          }}
+        </If>
+        <If when={screen() === "primaryGate"}>
+          {() => {
+            const { PrimaryRepositoryGate } = gateModule()!;
+            return <PrimaryRepositoryGate onCompleted={() => void refreshSetup()} />;
+          }}
+        </If>
+        <If when={screen() === "shell"}>
+          {() => {
             const { Shell } = shellModule()!;
             return (
               <View class="flex-1">
-                {setup()?.runtime_state === "degraded" ? (
+                <If when={setup()?.runtime_state === "degraded"}>
                   <View class="m-4">
                     <Alert
                       tone="warning"
@@ -136,25 +165,39 @@ function App() {
                       {t("auth.storageRecovery.description")}
                     </Alert>
                   </View>
-                ) : null}
-                <Shell path={path()} route={parse(path())} navigate={navigate} />
+                </If>
+                <Shell path={path()} route={route()} navigate={navigate} />
               </View>
             );
-          })()
-        ) : (
+          }}
+        </If>
+        <If when={screen() === "register" || screen() === "login"}>
           <View class="flex-1">
-            {path().startsWith("/register") ? (
+            <If
+              when={screen() === "register"}
+              else={
+                <LoginScreen
+                  notice={notice() || undefined}
+                  onRegister={() => navigate("/register")}
+                  onSignedIn={() => void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => { notice.set(""); status.set("signedIn"); void afterSignIn(); })}
+                />
+              }
+            >
               <RegisterScreen
                 onSignIn={() => navigate("/login")}
                 onFinished={() => void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => { status.set("signedIn"); navigate("/", true); })}
               />
-            ) : (
-              <LoginScreen notice={notice() || undefined} onRegister={() => navigate("/register")} onSignedIn={() => void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => { notice.set(""); status.set("signedIn"); void afterSignIn(); })} />
-            )}
-            {shellModule() ? (() => { const { Warm } = shellModule()!; return <Warm />; })() : null}
+            </If>
+            <If when={shellModule()}>
+              {(mod) => {
+                const { Warm } = mod();
+                return <Warm />;
+              }}
+            </If>
           </View>
-        )}
+        </If>
       </View>
+      </UIStringsContext.Provider>
     </ErrorBoundary>
   );
 }

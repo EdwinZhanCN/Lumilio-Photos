@@ -54,7 +54,7 @@ test("a failing stage retries, and the pipeline shows each stage's counts", asyn
         retries.push(`reprocess ${request.body}`);
         return { body: {} };
       },
-      [`GET ${base}/api/v1/admin/processing/diagnostics`]: {
+      [`GET ${base}/api/v1/admin/processing/diagnostics*`]: {
         body: {
           available: 1, scheduled: 0, running: 1, retryable: 1, completed: 120, discarded: 2, cancelled: 0,
           queues: [{ name: "catalog_macro", remaining_jobs: 3, attention_jobs: 1, running_jobs: 1, total_jobs: 125, latest_activity_at: "2026-12-01T10:00:00Z", average_runtime_ms: 1500, average_latency_ms: 250, error_samples: [{ job_id: 42, kind: "generate_asset_derivatives", state: "retryable", attempt: 3, max_attempts: 50, last_error: "decode error" }] }],
@@ -82,18 +82,18 @@ test("a failing stage retries, and the pipeline shows each stage's counts", asyn
   await app.press("label:Details");
   await app.waitFor("role:dialog >> text:Why this file did not finish.");
   await app.waitFor("role:dialog >> text:a1");
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
   await app.waitFor("text:More failed files");
 
   // Diagnostics: delivery totals, the queue, and its error sample.
   await app.press("label:Diagnostics");
-  await app.waitFor("role:dialog >> text:Active deliveries");
+  await app.waitFor("role:dialog >> text:ACTIVE DELIVERIES");
   await app.waitFor("role:dialog >> text:Catalog processing");
   await app.press("label:Review 1 error");
   await app.waitFor("role:dialog >> text:decode error");
   await app.waitFor("role:dialog >> text:Attempt 3 of 50");
   await app.waitFor("role:dialog >> text:Build previews");
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=0");
   expect(app.count("role:table >> role:row")).toBe(4);
   await app.waitFor("role:table >> text:Thumbnails");
   await app.waitFor("role:table >> text:7");

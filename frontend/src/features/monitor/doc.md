@@ -7,7 +7,9 @@ sidebar's status line, and Lumen Intelligence (`/lumen`, admins).
 ## State
 
 [processingState](./statusLine.ts) is polled every 5 s for an administrator
-([pollProcessing](./statusLine.ts)); the page reads its snapshot on open and on Refresh.
+([pollProcessing](./statusLine.ts)). While open, the page, each failing stage's files
+and the Diagnostics dialog read again every 5 s ([poll](./poll.ts), web/'s
+`refetchInterval`), and Refresh reads at once.
 
 ## Flows
 

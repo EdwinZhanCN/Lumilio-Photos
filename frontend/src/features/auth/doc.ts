@@ -10,6 +10,11 @@
  *
  * {@link user} is the signed-in user; the session (tokens and CSRF) lives in
  * `lib/session`. A replacement session from a security change is adopted there.
+ * {@link browserCapabilities} (an unencrypted connection, passkeys here) is
+ * asked once.
+ *
+ * Every signed-out and account-security screen is an {@link EntryShell}: the
+ * mark, the header (a step count on first-run screens), then the step.
  *
  * ## Flows
  *
@@ -39,6 +44,7 @@ import type { BootstrapScreen } from "./bootstrap/BootstrapScreen";
 import type { beginTotp, enableTotp, registerAdmin } from "./bootstrap/flow";
 import type { MFAPage } from "./mfa/MFAPage";
 import type { PrimaryRepositoryGate } from "./primary/PrimaryRepositoryGate";
-import type { completePasswordChange, signIn, signInWithPasskey, signOut, user, verifyMFA } from "./state";
+import type { browserCapabilities, completePasswordChange, signIn, signInWithPasskey, signOut, user, verifyMFA } from "./state";
+import type { EntryShell } from "./EntryShell";
 
 export {};

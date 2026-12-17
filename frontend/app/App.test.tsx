@@ -20,6 +20,7 @@ const me = { body: { user_id: 1, username: "admin", display_name: "", role: "adm
 const noPasskey = { body: { passkey: false, password: true } };
 const initialized = { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } };
 const loginNetwork = {
+  [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { insecure_transport: true, passkey_available: false } },
   [`GET ${base}/api/v1/setup/status`]: initialized,
   [`GET ${base}/api/v1/auth/csrf`]: { status: 401, body: {} },
   [`POST ${base}/api/v1/auth/login/options`]: noPasskey,
@@ -38,6 +39,8 @@ const loginNetwork = {
 
 async function signIn(password: string) {
   const { app } = await openApp({ platform: "web", width: 1280, height: 800, network: loginNetwork });
+  await app.waitFor("text:Enter your username to continue.");
+  await app.waitFor("text:This network connection is not encrypted.");
   await app.waitFor("label:Username");
   await app.type("label:Username", "admin");
   await app.press("label:Continue");
@@ -131,7 +134,8 @@ test("the sidebar navigates to its destinations", async () => {
   await app.waitFor("text:No people yet");
   // /settings opens the Settings area at Account (web/'s SettingsIndexRedirect).
   await app.press("label:Settings");
-  await app.waitFor("text:Personal");
+  // The rail's group labels are drawn uppercase, as web/'s text-label.
+  await app.waitFor("text:PERSONAL");
   // An admin sees the admin-only entries, Lumen Intelligence among them.
   expect(app.texts()).toContain("Lumen Intelligence");
   expect(app.texts()).toContain("Storage");

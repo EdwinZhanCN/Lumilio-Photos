@@ -1,6 +1,6 @@
 // web/'s PersonPicker: the people, searched by name, with one or several
 // chosen. Shared by Merge people and Move faces so both read the same.
-import { computed, signal, Text, View } from "nsh";
+import { computed, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, SearchField, Spinner } from "lumilio-ui";
 import { Checkbox, RadioList } from "lumilio-ui/controls";
@@ -26,18 +26,20 @@ export function PersonPicker(props: { excludeId: number; multi: boolean; selecte
       ) : options().length === 0 ? (
         <Text class="py-4 text-sm text-fg-muted">{t("people.picker.empty")}</Text>
       ) : props.multi ? (
-        <View role="group" accessibilityLabel={t("collections.sections.people")} class="max-h-72 gap-3">
-          {options().map((person) => (
-            <View class="gap-0.5">
-              <Checkbox
-                label={person.name || t("people.unnamed")}
-                checked={props.selected.includes(person.person_id)}
-                onChange={(checked) => props.onChange(checked ? [...props.selected, person.person_id] : props.selected.filter((id) => id !== person.person_id))}
-              />
-              <Text class="pl-6 text-xs text-fg-muted">{tn("people.photosCount", person.asset_count ?? 0)}</Text>
-            </View>
-          ))}
-        </View>
+        <Scroll class="max-h-72">
+          <View role="group" accessibilityLabel={t("collections.sections.people")} class="gap-3">
+            {options().map((person) => (
+              <View class="gap-0.5">
+                <Checkbox
+                  label={person.name || t("people.unnamed")}
+                  checked={props.selected.includes(person.person_id)}
+                  onChange={(checked) => props.onChange(checked ? [...props.selected, person.person_id] : props.selected.filter((id) => id !== person.person_id))}
+                />
+                <Text class="pl-6 text-xs text-fg-muted">{tn("people.photosCount", person.asset_count ?? 0)}</Text>
+              </View>
+            ))}
+          </View>
+        </Scroll>
       ) : (
         <RadioList
           label={t("collections.sections.people")}

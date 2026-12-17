@@ -22,13 +22,15 @@
  *
  * {@link createShareLink}, {@link shareEvent}, {@link listShareLinks},
  * {@link extendShareLink}, {@link revokeShareLink}, {@link deleteShareLink},
- * {@link loadPublicShare} and {@link loadPublicAssets}.
+ * {@link loadPublicShare} and {@link loadPublicAssets}. The public page lays its
+ * assets out in {@link justifiedRows}; its Download posts for the archive.
  *
  * @module
  */
 import type { PublicSharePage } from "./PublicSharePage";
 import type { ShareDialog } from "./ShareDialog";
 import type { SharedLinksPage } from "./SharedLinksPage";
+import type { justifiedRows } from "./justifiedRows";
 import type { createShareLink, deleteShareLink, extendShareLink, listShareLinks, loadPublicAssets, loadPublicShare, revokeShareLink, shareEvent, shareLinkState } from "./api";
 
 export {};

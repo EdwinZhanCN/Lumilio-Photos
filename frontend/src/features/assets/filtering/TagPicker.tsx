@@ -1,8 +1,7 @@
 // web/'s TagPickerMenu: a query, the tags chosen (checked, first), then the
 // Server's matches for the query (`/api/v1/assets/tags?q=`, 20), and with
-// `createLabel` a row that adds the query itself as a new tag. Not nsh/base's
-// Combobox: imported into the lazily loaded shell chunk, its part trapped
-// the split web runtime ("null function", plan Phase 3).
+// `createLabel` a row that adds the query itself as a new tag. Keep selected
+// tags visible even when a new server query replaces all suggestions.
 import { Scroll, signal, Text, View } from "nsh";
 import { Button, Field } from "lumilio-ui";
 import { Checkbox } from "lumilio-ui/controls";

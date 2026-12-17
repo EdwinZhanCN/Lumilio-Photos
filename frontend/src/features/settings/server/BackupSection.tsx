@@ -1,15 +1,17 @@
-// Settings → Server: database backups (web/'s BackupSection). The automatic
-// schedule (on, every N hours, keep the last N), then the list (Back up now,
+// Settings → Server: database backups (web/'s BackupSection), as two Ledger
+// Sections. The automatic schedule (on, every N hours, keep the last N) in a
+// Group, then the list as a tabular Group (Back up now,
 // Refresh; per backup Restore, and Download and Delete in its menu). Restore is
 // confirmed, then followed as a durable operation across the Server's restart;
 // a completed restore reloads the page, whose every cached fact changed.
 import { effect, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading, Icon, IconButton, Spinner } from "lumilio-ui";
+import { Alert, Button, Field, Skeleton } from "lumilio-ui";
 import { Select, Switch } from "lumilio-ui/controls";
-import { ConfirmDialog, Menu } from "lumilio-ui/overlays";
+import { ConfirmDialog } from "lumilio-ui/overlays";
+import { Section } from "../../../components/page";
+import { Group, Row, Timestamp } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
-import { effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem, localizeProblemReference } from "../../../lib/problem";
 import { reloadPage } from "../../../platform/download";
 import {
@@ -32,16 +34,14 @@ import {
 
 const INTERVAL_PRESETS = [6, 12, 24, 48, 168];
 
-const created = (value: string) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(effectiveLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(date);
-};
-
 export function BackupSection() {
   const settings = signal<BackupSettings | null>(null);
   const backups = signal<BackupEntry[] | null>(null);
   const listFailed = signal(false);
   const refreshing = signal(false);
+  const creating = signal(false);
+  const patching = signal(false);
+  const deleting = signal(false);
   const queued = signal(false);
   const error = signal("");
   const confirming = signal<{ name: string; action: "delete" | "restore" } | null>(null);
@@ -59,7 +59,8 @@ export function BackupSection() {
       refreshing.set(false);
     }
   }
-  void refresh();
+  // After this body: refresh marks itself pending, and a body writes no signal.
+  void Promise.resolve().then(refresh);
   void loadBackupSettings().then((value) => settings.set(value), () => null);
 
   // A restore in flight survives a reload: from the saved receipt, else the latest.
@@ -76,6 +77,7 @@ export function BackupSection() {
     const poll = async () => {
       while (!stopped) {
         const operation = await readRestore(id);
+        if (stopped) return;
         if (operation) {
           restore.set(operation);
           if (operation.status === "completed") {
@@ -99,18 +101,26 @@ export function BackupSection() {
     };
   });
 
+  // web/ drops a failed schedule change or Back up now without a word; here
+  // either says so, with the Server's Problem when it gave one.
   async function patch(next: BackupSettings) {
     error.set("");
+    patching.set(true);
     try {
       settings.set(await patchBackupSettings(next));
     } catch (failure) {
-      error.set(localizeAPIProblem(failure, t("settings.serverSettings.backup.listFailed")));
+      error.set(localizeAPIProblem(failure, t("settings.section.saveFailed")));
+    } finally {
+      patching.set(false);
     }
   }
   async function backUpNow() {
+    if (creating()) return;
     error.set("");
+    creating.set(true);
     try {
       await createBackup();
+      creating.set(false);
       queued.set(true);
       // The dump appears when the background job finishes: look for it a while.
       for (let i = 0; i < 10; i++) {
@@ -119,7 +129,8 @@ export function BackupSection() {
       }
       queued.set(false);
     } catch (failure) {
-      error.set(localizeAPIProblem(failure, t("settings.serverSettings.backup.listFailed")));
+      creating.set(false);
+      error.set(localizeAPIProblem(failure, t("settings.section.saveFailed")));
     }
   }
   async function confirmed() {
@@ -128,11 +139,14 @@ export function BackupSection() {
     confirming.set(null);
     error.set("");
     if (target.action === "delete") {
+      deleting.set(true);
       try {
         await deleteBackup(target.name);
         await refresh();
       } catch {
         error.set(t("settings.serverSettings.backup.deleteFailed"));
+      } finally {
+        deleting.set(false);
       }
       return;
     }
@@ -146,101 +160,129 @@ export function BackupSection() {
     }
   }
   const restoring = () => restoreId() !== null;
-  const disabled = () => settings() === null;
+  const disabled = () => settings() === null || patching();
 
+  const enabledLabel = () => t("settings.serverSettings.backup.enabledLabel");
+  const intervalLabel = () => t("settings.serverSettings.backup.intervalLabel");
+  const keepLabel = () => t("settings.serverSettings.backup.keepLastLabel");
   return (
-    <View class="gap-6">
-      <View class="gap-3">
-        <View class="gap-1">
-          <Heading level={2}>{t("settings.serverSettings.backup.title")}</Heading>
-          <Text class="text-sm text-fg-muted">{t("settings.serverSettings.backup.description")}</Text>
-        </View>
-        <View class="gap-3 rounded-lg border border-border p-3">
-          <Switch label={t("settings.serverSettings.backup.enabledLabel")} checked={settings()?.enabled ?? true} onChange={(enabled) => !disabled() && void patch({ enabled })} />
-          <Select
-            label={t("settings.serverSettings.backup.intervalLabel")}
-            disabled={disabled()}
-            value={String(settings()?.interval_hours ?? 24)}
-            options={INTERVAL_PRESETS.map((hours) => ({ value: String(hours), title: t("settings.serverSettings.backup.intervalHours", { hours }) }))}
-            onChange={(value) => void patch({ interval_hours: Number(value) })}
+    <>
+      <Section label={t("settings.serverSettings.backup.title")} description={t("settings.serverSettings.backup.description")}>
+        <Group>
+          <Row
+            name={enabledLabel()}
+            action={<Switch hideLabel label={enabledLabel()} checked={settings()?.enabled ?? true} disabled={disabled()} onChange={(enabled) => void patch({ enabled })} />}
           />
-          <Field
-            label={t("settings.serverSettings.backup.keepLastLabel")}
-            inputMode="numeric"
-            disabled={disabled()}
-            value={String(settings()?.keep_last ?? 14)}
-            onChange={(value) => {
-              const parsed = Number(value);
-              if (Number.isFinite(parsed) && parsed >= 1) void patch({ keep_last: Math.min(365, Math.trunc(parsed)) });
-            }}
-          />
-        </View>
-      </View>
-      <View class="gap-3">
-        <View class="flex-row items-center gap-2">
-          <View class="flex-1 gap-1">
-            <Heading level={2}>{t("settings.serverSettings.backup.listTitle")}</Heading>
-            <Text class="text-sm text-fg-muted">{t("settings.serverSettings.backup.listDescription")}</Text>
-          </View>
-          <Button variant="primary" size="sm" label={t("settings.serverSettings.backup.createNow")} onPress={() => void backUpNow()} />
-          <Button variant="ghost" size="sm" leadingIcon="lucide/refresh-cw" label={t("settings.serverSettings.backup.refresh")} disabled={refreshing()} onPress={() => void refresh()} />
-        </View>
-        {error() && !confirming() ? <Alert tone="danger">{error()}</Alert> : null}
-        {restoring() ? (
-          <Alert tone="warning" title={t("settings.serverSettings.backup.restoring")}>
-            {restore() ? t("settings.serverSettings.backup.restoring") : t("settings.serverSettings.backup.restoreDisconnect")}
-          </Alert>
-        ) : null}
-        {queued() ? <Text class="text-sm text-fg-muted">{t("settings.serverSettings.backup.queued")}</Text> : null}
-        {backups() === null && !listFailed() ? (
-          <Spinner label={t("common.loading")} />
-        ) : listFailed() ? (
-          <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void refresh()} />}>
-            {t("settings.serverSettings.backup.listFailed")}
-          </Alert>
-        ) : backups()!.length === 0 ? (
-          <Text class="text-sm text-fg-muted">{t("settings.serverSettings.backup.empty")}</Text>
-        ) : (
-          <View role="table" accessibilityLabel={t("settings.serverSettings.backup.listTitle")} class="overflow-hidden rounded-lg border border-border">
-            <View role="row" class="flex-row items-center gap-4 bg-bg-sunken px-3.5 py-2">
-              <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("settings.serverSettings.backup.nameColumn")}</Text></View>
-              <View role="columnheader" class="w-36"><Text class="text-xs text-fg-subtle">{t("settings.serverSettings.backup.createdColumn")}</Text></View>
-              <View role="columnheader" class="w-20 items-end"><Text class="text-xs text-fg-subtle">{t("settings.serverSettings.backup.sizeColumn")}</Text></View>
-              <View role="columnheader" class="w-24"><Text class="text-xs text-fg-subtle">{t("settings.serverSettings.backup.versionColumn")}</Text></View>
-              <View role="columnheader" class="w-36" />
-            </View>
-            {backups()!.map((entry) => (
-              <View role="row" class="flex-row items-center gap-4 border-t border-border px-3.5 py-2.5">
-                <View role="cell" class="min-w-0 flex-1 gap-0.5">
-                  <Text class="text-sm font-medium text-fg">
-                    {entry.restore_point ? t("settings.serverSettings.backup.restorePointName") : t("settings.serverSettings.backup.snapshotName")}
-                  </Text>
-                  <View selectable>
-                    <Text class="font-mono text-xs text-fg-muted">{entry.name}</Text>
-                  </View>
-                </View>
-                <View role="cell" class="w-36"><Text class="text-sm text-fg">{created(entry.created_at)}</Text></View>
-                <View role="cell" class="w-20 items-end"><Text class="text-sm text-fg">{formatBytes(entry.size_bytes ?? 0)}</Text></View>
-                <View role="cell" class="w-24"><Text class="font-mono text-xs text-fg">{entry.app_version ?? ""}</Text></View>
-                <View role="cell" class="w-36 flex-row items-center justify-end gap-1">
-                  <Button size="sm" label={t("settings.serverSettings.backup.restore")} disabled={restoring()} onPress={() => confirming.set({ name: entry.name, action: "restore" })} />
-                  <Menu
-                    trigger={<IconButton size="sm" label={t("common.moreActions")} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
-                    items={[
-                      { id: "download", label: t("settings.serverSettings.backup.download") },
-                      { id: "delete", label: t("settings.serverSettings.backup.delete"), destructive: true, separatorBefore: true },
-                    ]}
-                    onSelect={(id) => {
-                      if (id === "download") void downloadBackup(entry.name).catch(() => error.set(t("settings.serverSettings.backup.downloadFailed")));
-                      else confirming.set({ name: entry.name, action: "delete" });
-                    }}
-                  />
-                </View>
+          <Row
+            name={intervalLabel()}
+            action={
+              <View class="w-28">
+                <Select
+                  label={intervalLabel()}
+                  disabled={disabled()}
+                  value={String(settings()?.interval_hours ?? 24)}
+                  options={INTERVAL_PRESETS.map((hours) => ({ value: String(hours), title: t("settings.serverSettings.backup.intervalHours", { hours }) }))}
+                  onChange={(value) => void patch({ interval_hours: Number(value) })}
+                />
               </View>
-            ))}
+            }
+          />
+          <Row
+            name={keepLabel()}
+            action={
+              <View class="w-24">
+                <Field
+                  size="sm"
+                  hideLabel
+                  label={keepLabel()}
+                  inputMode="numeric"
+                  disabled={disabled()}
+                  value={String(settings()?.keep_last ?? 14)}
+                  onChange={(value) => {
+                    const parsed = Number(value);
+                    if (Number.isFinite(parsed) && parsed >= 1) void patch({ keep_last: Math.min(365, Math.trunc(parsed)) });
+                  }}
+                />
+              </View>
+            }
+          />
+        </Group>
+      </Section>
+      <Section
+        label={t("settings.serverSettings.backup.listTitle")}
+        description={t("settings.serverSettings.backup.listDescription")}
+        action={
+          <View class="flex-row items-center gap-1.5">
+            <Button variant="primary" size="sm" label={t("settings.serverSettings.backup.createNow")} pending={creating()} onPress={() => void backUpNow()} />
+            <Button variant="ghost" size="sm" leadingIcon="lucide/refresh-cw" label={t("settings.serverSettings.backup.refresh")} pending={refreshing()} onPress={() => void refresh()} />
           </View>
-        )}
-      </View>
+        }
+      >
+        <View class="gap-3">
+          <If when={error() && !confirming()}>
+            <Alert tone="danger">{error()}</Alert>
+          </If>
+          <If when={restoring()}>
+            <Alert tone="warning" title={t("settings.serverSettings.backup.restoring")}>
+              {restore() ? t("settings.serverSettings.backup.restoring") : t("settings.serverSettings.backup.restoreDisconnect")}
+            </Alert>
+          </If>
+          <If when={queued()}>
+            <Text class="text-sm text-fg-muted">{t("settings.serverSettings.backup.queued")}</Text>
+          </If>
+          <If
+            when={!listFailed()}
+            else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void refresh()} />}>{t("settings.serverSettings.backup.listFailed")}</Alert>}
+          >
+            <If
+              when={backups()}
+              else={
+                <View accessibilityState={{ busy: true }} class="gap-2">
+                  <Skeleton height={44} />
+                  <Skeleton height={44} />
+                </View>
+              }
+            >
+              {(list) => (
+                <If when={list().length > 0} else={<Text class="text-sm text-fg-muted">{t("settings.serverSettings.backup.empty")}</Text>}>
+                  <Group
+                    label={t("settings.serverSettings.backup.listTitle")}
+                    nameLabel={t("settings.serverSettings.backup.nameColumn")}
+                    columns={[
+                      { label: t("settings.serverSettings.backup.createdColumn"), width: 110 },
+                      { label: t("settings.serverSettings.backup.sizeColumn"), align: "right", width: 72 },
+                      { label: t("settings.serverSettings.backup.versionColumn"), width: 72 },
+                    ]}
+                  >
+                    <Each of={list()} key={(entry) => entry.name}>
+                      {(entry) => (
+                        <Row
+                          name={entry().restore_point ? t("settings.serverSettings.backup.restorePointName") : t("settings.serverSettings.backup.snapshotName")}
+                          mono={entry().name}
+                          cells={[
+                            <Timestamp value={entry().created_at} />,
+                            formatBytes(entry().size_bytes ?? 0),
+                            entry().app_version ? <Text class="font-mono text-xs text-fg-muted">{entry().app_version!}</Text> : null,
+                          ]}
+                          action={<Button size="sm" label={t("settings.serverSettings.backup.restore")} disabled={restoring()} onPress={() => confirming.set({ name: entry().name, action: "restore" })} />}
+                          menu={[
+                            { id: "download", label: t("settings.serverSettings.backup.download"), icon: "lucide/download" },
+                            { id: "delete", label: t("settings.serverSettings.backup.delete"), destructive: true, separatorBefore: true, disabled: deleting() },
+                          ]}
+                          onMenuSelect={(id) => {
+                            if (id === "download") void downloadBackup(entry().name).catch(() => error.set(t("settings.serverSettings.backup.downloadFailed")));
+                            else confirming.set({ name: entry().name, action: "delete" });
+                          }}
+                        />
+                      )}
+                    </Each>
+                  </Group>
+                </If>
+              )}
+            </If>
+          </If>
+        </View>
+      </Section>
       <ConfirmDialog
         open={confirming() !== null}
         destructive={confirming()?.action === "delete"}
@@ -255,6 +297,6 @@ export function BackupSection() {
         onConfirm={() => void confirmed()}
         onClose={() => confirming.set(null)}
       />
-    </View>
+    </>
   );
 }

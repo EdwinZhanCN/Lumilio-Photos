@@ -2,17 +2,25 @@
 // file is hashed (BLAKE3, the host's worker), files up to 10 MiB go in
 // multipart batches to /api/v1/assets/batch (`single_<session>`), larger ones
 // open an upload session (/assets/batch/sessions) and send their chunks
-// (`chunk_<session>_<i>_<n>`, up to the Server's in-flight limit, retried with
-// backoff). Accepted files then wait for their receipts to materialize.
+// (`chunk_<session>_<i>_<n>`, retried with backoff). Every multipart request
+// takes one of the Server's in-flight slots (`max_in_flight_requests`) and
+// first passes the job's pause gate (model/control): Pause holds each request
+// not yet sent, and the hashing of the next file; the requests in flight
+// finish. Resume lets the held ones go on in order, so a large file continues
+// from its next chunk. Stop aborts the requests in flight; files it caught are
+// reported stopped, not failed. Accepted files then wait for their receipts to
+// materialize.
 // Differences from web/: a fixed batch of ten small files (web/ sizes batches
-// adaptively), no duplicate precheck yet (advisory there), and receipts are
-// polled instead of streamed.
+// adaptively), no duplicate precheck yet (advisory there), receipts are
+// polled instead of streamed, and Pause holds a large file between its chunks
+// (web/ holds it only before the file starts).
 import { signal } from "nsh";
 import type { components } from "lumilio-api";
 import { api, session } from "../../lib/session";
 import type { PickedFile } from "../../platform/files";
 import { hashFile } from "../../platform/hash";
 import { uploadForm } from "../../platform/upload";
+import { acquireSlot, createSemaphore, type UploadControl } from "./model/control";
 import type { FileUploadProgress } from "./types";
 
 type BatchResult = components["schemas"]["BatchUploadResultDTO"];
@@ -58,12 +66,20 @@ const batchUrl = () => `${session.origin}/api/v1/assets/batch`;
 /** web/'s result rule: accepted with a receipt, or a duplicate; anything else failed. */
 const accepted = (result: BatchResult) => result.success && (Boolean(result.receipt_id) || result.status === "duplicate");
 
-/** Runs one job; resolves with the receipts that materialized and the failures. */
+const messageOf = (error: unknown) => String((error as Error | undefined)?.message ?? error);
+
+/**
+ * Runs one job under `control` (Pause, Resume, Stop); resolves with the
+ * receipts that materialized and the files that failed.
+ */
 export async function runUpload(
   files: PickedFile[],
-  options: { repositoryId?: string; signal?: AbortSignal } & UploadCallbacks,
+  options: { repositoryId?: string; control: UploadControl } & UploadCallbacks,
 ): Promise<{ completed: number; failed: number }> {
+  const { control } = options;
+  const stopped = () => control.signal.aborted;
   const config = await uploadConfig();
+  const slots = createSemaphore(config.maxInFlight);
   const fields: Record<string, string> = options.repositoryId ? { repository_id: options.repositoryId } : {};
   const receipts = new Map<string, number>();
   let failed = 0;
@@ -71,6 +87,7 @@ export async function runUpload(
     failed++;
     options.onProgress(index, { status: "failed", progress: 0, error });
   };
+  const markStopped = (items: Planned[]) => items.forEach((item) => options.onProgress(item.index, { status: "stopped", progress: 0 }));
   const record = (item: Planned, result: BatchResult | undefined) => {
     if (!result || !accepted(result)) return fail(item.index, result?.message ?? "upload failed");
     options.onProgress(item.index, { status: result.status === "duplicate" ? "duplicate" : "processing", progress: 100 });
@@ -78,13 +95,14 @@ export async function runUpload(
   };
 
   async function sendBatch(items: Planned[]) {
+    if (!(await acquireSlot(control, slots))) return markStopped(items);
     items.forEach((item) => options.onProgress(item.index, { status: "uploading" }));
     try {
       const { status, body } = await uploadForm(batchUrl(), {
         headers: session.authHeaders(),
         fields,
         parts: items.map((item) => ({ name: `single_${item.session}`, file: item.file })),
-        signal: options.signal,
+        signal: control.signal,
         onProgress: (sent, total) => items.forEach((item) => options.onProgress(item.index, { progress: Math.round((sent * 100) / Math.max(total, 1)) })),
       });
       if (status < 200 || status >= 300) throw new Error(`batch rejected: ${status}`);
@@ -93,19 +111,26 @@ export async function runUpload(
         record(item, results.find((result) => result.session_id === item.session) ?? results.find((result) => result.file_name === item.file.name));
       }
     } catch (error) {
-      items.forEach((item) => fail(item.index, String((error as Error).message ?? error)));
+      if (stopped()) markStopped(items);
+      else items.forEach((item) => fail(item.index, messageOf(error)));
+    } finally {
+      slots.release();
     }
   }
 
   async function sendChunked(item: Planned) {
+    await control.waitIfPaused();
+    if (stopped()) return markStopped([item]);
     options.onProgress(item.index, { status: "uploading" });
-    const totalChunks = Math.ceil(item.file.size / config.chunkSize);
+    const size = item.file.size;
+    const totalChunks = Math.ceil(size / config.chunkSize);
+    const chunkBytes = (chunk: number) => Math.max(0, Math.min(config.chunkSize, size - chunk * config.chunkSize));
     try {
       const created = await api.POST("/api/v1/assets/batch/sessions", {
         body: {
           session_id: item.session,
           filename: item.file.name,
-          total_size: item.file.size,
+          total_size: size,
           total_chunks: totalChunks,
           content_type: item.file.type,
           repository_id: options.repositoryId,
@@ -122,41 +147,67 @@ export async function runUpload(
       // Every chunk arrived but the answer was lost: replay the last to finalize.
       if (pending.length === 0 && totalChunks > 0) pending.push(totalChunks - 1);
       let last: BatchResult | undefined;
-      let completed = done.size;
+      // Bytes of the chunks the Server has, and of those being sent now.
+      let sentBytes = [...done].reduce((sum, chunk) => sum + chunkBytes(chunk), 0);
+      const inFlight = new Map<number, number>();
+      const report = () => {
+        let bytes = sentBytes;
+        inFlight.forEach((sent) => (bytes += sent));
+        options.onProgress(item.index, { progress: Math.min(100, (bytes * 100) / Math.max(size, 1)) });
+      };
       const sendChunk = async (chunk: number) => {
         const start = chunk * config.chunkSize;
-        const end = Math.min(start + config.chunkSize, item.file.size);
+        const end = Math.min(start + config.chunkSize, size);
         let lastError: unknown;
         for (let attempt = 0; attempt < 4; attempt++) {
+          // Each attempt is a request: it waits out a pause and takes a slot.
+          if (!(await acquireSlot(control, slots))) throw new Error("stopped");
           try {
             const { status, body } = await uploadForm(batchUrl(), {
               headers: { ...session.authHeaders(), "X-Upload-Fingerprint": item.hash ?? "" },
               fields,
               parts: [{ name: `chunk_${item.session}_${chunk}_${totalChunks}`, file: item.file, start, end }],
-              signal: options.signal,
+              signal: control.signal,
+              onProgress: (sent, total) => {
+                inFlight.set(chunk, (end - start) * Math.min(1, sent / Math.max(total, 1)));
+                report();
+              },
             });
+            inFlight.delete(chunk);
             if (status < 200 || status >= 300) throw new Error(`chunk rejected: ${status}`);
             last = (body as { results?: BatchResult[] } | null)?.results?.[0] ?? last;
-            completed++;
-            options.onProgress(item.index, { progress: Math.min(100, Math.round((completed / totalChunks) * 100)) });
+            sentBytes += end - start;
+            report();
             return;
           } catch (error) {
+            // A failed attempt's bytes do not count.
+            inFlight.delete(chunk);
+            report();
             lastError = error;
-            if (options.signal?.aborted) throw error;
-            if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** attempt));
+            if (stopped()) throw error;
+          } finally {
+            slots.release();
           }
+          if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** attempt));
         }
         throw lastError;
       };
       let next = 0;
+      let broken = false;
       await Promise.all(
         Array.from({ length: Math.min(config.maxInFlight, pending.length) }, async () => {
-          while (next < pending.length) await sendChunk(pending[next++]);
+          try {
+            while (!broken && next < pending.length) await sendChunk(pending[next++]);
+          } catch (error) {
+            broken = true;
+            throw error;
+          }
         }),
       );
       record(item, last);
     } catch (error) {
-      fail(item.index, String((error as Error).message ?? error));
+      if (stopped()) markStopped([item]);
+      else fail(item.index, messageOf(error));
     }
   }
 
@@ -165,8 +216,16 @@ export async function runUpload(
   const tasks: Promise<void>[] = [];
   let buffer: Planned[] = [];
   for (const item of planned) {
-    options.signal?.throwIfAborted();
-    item.hash = await hashFile(item.file);
+    // A paused job hashes nothing new either; a stopped one starts nothing.
+    await control.waitIfPaused();
+    if (stopped()) break;
+    try {
+      item.hash = await hashFile(item.file);
+    } catch (error) {
+      if (stopped()) break;
+      fail(item.index, messageOf(error));
+      continue;
+    }
     if (item.file.size > CHUNK_THRESHOLD) tasks.push(sendChunked(item));
     else {
       buffer.push(item);
@@ -183,17 +242,17 @@ export async function runUpload(
   let completed = 0;
   const waiting = new Set(receipts.keys());
   const deadline = Date.now() + 10 * 60 * 1000;
-  while (waiting.size > 0 && Date.now() < deadline && !options.signal?.aborted) {
+  while (waiting.size > 0 && Date.now() < deadline && !stopped()) {
     const ids = [...waiting].slice(0, 100);
-    const { data } = await api.GET("/api/v1/assets/batch/operations", { params: { query: { receipt_ids: ids.join(",") } } } as never);
-    for (const operation of (data as { operations?: { receipt_id: string; terminal: boolean; success: boolean; error?: string }[] } | undefined)?.operations ?? []) {
+    const { data } = await api.GET("/api/v1/assets/batch/operations", { params: { query: { receipt_ids: ids.join(",") } } });
+    for (const operation of data?.operations ?? []) {
       if (!operation.terminal || !waiting.has(operation.receipt_id)) continue;
       waiting.delete(operation.receipt_id);
       const index = receipts.get(operation.receipt_id)!;
       if (operation.success) {
         completed++;
         options.onProgress(index, { status: "completed", progress: 100 });
-      } else fail(index, operation.error ?? "processing failed");
+      } else fail(index, "processing failed");
     }
     if (waiting.size > 0) await new Promise((resolve) => setTimeout(resolve, 1000));
   }

@@ -1,16 +1,21 @@
-// web/'s Shared links page: the owner's links with their state, extended,
-// revoked or deleted from each row's menu. A link's address is shown once,
-// when it is created (the Server keeps an HMAC of the token), so the list has
-// no Link column and no Copy action, as in web/.
-import { signal, Text, View } from "nsh";
+// web/'s Shared links page (SharedLinksFlow): a LedgerPage with the count of
+// the owner's links, Tabs that filter by state (each with its count), and one
+// tabular Group of the links with their kind, assets and expiry. An active
+// link is extended or revoked from its row's menu; an expired or revoked one
+// can only be deleted. A link's address is shown once, when it is created
+// (the Server keeps an HMAC of the token), so the list has no Link column and
+// no Copy action, and says so under the list, as in web/.
+import { ErrorBoundary, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Badge, Button, Empty, Heading, Icon, IconButton, Spinner } from "lumilio-ui";
-import { SegmentedControl } from "lumilio-ui/controls";
-import { ConfirmDialog, Menu } from "lumilio-ui/overlays";
-import { effectiveLanguage } from "../../lib/preferences";
+import { Badge, Button } from "lumilio-ui";
+import { LedgerPage, PageHeader } from "../../components/page";
+import { Group, Row, Timestamp } from "../../components/ledger";
+import { CollectionState, EmptyState, type CollectionStatus } from "../../components/collection";
+import { Tabs } from "lumilio-ui/controls";
+import { ConfirmDialog, type MenuEntry } from "lumilio-ui/overlays";
+import { useBreadcrumbs } from "../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
-import { formatDateTime } from "../repositories/storage/time";
 import { deleteShareLink, extendShareLink, listShareLinks, revokeShareLink, shareLinkState, type ShareLink, type ShareLinkState } from "./api";
 
 const SOURCE_LABEL_KEYS = {
@@ -21,11 +26,16 @@ const SOURCE_LABEL_KEYS = {
   pin: "share.manage.source.pin",
 } as const;
 
-export function SharedLinksPage() {
+type StateFilter = "all" | ShareLinkState;
+
+function SharedLinksContent() {
+  useBreadcrumbs(() => [{ label: t("collections.sections.utilities"), to: "/collections/utilities" }, { label: t("share.manage.pageTitle") }]);
   const links = signal<ShareLink[] | null>(null);
   const failure = signal("");
-  const filter = signal<"all" | ShareLinkState>("all");
+  const filter = signal<StateFilter>("all");
+  const pendingId = signal<string | null>(null);
   const confirming = signal<{ kind: "revoke" | "delete"; link: ShareLink } | null>(null);
+  const confirmFailure = signal("");
   const refresh = () =>
     void listShareLinks().then(
       (list) => {
@@ -40,96 +50,116 @@ export function SharedLinksPage() {
   const visible = () => rows().filter((row) => filter() === "all" || row.state === filter());
   const count = (state: ShareLinkState) => rows().filter((row) => row.state === state).length;
 
-  async function run(action: () => Promise<void>, success: string, fallback: string) {
+  async function extend(link: ShareLink) {
+    pendingId.set(link.share_id);
     try {
-      await action();
-      toast(success, { tone: "success" });
+      await extendShareLink(link.share_id);
+      toast(t("share.manage.extendSuccess"), { tone: "success" });
+      refresh();
     } catch (error) {
-      toast(localizeAPIProblem(error, fallback), { tone: "danger" });
+      toast(localizeAPIProblem(error, t("share.manage.extendError")), { tone: "danger" });
+    } finally {
+      pendingId.set(null);
     }
-    refresh();
   }
-  function confirm() {
+  /** web/'s handleConfirm: success closes the dialog; a failure stays inside it. */
+  async function confirm() {
     const target = confirming();
     if (!target) return;
-    if (target.kind === "revoke") void run(() => revokeShareLink(target.link.share_id), t("share.manage.revokeSuccess"), t("share.manage.revokeError"));
-    else void run(() => deleteShareLink(target.link.share_id), t("share.manage.deleteSuccess"), t("share.manage.deleteError"));
+    pendingId.set(target.link.share_id);
+    confirmFailure.set("");
+    try {
+      if (target.kind === "revoke") {
+        await revokeShareLink(target.link.share_id);
+        toast(t("share.manage.revokeSuccess"), { tone: "success" });
+      } else {
+        await deleteShareLink(target.link.share_id);
+        toast(t("share.manage.deleteSuccess"), { tone: "success" });
+      }
+      refresh();
+    } catch (error) {
+      confirmFailure.set(localizeAPIProblem(error, target.kind === "revoke" ? t("share.manage.revokeError") : t("share.manage.deleteError")));
+      throw error;
+    } finally {
+      pendingId.set(null);
+    }
   }
+  const menu = (state: ShareLinkState, link: ShareLink): MenuEntry[] =>
+    state === "active"
+      ? [
+          { id: "extend", label: t("share.manage.actions.extend"), icon: "lucide/clock", disabled: pendingId() === link.share_id },
+          { id: "revoke", label: t("share.manage.actions.revoke"), icon: "lucide/ban", destructive: true, separatorBefore: true },
+        ]
+      : [{ id: "delete", label: t("share.manage.actions.delete"), icon: "lucide/trash-2", destructive: true }];
 
+  const status = (): CollectionStatus =>
+    failure() ? "error" : links() === null ? "loading" : links()!.length === 0 ? "empty" : visible().length === 0 ? "filtered-empty" : "ready";
   return (
-    <View class="flex-1 gap-4">
-      <View class="flex-row items-center gap-2">
-        <View class="flex-1">
-          <Heading level={1}>{t("share.manage.pageTitle")}</Heading>
-        </View>
-        {(links() ?? []).length > 0 ? (
-          <SegmentedControl
+    <LedgerPage header={<PageHeader title={t("share.manage.pageTitle")} count={links() === null ? undefined : links()!.length} />}>
+      <View class="gap-4">
+        <If when={(links() ?? []).length > 0}>
+          <Tabs
             label={t("share.manage.filters.label")}
             value={filter()}
-            onChange={(value) => filter.set(value as "all" | ShareLinkState)}
+            onChange={(value) => filter.set(value as StateFilter)}
             options={[
-              { value: "all", title: `${t("share.manage.filters.all")} ${rows().length}` },
-              { value: "active", title: `${t("share.manage.filters.active")} ${count("active")}` },
-              { value: "expired", title: `${t("share.manage.filters.expired")} ${count("expired")}` },
-              { value: "revoked", title: `${t("share.manage.filters.revoked")} ${count("revoked")}` },
+              { value: "all", title: t("share.manage.filters.all"), count: rows().length },
+              { value: "active", title: t("share.manage.filters.active"), count: count("active") },
+              { value: "expired", title: t("share.manage.filters.expired"), count: count("expired") },
+              { value: "revoked", title: t("share.manage.filters.revoked"), count: count("revoked") },
             ]}
           />
-        ) : null}
-      </View>
-      {failure() ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={refresh} />}>{failure()}</Alert>
-      ) : links() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : links()!.length === 0 ? (
-        <Empty icon="shared-links" title={t("share.manage.emptyTitle")} description={t("share.manage.emptyDescription")} />
-      ) : visible().length === 0 ? (
-        <Empty title={t("share.manage.filteredEmptyTitle")} description={t("share.manage.filteredEmptySentence")} />
-      ) : (
-        <View class="gap-3">
-          <View role="table" accessibilityLabel={t("share.manage.pageTitle")} class="overflow-hidden rounded-lg border border-border">
-            <View role="row" class="flex-row items-center gap-4 bg-bg-sunken px-3.5 py-2">
-              <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("share.manage.columns.shared")}</Text></View>
-              <View role="columnheader" class="w-32"><Text class="text-xs text-fg-subtle">{t("share.manage.columns.kind")}</Text></View>
-              <View role="columnheader" class="w-16 items-end"><Text class="text-xs text-fg-subtle">{t("share.manage.columns.assets")}</Text></View>
-              <View role="columnheader" class="w-40"><Text class="text-xs text-fg-subtle">{t("share.manage.columns.expires")}</Text></View>
-              <View role="columnheader" class="w-7" />
-            </View>
-            {visible().map(({ link, state }) => (
-              <View role="row" testID={`share-link-${link.share_id}`} class="flex-row items-center gap-4 border-t border-border px-3.5 py-2.5">
-                <View role="cell" class="min-w-0 flex-1 flex-row items-center gap-2">
-                  <Text class="text-sm font-medium text-fg">{nameOf(link)}</Text>
-                  {state === "expired" ? <Badge>{t("share.manage.filters.expired")}</Badge> : null}
-                  {state === "revoked" ? <Badge>{t("share.manage.filters.revoked")}</Badge> : null}
-                </View>
-                <View role="cell" class="w-32">
-                  <Badge>{t(SOURCE_LABEL_KEYS[link.source_kind])}</Badge>
-                </View>
-                <View role="cell" class="w-16 items-end">
-                  <Text class="text-sm text-fg">{String(link.asset_count ?? 0)}</Text>
-                </View>
-                <View role="cell" class="w-40">
-                  <Text class="text-sm text-fg-muted">{link.expires_at ? formatDateTime(link.expires_at, effectiveLanguage()) : t("share.manage.never")}</Text>
-                </View>
-                <View role="cell" class="w-7">
-                  <Menu
-                    trigger={<IconButton size="sm" label={t("common.moreActions")} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
-                    items={[
-                      ...(state === "revoked" ? [] : [{ id: "extend", label: t("share.manage.actions.extend") }]),
-                      ...(state === "active" ? [{ id: "revoke", label: t("share.manage.actions.revoke") }] : []),
-                      { id: "delete", label: t("share.manage.actions.delete"), destructive: true, separatorBefore: true },
+        </If>
+        <CollectionState
+          status={status()}
+          empty={<EmptyState icon="shared-links" title={t("share.manage.emptyTitle")} sentence={t("share.manage.emptyDescription")} />}
+          filteredEmpty={{ onClear: () => filter.set("all"), title: t("share.manage.filteredEmptyTitle"), sentence: t("share.manage.filteredEmptySentence") }}
+          error={{ message: failure(), onRetry: refresh }}
+        >
+          <View>
+            <Group
+              label={t("share.manage.pageTitle")}
+              nameLabel={t("share.manage.columns.shared")}
+              columns={[
+                { label: t("share.manage.columns.kind") },
+                { label: t("share.manage.columns.assets"), align: "right", width: 72 },
+                { label: t("share.manage.columns.expires"), width: 120 },
+              ]}
+            >
+              <Each of={visible()} key={(row) => row.link.share_id}>
+                {(row) => (
+                  <Row
+                    testID={`share-link-${row().link.share_id}`}
+                    name={nameOf(row().link)}
+                    state={
+                      row().state === "expired" ? (
+                        <Badge tone="warning" icon="lucide/clock">{t("share.manage.filters.expired")}</Badge>
+                      ) : row().state === "revoked" ? (
+                        <Badge icon="lucide/ban">{t("share.manage.filters.revoked")}</Badge>
+                      ) : null
+                    }
+                    cells={[
+                      SOURCE_LABEL_KEYS[row().link.source_kind] ? <Badge>{t(SOURCE_LABEL_KEYS[row().link.source_kind])}</Badge> : null,
+                      (row().link.asset_count ?? 0).toLocaleString(),
+                      row().link.expires_at ? <Timestamp value={row().link.expires_at} /> : <Text class="text-sm text-fg-muted">{t("share.manage.never")}</Text>,
                     ]}
-                    onSelect={(id) => {
-                      if (id === "extend") void run(() => extendShareLink(link.share_id), t("share.manage.extendSuccess"), t("share.manage.extendError"));
-                      else confirming.set({ kind: id as "revoke" | "delete", link });
+                    menu={menu(row().state, row().link)}
+                    onMenuSelect={(id) => {
+                      const link = row().link;
+                      if (id === "extend") void extend(link);
+                      else {
+                        confirmFailure.set("");
+                        confirming.set({ kind: id as "revoke" | "delete", link });
+                      }
                     }}
                   />
-                </View>
-              </View>
-            ))}
+                )}
+              </Each>
+            </Group>
+            <Text class="pt-3 text-xs text-fg-muted">{t("share.manage.addressNote")}</Text>
           </View>
-          <Text class="text-xs text-fg-muted">{t("share.manage.addressNote")}</Text>
-        </View>
-      )}
+        </CollectionState>
+      </View>
       <ConfirmDialog
         open={confirming() !== null}
         destructive
@@ -141,9 +171,25 @@ export function SharedLinksPage() {
         description={confirming()?.kind === "delete" ? t("share.manage.delete.description") : t("share.manage.revoke.description")}
         confirmLabel={confirming()?.kind === "delete" ? t("share.manage.delete.confirm") : t("share.manage.revoke.confirm")}
         cancelLabel={t("common.cancel")}
+        error={confirmFailure() || undefined}
         onConfirm={confirm}
         onClose={() => confirming.set(null)}
       />
-    </View>
+    </LedgerPage>
+  );
+}
+
+/** web/'s Shared links route: the page, or a note with Retry when it cannot be shown. */
+export function SharedLinksPage() {
+  return (
+    <ErrorBoundary
+      fallback={(_error, reset) => (
+        <LedgerPage header={<PageHeader title={t("share.manage.pageTitle")} />}>
+          <EmptyState title={t("share.manage.crashTitle")} action={<Button label={t("common.retry")} onPress={reset} />} />
+        </LedgerPage>
+      )}
+    >
+      <SharedLinksContent />
+    </ErrorBoundary>
   );
 }

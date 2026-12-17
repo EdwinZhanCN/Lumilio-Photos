@@ -68,7 +68,7 @@ test("a credential disconnects, and a new one is added through its challenge", a
   await app.waitFor("text:f***@example.com");
   await app.waitFor("text:Connected");
   await app.press("label:Disconnect");
-  await app.press("role:alertdialog >> label:Disconnect");
+  await app.press("role:alertdialog >> label:Disconnect Family");
   await app.waitUntil(() => calls.includes("disconnect"));
   await app.waitFor("text:Cloud credential disconnected.");
 

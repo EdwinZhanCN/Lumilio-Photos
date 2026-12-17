@@ -3,8 +3,9 @@
 // stay on disk. Rename changes the display name only.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field } from "lumilio-ui";
-import { Dialog } from "lumilio-ui/overlays";
+import { Alert, Button, Field, Skeleton } from "lumilio-ui";
+import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
+import { DefinitionList } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { toast } from "../../../lib/toast";
@@ -30,47 +31,47 @@ export function RemoveRepositoryDialog(props: { row: RepositoryRow; onClose: () 
       props.onDone();
     } catch (error) {
       failure.set(localizeAPIProblem(error, t("manage.repositories.removeFailed")));
+      throw error;
     } finally {
       pending.set(false);
     }
   }
-  const fact = (label: string, value: string) => (
-    <View class="flex-row gap-3">
-      <Text class="w-44 text-sm text-fg-muted">{label}</Text>
-      <Text class="text-sm text-fg">{value}</Text>
-    </View>
-  );
+  const count = (value: number | undefined) => (value ?? 0).toLocaleString();
+  // web/'s RemoveRepositoryModal: the safety sentence as the description, the
+  // removal impact as a definition list, the name typed to confirm.
   return (
-    <Dialog
+    <ConfirmDialog
       open
-      role="alertdialog"
+      destructive
+      size="md"
       title={t("manage.repositories.removeTitle", { name: props.row.name })}
+      description={t("manage.repositories.removeSafetyWarning")}
+      confirmLabel={t("manage.repositories.removeAction", { name: props.row.name })}
+      cancelLabel={t("common.cancel")}
+      confirmDisabled={!confirmed() || !impact()}
+      pending={pending()}
+      error={failure() || undefined}
+      onConfirm={remove}
       onClose={props.onClose}
-      footer={
-        <Button
-          variant="danger"
-          label={t("manage.repositories.removeAction", { name: props.row.name })}
-          disabled={!confirmed() || pending() || !impact()}
-          onPress={() => void remove()}
-        />
-      }
     >
       <View class="gap-4">
-        {impactFailed() ? (
-          <Alert tone="danger">{t("manage.repositories.removeImpactFailed")}</Alert>
-        ) : impact() ? (
-          <View class="gap-1">
-            {fact(t("manage.repositories.removeAssetCount"), String(impact()!.asset_count))}
-            {fact(t("manage.repositories.removeAlbumCount"), String(impact()!.album_count))}
-            {fact(t("manage.repositories.removeTaskCount"), String(impact()!.active_task_count))}
-            {fact(t("manage.repositories.removeCloudImportCount"), String(impact()!.cloud_import_count))}
-            {fact(t("manage.repositories.removeCatalogBytes"), formatBytes(impact()!.catalog_media_bytes ?? 0))}
-          </View>
-        ) : null}
-        {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-        <Field label={t("manage.repositories.removeConfirmationLabel", { name: props.row.name })} value={typed()} onChange={(value) => typed.set(value)} />
+        <If when={!impactFailed()} else={<Alert tone="danger">{t("manage.repositories.removeImpactFailed")}</Alert>}>
+          <If when={impact()} else={<View accessibilityState={{ busy: true }} class="gap-2"><Skeleton width={192} height={16} /><Skeleton width={160} height={16} /><Skeleton width={176} height={16} /></View>}>
+            <DefinitionList
+              labelWidth={176}
+              items={[
+                { label: t("manage.repositories.removeAssetCount"), value: count(impact()?.asset_count) },
+                { label: t("manage.repositories.removeAlbumCount"), value: count(impact()?.album_count) },
+                { label: t("manage.repositories.removeTaskCount"), value: count(impact()?.active_task_count) },
+                { label: t("manage.repositories.removeCloudImportCount"), value: count(impact()?.cloud_import_count) },
+                { label: t("manage.repositories.removeCatalogBytes"), value: formatBytes(impact()?.catalog_media_bytes ?? 0) },
+              ]}
+            />
+          </If>
+        </If>
+        <Field label={t("manage.repositories.removeConfirmationLabel", { name: props.row.name })} autoComplete="off" disabled={pending()} value={typed()} onChange={(value) => typed.set(value)} />
       </View>
-    </Dialog>
+    </ConfirmDialog>
   );
 }
 

@@ -1,8 +1,0 @@
-# nsh 0.9.0's nsh-testing does not build for wasm32: `Screen::chain` is
-# compiled out there while the pointer hit test calls it (longbridge/nsh#5348,
-# fixed on main by #5115, after v0.9.0). `nsh test --target web` builds it for
-# any app with a Rust ext. `task frontend:patch-nsh-testing` unpacks the
-# pinned crate with #5115's one-line change into target/ (gitignored); drop
-# this file and that task when nsh is upgraded past 0.9.0.
-[patch.crates-io]
-nsh-testing = { path = "target/vendor/nsh-testing-0.9.0" }

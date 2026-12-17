@@ -1,87 +1,182 @@
-// web/'s Processing page: the status sentence, the stages that
-// need attention (each failing stage with Retry all and its failed files:
-// FailedStage), and the pipeline: each stage's waiting, running and failed
-// work and its last activity. Diagnostics opens the background queues.
-import { signal, Text, View } from "nsh";
+// Settings, Processing (mirrors web/src/features/monitor/flows/processing/):
+// a status LedgerPage, read every 5 s while it is open. The StatusSentence
+// says whether anything needs the person, with when it was checked; the
+// AttentionGroup exists only while a stage has failed files (each FailedStage
+// with Retry all and its failed files); the Pipeline is web/'s PipelineTable
+// of each stage's waiting, running and failed work and its last activity, under
+// CollectionState's loading, empty and error states. Diagnostics opens the
+// background queues.
+import { computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Badge, Button, Heading, Spinner } from "lumilio-ui";
+import { Alert, Badge, Button, Skeleton } from "lumilio-ui";
+import { LedgerPage, PageHeader, Section } from "../../components/page";
+import { CollectionState, EmptyState, type CollectionStatus } from "../../components/collection";
+import { AttentionGroup, formatRelativeTime, StatusSentence, Timestamp } from "../../components/ledger";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "lumilio-ui/controls";
 import { effectiveLanguage } from "../../lib/preferences";
 import { api } from "../../lib/session";
 import { DiagnosticsDialog } from "./DiagnosticsDialog";
 import { FailedStage } from "./FailedStage";
-import { processingFacts, processingSentence, stageCount, stageLabel, type ProcessingStage, type ProcessingSummary } from "./processing";
-
-const when = (value?: string) => (value ? new Intl.DateTimeFormat(effectiveLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—");
+import { poll } from "./poll";
+import { processingFacts, processingSentence, processingTone, stageCount, stageLabel, unitLabel, type ProcessingStage, type ProcessingSummary } from "./processing";
 
 export function ProcessingPage() {
   const summary = signal<ProcessingSummary | null>(null);
   const failed = signal(false);
+  const checkedAt = signal<Date | null>(null);
+  // web/'s `pending={query.isFetching}`: the first read is already under way.
+  const fetching = signal(true);
   const diagnosticsOpen = signal(false);
-  const load = () =>
-    void api.GET("/api/v1/admin/processing", {}).then(
-      ({ data }) => (data ? (summary.set(data as ProcessingSummary), failed.set(false)) : failed.set(true)),
-      () => failed.set(true),
-    );
-  load();
-  const stages = () => ((summary() as { stages?: ProcessingStage[] } | null)?.stages ?? []) as ProcessingStage[];
-  return (
-    <View class="gap-6">
-      <View class="flex-row items-center gap-2">
-        <View class="flex-1">
-          <Heading level={1}>{t("monitor.processing.title")}</Heading>
-        </View>
-        <Button size="sm" variant="ghost" leadingIcon="lucide/refresh-cw" label={t("monitor.processing.refresh")} onPress={load} />
-        <Button size="sm" variant="ghost" leadingIcon="processing" label={t("monitor.processing.diagnostics.title")} onPress={() => diagnosticsOpen.set(true)} />
-      </View>
-      {summary() ? (
-        <Text class="text-sm text-fg">{processingSentence(processingFacts(summary()!))}</Text>
-      ) : failed() ? (
-        <Alert tone="warning">{t("monitor.processing.unreadable")}</Alert>
-      ) : (
-        <Spinner label={t("common.loading")} />
+  let latest = 0;
+  // Only the latest read counts; a read that fails keeps the last summary.
+  const read = async (initial = false) => {
+    const own = ++latest;
+    if (!initial) fetching.set(true);
+    try {
+      const { data } = await api.GET("/api/v1/admin/processing", {});
+      if (own !== latest) return;
+      if (!data) {
+        failed.set(true);
+        return;
+      }
+      summary.set(data as ProcessingSummary);
+      const generated = new Date((data as { generated_at?: string }).generated_at ?? Date.now());
+      checkedAt.set(Number.isNaN(generated.getTime()) ? new Date() : generated);
+      failed.set(false);
+    } catch {
+      if (own === latest) failed.set(true);
+    } finally {
+      if (own === latest) fetching.set(false);
+    }
+  };
+  let first = true;
+  poll(5000, () => {
+    const initial = first;
+    first = false;
+    return read(initial);
+  });
+  const refresh = () => void read();
+
+  const stages = computed(() => summary()?.stages ?? []);
+  const failedStages = computed(() => stages().filter((stage) => (stage.failed ?? 0) > 0));
+  const collection = computed<CollectionStatus>(() => (summary() ? (stages().length > 0 ? "ready" : "empty") : failed() ? "error" : "loading"));
+  const status = () => (
+    <If
+      when={summary()}
+      else={
+        <If when={failed()} else={<Skeleton width={256} height={20} />}>
+          <StatusSentence tone="attention">{t("monitor.processing.unreadable")}</StatusSentence>
+        </If>
+      }
+    >
+      {(current) => (
+        <StatusSentence
+          tone={processingTone(processingFacts(current()))}
+          caption={checkedAt() ? t("monitor.processing.checked", { time: formatRelativeTime(checkedAt()!, effectiveLanguage()) }) : undefined}
+        >
+          {processingSentence(processingFacts(current()))}
+        </StatusSentence>
       )}
-      {stages().some((stage) => (stage.failed ?? 0) > 0) ? (
-        <View class="gap-2">
-          <Heading level={2}>{t("monitor.processing.attention.label")}</Heading>
-          <Text class="text-xs text-fg-muted">{t("monitor.processing.attention.description")}</Text>
-          <View web={{ element: "ul" }} accessibilityLabel={t("monitor.processing.attention.label")}>
-            {stages()
-              .filter((stage) => (stage.failed ?? 0) > 0)
-              .map((stage) => (
-                <FailedStage stage={stage} onChanged={load} />
-              ))}
-          </View>
-        </View>
-      ) : null}
-      {stages().length > 0 ? (
-        <View class="gap-2">
-          <Heading level={2}>{t("monitor.processing.pipeline.label")}</Heading>
-          <Text class="text-xs text-fg-muted">{t("monitor.processing.pipeline.description")}</Text>
-          <View role="table" accessibilityLabel={t("monitor.processing.pipeline.label")} class="overflow-hidden rounded-lg border border-border">
-            <View role="row" class="flex-row items-center gap-4 bg-bg-sunken px-3.5 py-2">
-              <View role="columnheader" class="min-w-0 flex-1"><Text class="text-xs text-fg-subtle">{t("monitor.processing.pipeline.stage")}</Text></View>
-              <View role="columnheader" class="w-20 items-end"><Text class="text-xs text-fg-subtle">{t("monitor.processing.pipeline.waiting")}</Text></View>
-              <View role="columnheader" class="w-20 items-end"><Text class="text-xs text-fg-subtle">{t("monitor.processing.pipeline.running")}</Text></View>
-              <View role="columnheader" class="w-20 items-end"><Text class="text-xs text-fg-subtle">{t("monitor.processing.pipeline.failed")}</Text></View>
-              <View role="columnheader" class="w-44"><Text class="text-xs text-fg-subtle">{t("monitor.processing.pipeline.lastActivity")}</Text></View>
-            </View>
-            {stages().map((stage) => (
-              <View role="row" class="flex-row items-center gap-4 border-t border-border px-3.5 py-2">
-                <View role="cell" class="min-w-0 flex-1 flex-row items-center gap-2">
-                  <Text class="text-sm font-medium text-fg">{stageLabel(stage.id)}</Text>
-                  {stage.status === "attention" ? <Badge>{t("monitor.processing.state.failing")}</Badge> : null}
-                  {(stage.retrying ?? 0) > 0 ? <Badge>{t("monitor.processing.state.retrying", { what: stageCount(stage.unit, stage.retrying ?? 0) })}</Badge> : null}
-                </View>
-                <View role="cell" class="w-20 items-end"><Text class="text-sm text-fg">{String(stage.queued ?? 0)}</Text></View>
-                <View role="cell" class="w-20 items-end"><Text class="text-sm text-fg">{String(stage.running ?? 0)}</Text></View>
-                <View role="cell" class="w-20 items-end"><Text class={`text-sm ${(stage.failed ?? 0) > 0 ? "text-danger" : "text-fg"}`}>{String(stage.failed ?? 0)}</Text></View>
-                <View role="cell" class="w-44"><Text class="text-sm text-fg-muted">{when(stage.last_activity_at)}</Text></View>
+    </If>
+  );
+  const number = (value: number) => new Intl.NumberFormat(effectiveLanguage()).format(value);
+  // The table's own width (web/'s container queries for the columns it drops).
+  const tableWidth = signal(1024);
+  const stageState = (stage: ProcessingStage) =>
+    (stage.failed ?? 0) > 0 ? (
+      <Badge tone="warning" icon="lucide/triangle-alert">{t("monitor.processing.state.failing")}</Badge>
+    ) : (stage.retrying ?? 0) > 0 ? (
+      <Badge tone="warning" icon="lucide/rotate-cw">{t("monitor.processing.state.retrying", { what: stageCount(stage.unit, stage.retrying ?? 0) })}</Badge>
+    ) : null;
+  return (
+    <>
+      <LedgerPage
+        kind="status"
+        header={
+          <PageHeader
+            title={t("monitor.processing.title")}
+            actions={
+              <>
+                <Button variant="ghost" leadingIcon="lucide/refresh-cw" label={t("monitor.processing.refresh")} pending={fetching()} onPress={refresh} />
+                <Button leadingIcon="lucide/stethoscope" label={t("monitor.processing.diagnostics.title")} onPress={() => diagnosticsOpen.set(true)} />
+              </>
+            }
+          />
+        }
+        status={status()}
+        attention={
+          <AttentionGroup show={failedStages().length > 0} label={t("monitor.processing.attention.label")} description={t("monitor.processing.attention.description")}>
+            <Each of={failedStages()} key={(stage) => stage.id}>
+              {(stage) => <FailedStage stage={stage()} onChanged={refresh} />}
+            </Each>
+          </AttentionGroup>
+        }
+      >
+        <Section label={t("monitor.processing.pipeline.label")} description={t("monitor.processing.pipeline.description")}>
+          <View class="gap-3">
+            <If when={failed() && summary()}>
+              <Alert tone="warning">{t("monitor.processing.stale")}</Alert>
+            </If>
+            <CollectionState
+              status={collection()}
+              empty={<EmptyState title={t("monitor.processing.empty.title")} sentence={t("monitor.processing.empty.sentence")} />}
+              error={{ message: t("monitor.processing.unreadable"), onRetry: refresh }}
+            >
+              {/* web/'s PipelineTable: the state badge follows the stage's name in
+                  its cell (it never moves the counts), the unit is the caption
+                  under it, and a narrow table drops Running, then Last activity,
+                  rather than scroll sideways. */}
+              <View onLayout={(e) => tableWidth.set(e.bounds.size.width)}>
+                <Table label={t("monitor.processing.pipeline.label")}>
+                  <TableHead>
+                    <TableRow header>
+                      <TableHeaderCell>{t("monitor.processing.pipeline.stage")}</TableHeaderCell>
+                      <TableHeaderCell align="right" width={88}>{t("monitor.processing.pipeline.waiting")}</TableHeaderCell>
+                      <If when={tableWidth() >= 384}>
+                        <TableHeaderCell align="right" width={88}>{t("monitor.processing.pipeline.running")}</TableHeaderCell>
+                      </If>
+                      <TableHeaderCell align="right" width={88}>{t("monitor.processing.pipeline.failed")}</TableHeaderCell>
+                      <If when={tableWidth() >= 480}>
+                        <TableHeaderCell width={120}>{t("monitor.processing.pipeline.lastActivity")}</TableHeaderCell>
+                      </If>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    <Each of={stages()} key={(stage) => stage.id}>
+                      {(stage) => (
+                        <TableRow>
+                          <TableCell>
+                            <View testID={`stage-${stage().id}`} class="min-w-0 max-w-full">
+                              <View class="flex-row flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <Text class="text-sm font-medium text-fg">{stageLabel(stage().id)}</Text>
+                                {stageState(stage())}
+                              </View>
+                              <Text class="text-xs text-fg-muted">{unitLabel(stage().unit)}</Text>
+                            </View>
+                          </TableCell>
+                          <TableCell width={88} numeric zero={(stage().queued ?? 0) === 0}>{number(stage().queued ?? 0)}</TableCell>
+                          <If when={tableWidth() >= 384}>
+                            <TableCell width={88} numeric zero={(stage().running ?? 0) === 0}>{number(stage().running ?? 0)}</TableCell>
+                          </If>
+                          <TableCell width={88} numeric zero={(stage().failed ?? 0) === 0}>{number(stage().failed ?? 0)}</TableCell>
+                          <If when={tableWidth() >= 480}>
+                            <TableCell width={120} muted>
+                              <Timestamp value={stage().last_activity_at} />
+                            </TableCell>
+                          </If>
+                        </TableRow>
+                      )}
+                    </Each>
+                  </TableBody>
+                </Table>
               </View>
-            ))}
+            </CollectionState>
           </View>
-        </View>
-      ) : null}
-      {diagnosticsOpen() ? <DiagnosticsDialog onClose={() => diagnosticsOpen.set(false)} /> : null}
-    </View>
+        </Section>
+      </LedgerPage>
+      <If when={diagnosticsOpen()}>
+        <DiagnosticsDialog onClose={() => diagnosticsOpen.set(false)} />
+      </If>
+    </>
   );
 }

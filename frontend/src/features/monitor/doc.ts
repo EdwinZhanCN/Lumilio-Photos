@@ -7,7 +7,9 @@
  * ## State
  *
  * {@link processingState} is polled every 5 s for an administrator
- * ({@link pollProcessing}); the page reads its snapshot on open and on Refresh.
+ * ({@link pollProcessing}). While open, the page, each failing stage's files
+ * and the Diagnostics dialog read again every 5 s ({@link poll}, web/'s
+ * `refetchInterval`), and Refresh reads at once.
  *
  * ## Flows
  *
@@ -35,6 +37,7 @@
 import type { DiagnosticsDialog } from "./DiagnosticsDialog";
 import type { FailedStage } from "./FailedStage";
 import type { ProcessingPage } from "./ProcessingPage";
+import type { poll } from "./poll";
 import type { processingFacts, processingSentence } from "./processing";
 import type { buildDiagnosticText } from "./queues";
 import type { pollProcessing, processingState } from "./statusLine";

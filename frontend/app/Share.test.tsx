@@ -135,6 +135,7 @@ test("Shared links lists links by state and revokes one after confirming", async
   await app.press("label:Notifications, 1 unread");
   await app.waitFor("label:Notifications");
 
-  await app.press("label:Active 0");
+  // web/'s Tabs name a tab by its title; a count of zero is not drawn.
+  await app.press("label:Active");
   await app.waitFor("text:No links in this state");
 });

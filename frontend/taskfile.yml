@@ -1,4 +1,4 @@
-# Frontend (nsh 0.9) tasks. Runs in the frontend/ directory. nsh is the
+# Frontend (nsh 0.10) tasks. Runs in the frontend/ directory. nsh is the
 # bundler, checker and test runner (D3); scripts/gate.mjs adds the gates nsh
 # does not run: contracts 3, 5 and 6, and warnings as errors (S13).
 #
@@ -15,13 +15,11 @@ tasks:
     desc: Install the frontend workspace's npm dependencies
     cmds:
       - pnpm install
-      - ./scripts/patch-nsh-testing.sh
 
   install:ci:
     desc: Install the frontend workspace's npm dependencies with a frozen lockfile
     cmds:
       - pnpm install --frozen-lockfile
-      - ./scripts/patch-nsh-testing.sh
 
   contract:
     desc: Copy the generated OpenAPI types and Problem recovery table into packages/api (contract 2)
@@ -36,6 +34,11 @@ tasks:
     desc: Build host/host.js (the web host, its worker and BLAKE3 wasm inlined) from host/src
     cmds:
       - node scripts/build-host.mjs
+
+  map:
+    desc: Build assets/map/lumilio-map.js (the web host's map, with Leaflet and Supercluster) from host/src/map.js
+    cmds:
+      - node scripts/gen-map-lib.mjs
 
   icons:
     desc: Generate packages/ui's bundled icons from web/'s tier-one source and lucide-react
@@ -54,6 +57,7 @@ tasks:
       - node scripts/gate.mjs lint
       - node scripts/convert-locales.mjs --check
       - node scripts/build-host.mjs --check
+      - node scripts/gen-map-lib.mjs --check
       - node scripts/docs.mjs --check
       - '{{.STRICT}} nsh check'
       - cd {{.API_TESTS}} && {{.STRICT}} nsh check
@@ -77,6 +81,7 @@ tasks:
       - for f in $(find src -name "*.test.ts" -o -name "*.test.tsx" | sort); do {{.STRICT}} nsh test "$f" --target web {{if .CHROME_PATH}}--browser "{{.CHROME_PATH}}"{{end}} || exit 1; done
 
   package:
-    desc: Package the static web build into .nsh/out/
+    desc: Package the static web build into .nsh/out/ and hold its first-screen budget and split
     cmds:
       - '{{.STRICT}} nsh package --target web'
+      - node scripts/bundle-budget.mjs

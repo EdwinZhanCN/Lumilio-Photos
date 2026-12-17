@@ -1,63 +1,77 @@
-// web/'s Account settings (first slice): the profile (display name, saved
-// through /users/me/profile; username and role), and Security: Password opens
-// the change-password page, the authenticator app and passkeys show their
-// state (MFA status); the authenticator's Manage opens web/'s dialog, which
-// leads to the two-factor page (/mfa); the passkeys' Manage opens
-// PasskeysDialog. The avatar is a photo chosen on the Assets wall (as the
-// album cover), saved with the display name; the role's View permissions
-// opens PermissionsDialog.
-import { Image, signal, Text, View } from "nsh";
+// Settings, Account (mirrors web/src/features/settings/flows/account/): a
+// LedgerPage with the Profile section (photo, display name, username and
+// role, committed through the SaveBar to /users/me/profile) and the Security
+// section, whose rows each open a dialog (DESIGN.md): Password leads to the
+// change-password page, the authenticator app shows its state and leads to
+// enabling or disabling it, Passkeys lists and changes them. The photo is
+// chosen on the Assets wall, as an album cover is; the role's View
+// permissions opens PermissionsDialog.
+import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Badge, Button, Field, Heading } from "lumilio-ui";
+import { Badge, Button, Field } from "lumilio-ui";
+import { Avatar } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
+import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { DefinitionList, Group, Row } from "../../../components/ledger";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
-import { toast } from "../../../lib/toast";
 import { loadUser, user } from "../../auth";
 import { assetUrls } from "../../../lib/assets";
 import { AssetsWall, getBrowseItemAsset } from "../../assets";
+import { SaveBar, savedFlag } from "../SaveBar";
 import { PasskeysDialog } from "./PasskeysDialog";
+import { passkeySupportMessage, passkeySupportReason, type PasskeySupportReason } from "./passkeySupport";
 import { PermissionsDialog } from "./PermissionsDialog";
 
 type MFAStatus = { totp_enabled: boolean; passkey_count: number; recovery_codes_remaining: number };
 
-function Row(props: { name: string; description?: string; state?: string; action?: () => void; actionLabel?: string; extra?: unknown; leading?: unknown }) {
+/** web/'s DISPLAY_NAME_MAX_LENGTH. */
+const DISPLAY_NAME_MAX_LENGTH = 64;
+
+export function AccountSection(props: { navigate: (path: string) => void }) {
   return (
-    <View class="flex-row items-center gap-3 border-t border-border py-3">
-      {props.leading as never}
-      <View class="min-w-0 flex-1">
-        <Text class="text-sm font-medium text-fg">{props.name}</Text>
-        {props.description ? <Text class="text-xs text-fg-muted">{props.description}</Text> : null}
-      </View>
-      {props.extra as never}
-      {props.state ? <Badge>{props.state}</Badge> : null}
-      {props.action ? <Button size="sm" variant="secondary" label={props.actionLabel ?? ""} onPress={props.action} /> : null}
-    </View>
+    <LedgerPage header={<PageHeader title={t("settings.nav.account")} />}>
+      <If when={user()} else={<Text class="text-sm text-fg-muted">{t("common.loading")}</Text>}>
+        <ProfileSection />
+        <SecuritySection navigate={props.navigate} />
+      </If>
+    </LedgerPage>
   );
 }
 
-export function AccountSection(props: { navigate: (path: string) => void }) {
+/** The person's own photo, display name, username and role. */
+function ProfileSection() {
   const displayName = signal(user()?.display_name ?? "");
   const avatarId = signal(user()?.avatar_asset_id ?? "");
   const choosingAvatar = signal(false);
   const permissionsOpen = signal(false);
-  const failure = signal("");
+  const failure = signal<string | null>(null);
   const saving = signal(false);
-  const mfa = signal<MFAStatus | null>(null);
-  const authenticatorOpen = signal(false);
-  const passkeysOpen = signal(false);
-  const loadMFA = () => void api.GET("/api/v1/auth/mfa", {}).then(({ data }) => mfa.set((data as MFAStatus | undefined) ?? null), () => null);
-  loadMFA();
+  const justSaved = savedFlag();
   const dirty = () => displayName().trim() !== (user()?.display_name ?? "") || avatarId() !== (user()?.avatar_asset_id ?? "");
+  const resolvedName = () => user()?.display_name || user()?.username || "";
+  const roleLabel = () => (user()?.role === "admin" ? t("settings.users.roleAdmin") : t("settings.users.roleUser"));
+  const edit = (change: () => void) => {
+    justSaved.clear();
+    change();
+  };
+  const reset = () => {
+    displayName.set(user()?.display_name ?? "");
+    avatarId.set(user()?.avatar_asset_id ?? "");
+    failure.set(null);
+    justSaved.clear();
+  };
   async function save() {
+    if (!dirty() || saving()) return;
     saving.set(true);
-    failure.set("");
+    failure.set(null);
+    justSaved.clear();
     try {
       const { error, response } = await api.PATCH("/api/v1/users/me/profile", { body: { display_name: displayName().trim(), avatar_asset_id: avatarId() } as never });
       if (!response.ok) throw error;
       await loadUser();
-      toast(t("settings.section.saved"), { tone: "success" });
+      justSaved.flash();
     } catch (error) {
       failure.set(localizeAPIProblem(error, t("settings.account.saveError")));
     } finally {
@@ -65,99 +79,194 @@ export function AccountSection(props: { navigate: (path: string) => void }) {
     }
   }
   return (
-    <View class="gap-6">
-      <Heading level={1}>{t("settings.nav.account")}</Heading>
-      <View class="gap-2">
-        <Heading level={2}>{t("settings.account.profileInfo")}</Heading>
-        {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-        <View class="flex-row items-end gap-2">
-          <View class="w-80">
-            <Field label={t("settings.account.displayName")} hint={t("settings.account.displayNameHint")} maxLength={64} value={displayName()} onChange={(value) => displayName.set(value)} onSubmit={() => void save()} />
-          </View>
-          <Button variant="primary" label={t("common.save")} disabled={!dirty() || saving()} onPress={() => void save()} />
-        </View>
-        <Row name={t("settings.account.username")} description={user()?.username ?? ""} />
+    <Section label={t("settings.account.profileInfo")} description={t("settings.account.profileInfoHint")}>
+      <Group>
         <Row
-          name={t("settings.account.avatarPhoto")}
-          leading={
-            <View class="size-10 overflow-hidden rounded-full bg-bg-sunken">
-              {avatarId() ? <Image src={assetUrls.thumbnail(avatarId(), "medium")} accessibilityElementsHidden class="size-10" style={{ objectFit: "cover" }} /> : null}
-            </View>
+          leading={<Avatar name={resolvedName()} src={avatarId() ? assetUrls.thumbnail(avatarId(), "medium") : undefined} size={32} />}
+          name={resolvedName()}
+          description={`@${user()?.username ?? ""}`}
+          action={
+            <>
+              <If when={Boolean(avatarId())}>
+                <Button size="sm" variant="ghost" label={t("settings.account.removeAvatar")} onPress={() => edit(() => avatarId.set(""))} />
+              </If>
+              <Button size="sm" label={avatarId() ? t("settings.account.changeAvatar") : t("settings.account.chooseAvatar")} onPress={() => choosingAvatar.set(true)} />
+            </>
           }
-          extra={avatarId() ? <Button size="sm" variant="ghost" label={t("settings.account.removeAvatar")} onPress={() => avatarId.set("")} /> : null}
-          actionLabel={avatarId() ? t("settings.account.changeAvatar") : t("settings.account.chooseAvatar")}
-          action={() => choosingAvatar.set(true)}
         />
         <Row
-          name={t("settings.account.role")}
-          description={user()?.role === "admin" ? t("settings.users.roleAdmin") : t("settings.users.roleUser")}
-          extra={(user()?.permissions ?? []).length > 0 ? <Button size="sm" variant="ghost" label={t("settings.account.viewPermissions")} onPress={() => permissionsOpen.set(true)} /> : null}
-        />
-        {permissionsOpen() ? (
-          <PermissionsDialog
-            permissions={user()?.permissions ?? []}
-            role={user()?.role === "admin" ? t("settings.users.roleAdmin") : t("settings.users.roleUser")}
-            onClose={() => permissionsOpen.set(false)}
-          />
-        ) : null}
-        {choosingAvatar() ? (
-          <Dialog open scrollBody={false} title={t("settings.account.avatarPhoto")} onClose={() => choosingAvatar.set(false)} footer={<Button variant="ghost" label={t("common.cancel")} onPress={() => choosingAvatar.set(false)} />}>
-            <View class="h-112 w-160">
-              <AssetsWall
-                query={{ filter: { types: ["PHOTO"] } }}
-                onOpen={(browse, tile) => {
-                  const item = browse.item(tile);
-                  if (!item) return;
-                  avatarId.set(getBrowseItemAsset(item).asset_id);
-                  choosingAvatar.set(false);
-                }}
+          name={t("settings.account.displayName")}
+          description={t("settings.account.displayNameHint")}
+          action={
+            <View class="w-56">
+              <Field
+                size="sm"
+                hideLabel
+                label={t("settings.account.displayName")}
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
+                placeholder={user()?.username ?? undefined}
+                value={displayName()}
+                onChange={(value) => edit(() => displayName.set(value))}
+                onSubmit={() => void save()}
               />
             </View>
-          </Dialog>
-        ) : null}
-      </View>
-      <View class="gap-2">
-        <Heading level={2}>{t("settings.account.securityTitle")}</Heading>
-        <Row name={t("settings.account.passwordTitle")} actionLabel={t("settings.account.change")} action={() => props.navigate("/change-password")} />
+          }
+        />
+        <Row name={t("settings.account.username")} action={<Text class="font-mono text-xs text-fg-muted">{user()?.username ?? "—"}</Text>} />
+        <Row
+          name={t("settings.account.role")}
+          action={
+            <>
+              <If when={(user()?.permissions ?? []).length > 0}>
+                <Button size="sm" variant="ghost" label={t("settings.account.viewPermissions")} onPress={() => permissionsOpen.set(true)} />
+              </If>
+              <Badge>{roleLabel()}</Badge>
+            </>
+          }
+        />
+      </Group>
+      <SaveBar dirty={dirty()} saving={saving()} saved={justSaved.saved()} localizedError={failure()} onSave={() => void save()} onReset={reset} />
+      <If when={permissionsOpen()}>
+        <PermissionsDialog permissions={user()?.permissions ?? []} role={roleLabel()} onClose={() => permissionsOpen.set(false)} />
+      </If>
+      <If when={choosingAvatar()}>
+        {/* web/'s AvatarPickerDialog: a large dialog with no footer, the picker in a hairline frame. */}
+        <Dialog open size="lg" scrollBody={false} title={t("settings.account.avatarPhoto")} closeLabel={t("common.close")} onClose={() => choosingAvatar.set(false)}>
+          <View class="h-112 w-160 max-w-full overflow-hidden rounded-lg border border-border">
+            <AssetsWall
+              query={{ filter: { types: ["PHOTO"] } }}
+              onOpen={(browse, tile) => {
+                const item = browse.item(tile);
+                if (!item) return;
+                edit(() => avatarId.set(getBrowseItemAsset(item).asset_id));
+                choosingAvatar.set(false);
+              }}
+            />
+          </View>
+        </Dialog>
+      </If>
+    </Section>
+  );
+}
+
+/** Password, authenticator app, and passkeys: each row opens its own dialog. */
+function SecuritySection(props: { navigate: (path: string) => void }) {
+  const mfa = signal<MFAStatus | null>(null);
+  const mfaFailed = signal(false);
+  const open = signal<"password" | "authenticator" | "passkeys" | null>(null);
+  const leaving = signal(false);
+  const support = signal<PasskeySupportReason | null>(null);
+  const loadMFA = () =>
+    void api.GET("/api/v1/auth/mfa", {}).then(
+      ({ data, response }) => {
+        mfaFailed.set(!response.ok);
+        mfa.set((data as MFAStatus | undefined) ?? null);
+      },
+      () => mfaFailed.set(true),
+    );
+  loadMFA();
+  void passkeySupportReason().then(support.set, () => null);
+  const loading = () => !mfa() && !mfaFailed();
+  const totpEnabled = () => Boolean(mfa()?.totp_enabled);
+  const close = () => open.set(null);
+  // Both lead into the sign-in screens, which take the whole window.
+  const leave = (path: string) => {
+    leaving.set(true);
+    close();
+    props.navigate(path);
+  };
+  const failedBadge = () => <Badge tone="danger" variant="plain" icon="lucide/triangle-alert">{t("common.error")}</Badge>;
+  const enabledBadge = () => <Badge variant="plain" icon="lucide/check">{t("settings.account.mfa.enabledBadge")}</Badge>;
+  const quiet = (text: string) => <Text class="text-xs text-fg-muted">{text}</Text>;
+  return (
+    <Section label={t("settings.account.securityTitle")}>
+      <Group>
+        <Row
+          name={t("settings.account.passwordTitle")}
+          description={t("settings.account.passwordDescription")}
+          action={<Button size="sm" label={t("settings.account.change")} onPress={() => open.set("password")} />}
+        />
         <Row
           name={t("settings.account.mfa.authenticatorAppTitle")}
-          description={mfa()?.totp_enabled ? tn("settings.account.mfa.remainingCodes", mfa()!.recovery_codes_remaining) : undefined}
-          state={mfa() ? (mfa()!.totp_enabled ? t("settings.account.mfa.enabledBadge") : t("settings.account.mfa.disabledBadge")) : undefined}
-          actionLabel={t("settings.account.manage")}
-          action={mfa() ? () => authenticatorOpen.set(true) : undefined}
+          description={
+            loading()
+              ? t("common.loading")
+              : mfaFailed()
+                ? t("settings.account.mfa.statusLoadError")
+                : totpEnabled()
+                  ? tn("settings.account.mfa.remainingCodes", mfa()!.recovery_codes_remaining)
+                  : t("settings.account.mfa.notConfigured")
+          }
+          state={mfaFailed() ? failedBadge() : loading() ? null : totpEnabled() ? enabledBadge() : quiet(t("settings.account.mfa.disabledBadge"))}
+          action={<Button size="sm" label={t("settings.account.manage")} disabled={loading() || mfaFailed()} onPress={() => open.set("authenticator")} />}
         />
-        <Dialog
-          open={authenticatorOpen()}
-          onClose={() => authenticatorOpen.set(false)}
-          title={t("settings.account.mfa.authenticatorAppTitle")}
-          description={mfa()?.totp_enabled ? t("settings.account.mfa.enabledDescription") : t("settings.account.mfa.notConfigured")}
-          footer={[
-            <Button variant="ghost" label={t("common.cancel")} onPress={() => authenticatorOpen.set(false)} />,
-            <Button
-              variant={mfa()?.totp_enabled ? "danger" : "primary"}
-              label={mfa()?.totp_enabled ? t("settings.account.mfa.disableButton") : t("settings.account.mfa.enableButton")}
-              onPress={() => {
-                authenticatorOpen.set(false);
-                props.navigate(mfa()?.totp_enabled ? "/mfa?action=disable" : "/mfa?mfa=setup");
-              }}
-            />,
-          ]}
-        >
-          {mfa()?.totp_enabled ? (
-            <View class="flex-row gap-3">
-              <Text class="w-40 text-sm text-fg-muted">{t("settings.account.mfa.recoveryCodesTitle")}</Text>
-              <Text class="text-sm text-fg">{tn("settings.account.mfa.remainingCodes", mfa()!.recovery_codes_remaining)}</Text>
-            </View>
-          ) : null}
-        </Dialog>
         <Row
           name={t("settings.account.mfa.passkeyTitle")}
-          state={mfa() ? (mfa()!.passkey_count > 0 ? t("settings.account.mfa.enabledBadge") : t("settings.account.mfa.notEnrolled")) : undefined}
-          actionLabel={t("settings.account.manage")}
-          action={mfa() ? () => passkeysOpen.set(true) : undefined}
+          description={
+            loading()
+              ? t("common.loading")
+              : mfaFailed()
+                ? t("settings.account.mfa.passkeyLoadError")
+                : support()
+                  ? passkeySupportMessage(support()!)
+                  : t("settings.account.mfa.passkeyDescription")
+          }
+          state={mfaFailed() ? failedBadge() : loading() ? null : (mfa()?.passkey_count ?? 0) > 0 ? enabledBadge() : quiet(t("settings.account.mfa.notEnrolled"))}
+          action={<Button size="sm" label={t("settings.account.manage")} disabled={loading() || mfaFailed()} onPress={() => open.set("passkeys")} />}
         />
-        {passkeysOpen() ? <PasskeysDialog open totpEnabled={mfa()?.totp_enabled ?? false} onClose={() => passkeysOpen.set(false)} onChanged={loadMFA} /> : null}
-      </View>
-    </View>
+      </Group>
+      {/* web/'s PasswordDialog: the change happens on the sign-in screens and signs the person out. */}
+      <Dialog
+        open={open() === "password"}
+        size="sm"
+        onClose={close}
+        closeLabel={t("common.close")}
+        title={t("settings.account.passwordTitle")}
+        description={t("settings.account.passwordDescription")}
+        footer={
+          <>
+            <Button label={t("common.cancel")} onPress={close} />
+            <Button variant="primary" label={t("settings.account.passwordContinue")} pending={leaving()} onPress={() => leave("/change-password")} />
+          </>
+        }
+      />
+      {/* web/'s AuthenticatorDialog. */}
+      <Dialog
+        open={open() === "authenticator"}
+        size="sm"
+        onClose={close}
+        closeLabel={t("common.close")}
+        title={t("settings.account.mfa.authenticatorAppTitle")}
+        description={totpEnabled() ? t("settings.account.mfa.enabledDescription") : t("settings.account.mfa.notConfigured")}
+        footer={
+          <>
+            <Button label={t("common.cancel")} onPress={close} />
+            <Button
+              variant={totpEnabled() ? "danger" : "primary"}
+              label={totpEnabled() ? t("settings.account.mfa.disableButton") : t("settings.account.mfa.enableButton")}
+              pending={leaving()}
+              disabled={!mfa()}
+              onPress={() => leave(totpEnabled() ? "/mfa?action=disable" : "/mfa?mfa=setup")}
+            />
+          </>
+        }
+      >
+        <If when={totpEnabled()}>
+          <DefinitionList
+            labelWidth={160}
+            items={[{ label: t("settings.account.mfa.recoveryCodesTitle"), value: tn("settings.account.mfa.remainingCodes", mfa()?.recovery_codes_remaining ?? 0) }]}
+          />
+        </If>
+      </Dialog>
+      <If when={open() === "passkeys"}>
+        <PasskeysDialog
+          open
+          totpEnabled={totpEnabled()}
+          unsupported={support() ? passkeySupportMessage(support()!) : null}
+          onClose={close}
+          onChanged={loadMFA}
+        />
+      </If>
+    </Section>
   );
 }

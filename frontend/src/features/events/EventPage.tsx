@@ -1,13 +1,19 @@
-// web/'s Event page (EventDetailFlow, first slice): the Event's wall (the
-// Assets page in its Event variant) under a <header> banner with the title
-// (the name a person gave it, else its dates), its count and facts, and Share
-// (a frozen snapshot) and Edit name and visibility. Not yet here: the route
-// strip, Add assets, Merge, and the per-selection corrections.
+// web/'s Event page (EventDetailFlow): the Event's wall (the Assets page in
+// its Event variant) under web/'s PageHeader: the title (the name a person
+// gave it, else its dates), its count, one line of facts (its dates when
+// named, hidden, rebuilding, too large to share), Add assets, and More
+// actions: Share (a frozen snapshot), Edit name and visibility, Merge Events.
+// The route strip leads the wall; a selection can set the cover, split,
+// move or remove. Until the Event is read the page shows web/'s skeleton, or
+// its error with Retry.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Heading, Icon, IconButton } from "lumilio-ui";
+import { Button, Field, Icon, IconButton, Skeleton } from "lumilio-ui";
 import { Switch } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog, Menu } from "lumilio-ui/overlays";
+import { CollectionState } from "../../components/collection";
+import { PageHeader, TablePage } from "../../components/page";
+import { useBreadcrumbs } from "../../lib/breadcrumbs";
 import { tn } from "../../lib/i18n";
 import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
@@ -19,6 +25,7 @@ import { AddToEventDialog, MergeEventsDialog, MoveToEventDialog } from "./EventD
 import { loadEventRoute, RouteStrip, type RoutePoint } from "./RouteStrip";
 import { eventDateRange, eventName, eventTitle, type EventDetail, type EventPatch } from "./model";
 
+/** web/'s EventEditModal: name and visibility; Save only once something changed, its failure kept inside. */
 function EditDialog(props: { event: EventDetail; onClose: () => void; onSaved: () => void }) {
   const name = signal(props.event.title_override ?? "");
   const hidden = signal(Boolean(props.event.is_hidden));
@@ -32,7 +39,8 @@ function EditDialog(props: { event: EventDetail; onClose: () => void; onSaved: (
       else patch.clear_title_override = true;
     }
     if (hidden() !== Boolean(props.event.is_hidden)) patch.is_hidden = hidden();
-    if (Object.keys(patch).length === 0) return props.onClose();
+    if (Object.keys(patch).length === 0 || busy()) return;
+    failure.set("");
     busy.set(true);
     try {
       await patchEvent(props.event.event_id, patch);
@@ -45,25 +53,24 @@ function EditDialog(props: { event: EventDetail; onClose: () => void; onSaved: (
       busy.set(false);
     }
   }
+  const changed = () => name().trim() !== (props.event.title_override ?? "") || hidden() !== Boolean(props.event.is_hidden);
   return (
     <Dialog
       open
       title={t("events.edit.title")}
+      dismissible={!busy()}
+      error={failure() || undefined}
       onClose={props.onClose}
       footer={
-        <View class="flex-row gap-2">
-          <Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />
-          <Button variant="primary" label={t("common.save")} disabled={busy()} onPress={() => void save()} />
-        </View>
+        <>
+          <Button label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />
+          <Button variant="primary" label={t("common.save")} pending={busy()} disabled={!changed()} onPress={() => void save()} />
+        </>
       }
     >
       <View class="gap-4">
-        {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
         <Field label={t("events.edit.nameLabel")} hint={t("events.edit.nameHint")} placeholder={eventDateRange(props.event, effectiveLanguage())} value={name()} onChange={(value) => name.set(value)} onSubmit={() => void save()} />
-        <View class="gap-1">
-          <Switch label={t("events.edit.hiddenLabel")} checked={hidden()} onChange={(value) => hidden.set(value)} />
-          <Text class="text-xs text-fg-muted">{t("events.edit.hiddenHint")}</Text>
-        </View>
+        <Switch label={t("events.edit.hiddenLabel")} description={t("events.edit.hiddenHint")} checked={hidden()} onChange={(value) => hidden.set(value)} />
       </View>
     </Dialog>
   );
@@ -77,7 +84,8 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
   const pending = signal<{ kind: "split" | "remove" | "move"; mediaIds: string[]; assetIds: string[]; done: () => void } | null>(null);
   const route = signal<RoutePoint[]>([]);
   void loadEventRoute(props.eventId).then((points) => route.set(points), () => null);
-  const load = () =>
+  const load = () => {
+    failure.set("");
     void getEvent(props.eventId).then(
       (value) => {
         event.set(value);
@@ -86,6 +94,7 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
       },
       (error) => failure.set(localizeAPIProblem(error, t("events.detailError"))),
     );
+  };
   load();
   const reloadAll = () => {
     load();
@@ -120,16 +129,68 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
   }
   const locale = () => effectiveLanguage();
   const title = () => (event() ? eventTitle(event()!, locale(), t("events.undated")) : "");
+  useBreadcrumbs(() => [{ label: t("events.title"), to: "/collections/events" }, ...(title() ? [{ label: title() }] : [])]);
   const shareTooLarge = () => (event()?.displayable_count ?? 0) > 5000;
+
+  const named = () => Boolean(event() && eventName(event()!));
+  const hasFacts = () => Boolean(event() && (named() || event()!.is_hidden || event()!.pending_rebuild || shareTooLarge()));
+  // web/'s facts: one wrapping line under the title.
+  const facts = () => (
+    <View class="flex-row flex-wrap items-center gap-x-4">
+      <If when={named()}>
+        <Text class="text-sm text-fg-muted">{eventDateRange(event()!, locale())}</Text>
+      </If>
+      <If when={event()?.is_hidden}>
+        <View class="flex-row items-center gap-1">
+          <View class="text-fg-muted">
+            <Icon name="lucide/eye-off" size={14} />
+          </View>
+          <Text class="text-sm text-fg-muted">{t("events.hiddenSentence")}</Text>
+        </View>
+      </If>
+      <If when={event()?.pending_rebuild}>
+        <Text accessibilityLiveRegion="polite" class="text-sm text-fg-muted">{t("events.pendingRebuild")}</Text>
+      </If>
+      <If when={shareTooLarge()}>
+        <Text class="text-sm text-fg-muted">{t("events.shareTooLarge")}</Text>
+      </If>
+    </View>
+  );
 
   return (
     <View class="flex-1">
-      {failure() ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{failure()}</Alert>
-      ) : (
-        <View class="flex-1 gap-3">
-        <RouteStrip points={route()} playKey={`event:${props.eventId}`} label={t("events.routeLabel")} />
+      <If
+        when={event()}
+        else={
+          <TablePage
+            header={
+              <View web={{ element: "header" }} class="min-w-0 flex-row items-end">
+                <Skeleton width={192} height={24} />
+              </View>
+            }
+          >
+            <CollectionState
+              status={failure() ? "error" : "loading"}
+              empty={null}
+              loading={
+                <View class="gap-3">
+                  <View accessibilityElementsHidden class="w-full rounded-md bg-bg-sunken" style={{ height: 120 }} />
+                  {[0, 1].map(() => (
+                    <View class="flex-row gap-0.5">
+                      {[0, 1, 2, 3, 4].map(() => (
+                        <View accessibilityElementsHidden class="flex-1 rounded-md bg-bg-sunken" style={{ aspectRatio: 1 }} />
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              }
+              error={{ message: failure(), onRetry: load }}
+            />
+          </TablePage>
+        }
+      >
         <AssetsPage
+          lead={<RouteStrip points={route()} playKey={`event:${props.eventId}`} label={t("events.routeLabel")} />}
           path={props.path}
           assetId={props.assetId}
           navigate={props.navigate}
@@ -139,10 +200,10 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
               const mediaIds = [...new Set(logical.flatMap((item) => item.media_item_ids))];
               const single = logical.length === 1 && logical.every((item) => item.complete) && mediaIds.length === 1;
               return [
-                { id: "event-cover", label: t("events.setCover"), disabled: !single, separatorBefore: true },
-                { id: "event-split", label: t("events.splitBefore"), disabled: !single },
-                { id: "event-move", label: t("events.moveSelected"), disabled: logical.length === 0 },
-                { id: "event-remove", label: t("events.removeSelected"), disabled: mediaIds.length === 0, destructive: true },
+                { id: "event-cover", label: t("events.setCover"), icon: "lucide/image", disabled: !single, separatorBefore: true },
+                { id: "event-split", label: t("events.splitBefore"), icon: "lucide/scissors", disabled: !single },
+                { id: "event-move", label: t("events.moveSelected"), icon: "lucide/move-right", disabled: logical.length === 0 },
+                { id: "event-remove", label: t("events.removeSelected"), icon: "lucide/trash-2", disabled: mediaIds.length === 0, destructive: true },
               ];
             },
             onSelect: (id, assetIds, done, logical) => {
@@ -151,33 +212,29 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
               else pending.set({ kind: id === "event-split" ? "split" : id === "event-move" ? "move" : "remove", mediaIds, assetIds, done });
             },
           }}
-          header={(total) =>
-            <View web={{ element: "header" }} class="flex-1 flex-row items-start gap-2">
-              <View class="min-w-0 flex-1 gap-0.5">
-                <View class="flex-row items-baseline gap-2">
-                  <Heading level={1}>{title()}</Heading>
-                  {typeof total === "number" ? <Text class="text-sm text-fg-muted">{String(total)}</Text> : null}
-                </View>
-                {event() && eventName(event()!) ? <Text class="text-xs text-fg-subtle">{eventDateRange(event()!, locale())}</Text> : null}
-                {event()?.is_hidden ? <Text class="text-xs text-fg-subtle">{t("events.hiddenSentence")}</Text> : null}
-                {event()?.pending_rebuild ? <Text role="alert" class="text-xs text-fg-subtle">{t("events.pendingRebuild")}</Text> : null}
-                {shareTooLarge() ? <Text class="text-xs text-fg-subtle">{t("events.shareTooLarge")}</Text> : null}
-              </View>
-              <Button variant="ghost" size="sm" leadingIcon="lucide/plus" label={t("events.addMedia")} disabled={!event()} onPress={() => dialog.set("add")} />
-              <Menu
-                trigger={<IconButton size="sm" label={t("common.moreActions")} icon={<Icon name="lucide/ellipsis" />} disabled={!event()} onPress={() => undefined} />}
-                items={[
-                  { id: "share", label: t("common.share"), disabled: shareTooLarge() },
-                  { id: "edit", label: t("events.editAction") },
-                  { id: "merge", label: t("events.merge") },
-                ]}
-                onSelect={(id) => dialog.set(id as "edit" | "share" | "merge")}
-              />
-            </View>
-          }
+          header={() => (
+            <PageHeader
+              title={title()}
+              count={event()?.displayable_count ?? event()?.media_count}
+              facts={hasFacts() ? facts() : undefined}
+              actions={
+                <>
+                  <Button variant="ghost" leadingIcon="lucide/plus" label={t("events.addMedia")} disabled={dialog() === "add"} onPress={() => dialog.set("add")} />
+                  <Menu
+                    trigger={<IconButton label={t("common.moreActions")} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
+                    items={[
+                      { id: "share", label: t("common.share"), icon: "lucide/share-2", disabled: shareTooLarge() },
+                      { id: "edit", label: t("events.editAction"), icon: "lucide/pencil" },
+                      { id: "merge", label: t("events.merge"), icon: "lucide/merge" },
+                    ]}
+                    onSelect={(id) => dialog.set(id as "edit" | "share" | "merge")}
+                  />
+                </>
+              }
+            />
+          )}
         />
-        </View>
-      )}
+      </If>
       {dialog() === "merge" && event() ? <MergeEventsDialog eventId={props.eventId} title={title()} onClose={() => dialog.set(null)} onMerged={reloadAll} /> : null}
       {dialog() === "add" ? <AddToEventDialog eventId={props.eventId} onClose={() => dialog.set(null)} onAdded={reloadAll} /> : null}
       {pending()?.kind === "move" ? (

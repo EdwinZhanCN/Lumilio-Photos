@@ -1,73 +1,124 @@
-// web/'s Albums index: cover tiles, each opening its album, and New album.
-import { Image, signal, Text, View } from "nsh";
+// web/'s Albums index (AlbumsFlow) on the Table grammar: a PageHeader with the
+// count, the Repository scope and New album, then cover tiles (CoverTile in a
+// TileList), each opening its album, through CollectionState; the next page
+// loads as the end nears. The list follows the browse scope (web/'s
+// useAlbums(repositoryId)).
+import { effect, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Empty, Heading, Spinner } from "lumilio-ui";
+import { Button, Skeleton } from "lumilio-ui";
+import { PageHeader, TablePage } from "../../../components/page";
+import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../../components/collection";
 import { assetUrls } from "../../../lib/assets";
+import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
+import { browseRepositoryId } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
+import { ScopeSelect } from "../../repositories";
 import { AlbumFormDialog } from "./AlbumFormDialog";
 import { listAlbums, type Album } from "./api";
 
+const SLEEVES = Array.from({ length: 8 }, (_, i) => i);
+
+/** web/'s AlbumTilesSkeleton: eight square sleeves, each with a title bar, in the albums' own columns. */
+function AlbumTilesSkeleton() {
+  return (
+    <TileList each={SLEEVES} keyOf={(i) => String(i)} itemHeight={(width) => width + 24}>
+      {() => (
+        <View class="min-w-0 gap-2">
+          <View accessibilityElementsHidden class="w-full rounded-md bg-bg-sunken" style={{ aspectRatio: 1 }} />
+          <Skeleton width={96} height={16} />
+        </View>
+      )}
+    </TileList>
+  );
+}
+
 export function AlbumsPage(props: { navigate: (path: string) => void }) {
+  useBreadcrumbs(() => [{ label: t("collections.albums") }]);
   const albums = signal<Album[] | null>(null);
   const total = signal(0);
   const failure = signal("");
+  const moreFailed = signal(false);
   const loadingMore = signal(false);
   const creating = signal(false);
+  // Only the latest load counts: a new scope supersedes a page in flight.
+  let generation = 0;
   async function load(offset: number) {
-    loadingMore.set(offset > 0);
+    const mine = offset === 0 ? ++generation : generation;
+    // Nothing is written before the first await: the scope effect calls this.
+    if (offset > 0) loadingMore.set(true);
     try {
-      const page = await listAlbums(offset);
+      const page = await listAlbums(offset, browseRepositoryId() ?? undefined);
+      if (mine !== generation) return;
       albums.set(offset === 0 ? page.albums : [...(albums() ?? []), ...page.albums]);
       total.set(page.total);
       failure.set("");
+      moreFailed.set(false);
     } catch (error) {
-      failure.set(localizeAPIProblem(error, t("collections.albumsLoadError")));
+      if (mine !== generation) return;
+      if (offset > 0) moreFailed.set(true);
+      else failure.set(localizeAPIProblem(error, t("collections.albumsLoadError")));
     } finally {
-      loadingMore.set(false);
+      if (mine === generation) loadingMore.set(false);
     }
   }
-  void load(0);
+  // web/'s useAlbums keys on the browse scope: a new scope loads again.
+  effect(() => {
+    browseRepositoryId();
+    untracked(() => void load(0));
+  });
   const name = (album: Album) => album.album_name?.trim() || t("collections.untitled");
 
+  const status = (): CollectionStatus => (failure() && !albums()?.length ? "error" : albums() === null ? "loading" : albums()!.length === 0 ? "empty" : "ready");
   return (
-    <View class="flex-1 gap-4">
-      <View class="flex-row items-center gap-2">
-        <View class="flex-1 flex-row items-baseline gap-2">
-          <Heading level={1}>{t("collections.albums")}</Heading>
-          {albums() && albums()!.length > 0 ? <Text class="text-sm text-fg-muted">{String(total())}</Text> : null}
-        </View>
-        <Button variant="primary" size="sm" leadingIcon="lucide/plus" label={t("collections.newAlbum")} onPress={() => creating.set(true)} />
-      </View>
-      {failure() && !albums()?.length ? (
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void load(0)} />}>{failure()}</Alert>
-      ) : albums() === null ? (
-        <Spinner label={t("common.loading")} />
-      ) : albums()!.length === 0 ? (
-        <Empty icon="albums" title={t("collections.emptyAlbums")} description={t("collections.emptyAlbumsSentence")} />
-      ) : (
-        <View accessibilityLabel={t("collections.albums")} class="flex-row flex-wrap gap-4">
-          {albums()!.map((album) => {
-            const cover = album.display_cover_asset_id ?? album.cover_asset_id;
+    <TablePage
+      header={
+        <PageHeader
+          title={t("collections.albums")}
+          count={status() === "ready" ? total() : undefined}
+          actions={
+            <>
+              <ScopeSelect />
+              <Button variant="primary" leadingIcon="lucide/plus" label={t("collections.newAlbum")} onPress={() => creating.set(true)} />
+            </>
+          }
+        />
+      }
+    >
+      <CollectionState
+        status={status()}
+        loading={<AlbumTilesSkeleton />}
+        empty={<EmptyState icon="albums" title={t("collections.emptyAlbums")} sentence={t("collections.emptyAlbumsSentence")} />}
+        error={{ message: failure(), onRetry: () => void load(0) }}
+      >
+        <TileList
+          label={t("collections.albums")}
+          testID="albums-grid"
+          each={albums() ?? []}
+          keyOf={(album) => String(album.album_id)}
+          hasMore={(albums()?.length ?? 0) < total()}
+          moreStatus={loadingMore() ? "pending" : moreFailed() ? "error" : "idle"}
+          onLoadMore={() => void load(albums()?.length ?? 0)}
+        >
+          {(album) => {
+            const cover = () => album().display_cover_asset_id ?? album().cover_asset_id;
             return (
-              <View role="link" accessibilityLabel={name(album)} testID={`album-${album.album_id}`} onPress={() => props.navigate(`/collections/${album.album_id}`)} class="w-44 gap-1.5">
-                <View class="size-44 overflow-hidden rounded-md bg-bg-sunken">
-                  {cover ? <Image src={assetUrls.thumbnail(cover, "medium")} accessibilityElementsHidden class="size-44" style={{ objectFit: "cover" }} /> : null}
-                </View>
-                <Text class="text-sm font-medium text-fg">{name(album)}</Text>
-                {album.album_type === "bio" ? <Text class="text-xs text-accent-text">{t("collections.albumDetails.bioClip.badge")}</Text> : null}
-                <Text class="text-xs text-fg-muted">{tn("collections.albumTile.assetCount", album.asset_count ?? 0)}</Text>
-              </View>
+              <CoverTile
+                testID={`album-${album().album_id}`}
+                onPress={() => props.navigate(`/collections/${album().album_id}`)}
+                cover={cover() ? assetUrls.thumbnail(cover()!, "medium") : null}
+                title={name(album())}
+                caption={album().album_type === "bio" ? t("collections.albumDetails.bioClip.badge") : undefined}
+                countLabel={tn("collections.albumTile.assetCount", album().asset_count ?? 0)}
+              />
             );
-          })}
-        </View>
-      )}
-      {albums() && albums()!.length < total() ? (
-        <Button variant="ghost" size="sm" label={t("collectionState.loadMore")} disabled={loadingMore()} onPress={() => void load(albums()!.length)} />
-      ) : null}
-      {creating() ? (
-        <AlbumFormDialog onClose={() => creating.set(false)} onSaved={(album) => (album ? props.navigate(`/collections/${album.album_id}`) : void load(0))} />
-      ) : null}
-    </View>
+          }}
+        </TileList>
+      </CollectionState>
+      <If when={creating()}>
+        {/* web/ stays on the index after creating: the list loads again with the new album. */}
+        <AlbumFormDialog onClose={() => creating.set(false)} onSaved={() => void load(0)} />
+      </If>
+    </TablePage>
   );
 }

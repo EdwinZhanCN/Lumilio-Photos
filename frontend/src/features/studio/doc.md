@@ -8,6 +8,12 @@ and [FRAME_TEMPLATES](./frameTemplates.ts) expanded from `/assets/{id}/exif` via
 [extractFrameExif](./frameExif.ts) and [expandTemplate](./expandTemplate.ts)), text layers, undo,
 saving the edit to the asset's sidecar, and export.
 
+It is web/'s Workbench on the `canvas` surround: the one [TopBar](./TopBar.tsx), the
+[ToolRail](./ToolRail.tsx) (Develop, Crop, Frame, Text, Info) and a docked 360 px
+panel showing one tool (a bottom sheet and a bottom tool row below 768 px),
+and the [StatusBar](./StatusBar.tsx) (zoom, output size, working sentence, failure).
+Panels are built from [PanelSection](./PanelParts.tsx) and [ValueSlider](./PanelParts.tsx).
+
 ## State
 
 The adjustments ([Adjustments](./developConfig.ts)) and their history live in the page;
@@ -18,6 +24,12 @@ the shader.
 
 ```mermaid
 flowchart LR
+  StudioPage --> TopBar
+  StudioPage --> ToolRail
+  StudioPage --> StatusBar
+  StudioPage --> DevelopSections
+  StudioPage --> CropPanel
+  StudioPage --> InfoPanel
   StudioPage --> CropOverlay
   StudioPage --> FramePanel
   FramePanel --> expandTemplate

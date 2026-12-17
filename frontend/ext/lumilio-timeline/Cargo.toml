@@ -7,5 +7,5 @@ publish = false
 [workspace]
 
 [dependencies]
-nsh-core = "=0.9.0"
+nsh-core = "=0.10.0"
 timeline-core = { path = "../../crates/timeline-core" }

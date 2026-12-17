@@ -5,9 +5,9 @@
 // The tag section is web/'s TagPickerMenu (query, chosen, matches).
 // The location section is web/'s LocationSection: the box's four edges, and
 // Pick on map (a centre and a radius in km, Generate BBox: centerToBBox).
-// Not yet here: Use current location (a geolocation port) and a calendar for
-// the dates, which take YYYY-MM-DD as web/'s date inputs send.
-import { computed, Scroll, signal, Text, View } from "nsh";
+// Dates take YYYY-MM-DD as web/'s date inputs send.
+import { currentPosition, locationAvailability } from "../../../platform/location";
+import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Button, Field, type IconName } from "lumilio-ui";
@@ -41,6 +41,7 @@ function Section(props: { title: string; locked?: boolean; active?: boolean; onC
 function Choice(props: { label: string; value: string | undefined; options: { value: string; title: string }[]; locked?: boolean; onChange: (value: string | undefined) => void }) {
   return (
     <Select
+      size="sm"
       label={props.label}
       disabled={props.locked}
       value={props.value ?? ALL}
@@ -71,6 +72,23 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
   const locked = computed(() => createLockedFieldSet(props.lockedFields));
   const isLocked = (key: AssetUserFilterKey) => locked().has(key);
   const picking = signal(false);
+  const availability = resource(locationAvailability);
+  const locating = signal(false);
+  const locationFailed = signal(false);
+  async function locate() {
+    if (locating() || availability() !== "available") return;
+    locating.set(true);
+    locationFailed.set(false);
+    try {
+      const position = await currentPosition();
+      center.set({ ...center(), lat: String(position.lat), lon: String(position.lon) });
+      picking.set(true);
+    } catch {
+      locationFailed.set(true);
+    } finally {
+      locating.set(false);
+    }
+  }
   const center = signal({ lat: "", lon: "", radius: "5" });
   const set = <Key extends keyof FilterDraft>(key: Key, value: FilterDraft[Key]) => draft.set(filterDraftReducer(draft(), { type: "set", key, value }));
   const applied = computed(() => buildAssetUserFilter(draft(), props.initial, locked()));
@@ -141,6 +159,7 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
         </Section>
         <Section title={t("assets.filterTool.likeSection.title")} locked={isLocked("liked")}>
           <SegmentedControl
+            size="sm"
             label={t("assets.filterTool.likeSection.title")}
             value={draft().liked === undefined ? ALL : draft().liked ? "liked" : "unliked"}
             options={[
@@ -204,6 +223,7 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
         >
           <View class="gap-2">
             <Select
+              size="sm"
               label={t("assets.filterTool.filenameSection.title")}
               disabled={isLocked("filename")}
               value={draft().filenameOperator ?? "contains"}
@@ -216,6 +236,8 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
               onChange={(value) => set("filenameOperator", (value ?? "contains") as FilterDraft["filenameOperator"])}
             />
             <Field
+              size="sm"
+              hideLabel
               label={t("assets.filterTool.filenameSection.placeholder")}
               placeholder={t("assets.filterTool.filenameSection.placeholder")}
               disabled={isLocked("filename")}
@@ -268,6 +290,14 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
               ))}
             </View>
             <Button size="sm" variant="ghost" label={t("assets.filterTool.locationSection.pick_on_map")} disabled={isLocked("location")} onPress={() => picking.set(!picking())} />
+            <Button size="sm" label={locating() ? t("assets.filterTool.locationSection.locating") : t("assets.filterTool.locationSection.use_current_location")}
+              pending={locating()} disabled={isLocked("location") || availability() !== "available"} onPress={() => void locate()} />
+            <If when={availability() === "insecure" || availability() === "unsupported"}>
+              <Text class="text-xs text-fg-muted">{availability() === "insecure" ? t("assets.filterTool.locationSection.secure_context_required") : t("assets.filterTool.locationSection.current_location_unsupported")}</Text>
+            </If>
+            <If when={locationFailed()}>
+              <Text role="alert" class="text-xs text-danger">{t("assets.filterTool.locationSection.current_location_error")}</Text>
+            </If>
             {picking() ? (
               <View role="group" accessibilityLabel={t("assets.filterTool.locationSection.modal_title")} class="gap-2 rounded-md border border-border p-2">
                 <Text class="text-xs text-fg-muted">{t("assets.filterTool.locationSection.modal_description")}</Text>

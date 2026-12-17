@@ -51,6 +51,12 @@ test("Edit opens the asset in Studio; a slider changes the develop and Reset all
   await app.waitFor("label:Exposure");
   expect(app.enabled("label:Reset all adjustments")).toBe(false);
   // Drag the slider's thumb to the right.
+  // The preset list can put Exposure below the fold. Web drags start at
+  // the actual screen position, so reveal the thumb before dragging it.
+  const thumb = app.layout("label:Exposure");
+  if (thumb?.clipped) await app.scroll("label:Exposure", thumb.y - 500);
+  await app.waitUntil(() => app.layout("label:Exposure")?.clipped === false);
+  await app.wait(350);
   await app.drag("label:Exposure", { x: 80 });
   await app.waitUntil(() => app.enabled("label:Reset all adjustments"));
   // The readout beside Exposure shows the new stops (two decimals, above 0).
@@ -66,6 +72,11 @@ test("Edit opens the asset in Studio; a slider changes the develop and Reset all
   await app.press("label:Undo");
   await app.waitUntil(() => app.enabled("label:Reset all adjustments"));
   expect(app.texts().some((text) => /^\d\.\d\d$/.test(text) && Number(text) > 0)).toBe(true);
+  // The whole drag was one step (Slider's onChangeEnd closes it): one more
+  // Undo is back where Studio opened, not at a value the drag passed.
+  await app.press("label:Undo");
+  await app.waitUntil(() => !app.enabled("label:Reset all adjustments"));
+  expect(app.texts()).toContain("0.00");
   // web/'s Edited: the asset opened in Studio is on this device's list, which
   // Utilities counts, and Clear list forgets it.
   await app.press("label:Utilities");
@@ -103,6 +114,8 @@ test("Studio expands frame presets from EXIF, previews scrim and logo overlays, 
   });
   await app.press("label:Photo: IMG_1.jpg");
   await app.press("label:Edit");
+  // web/'s presets live in the Frame tool of the rail.
+  await app.press("label:Frame");
   await app.waitFor("label:Full");
   await app.waitUntil(() => !app.texts().includes("This photo has no camera EXIF, so presets that print camera details will come out sparse."));
 
