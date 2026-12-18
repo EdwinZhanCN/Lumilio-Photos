@@ -95,7 +95,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&
 // app's theme tokens, set as custom properties from the `palette` prop.
 const MAP_CSS = `
 .lm-map { position: absolute; inset: 0; }
-.lm-map .leaflet-container { width: 100%; height: 100%; background: var(--lm-bg-sunken); font-family: inherit; outline: none; border-radius: var(--lm-radius, 0); }
+.lm-map .leaflet-container { width: 100%; height: 100%; background: var(--lm-bg-sunken); font-family: Inter, ui-sans-serif, system-ui, sans-serif; outline: none; border-radius: var(--lm-radius, 0); }
 .lm-map .leaflet-tile-pane { filter: grayscale(0.85) contrast(0.95); }
 .lm-map.lm-dark .leaflet-tile-pane { filter: invert(1) grayscale(1) brightness(0.72) contrast(0.9); }
 .lm-map .leaflet-bar { border: 1px solid var(--lm-border-strong); border-radius: 6px; box-shadow: none; overflow: hidden; }

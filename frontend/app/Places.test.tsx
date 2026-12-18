@@ -162,3 +162,131 @@ test("Places loads the next page as the end nears, and a page that failed waits 
   expect(app.count("text:More could not be loaded.")).toBe(0);
   expect(offsets).toEqual([0, 60, 60]);
 });
+
+// `nativeProps` exists headless only; with --target web the real host map runs.
+function headless(app: { nativeProps: (selector: string) => unknown }) {
+  try {
+    app.nativeProps("id:places-map");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// A wall item as the list answers it (Assets.test.tsx's photo).
+function listed(n: number, extra: Record<string, unknown> = {}) {
+  const id = `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const taken = `2025-03-${String(28 - Math.min(27, Math.floor(n / 2))).padStart(2, "0")}T10:00:00Z`;
+  return {
+    id: `media:${id}`,
+    type: "media_item",
+    media_item: {
+      media_item_id: id,
+      media_kind: "photo",
+      composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
+      primary_asset: {
+        asset_id: id, content_id: id, type: "PHOTO", original_filename: `IMG_${n}.jpg`, mime_type: "image/jpeg", upload_time: taken, taken_time: taken,
+        lifecycle_state: "active", status: { state: "completed" }, owner_id: 1, width: 3000, height: 2000, duration: null, specific_metadata: {}, ...extra,
+      },
+    },
+  };
+}
+
+test("a photograph picked on the map opens in the viewer though the wall has not loaded it; one the wall lacks closes again", async () => {
+  const offsets: number[] = [];
+  const far = listed(52, { gps_latitude: 35.01, gps_longitude: 135.76 });
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`GET ${base}/api/v1/assets/*/tags`]: { body: { tags: [] } },
+      [`GET ${base}/api/v1/locations/clusters*`]: { body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35.02, centroid_longitude: 135.77, photo_count: 2, city: "Kyoto", geocode_status: "resolved" }], total: 1 } },
+      [`GET ${base}/api/v1/assets/map-points*`]: {
+        body: {
+          points: [
+            { asset_id: far.media_item.primary_asset.asset_id, gps_latitude: 35.01, gps_longitude: 135.76, original_filename: "IMG_52.jpg" },
+            { asset_id: "00000000-0000-4000-8000-000000009999", gps_latitude: 35.02, gps_longitude: 135.77, original_filename: "gone.jpg" },
+          ],
+          total: 2,
+        },
+      },
+      // The photo is on the wall's second page: the first 50 lack it.
+      [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
+        const offset = JSON.parse(request.body ?? "{}").pagination.offset;
+        offsets.push(offset);
+        const items = offset === 0 ? Array.from({ length: 50 }, (_, i) => listed(i + 1)) : [listed(51), far];
+        return { body: { items, limit: 50, offset, total_visible: 52 } };
+      },
+    },
+  });
+  await app.press("label:Map");
+  await app.waitFor("id:places-map");
+  if (headless(app)) await app.nativeEvent("id:places-map", "viewport", { west: 135, south: 34.5, east: 136.5, north: 35.5, lat: 35, lng: 135.75, zoom: 10 });
+  await app.waitFor("label:IMG_52.jpg", { timeout: 20000 });
+  // Its panel tile opens /assets/:id: the wall looks for it page by page, and the viewer opens on it.
+  await app.press("label:IMG_52.jpg");
+  await app.waitFor("id:viewer");
+  await app.waitFor("text:52 of 52");
+  expect(offsets).toEqual([0, 50]);
+  // web/'s ThemeScope "dark": what the viewer shows is dark in the light theme (its info map here).
+  await app.press("label:Toggle asset information");
+  await app.waitFor("id:info-map");
+  if (headless(app)) expect(app.nativeProps("id:info-map")).toMatchObject({ props: { dark: true } });
+  // The bar's Close (the info panel has one too).
+  await app.press("label:Close >> nth=0");
+  await app.waitFor("id:viewer", { state: "gone" });
+  await app.press("label:Map");
+  await app.waitFor("id:places-map");
+  if (headless(app)) expect(app.nativeProps("id:places-map")).toMatchObject({ props: { dark: false } });
+  // A photograph the wall does not hold: Locating, then the wall again.
+  await app.press("label:gone.jpg");
+  await app.waitFor("id:viewer-locating");
+  await app.waitFor("id:viewer-locating", { state: "gone", timeout: 5000 });
+  expect(app.count("id:viewer")).toBe(0);
+  await app.waitFor("label:Photo: IMG_1.jpg");
+});
+
+test("a photograph picked on the map while the wall's first page is still on its way opens once that page lands", async () => {
+  const offsets: number[] = [];
+  const far = listed(52);
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`GET ${base}/api/v1/auth/me`]: me,
+      [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+      [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`GET ${base}/api/v1/locations/clusters*`]: { body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35.02, centroid_longitude: 135.77, photo_count: 1, city: "Kyoto", geocode_status: "resolved" }], total: 1 } },
+      [`GET ${base}/api/v1/assets/map-points*`]: { body: { points: [{ asset_id: far.media_item.primary_asset.asset_id, gps_latitude: 35.01, gps_longitude: 135.76, original_filename: "IMG_52.jpg" }], total: 1 } },
+      // The wall's first page is slow: the photo is picked before it lands.
+      [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
+        const offset = JSON.parse(request.body ?? "{}").pagination.offset;
+        offsets.push(offset);
+        return offset === 0
+          ? { body: { items: Array.from({ length: 50 }, (_, i) => listed(i + 1)), limit: 50, offset, total_visible: 52 }, delay: 3000 }
+          : { body: { items: [listed(51), far], limit: 50, offset, total_visible: 52 } };
+      },
+    },
+  });
+  await app.press("label:Map");
+  await app.waitFor("id:places-map");
+  if (headless(app)) await app.nativeEvent("id:places-map", "viewport", { west: 135, south: 34.5, east: 136.5, north: 35.5, lat: 35, lng: 135.75, zoom: 10 });
+  await app.waitFor("label:IMG_52.jpg", { timeout: 20000 });
+  expect(offsets).toEqual([0]);
+  await app.press("label:IMG_52.jpg");
+  // The first page lands while the viewer looks for the photo: the next is asked for at once.
+  await app.waitFor("id:viewer", { timeout: 8000 });
+  await app.waitFor("text:52 of 52");
+  expect(offsets).toEqual([0, 50]);
+});

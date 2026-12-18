@@ -98,7 +98,7 @@ function Stars(props: { rating: number; onChange: (rating: number) => void; disa
     <View class="-ml-1.5 flex-row items-center">
       {[1, 2, 3, 4, 5].map((value) => (
         <Pressable label={tn("rating.stars", value)} pressed={value <= props.rating} disabled={props.disabled} onPress={() => props.onChange(value)} class={star}>
-          <Icon name="lucide/star" class={value <= props.rating ? "text-on-media" : "text-on-media-muted group-hover:text-on-media"} />
+          <Icon name="lucide/star" filled={value <= props.rating} class={value <= props.rating ? "text-on-media" : "text-on-media-muted group-hover:text-on-media"} />
         </Pressable>
       ))}
       <Pressable label={t("rating.unrated")} disabled={props.disabled || props.rating === 0} onPress={() => props.onChange(0)} class={star}>

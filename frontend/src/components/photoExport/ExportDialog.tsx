@@ -1,24 +1,37 @@
-// web/'s StudioExportDialog (the shared PhotoExportDialog with Studio's
-// formats and wording): format, quality (not for PNG, its percent under the
-// track), size (the maximum, a percent, or a long edge) and file name, with
-// the estimated output size and the file name shown as they change. No byte
-// estimate: the file is encoded only on export. While it runs the controls
-// are locked and the dialog cannot be dismissed; a failure shows inside it
-// and the settings are kept. A JPEG or WebP carries the original's EXIF (the
-// host worker); the note says so, as web/'s does. A PNG carries none.
+// web/'s PhotoExportDialog, shared by Studio (its edits, developed on the
+// device) and the viewer (the Server's export of the original): format,
+// quality (not for PNG, its percent under the track), size (the maximum, a
+// percent, or a long edge) and file name, with the output size and the file
+// name shown as they change. No byte estimate: the file is encoded only on
+// export. While it runs the controls are locked and the dialog cannot be
+// dismissed; a failure shows inside it and the settings are kept. The caller
+// names its source and what becomes of the metadata.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button, Field } from "lumilio-ui";
 import { Select, Slider } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
-import { DefinitionList } from "../../components/ledger";
+import { DefinitionList } from "../ledger";
 import { exportDimensions, photoExportFilename, type PhotoExportFormat, type PhotoExportSettings } from "../../lib/photoExport/model";
-import { FieldLabel } from "./PanelParts";
 
-const FORMATS: PhotoExportFormat[] = ["jpeg", "png", "webp"];
+function FieldLabel(props: { children: string }) {
+  return (
+    <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+      {props.children}
+    </Text>
+  );
+}
+
+const STUDIO_FORMATS: PhotoExportFormat[] = ["jpeg", "png", "webp"];
 
 export function ExportDialog(props: {
   open: boolean;
+  /** What is exported (web/'s sourceLabel). */
+  description: string;
+  /** What becomes of the metadata in this format (web/'s metadataNote). */
+  note: (format: PhotoExportFormat) => string;
+  /** The formats offered; Studio's three by default. */
+  formats?: PhotoExportFormat[];
   settings: () => PhotoExportSettings;
   onChange: (settings: PhotoExportSettings) => void;
   /** The composed output's pixel size: the crop, turned, with its frame. */
@@ -29,6 +42,7 @@ export function ExportDialog(props: {
 }) {
   const busy = signal(false);
   const failure = signal("");
+  const formats = () => props.formats ?? STUDIO_FORMATS;
   const s = () => props.settings();
   const set = (patch: Partial<PhotoExportSettings>) => props.onChange({ ...s(), ...patch });
   const longEdge = () => Math.max(props.width, props.height, 1);
@@ -51,7 +65,7 @@ export function ExportDialog(props: {
     <Dialog
       open={props.open}
       title={t("photoExport.title")}
-      description={t("photoExport.studioSource")}
+      description={props.description}
       closeLabel={t("common.close")}
       dismissible={!busy()}
       error={failure() || undefined}
@@ -79,10 +93,10 @@ export function ExportDialog(props: {
             label={t("photoExport.format")}
             value={s().format}
             onChange={(value) => {
-              const format = FORMATS.find((candidate) => candidate === value);
+              const format = formats().find((candidate) => candidate === value);
               if (format) set({ format });
             }}
-            options={FORMATS.map((format) => ({ value: format, title: format.toUpperCase() }))}
+            options={formats().map((format) => ({ value: format, title: format.toUpperCase() }))}
           />
         </View>
         <If when={s().format !== "png"}>
@@ -140,7 +154,7 @@ export function ExportDialog(props: {
             { label: t("photoExport.filename"), value: <Text class="font-mono text-sm text-fg">{photoExportFilename(s())}</Text> },
           ]}
         />
-        <Text class="text-xs text-fg-subtle">{s().format === "png" ? t("photoExport.pngMetadata") : t("photoExport.studioMetadata")}</Text>
+        <Text class="text-xs text-fg-subtle">{props.note(s().format)}</Text>
       </View>
     </Dialog>
   );

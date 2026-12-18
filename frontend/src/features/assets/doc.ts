@@ -10,7 +10,12 @@
  *
  * {@link createBrowse} owns one wall's pages, groups and justified rows; the
  * route (path and query) is the source of filters and the opened asset. The
- * viewer ({@link AssetViewer}) reads the browse it was opened from.
+ * viewer ({@link AssetViewer}) reads the browse it was opened from; an asset
+ * the loaded pages lack (opened from the map or a link) is looked for page
+ * by page, and one the wall does not hold closes the viewer, as in web/.
+ * web/ scopes the viewer dark; nsh's appearance is the app's, so the viewer
+ * holds it dark (`holdDarkScheme`) while it covers the app, and its menus,
+ * popovers and dialogs are dark with it.
  *
  * ## Flows
  *

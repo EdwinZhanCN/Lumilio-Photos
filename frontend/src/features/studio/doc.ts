@@ -62,7 +62,7 @@ import type { PanelSection, ValueSlider } from "./PanelParts";
 import type { StatusBar } from "./StatusBar";
 import type { ToolRail } from "./ToolRail";
 import type { TopBar } from "./TopBar";
-import type { ExportDialog } from "./ExportDialog";
+import type { ExportDialog } from "../../components/photoExport";
 import type { expandTemplate } from "./expandTemplate";
 import type { extractFrameExif } from "./frameExif";
 import type { FramePanel } from "./FramePanel";

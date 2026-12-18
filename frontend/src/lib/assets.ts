@@ -55,6 +55,16 @@ const withMediaToken = (url: string): string => {
 /** web/'s assetUrls, on the session origin. */
 export const assetUrls = {
   original: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/original`),
+  /** web/'s getExportUrl: the Server encodes the original as asked (no Studio edits). */
+  export: (id: string, params: { format: "jpeg" | "png" | "webp" | "avif"; quality?: number; maxWidth?: number; maxHeight?: number; filename?: string }) => {
+    const search = new URLSearchParams();
+    search.set("format", params.format);
+    if (params.quality != null) search.set("quality", String(params.quality));
+    if (params.maxWidth != null) search.set("max_width", String(params.maxWidth));
+    if (params.maxHeight != null) search.set("max_height", String(params.maxHeight));
+    if (params.filename) search.set("filename", params.filename);
+    return withMediaToken(`${session.origin}/api/v1/assets/${id}/export?${search.toString()}`);
+  },
   thumbnail: (id: string, size: "small" | "medium" | "large" | "waveform" = "small") =>
     withMediaToken(`${session.origin}/api/v1/assets/${id}/thumbnail?size=${size}`),
   webVideo: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/video/web`),

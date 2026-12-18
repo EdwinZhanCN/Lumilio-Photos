@@ -13,12 +13,12 @@
 // never during render (S2). A stack's members are few: they page in a
 // lumilio-ui MediaCarousel, its thumbnails under the photo.
 import { SidePanel, WorkbenchPage } from "../../../components/page";
-import { cleanup, computed, effect, Image, keymap, linkedSignal, List, reduceMotion, Scroll, signal, Text, untracked, Video, View, type ListRef, type VideoRef } from "nsh";
+import { cleanup, computed, createAnimatedValue, Easing, effect, Image, keymap, linkedSignal, List, reduceMotion, Scroll, signal, platform, Text, untracked, Video, View, windowSize, type ListRef, type VideoRef } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { MediaCarousel, MediaCarouselSlide, MediaCarouselThumbnail, MediaCarouselThumbnails, MediaCarouselTrack } from "lumilio-ui/carousel";
-import { Menu } from "lumilio-ui/overlays";
+import { Menu, Sheet } from "lumilio-ui/overlays";
 import { toast } from "../../../lib/toast";
-import { download } from "../../../platform/download";
+import { download, downloadAuthenticated } from "../../../platform/download";
 import { setLike } from "./assetEdits";
 import { InfoPanel } from "./InfoPanel";
 import { SimilarRail } from "./SimilarRail";
@@ -31,11 +31,13 @@ import { AgentPanel, askAbout, resizingPanel, viewerHostsPanel } from "../../age
 import { IconButton, Icon } from "lumilio-ui";
 import { Lightbox } from "lumilio-ui/overlays";
 import { HERO_MOTION, hero, heroKey, moveHero } from "../hero";
-import { assetUrls, refreshMediaToken } from "../../../lib/assets";
-import { effectiveLanguage } from "../../../lib/preferences";
+import { assetUrls, refreshMediaToken, type Asset } from "../../../lib/assets";
+import { effectiveLanguage, holdDarkScheme } from "../../../lib/preferences";
 import type { Browse } from "../browse";
 import { getBrowseItemAsset } from "../model/browseItems";
-import { isVideo } from "../model/mediaTypes";
+import { isPhoto, isVideo } from "../model/mediaTypes";
+import { ExportDialog } from "../../../components/photoExport";
+import { defaultPhotoExportSettings, exportBaseName, exportDimensions, photoExportFilename, PHOTO_EXPORT_FORMATS, type PhotoExportSettings } from "../../../lib/photoExport/model";
 import { formatCaptureStamp } from "./formatCapture";
 
 const numbers = new Intl.NumberFormat();
@@ -64,7 +66,8 @@ function Page(props: { browse: Browse; tile: number; width: number; height: numb
     const boxH = Math.max(1, props.height - INSET * 2);
     if (!w || !h) return { width: boxW, height: boxH };
     const ratio = w / h;
-    const width = Math.min(boxW, boxH * ratio);
+    // Contained in the stage, never larger than the original (web/'s max size).
+    const width = Math.min(boxW, boxH * ratio, w);
     return { width, height: width / ratio };
   };
   const isVid = computed(() => Boolean(asset() && isVideo(asset()!)));
@@ -276,18 +279,64 @@ export function AssetViewer(props: {
   const title = () =>
     asset() ? formatCaptureStamp(asset()!.taken_time ?? asset()!.upload_time, asset()!.capture_offset_minutes, effectiveLanguage(), "short") : "";
   const total = () => props.browse.state().total;
+  /** web/'s NARROW_QUERY (max-width: 639px): the bar keeps fewer tools and the info is a drawer. */
+  const narrow = () => windowSize().width < 640;
+  /** web/'s pointer-coarse:hidden, as near as nsh tells: not on a phone. */
+  const pointerEdges = () => !narrow() && platform.os !== "ios" && platform.os !== "android";
   const showInfo = signal(false);
   const showSimilar = signal(false);
+  // web/'s AssetExportDialog: the Server encodes the original (no Studio edits).
+  const exporting = signal<{ asset: Asset; settings: PhotoExportSettings } | null>(null);
+  const openExport = (current: Asset) => exporting.set({ asset: current, settings: defaultPhotoExportSettings(current.original_filename) });
+  async function exportOriginal() {
+    const job = exporting();
+    if (!job) return;
+    const { asset: current, settings } = job;
+    await refreshMediaToken();
+    // Equal bounds give a long edge whatever the EXIF orientation (web/'s exportPhoto).
+    const size = exportDimensions(current.width ?? 0, current.height ?? 0, settings.sizeMode);
+    const maxSize =
+      settings.sizeMode.kind === "original" ? undefined : size ? Math.max(size.width, size.height) : settings.sizeMode.kind === "longEdge" ? settings.sizeMode.longEdge : undefined;
+    const url = assetUrls.export(current.asset_id, {
+      format: settings.format,
+      quality: Math.round(settings.quality * 100),
+      maxWidth: maxSize,
+      maxHeight: maxSize,
+      filename: exportBaseName(settings.filename),
+    });
+    await downloadAuthenticated(url, {}, photoExportFilename(settings));
+    toast(t("photoExport.completed"));
+  }
+  // web/'s ThemeScope "dark": the viewer and what it opens (menus, popovers,
+  // dialogs, the info map) are dark whatever the theme. The app's appearance
+  // is held dark from the end of the viewer's fade in, when it covers the
+  // app, to the start of its fade out, so the page under it never changes
+  // while it shows through.
+  let releaseDark: (() => void) | null = null;
+  const holdDark = () => {
+    if (!releaseDark && !untracked(() => props.closing)) releaseDark = holdDarkScheme();
+  };
+  const letDarkGo = () => {
+    releaseDark?.();
+    releaseDark = null;
+  };
+  effect(() => {
+    if (props.closing) untracked(letDarkGo);
+  });
+  cleanup(letDarkGo);
   const moreDialog = signal<"share" | "album" | "retry" | null>(null);
   const confirmDelete = signal(false);
   // Liked, shown at once and reverted when the Server refuses (web/'s optimistic like).
   const likedOverride = signal<{ tile: number; liked: boolean } | null>(null);
   const liked = () => (likedOverride()?.tile === index() ? likedOverride()!.liked : Boolean(asset()?.liked));
+  // web/'s like: the heart fills and pops once; unliking only empties it.
+  const heartScale = createAnimatedValue(1);
   async function toggleLike() {
     const current = asset();
     if (!current) return;
     const tile = index();
     const next = !liked();
+    if (next && !reduceMotion()) void heartScale.keyframes([1, 1.3, 1], { duration: 240, easing: Easing.bezier(0.2, 0, 0, 1) });
     likedOverride.set({ tile, liked: next });
     try {
       await setLike(current.asset_id, next);
@@ -316,7 +365,7 @@ export function AssetViewer(props: {
     );
 
   return (
-    <Lightbox label={asset()?.original_filename ?? t("assets.mediaThumbnail.asset_alt_text")} onClose={close} closing={props.closing} onExited={props.onExited}>
+    <Lightbox label={asset()?.original_filename ?? t("assets.mediaThumbnail.asset_alt_text")} onClose={close} closing={props.closing} onEntered={holdDark} onExited={props.onExited}>
       {/* A stack's carousel is the viewer's region itself. */}
       <View role={props.stack ? undefined : "region"} accessibilityLabel={props.stack ? undefined : t("assets.viewer.label")} class="flex-1">
         <If when={!props.closing && !resizingPanel()}>
@@ -337,37 +386,43 @@ export function AssetViewer(props: {
                   </Text>
                 </If>
               </View>
-              {/* DESIGN.md's viewer bar: favourite, share, edit, download, info, more
-                  (web/'s order, with Ask and Similar before them). */}
+              {/* web/'s AssetViewerActions: Ask, favourite, share, edit, download,
+                  info, more. Narrow (web/'s max-width 639) keeps favourite,
+                  download, info and more; share and edit move into more. */}
               <View class="flex-row items-center gap-1">
-                <IconButton
-                  onMedia
-                  label={t("lumilio.viewer.ask")}
-                  icon={<Icon name="lucide/sparkles" />}
-                  disabled={!asset()}
-                  onPress={askAbout}
-                />
+                <If when={!narrow()}>
+                  <IconButton onMedia label={t("lumilio.viewer.ask")} icon={<Icon name="ai" />} disabled={!asset()} onPress={askAbout} />
+                </If>
                 <IconButton
                   onMedia
                   label={t("assets.mediaViewer.toggleLike")}
-                  icon={<Icon name="lucide/heart" />}
+                  icon={
+                    <View style={{ scale: heartScale }}>
+                      <Icon name="lucide/heart" filled={liked()} />
+                    </View>
+                  }
                   pressed={liked()}
                   disabled={!asset()}
                   onPress={() => void toggleLike()}
                 />
-                <If when={props.onSimilar}>
-                  <IconButton onMedia label={t("assets.mediaViewer.similar")} icon={<Icon name="lucide/images" />} pressed={showSimilar()} disabled={!asset()} onPress={() => showSimilar.set(!showSimilar())} />
-                </If>
-                <IconButton onMedia label={t("exportModal.share")} icon={<Icon name="lucide/share-2" />} disabled={!asset()} onPress={() => moreDialog.set("share")} />
-                <If when={props.onEdit}>
-                  <IconButton onMedia label={t("common.edit")} icon={<Icon name="lucide/pencil" />} disabled={!asset()} onPress={() => props.onEdit!(asset()!.asset_id)} />
+                <If when={!narrow()}>
+                  <IconButton onMedia label={t("exportModal.share")} icon={<Icon name="lucide/share-2" />} disabled={!asset()} onPress={() => moreDialog.set("share")} />
+                  <If when={props.onEdit}>
+                    <IconButton onMedia label={t("common.edit")} icon={<Icon name="lucide/pencil" />} disabled={!asset() || !isPhoto(asset()!)} onPress={() => props.onEdit!(asset()!.asset_id)} />
+                  </If>
                 </If>
                 <Menu
+                  align="end"
                   trigger={<IconButton onMedia label={t("assets.viewer.download")} icon={<Icon name="lucide/download" />} disabled={!asset()} onPress={() => undefined} />}
-                  items={[{ id: "original", label: t("exportModal.downloadOriginal") }]}
-                  onSelect={() => {
+                  items={[
+                    { id: "original", label: t("exportModal.downloadOriginal"), icon: "lucide/cloud-download" },
+                    ...(asset() && isPhoto(asset()!) ? [{ id: "export", label: t("photoExport.title"), icon: "lucide/image-down" as const }] : []),
+                  ]}
+                  onSelect={(id) => {
                     const current = asset();
-                    if (current) void download(assetUrls.original(current.asset_id), current.original_filename);
+                    if (!current) return;
+                    if (id === "export") openExport(current);
+                    else void refreshMediaToken().then(() => download(assetUrls.original(current.asset_id), current.original_filename));
                   }}
                 />
                 <IconButton
@@ -378,17 +433,27 @@ export function AssetViewer(props: {
                   onPress={() => showInfo.set(!showInfo())}
                 />
                 <Menu
+                  align="end"
                   trigger={<IconButton onMedia label={t("assets.assetsPageHeader.moreActions")} icon={<Icon name="lucide/ellipsis" />} disabled={!asset()} onPress={() => undefined} />}
                   items={[
-                    { id: "album", label: t("exportModal.addToAlbum") },
-                    { id: "original", label: t("exportModal.viewOriginal") },
-                    { id: "retry", label: t("exportModal.retryProcessing") },
-                    { id: "trash", label: t("delete.confirm"), destructive: true, separatorBefore: true },
+                    ...(narrow()
+                      ? [
+                          { id: "share", label: t("exportModal.share"), icon: "lucide/share-2" as const },
+                          ...(props.onEdit ? [{ id: "edit", label: t("common.edit"), icon: "lucide/pencil" as const, disabled: !asset() || !isPhoto(asset()!) }] : []),
+                        ]
+                      : []),
+                    { id: "album", label: t("exportModal.addToAlbum"), icon: "lucide/book-plus" },
+                    ...(props.onSimilar ? [{ id: "similar", label: t("assets.mediaViewer.similar"), icon: "lucide/images" as const }] : []),
+                    { id: "original", label: t("exportModal.viewOriginal"), icon: "lucide/square-arrow-out-up-right" },
+                    { id: "retry", label: t("exportModal.retryProcessing"), icon: "lucide/refresh-cw" },
+                    { id: "trash", label: t("delete.confirm"), icon: "lucide/trash-2", destructive: true, separatorBefore: true },
                   ]}
                   onSelect={(id) => {
                     const current = asset();
                     if (!current) return;
                     if (id === "trash") confirmDelete.set(true);
+                    else if (id === "similar") showSimilar.set(true);
+                    else if (id === "edit") props.onEdit?.(current.asset_id);
                     else if (id === "original") void refreshMediaToken().then(() => openExternal(assetUrls.original(current.asset_id)));
                     else moreDialog.set(id as "share" | "album" | "retry");
                   }}
@@ -398,7 +463,7 @@ export function AssetViewer(props: {
           }
           panel={
             <>
-              <If when={Boolean(showInfo() && asset())}>
+              <If when={Boolean(showInfo() && asset() && !narrow())}>
                 {/* web/'s 360 px SidePanel, titled Info with its close: it pushes the picture, which refits. */}
                 <SidePanel onMedia width={360} title={t("assets.viewer.info")} onClose={() => showInfo.set(false)}>
                   <InfoPanel asset={asset()!} navigate={props.navigate} onChange={(next) => props.browse.patch(index(), next)} />
@@ -531,15 +596,21 @@ export function AssetViewer(props: {
                     );
                   })()}
                 </If>
-                {/* web/'s previous and next at the edges (shown on hover there). */}
-                <If when={index() > 0}>
-                  <View class="absolute left-3 top-1/2">
-                    <IconButton onMedia label={t("common.previous")} icon={<Icon name="lucide/chevron-left" />} onPress={() => go(index() - 1)} />
+                {/* web/'s previous and next: an 80 px zone at each edge shows its
+                    large button over a scrim while the pointer is in it or the
+                    focus is on it; none on a phone, where the swipe pages. */}
+                <If when={index() > 0 && pointerEdges()}>
+                  <View class="absolute inset-y-0 left-0 w-20 justify-center pl-3 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100">
+                    <View class="self-start rounded-md bg-scrim">
+                      <IconButton onMedia size="lg" label={t("common.previous")} icon={<Icon name="lucide/chevron-left" />} onPress={() => go(index() - 1)} />
+                    </View>
                   </View>
                 </If>
-                <If when={index() < props.browse.loadedCount - 1}>
-                  <View class="absolute right-3 top-1/2">
-                    <IconButton onMedia label={t("common.next")} icon={<Icon name="lucide/chevron-right" />} onPress={() => go(index() + 1)} />
+                <If when={index() < props.browse.loadedCount - 1 && pointerEdges()}>
+                  <View class="absolute inset-y-0 right-0 w-20 items-end justify-center pr-3 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100">
+                    <View class="rounded-md bg-scrim">
+                      <IconButton onMedia size="lg" label={t("common.next")} icon={<Icon name="lucide/chevron-right" />} onPress={() => go(index() + 1)} />
+                    </View>
                   </View>
                 </If>
                 {/* Keyed by the asset: another photo asks again. */}
@@ -555,6 +626,21 @@ export function AssetViewer(props: {
         </WorkbenchPage>
         </Frame>
         <AgentPanel inViewer />
+        {/* web/'s narrow info: a drawer from the bottom over the picture. */}
+        <Sheet
+          side="bottom"
+          widthClass="w-full"
+          open={Boolean(showInfo() && asset() && narrow())}
+          title={t("assets.viewer.info")}
+          closeLabel={t("common.close")}
+          onClose={() => showInfo.set(false)}
+        >
+          <Scroll style={{ maxHeight: Math.round(windowSize().height * 0.75) }}>
+            <If when={asset()}>
+              <InfoPanel asset={asset()!} navigate={props.navigate} onChange={(next) => props.browse.patch(index(), next)} />
+            </If>
+          </Scroll>
+        </Sheet>
 
         <If when={moreDialog() === "share" && asset()}>
           <ShareDialog source={{ kind: "asset_snapshot", assetIds: [asset()!.asset_id] }} onClose={() => moreDialog.set(null)} />
@@ -576,6 +662,22 @@ export function AssetViewer(props: {
               void props.browse.reload();
             }}
           />
+        </If>
+        <If when={exporting()}>
+          {(job) => (
+            <ExportDialog
+              open
+              description={t("photoExport.assetSource")}
+              note={() => t("photoExport.serverMetadata")}
+              formats={[...PHOTO_EXPORT_FORMATS]}
+              settings={() => exporting()?.settings ?? job().settings}
+              onChange={(settings) => exporting.set({ asset: job().asset, settings })}
+              width={job().asset.width ?? 0}
+              height={job().asset.height ?? 0}
+              onExport={exportOriginal}
+              onClose={() => exporting.set(null)}
+            />
+          )}
         </If>
       </View>
     </Lightbox>

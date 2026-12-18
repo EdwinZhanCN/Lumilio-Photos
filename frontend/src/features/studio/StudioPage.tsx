@@ -34,7 +34,7 @@ import { expandWithInk } from "./expandTemplate";
 import { extractFrameExif, hasSufficientExif, type FrameExif } from "./frameExif";
 import { findTemplate } from "./frameTemplates";
 import { collectExportLogos } from "./logoRegistry";
-import { ExportDialog } from "./ExportDialog";
+import { ExportDialog } from "../../components/photoExport";
 import { defaultPhotoExportSettings, exportLongEdge, photoExportFilename, PHOTO_EXPORT_MIME, type PhotoExportSettings } from "../../lib/photoExport/model";
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
 import { localizeAPIProblem } from "../../lib/problem";
@@ -670,6 +670,8 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       </If>
       <ExportDialog
         open={exportOpen()}
+        description={t("photoExport.studioSource")}
+        note={(format) => (format === "png" ? t("photoExport.pngMetadata") : t("photoExport.studioMetadata"))}
         settings={exportSettings}
         onChange={exportSettings.set}
         width={asset() ? edited().width : 0}

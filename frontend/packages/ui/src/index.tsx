@@ -18,14 +18,18 @@ export interface IconProps {
   label?: string;
   /** Optional semantic text-colour class (for example `text-fg-muted`). */
   class?: string;
+  /** A line icon filled with its colour too (web/'s `fill-current`: a liked heart, a rated star). */
+  filled?: boolean;
 }
 
-const iconSources = new Map<IconName, string>();
-const iconSource = (name: IconName) => {
-  let src = iconSources.get(name);
+const iconSources = new Map<string, string>();
+const iconSource = (name: IconName, filled = false) => {
+  const key = filled ? `${name}:filled` : name;
+  let src = iconSources.get(key);
   if (!src) {
-    src = "data:image/svg+xml;utf8," + encodeURIComponent(ICONS[name]);
-    iconSources.set(name, src);
+    const svg = filled ? ICONS[name].replace('fill="none"', 'fill="#000"') : ICONS[name];
+    src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    iconSources.set(key, src);
   }
   return src;
 };
@@ -35,7 +39,7 @@ export function Icon(props: IconProps) {
   const size = () => props.size ?? 16;
   return (
     <Image
-      src={iconSource(props.name)}
+      src={iconSource(props.name, props.filled)}
       class={props.class ? `tint-current ${props.class}` : "tint-current"}
       style={{ width: size(), height: size() }}
       accessibilityLabel={props.label}
@@ -587,12 +591,14 @@ export function TextLink(props: {
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
 export type BadgeVariant = "outline" | "plain";
 
+// web/'s outlined Badge (DESIGN.md "a neutral outlined badge"): no fill, the
+// tone's border (the strong hairline, or the tone's colour at 30%).
 const badgeBox: Record<BadgeTone, string> = {
-  neutral: "border-border bg-bg-raised",
-  accent: "border-accent bg-accent-soft",
-  success: "border-border bg-bg-raised",
-  warning: "border-border bg-bg-raised",
-  danger: "border-danger bg-bg-raised",
+  neutral: "border-border-strong",
+  accent: "border-accent-text/30",
+  success: "border-success/30",
+  warning: "border-warning/30",
+  danger: "border-danger/30",
 };
 const badgeText: Record<BadgeTone, string> = {
   neutral: "text-fg-muted",
@@ -740,14 +746,14 @@ function BusyMark() {
   return <View accessibilityElementsHidden class="animate-spin rounded-full border-2 border-border border-t-accent" style={{ width: 14, height: 14 }} />;
 }
 
-export function Spinner(props: { label: string; size?: number }) {
+export function Spinner(props: { label: string; size?: number; /** Over a photo or the media black: the on-media roles. */ onMedia?: boolean }) {
   const size = () => props.size ?? 16;
   return (
     <View
       role="progressbar"
       accessibilityLabel={props.label}
       accessibilityState={{ busy: true }}
-      class="animate-spin rounded-full border-2 border-border border-t-accent"
+      class={`animate-spin rounded-full border-2 ${props.onMedia ? "border-on-media-border border-t-on-media" : "border-border border-t-accent"}`}
       style={{ width: size(), height: size() }}
     />
   );

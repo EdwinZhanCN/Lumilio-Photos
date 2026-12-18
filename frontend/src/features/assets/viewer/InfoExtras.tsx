@@ -117,9 +117,9 @@ export function OCRSection(props: { assetId: string; navigate?: (path: string) =
         </View>
       ) : result() === null ? (
         <View class="flex-row flex-wrap items-baseline gap-x-1">
-          <Text class="text-sm text-on-media-muted">{t("assets.ocr.unavailable")}</Text>
+          <Text class="min-w-0 shrink text-sm text-on-media-muted">{t("assets.ocr.unavailable")}</Text>
           <If when={props.navigate}>
-            <TextLink tone="onMedia" label={t("assets.info.openProcessing")} onPress={() => props.navigate?.("/settings/processing")} />
+            <TextLink label={t("assets.info.openProcessing")} onPress={() => props.navigate?.("/settings/processing")} />
           </If>
         </View>
       ) : lines().length === 0 ? (

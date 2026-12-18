@@ -13,7 +13,7 @@
 // `lifecycle: "missing"` is the same flow for a Repository's Missing view
 // (`/storage/:repositoryId/missing`): Remove missing items for the selection
 // or the whole view, confirmed, with web/'s copy (no files are deleted).
-import { computed, resource, Scroll, signal, Text, untracked, View } from "nsh";
+import { computed, effect, resource, Scroll, signal, Text, untracked, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { contribute } from "../../lib/agent/contextStore";
 import { tn } from "../../lib/i18n";
@@ -21,10 +21,10 @@ import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
 import { api } from "../../lib/session";
 import { t } from "nsh/i18n";
-import { Button, FilterChips, SelectionBar } from "lumilio-ui";
+import { Button, FilterChips, SelectionBar, Spinner } from "lumilio-ui";
 import { PageActive, PageHeader, TablePage } from "../../components/page";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
-import { ConfirmDialog, Dialog, Menu, type MenuEntry } from "lumilio-ui/overlays";
+import { ConfirmDialog, Dialog, Lightbox, Menu, type MenuEntry } from "lumilio-ui/overlays";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { AssetsWall } from "./AssetsWall";
@@ -135,7 +135,11 @@ export function AssetsPage(props: {
   // web/'s time jump: an unloaded month reopens the wall at its list offset.
   const jumped = signal<TimelineBucket | null>(null);
   const browse = signal<Browse | null>(null);
-  if (props.assetId) void loadViewer();
+  // The viewer's code loads with the first photo the route names: at once,
+  // or later on a page kept since (a photo opened from the map or a link).
+  effect(() => {
+    if (props.assetId && !untracked(viewerModule)) void loadViewer();
+  });
   // web/'s stack carousel: a stack's members in the viewer, over the wall.
   const stackView = signal<{ browse: Browse; tile: number } | null>(null);
   async function openStack(wall: Browse, tile: number) {
@@ -236,7 +240,23 @@ export function AssetsPage(props: {
   const viewerOpen = computed(() => openTile() >= 0 && viewerModule() !== null);
   // The viewer stays mounted through its exit fade after its route is gone.
   const exiting = signal(false);
-  const viewerShown = computed(() => viewerOpen() || (exiting() && viewerModule() !== null && browse() !== undefined));
+  const viewerShown = computed(() => viewerOpen() || (exiting() && viewerModule() !== null && browse() !== null));
+  // web/'s locating: a photo opened from elsewhere (the map, a link) that the
+  // loaded pages lack is looked for page by page, over a black layer; one the
+  // wall does not hold at all closes the viewer.
+  const locating = computed(() => {
+    const wall = browse();
+    return Boolean(props.assetId) && wall !== null && !wall.state().loading && openTile() < 0;
+  });
+  effect(() => {
+    if (!locating()) return;
+    const wall = browse()!;
+    const state = wall.state();
+    if (state.loadingMore || state.error) return;
+    if (state.hasMore) return void untracked(() => wall.loadMore());
+    const timer = setTimeout(() => props.navigate(`${base}${untracked(searchWithout)}`, true), 500);
+    return () => clearTimeout(timer);
+  });
   const commit = (next: ReturnType<typeof route>) => {
     const search = serializeAssetBrowseParams(next, params()).toString();
     props.navigate(pathname() + (search ? `?${search}` : ""), true);
@@ -700,9 +720,27 @@ export function AssetsPage(props: {
       {stackView() && viewerModule() ? (
         (() => {
           const { AssetViewer } = viewerModule()!;
-          return <AssetViewer browse={stackView()!.browse} tile={stackView()!.tile} stack onShow={() => undefined} onClose={() => stackView.set(null)} />;
+          return <AssetViewer browse={stackView()!.browse} tile={stackView()!.tile} stack navigate={props.navigate} onShow={() => undefined} onClose={() => stackView.set(null)} />;
         })()
       ) : null}
+      {/* web/'s viewer before it knows its slide: black, with what it waits for. */}
+      <If when={Boolean(props.assetId) && !viewerShown()}>
+        <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(`${base}${searchWithout()}`)}>
+          <View testID="viewer-locating" class="flex-1 items-center justify-center p-6">
+            <View class="items-start gap-2">
+              <View class="flex-row items-center gap-2">
+                <Spinner onMedia label={locating() ? t("assets.all.locating_asset") : t("assets.all.loading_assets")} />
+                <Text class="text-sm text-on-media">{locating() ? t("assets.all.locating_asset") : t("assets.all.loading_assets")}</Text>
+              </View>
+              <If when={locating()}>
+                <Text class="text-xs text-on-media-muted">
+                  {browse()?.state().hasMore ? t("assets.all.loading_more_data") : t("assets.all.asset_not_available")}
+                </Text>
+              </If>
+            </View>
+          </View>
+        </Lightbox>
+      </If>
       {viewerShown() ? (
         (() => {
           const { AssetViewer } = viewerModule()!;
@@ -725,6 +763,7 @@ export function AssetsPage(props: {
                 hero.set(null);
               }}
               startMs={Number(params().get("t_ms")) || undefined}
+              navigate={props.navigate}
               onEdit={(assetId) => props.navigate(`/studio?assetId=${encodeURIComponent(assetId)}`)}
               onSimilar={(queryId, hitId) => props.navigate(`/assets${hitId ? `/${hitId}` : ""}?similar=${encodeURIComponent(queryId)}`)}
             />

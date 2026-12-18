@@ -502,6 +502,50 @@ test("the viewer's info panel shows the facts, saves the rating, and the heart l
   expect(puts.toSorted()).toEqual(['like {"liked":true}', 'rating {"rating":4}']);
 });
 
+test("the viewer's bar is web/'s: Download offers the original and Export photo, More offers Similar, and Export photo saves the Server's export", async () => {
+  const downloads: { url?: string; filename?: string }[] = [];
+  const network = {
+    ...signedIn,
+    [`POST ${base}/api/v1/assets/list`]: { body: { items: [photo(1, "2025-03-10T10:00:00Z")], limit: 50, offset: 0, total_visible: 1 } },
+    [`GET ${base}/api/v1/assets/*/tags`]: { body: { tags: [] } },
+  };
+  let app;
+  let headless = true;
+  try {
+    app = await open("./App.tsx", {
+      platform: "web",
+      width: 1400,
+      height: 1000,
+      network,
+      host: { handlers: { ...locks.handlers, "download.fetch": (data: unknown) => (downloads.push(data as never), "IMG_1.jpg") } },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+    headless = false;
+    app = await open("./App.tsx", { platform: "web", width: 1400, height: 1000, network });
+  }
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.waitFor("id:viewer");
+  // Ask, favourite, share, edit, download, info, more; Similar is in More (web/'s order).
+  for (const label of ["Ask Lumilio about this asset", "Toggle liked status", "Share", "Download", "Toggle asset information", "More actions"]) await app.waitFor(`label:${label}`);
+  expect(app.count("id:viewer >> label:Similar")).toBe(0);
+  await app.press("label:More actions");
+  for (const label of ["Add to album", "Similar", "View Original in New Tab", "Retry Processing", "Move to Trash"]) await app.waitFor(`label:${label}`);
+  await app.keyboard.press("escape");
+  await app.waitFor("label:Add to album", { state: "gone" });
+  await app.waitFor("id:viewer");
+  await app.press("label:Download");
+  await app.waitFor("label:Download Original");
+  await app.press("label:Export photo");
+  await app.waitFor("text:Exports this photo without Studio edits.");
+  if (!headless) return;
+  await app.press("label:Export");
+  await app.waitUntil(() => downloads.length === 1);
+  expect(downloads[0].url).toContain("/api/v1/assets/00000000-0000-4000-8000-000000000001/export?format=jpeg&quality=");
+  expect(downloads[0].filename).toBe("IMG_1-lumilio.jpg");
+  await app.waitFor("text:Exports this photo without Studio edits.", { state: "gone" });
+});
+
 test("the viewer's info shows the OCR text and the BioCLIP field guide with its reference", async () => {
   const references: string[] = [];
   const app = await openApp({

@@ -58,6 +58,20 @@ architecture/reactivity. Each finding below is marked:
   - Headless tests drive the map through `app.nativeProps` and
     `app.nativeEvent`. A native target registers the same name from the
     app's crate later. Until then its view stays empty.
+- **M3. The viewer holds the app dark** (2026-12-17, owner report).
+  - web/ pins the viewer, and every menu, popover, dialog and tooltip it
+    opens, to the dark theme (`ThemeScope`, `data-theme="dark"` carried to
+    portals). nsh's appearance belongs to the whole app (`setColorScheme`;
+    `token()` and classes have no subtree scope), so in the light theme
+    the viewer's menus, info panel badges, fields, tag popover and dialogs
+    were light.
+  - Fix: `holdDarkScheme()` (`src/lib/preferences.ts`) shows the app dark
+    until released, then the user's theme again. The viewer holds it from
+    the end of its `Lightbox` fade in (`onEntered`), when it covers the
+    app, to the start of its fade out, so the page under it never changes
+    while it shows through.
+  - Kept on purpose: the viewer chrome and info text use the on-media roles,
+    which do not move during the fades.
 - **M2. Shared elements pair only within one layout root** (verified).
   - `Overlay` is a root (`nsh-core/src/core/mod.rs` `is_root`; `shared.rs`
     `shared_root`; `animation.md`: "views pair within a Dialog or an
@@ -166,6 +180,53 @@ architecture/reactivity. Each finding below is marked:
   `lumilio-ui/carousel` styles it (`MediaCarousel*`): slides, and a
   scrolling row of thumbnail pagination items whose indicator springs
   natively.
+
+- **Map to viewer** (done; owner report). `/assets/:id` opened the viewer
+  only on a loaded tile, and AssetsPage loaded the viewer's code only when
+  it was created with an asset, so a photo picked on the map (usually past
+  the wall's first page, on the page kept since start) showed nothing. Now
+  the page loads the code with any routed asset and looks for the asset
+  page by page under web/'s "Locating asset…" layer; one the wall lacks
+  closes it. `browse.loadMore` also freed its in-flight page only after
+  that page's state landed, so a reaction to the state (the locate) could
+  not ask for the next; a page now frees the way just before its state.
+- **Viewer bar and info** (done; owner report). web/'s order and icons
+  (Ask is the tier-one `ai`), a filled heart that pops, Download with
+  Download Original and Export photo (the Server's export, through the
+  shared `components/photoExport` dialog), More with icons and Similar,
+  Share and Edit moving into More below 640 px, the info a bottom sheet
+  there, edge buttons shown on hover at 40 px over a scrim, menus aligned
+  to their trigger's end, rated stars filled, outlined badges as web/'s,
+  the picture never larger than the original, and the OCR "Open
+  Processing" link (the page now passes `navigate`).
+- **Late baseline refinements** (2026-12-17, verified on `radxa-x4` 2026-12-18):
+  - `host/src/map.js` sets `Inter, ui-sans-serif, system-ui, sans-serif` on
+    `.leaflet-container` (rebuilt `assets/map/lumilio-map.js`).
+  - `src/features/assets/viewer/InfoExtras.tsx` drops `tone="onMedia"` on
+    the OCR "Open Processing" `TextLink` to match `web/` (`accent-text`)
+    and adds `min-w-0 shrink` on the preceding sentence so it wraps cleanly.
+  - `app/Places.test.tsx` adds two tests covering map-to-viewer locating
+    (second page and in-flight first page), missing-asset close, and M3's
+    `dark` prop transition (`info-map` true, `places-map` false after close).
+  - `app/Assets.test.tsx` adds a test covering the viewer bar order, `More`
+    (`Similar`), `Download` (`Download Original` and `Export photo`), and
+    the Server export request (`download.fetch`).
+  - `src/features/studio/ExportDialog.tsx` moved to shared
+    `src/components/photoExport/ExportDialog.tsx` (re-exported by `index.ts`).
+  - Baseline gates on `radxa-x4` (after `task frontend:install:ci` for
+    `leaflet 1.9.4` / `supercluster 8.0.1`): `gate.mjs lint` clean (69
+    routes); `task frontend:check` clean; `task frontend:test` clean (app
+    137/137, 50 `src/` suites, API 7/7, gallery 23/23; 410 allowlisted
+    upstream warnings, zero others); `task frontend:test:web` app 136/137
+    (only the upstream `Slider` drag failure in `Studio.test.tsx`, also
+    reproduced on gallery `Slider.test.tsx` and a 30-line standalone
+    `nsh/base` `Slider` app) plus 50/50 `src/` suites in Chromium;
+    `task frontend:package` clean (18.0 MB total; first screen 8 files,
+    5,675,539 B of 5,900,000 B: `nsh.wasm` 4,838,686 B, `app.js` 484,113 B,
+    `nsh.js` 277,587 B, Inter 400/500/600 72,388 B; `lumilio-map.js`
+    187 KB, `nsh-text-view`, `nsh-math`, `nsh-plot`, `nsh-shader`,
+    `nsh-carousel`, `nsh-audio`, `nsh-menu`, `nsh-overlays`, `nsh-toast`,
+    `nsh-crypto`, `lumilio-timeline` and Studio fonts all stay `onDemand`).
 
 ### Phase 3: navigation (one PR, owner review first)
 

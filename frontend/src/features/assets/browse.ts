@@ -103,7 +103,8 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     if (changedFrom !== null) rows.set(snapshot(changedFrom, rows()));
   }
 
-  async function fetchPage() {
+  /** One page; `settle` lets the next go just before this one's state lands. */
+  async function fetchPage(settle: () => void) {
     const mine = generation;
     await refreshMediaToken();
     const search = query.search?.trim();
@@ -128,14 +129,16 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     } catch (error) {
       // A transport failure is the wall's error state too, not a page that
       // stays loading.
+      settle();
       if (mine === generation) state.set({ ...state(), loading: false, loadingMore: false, error });
       return;
     }
-    if (mine !== generation) return;
+    if (mine !== generation) return settle();
     const data = response.data as
       | { items?: unknown; total_visible?: number; top_items?: unknown; result_items?: unknown; results_total_visible?: number; top_results_meta?: { enabled?: boolean; degraded?: boolean } }
       | undefined;
     if (!data) {
+      settle();
       state.set({ ...state(), loading: false, loadingMore: false, error: response.error ?? new Error("list failed") });
       return;
     }
@@ -165,6 +168,8 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     add(browseGroups.map((group) => group.items), browseGroups.map((group) => group.key), scales);
     offset += loaded;
     const hasMore = typeof total === "number" ? offset < total : loaded >= PAGE_SIZE;
+    // Free before the state lands: what reacts to it may ask for the next page.
+    settle();
     state.set({ loading: false, loadingMore: false, hasMore: hasMore && loaded > 0, error: null, total });
   }
 
@@ -172,10 +177,16 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   function loadMore(): Promise<void> {
     if (inflight || !state().hasMore || state().error) return inflight ?? Promise.resolve();
     if (!state().loading) state.set({ ...state(), loadingMore: true });
-    inflight = fetchPage().finally(() => {
-      inflight = null;
-    });
-    return inflight;
+    // The page frees the way itself just before its state lands, so a
+    // reaction to that state (the viewer looking for an asset) can ask for
+    // the next; `finally` frees it when the page threw.
+    let run: Promise<void> | null = null;
+    const settle = () => {
+      if (inflight === run) inflight = null;
+    };
+    run = fetchPage(settle).finally(settle);
+    inflight = run;
+    return run;
   }
 
   /** Starts over (a new filter, or after a mutation). */

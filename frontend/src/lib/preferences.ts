@@ -39,8 +39,25 @@ function normalizeTheme(value: unknown): ThemePreference {
 }
 const normalizeLanguage = (value: unknown): Language | null => (value === "en" || value === "zh" ? value : null);
 
+// Surfaces that are dark whatever the theme (web/'s ThemeScope "dark": the
+// viewer, with its menus, popovers and dialogs). nsh's appearance is the
+// app's, not a subtree's, so such a surface holds it dark while it covers
+// the app (holdDarkScheme) and the theme comes back once none does.
+const darkHolds = new Set<symbol>();
+const applyScheme = () => setColorScheme(darkHolds.size > 0 ? "dark" : theme().followSystem ? "system" : theme().mode);
+
+/** Shows the app dark until the returned release is called (each release once). */
+export function holdDarkScheme(): () => void {
+  const hold = Symbol("dark");
+  darkHolds.add(hold);
+  applyScheme();
+  return () => {
+    if (darkHolds.delete(hold)) applyScheme();
+  };
+}
+
 function apply() {
-  setColorScheme(theme().followSystem ? "system" : theme().mode);
+  applyScheme();
   setLocale(language());
 }
 

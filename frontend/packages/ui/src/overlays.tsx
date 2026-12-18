@@ -76,9 +76,15 @@ function menuItems(items: MenuEntry[], onSelect: (id: string) => void): JSX.Elem
 
 const popup = "min-w-40 rounded-md border border-border bg-popover p-1 shadow-md";
 
-export function Menu(props: { trigger: JSX.Element; items: MenuEntry[]; onSelect: (id: string) => void }) {
+export function Menu(props: {
+  trigger: JSX.Element;
+  items: MenuEntry[];
+  onSelect: (id: string) => void;
+  /** Which edge of the trigger it lines up with (web/'s `align`; `"start"` by default). */
+  align?: "start" | "center" | "end";
+}) {
   return (
-    <BaseMenu trigger={props.trigger} popupClass={popup} backdropClass={modalBackdrop()}>
+    <BaseMenu trigger={props.trigger} align={props.align} popupClass={popup} backdropClass={modalBackdrop()}>
       {menuItems(props.items, props.onSelect)}
     </BaseMenu>
   );
@@ -351,9 +357,20 @@ export function Sheet(props: {
  * is usable at once; `onExited` reports the fade's end. Escape calls
  * `onClose`. The surface takes every press that lands on it.
  */
-export function Lightbox(props: { label: string; onClose: () => void; closing?: boolean; onExited?: () => void; children?: JSX.Element; testID?: string }) {
+export function Lightbox(props: {
+  label: string;
+  onClose: () => void;
+  closing?: boolean;
+  /** Once it covers the app: its fade in is over (at once with reduced motion). */
+  onEntered?: () => void;
+  onExited?: () => void;
+  children?: JSX.Element;
+  testID?: string;
+}) {
   const fade = createAnimatedValue(reduceMotion() ? 1 : 0);
-  if (!reduceMotion()) void fade.timing(1, { duration: 180, easing: Easing.out(Easing.cubic) });
+  const entered = () => props.onEntered?.();
+  if (!reduceMotion()) void fade.timing(1, { duration: 180, easing: Easing.out(Easing.cubic) }).then(entered, entered);
+  else queueMicrotask(entered);
   effect(() => {
     if (!props.closing) return;
     const done = () => props.onExited?.();
