@@ -6,6 +6,7 @@
 import { computed, Scroll, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button, Icon, LabelText, Pressable } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Popover } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
 import { effectiveLanguage } from "../../lib/preferences";
@@ -82,14 +83,14 @@ export function TimeJumpControl(props: {
             expanded={open()}
             hasPopup
             onPress={() => undefined}
-            class={`h-7 flex-row items-center gap-2 rounded-md border bg-bg px-2.5 transition-colors duration-150 ${open() ? "border-accent" : "border-border-strong hover:bg-hover"}`}
+            class={`h-7 flex-row items-center gap-2 rounded-md border bg-bg px-2.5 ${motion.colors} ${open() ? "border-accent" : "border-border-strong hover:bg-hover"}`}
           >
             <View class="text-fg-subtle">
               <Icon name="lucide/calendar" size={14} />
             </View>
             <Text class="tabular-nums text-sm font-medium text-fg">{active() ? formatMonth(active()!, true) : ""}</Text>
             <Text class="tabular-nums text-xs text-fg-subtle">{String(activeCount())}</Text>
-            <View class={`transition-transform duration-150 ${open() ? "rotate-180 text-accent-text" : "text-fg-subtle"}`}>
+            <View class={`${motion.transform} ${open() ? "rotate-180 text-accent-text" : "text-fg-subtle"}`}>
               <Icon name="lucide/chevron-down" size={14} />
             </View>
           </Pressable>
@@ -146,7 +147,7 @@ export function TimeJumpControl(props: {
                             const latest = [...row().months].reverse().find((cell): cell is TimelineMonthCell => cell !== null);
                             if (latest) select(latest);
                           }}
-                          class="h-5 w-12 shrink-0 justify-center rounded-sm px-1 transition-colors duration-150 hover:bg-hover"
+                          class={`h-5 w-12 shrink-0 justify-center rounded-sm px-1 ${motion.colors} hover:bg-hover`}
                         >
                           <Text class={`tabular-nums text-xs ${activeYear() === row().year ? "font-semibold text-accent-text" : "font-medium text-fg-muted"}`}>{String(row().year)}</Text>
                         </Pressable>
@@ -159,7 +160,7 @@ export function TimeJumpControl(props: {
                                 label={`${formatMonth(cell.month)}, ${tn("assets.timeJump.monthCount", cell.count)}`}
                                 pressed={cell.month === active()}
                                 onPress={() => select(cell)}
-                                class={`h-5 w-full rounded-sm transition-colors duration-150 ${cell.month === active() ? "bg-accent outline-2 outline-offset-1 outline-accent" : HEAT[timelineDensityLevel(cell.count, matrix().maxCount)]}`}
+                                class={`h-5 w-full rounded-sm ${motion.colors} ${cell.month === active() ? "bg-accent outline-2 outline-offset-1 outline-accent" : HEAT[timelineDensityLevel(cell.count, matrix().maxCount)]}`}
                               />
                             </View>
                           ) : (

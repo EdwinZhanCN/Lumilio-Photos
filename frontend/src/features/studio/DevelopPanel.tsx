@@ -5,6 +5,7 @@
 import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button, Icon, LabelText, Pressable } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Select } from "lumilio-ui/controls";
 import { Tooltip } from "lumilio-ui/overlays";
 import { DefinitionList } from "../../components/ledger";
@@ -32,7 +33,7 @@ function GeometryButton(props: { label: string; icon: "lucide/rotate-ccw" | "luc
           label={props.label}
           pressed={props.pressed}
           onPress={props.onPress}
-          class="h-8 items-center justify-center rounded-md border border-border-strong transition-colors duration-150 hover:bg-hover active:bg-active"
+          class={`h-8 items-center justify-center rounded-md border border-border-strong ${motion.colors} hover:bg-hover active:bg-active`}
         >
           <View class={props.pressed ? "text-accent-text" : "text-fg"}>
             <Icon name={props.icon} />

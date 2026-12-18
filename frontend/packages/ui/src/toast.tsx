@@ -3,6 +3,7 @@
 import { Toast, ToastManager, ToastStack } from "nsh/base";
 import { signal, Text, View } from "nsh";
 import { Button, Icon, IconButton } from "./index";
+import { motion } from "./motion";
 
 export type ToastTone = "neutral" | "success" | "danger";
 
@@ -87,7 +88,7 @@ export function createToaster(limit = 3) {
                       onDismissRequest={() => dismiss(entry().id)}
                       startingClass="opacity-0 translate-y-2"
                       endingClass="opacity-0"
-                      class={`flex-row items-start gap-2 rounded-lg border bg-bg-raised p-3 shadow-md transition ${toneClass[msg().tone ?? "neutral"]}`}
+                      class={`flex-row items-start gap-2 rounded-lg border bg-bg-raised p-3 shadow-md ${motion.toast} ${toneClass[msg().tone ?? "neutral"]}`}
                     >
                       <View class="min-w-0 flex-1 gap-0.5">
                         <Text class="text-sm font-medium text-fg">{msg().title}</Text>

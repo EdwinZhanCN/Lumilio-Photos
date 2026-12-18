@@ -9,6 +9,7 @@
 import { Carousel, CarouselContent, CarouselItem, CarouselPagination, CarouselPaginationItem } from "nsh/base";
 import { effect, Image, Scroll, signal, untracked, type ScrollRef } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
+import { motion } from "./motion";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** A thumbnail's size and the row's gap and padding, in points (size-12, gap-1.5, px-4). */
@@ -88,7 +89,7 @@ export function MediaCarouselThumbnail(props: { index: number; label: string; sr
     <CarouselPaginationItem
       index={props.index}
       accessibilityLabel={props.label}
-      class={`size-12 rounded-md p-0.5 opacity-60 transition-opacity duration-150 hover:opacity-90 selected:opacity-100 active:opacity-80 ${focusRing}`}
+      class={`size-12 rounded-md p-0.5 opacity-60 ${motion.opacity} hover:opacity-90 selected:opacity-100 active:opacity-80 ${focusRing}`}
     >
       <Image src={props.src} accessibilityElementsHidden class="flex-1 rounded-sm bg-media-panel" style={{ objectFit: "cover" }} />
     </CarouselPaginationItem>

@@ -3,6 +3,7 @@
 import { computed, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Alert, Button, Icon, Spinner } from "../index";
+import { motion } from "../motion";
 import { RimLight } from "./RimLight";
 import { useAgentStrings } from "./strings";
 
@@ -78,7 +79,7 @@ export function ApprovalCard(props: ApprovalCardProps) {
     >
       <RimLight mode={lit() ? "wait" : "off"} radius={10} />
       <View
-        class={`gap-2 rounded-lg border bg-bg-sunken p-3 transition-colors duration-300 ${
+        class={`gap-2 rounded-lg border bg-bg-sunken p-3 ${motion.colorsSlow} ${
           lit() ? "border-transparent" : "border-border-strong"
         }`}
       >

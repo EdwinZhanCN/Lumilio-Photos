@@ -8,6 +8,7 @@ import { cleanup, context, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Field, Pressable } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Disclosure, Slider } from "lumilio-ui/controls";
 import { Popover, Tooltip } from "lumilio-ui/overlays";
 
@@ -141,7 +142,7 @@ export function ColorWell(props: { label: string; value: string; onChange: (colo
           expanded={open()}
           hasPopup
           onPress={() => undefined}
-          class="h-7 w-10 rounded-md border border-border-strong bg-bg p-0.5 transition-colors duration-150 hover:bg-hover"
+          class={`h-7 w-10 rounded-md border border-border-strong bg-bg p-0.5 ${motion.colors} hover:bg-hover`}
         >
           <View class="flex-1 rounded-sm" style={{ backgroundColor: props.value }} />
         </Pressable>
@@ -190,7 +191,7 @@ export function TextButton(props: { label: string; text: string; disabled?: bool
       label={props.label}
       disabled={props.disabled}
       onPress={props.onPress}
-      class="group h-7 flex-row items-center justify-center rounded-md border border-transparent px-2.5 transition-colors duration-150 hover:bg-hover active:bg-active"
+      class={`group h-7 flex-row items-center justify-center rounded-md border border-transparent px-2.5 ${motion.colors} hover:bg-hover active:bg-active`}
       style={props.minWidth ? { minWidth: props.minWidth } : undefined}
     >
       <Text class="tabular-nums text-sm font-medium text-fg-muted group-hover:text-fg">{props.text}</Text>

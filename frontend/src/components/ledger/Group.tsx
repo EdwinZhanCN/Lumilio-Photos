@@ -13,6 +13,7 @@ import { cleanup, computed, context, signal, Text, View, type Accessor, type Sig
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Icon, IconButton, LabelText, Link, type IconName } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Menu, type MenuEntry } from "lumilio-ui/overlays";
 import { LedgerWidthContext } from "../page/LedgerPage";
 
@@ -362,7 +363,7 @@ export function Row(props: RowProps) {
     >
       <If when={linked()}>
         {/* web/'s row link: the name's link stretched over the row. */}
-        <Link label={props.name} onPress={() => props.onPress?.()} feedback="none" class="absolute inset-0 transition-colors duration-150 hover:bg-hover active:bg-active" />
+        <Link label={props.name} onPress={() => props.onPress?.()} feedback="none" class={`absolute inset-0 ${motion.colors} hover:bg-hover active:bg-active`} />
       </If>
       <If when={narrow()} else={wide()}>
         {stacked()}

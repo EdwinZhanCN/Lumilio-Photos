@@ -13,6 +13,7 @@ import { t } from "nsh/i18n";
 import { PageActive, WorkbenchPage, SidePanel } from "../../../components/page";
 import { StatusSentence } from "../../../components/ledger";
 import { Alert, Button, Icon, LabelText, Pressable, SearchField, Skeleton } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Checkbox, Progress } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
@@ -102,7 +103,7 @@ function CoverageRow(props: { coverage: LumenCoverage; busy: boolean; noNodeProv
             label={t("monitor.lumen.coverage.reindexNamed", { capability: label() })}
             disabled={props.disabled}
             onPress={() => props.onReindex(props.coverage.capability)}
-            class="group h-7 flex-row items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 transition-colors duration-150 hover:bg-hover active:bg-active"
+            class={`group h-7 flex-row items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 ${motion.colors} hover:bg-hover active:bg-active`}
           >
             <Icon name="lucide/refresh-ccw" size={16} class="text-fg-muted group-hover:text-fg" />
             <Text class="text-sm font-medium text-fg-muted group-hover:text-fg">{t("monitor.lumen.coverage.reindex")}</Text>

@@ -6,6 +6,7 @@
 import { cleanup, computed, createAnimatedValue, effect, Image, List, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Empty, Icon, LabelText, Pressable, Spinner } from "lumilio-ui";
+import { tileFadeDuration } from "lumilio-ui/motion";
 import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
 import type { BrowseItem } from "./types";
@@ -50,6 +51,7 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
           else={
             <Image
               src={assetUrls.thumbnail(asset()!.asset_id, "small")}
+              fadeDuration={tileFadeDuration()}
               accessibilityElementsHidden
               onError={fail}
               class={selected() ? "m-1.5 flex-1" : "flex-1"}
@@ -59,6 +61,7 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
         >
           <Image
             src={assetUrls.thumbnail(asset()!.asset_id, "small")}
+            fadeDuration={tileFadeDuration()}
             sharedElement={heroKey(asset()!.asset_id)}
             sharedTransition={HERO_MOTION}
             accessibilityElementsHidden

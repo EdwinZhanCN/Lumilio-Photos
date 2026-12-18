@@ -10,7 +10,7 @@
 // 4.5:1 for light text). Sampling the picture's pixels needs a host port that
 // does not exist yet, so the surround is web/'s own fallback for artwork that
 // cannot carry light text: `media-surround`.
-import { Overlay, Scroll, Text, View, windowSize } from "nsh";
+import { Overlay, Scroll, signal, Text, View, windowSize } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Button, Icon, IconButton } from "lumilio-ui";
@@ -93,8 +93,9 @@ export function MusicQueue() {
 export function NowPlaying(props: { tab: NowPlayingTab; onTabChange: (tab: NowPlayingTab) => void; onClose: () => void; track?: MusicTrack }) {
   const wide = () => windowSize().width >= 1024;
   const padded = () => (windowSize().width >= 640 ? "p-6" : "p-4");
+  const seeking = signal<number | null>(null);
   const max = () => (duration() > 0 ? duration() : (current()?.track.duration ?? 0));
-  const progress = () => (max() > 0 ? Math.min(max(), currentTime()) : 0);
+  const progress = () => (max() > 0 ? Math.min(max(), seeking() ?? currentTime()) : 0);
   const seekable = () => Boolean(current()?.available) && max() > 0;
 
   const player = (): JSX.Element => (
@@ -112,7 +113,18 @@ export function NowPlaying(props: { tab: NowPlayingTab; onTabChange: (tab: NowPl
           <LikeButton track={props.track} onMedia />
         </View>
         <View class="gap-1">
-          <Slider label={t("music.player.seek")} min={0} max={max() || 1} step={0.1} value={progress()} onChange={(value) => seekable() && seek(value)} />
+          <Slider
+            label={t("music.player.seek")}
+            min={0}
+            max={max() || 1}
+            step={0.1}
+            value={progress()}
+            onChange={(value) => seekable() && seeking.set(value)}
+            onChangeEnd={(value) => {
+              seeking.set(null);
+              if (seekable()) seek(value);
+            }}
+          />
           <View class="flex-row justify-between">
             <Text class="text-xs tabular-nums text-on-media-muted">{formatMusicDuration(progress())}</Text>
             <Text class="text-xs tabular-nums text-on-media-muted">{formatMusicDuration(max())}</Text>

@@ -5,6 +5,7 @@ import { Button as BaseButton } from "nsh/base";
 import { Scroll, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { LabelText } from "../index";
+import { motion } from "../motion";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -50,7 +51,7 @@ export function AgentPicker(props: AgentPickerProps) {
                     if (index() !== props.activeIndex) props.onHover(index());
                   }}
                   onPress={() => props.onPick(index())}
-                  class={`flex-row items-center justify-between gap-2 rounded-md px-2.5 py-1.5 transition-colors duration-100 hover:bg-hover active:bg-active ${index() === props.activeIndex ? "bg-hover" : ""} ${focusRing}`}
+                  class={`flex-row items-center justify-between gap-2 rounded-md px-2.5 py-1.5 ${motion.colorsFast} hover:bg-hover active:bg-active selected:bg-hover ${focusRing}`}
                 >
                   <View class="min-w-0 flex-1">
                     <Text

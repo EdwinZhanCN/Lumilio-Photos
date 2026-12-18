@@ -26,6 +26,7 @@ import {
 import { context, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Icon, IconButton, LabelText, type ControlSize } from "./index";
+import { follow, motion, motionDuration } from "./motion";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -63,13 +64,9 @@ export function Checkbox(props: {
       invalid={props.invalid}
       onChange={({ checked }) => props.onChange(checked)}
       class={`flex-row items-start gap-2 rounded-sm hover:opacity-90 active:opacity-80 ${focusRing} disabled:opacity-50`}
-      indicatorClass={`mt-0.5 size-4 items-center justify-center rounded-sm border transition-colors duration-150 ${
-        props.indeterminate || props.checked
-          ? "border-primary bg-primary"
-          : props.invalid
-            ? "border-danger bg-bg-raised"
-            : "border-input bg-bg-raised"
-      }`}
+      indicatorClass={`mt-0.5 size-4 items-center justify-center rounded-sm border ${motion.colors} ${
+        props.invalid ? "border-danger" : "border-input"
+      } bg-bg-raised checked:border-primary checked:bg-primary indeterminate:border-primary indeterminate:bg-primary`}
       indicator={
         <If when={props.indeterminate || props.checked}>
           <View class="text-primary-foreground">
@@ -104,8 +101,8 @@ export function Switch(props: {
       disabled={props.disabled}
       onChange={({ checked }) => props.onChange(checked)}
       class={`flex-row items-center gap-2 rounded-sm hover:opacity-90 active:opacity-80 ${focusRing} disabled:opacity-50`}
-      trackClass={`h-5 w-9 rounded-full p-0.5 transition-colors duration-150 ${props.checked ? "bg-primary" : "bg-border-strong"}`}
-      thumbClass={`size-4 rounded-full bg-bg-raised transition-all duration-150 ${props.checked ? "ml-4" : "ml-0"}`}
+      trackClass={`h-5 w-9 rounded-full p-0.5 bg-border-strong checked:bg-primary ${motion.colors}`}
+      thumbClass={`size-4 rounded-full bg-bg-raised checked:translate-x-4 ${motion.transform}`}
     >
       <If when={!props.hideLabel}>
         <View class="min-w-0 gap-0.5">
@@ -145,9 +142,11 @@ export function Select(props: {
       testID={props.testID}
       onChange={({ value }) => props.onChange(value)}
       backdropClass="bg-scrim"
-      popupClass="rounded-md border border-border bg-popover p-1 shadow-md"
+      popupClass={`rounded-md border border-border bg-popover p-1 shadow-md ${motion.popup}`}
+      popupStartingClass={motion.popupStarting}
+      popupEndingClass={motion.popupEnding}
       listClass="max-h-64"
-      itemClass="group flex-row items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground transition-colors duration-100 hover:bg-hover active:bg-active focus:bg-hover selected:font-medium disabled:opacity-50"
+      itemClass={`group flex-row items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground ${motion.colorsFast} hover:bg-hover active:bg-active focus:bg-hover selected:font-medium disabled:opacity-50`}
       renderItem={(item) => (
         <View class="flex-1 flex-row items-center justify-between gap-2">
           <Text class="text-sm text-popover-foreground">{item.title}</Text>
@@ -159,7 +158,7 @@ export function Select(props: {
       trigger={
         <View
           accessibilityState={props.invalid ? { invalid: true } : undefined}
-          class={`flex-row items-center justify-between gap-2 rounded-md border bg-bg-raised px-2.5 transition-colors duration-150 hover:bg-hover active:bg-active ${controlHeight[size()]} ${props.invalid ? "border-danger" : "border-input"} ${focusRing} disabled:opacity-50`}
+          class={`flex-row items-center justify-between gap-2 rounded-md border bg-bg-raised px-2.5 ${motion.colors} hover:bg-hover active:bg-active ${controlHeight[size()]} ${props.invalid ? "border-danger" : "border-input"} ${focusRing} disabled:opacity-50`}
         >
           <Text class={`min-w-0 flex-1 truncate text-sm ${selected() ? "text-fg" : "text-fg-faint"}`}>{title()}</Text>
           <View class="text-fg-subtle">
@@ -195,12 +194,14 @@ export function Combobox(props: {
       disabled={props.disabled}
       placeholder={props.placeholder}
       onChange={({ value }) => props.onChange(value)}
-      class={`min-h-8 flex-row flex-wrap items-center gap-1 rounded-md border border-input bg-bg-raised px-2 py-1 transition-colors duration-150 focus-within:border-ring disabled:opacity-50`}
+      class={`min-h-8 flex-row flex-wrap items-center gap-1 rounded-md border border-input bg-bg-raised px-2 py-1 ${motion.colors} focus-within:border-ring disabled:opacity-50`}
       inputClass="min-w-20 flex-1 text-sm text-fg placeholder:text-fg-faint"
       backdropClass="bg-scrim"
-      popupClass="rounded-md border border-border bg-popover p-1 shadow-md"
+      popupClass={`rounded-md border border-border bg-popover p-1 shadow-md ${motion.popup}`}
+      popupStartingClass={motion.popupStarting}
+      popupEndingClass={motion.popupEnding}
       listClass="max-h-64"
-      itemClass="group flex-row items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground transition-colors duration-100 hover:bg-hover active:bg-active focus:bg-hover selected:font-medium disabled:opacity-50"
+      itemClass={`group flex-row items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground ${motion.colorsFast} hover:bg-hover active:bg-active focus:bg-hover selected:font-medium disabled:opacity-50`}
       prefix={
         <If when={Boolean(props.multiple && chosenOptions().length > 0)}>
           <View class="flex-row flex-wrap items-center gap-1">
@@ -252,7 +253,7 @@ export function Tabs(props: { label: string; options: Option[]; value: string; o
             class={`group h-8 cursor-pointer flex-row items-center gap-1.5 rounded-sm ${focusRing} disabled:cursor-default`}
           >
             <Text
-              class={`text-sm font-medium transition-colors duration-150 ${
+              class={`text-sm font-medium ${motion.colors} ${
                 option().disabled ? "text-fg-faint" : option().value === props.value ? "text-fg" : "text-fg-muted group-hover:text-fg"
               }`}
             >
@@ -291,7 +292,7 @@ export function ToggleGroup(props: {
             pressed={option().value === props.value}
             disabled={option().disabled}
             onChange={() => props.onChange(option().value)}
-            class={`self-stretch flex-row items-center justify-center rounded-sm border px-2.5 transition-colors duration-150 ${option().value === props.value ? "border-border bg-bg-raised" : "border-transparent hover:bg-hover"} active:bg-active ${focusRing} disabled:opacity-50`}
+            class={`self-stretch flex-row items-center justify-center rounded-sm border border-transparent px-2.5 ${motion.colors} hover:bg-hover aria-pressed:border-border aria-pressed:bg-bg-raised active:bg-active ${focusRing} disabled:opacity-50`}
           >
             <Text class={`text-sm font-medium ${option().value === props.value ? "text-fg" : "text-fg-muted"}`}>{option().title}</Text>
           </Toggle>
@@ -316,13 +317,15 @@ function normalizeProgress(value: number | undefined, max?: number): number | un
 export function Progress(props: { label: string; value?: number; max?: number; tone?: ProgressTone; /** On a `bg-sunken` surface the track takes the border colour to stay visible. */ onSunken?: boolean }) {
   const tone = () => props.tone ?? "accent";
   const normalized = () => normalizeProgress(props.value, props.max);
+  const scale = follow(() => (normalized() === undefined ? 0.35 : normalized()! / 100), { duration: motionDuration.base });
   return (
     <BaseProgress
       accessibilityLabel={props.label}
       value={normalized()}
       indeterminate={normalized() === undefined}
-      trackClass={`h-1.5 rounded-full ${props.onSunken ? "bg-border" : "bg-bg-sunken"}`}
-      indicatorClass={`h-1.5 rounded-full transition-all duration-150 ${tone() === "neutral" ? "bg-fg-subtle" : "bg-accent"}`}
+      trackClass={`h-1.5 overflow-hidden rounded-full ${props.onSunken ? "bg-border" : "bg-bg-sunken"}`}
+      indicatorClass={`h-1.5 w-full rounded-full ${tone() === "neutral" ? "bg-fg-subtle" : "bg-accent"}`}
+      indicatorStyle={{ transform: [{ scaleX: scale }], transformOrigin: "0% 50%" }}
     />
   );
 }
@@ -353,7 +356,7 @@ export function Slider(props: {
       trackClass="h-7 justify-center"
       indicatorClass="h-1 rounded-full bg-bg-sunken"
       rangeClass="bg-fg-subtle"
-      thumbClass={`size-4 rounded-full border border-border-strong bg-bg-raised transition-colors duration-150 hover:border-fg ${focusRing}`}
+      thumbClass={`size-4 rounded-full border border-border-strong bg-bg-raised ${motion.colors} hover:border-fg ${focusRing}`}
     />
   );
 }
@@ -401,8 +404,8 @@ export function SegmentedControl(props: {
             disabled={props.disabled || option().disabled}
             onChange={({ checked }) => { if (checked) props.onChange(option().value); }}
             class={underline()
-              ? `justify-center border-b-2 px-2 py-2 hover:bg-hover active:bg-active ${option().value === props.value ? "border-fg" : "border-transparent"} ${focusRing} disabled:opacity-50`
-              : `self-stretch flex-row items-center justify-center rounded-sm border px-2.5 transition-colors duration-150 ${option().value === props.value ? "border-border bg-bg-raised" : "border-transparent hover:bg-hover"} active:bg-active ${focusRing} disabled:opacity-50`}
+              ? `justify-center border-b-2 border-transparent px-2 py-2 hover:bg-hover active:bg-active checked:border-fg ${focusRing} disabled:opacity-50`
+              : `self-stretch flex-row items-center justify-center rounded-sm border border-transparent px-2.5 ${motion.colors} hover:bg-hover checked:border-border checked:bg-bg-raised active:bg-active ${focusRing} disabled:opacity-50`}
           >
             <Text class={`text-sm font-medium ${option().value === props.value ? "text-fg" : "text-fg-muted"}`}>{option().title}</Text>
           </Radio>
@@ -428,7 +431,7 @@ export function RadioList(props: { label: string; options: Option[]; value: stri
               checked={option().value === props.value}
               disabled={props.disabled || option().disabled}
               onChange={({ checked }) => { if (checked) props.onChange(option().value); }}
-              class={`flex-row items-start gap-3 rounded-md border p-3 transition-colors duration-150 ${option().value === props.value ? "border-accent bg-accent-soft" : "border-border hover:bg-hover"} ${focusRing} disabled:opacity-50`}
+              class={`flex-row items-start gap-3 rounded-md border border-border p-3 ${motion.colors} hover:bg-hover checked:border-accent checked:bg-accent-soft ${focusRing} disabled:opacity-50`}
             >
               <View class={`mt-0.5 size-4 items-center justify-center rounded-full border ${option().value === props.value ? "border-accent" : "border-border-strong"}`}>
                 <If when={option().value === props.value}>
@@ -474,9 +477,9 @@ export function Disclosure(props: {
         accessibilityLabel={props.title}
         expanded={isOpen()}
         onPress={toggle}
-        class={`h-8 flex-row items-center gap-1.5 self-start rounded-md px-1 transition-colors duration-150 hover:bg-hover ${focusRing}`}
+        class={`h-8 flex-row items-center gap-1.5 self-start rounded-md px-1 ${motion.colors} hover:bg-hover ${focusRing}`}
       >
-        <View class={`text-fg-subtle transition-transform duration-150 ${isOpen() ? "rotate-90" : ""}`}>
+        <View class={`text-fg-subtle ${motion.transform} ${isOpen() ? "rotate-90" : ""}`}>
           <Icon name="lucide/chevron-right" size={14} />
         </View>
         <Text class="text-sm font-medium text-fg">{props.title}</Text>
@@ -543,7 +546,7 @@ export function TableRow(props: { selected?: boolean; onPress?: () => void; labe
           accessibilityLabel={props.label}
           selected={props.selected}
           onPress={props.onPress}
-          class={`absolute inset-0 cursor-pointer transition-colors duration-150 ${props.selected ? "" : "hover:bg-hover"} active:bg-active ${focusRing}`}
+          class={`absolute inset-0 cursor-pointer ${motion.colors} ${props.selected ? "" : "hover:bg-hover"} active:bg-active ${focusRing}`}
         />
       </If>
       <TableRowPressContext.Provider value={Boolean(props.onPress)}>{props.children}</TableRowPressContext.Provider>

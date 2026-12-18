@@ -3,6 +3,7 @@
 import { Button as BaseButton } from "nsh/base";
 import { Text, View } from "nsh";
 import { Icon } from "../index";
+import { motion } from "../motion";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -23,7 +24,7 @@ export function FoldChips(props: { items: FoldChipItem[] }) {
           accessibilityLabel={item().removeLabel}
           tooltip={<Text>{item().removeLabel}</Text>}
           onPress={() => item().onRemove()}
-          class={`h-6 shrink-0 flex-row items-center gap-1 rounded-full border bg-bg-sunken px-2 transition-colors duration-150 hover:bg-hover active:bg-active ${item().strong ? "border-border-strong" : "border-border"} ${focusRing}`}
+          class={`h-6 shrink-0 flex-row items-center gap-1 rounded-full border bg-bg-sunken px-2 ${motion.colors} hover:bg-hover active:bg-active ${item().strong ? "border-border-strong" : "border-border"} ${focusRing}`}
         >
           <Text
             class={`max-w-32 truncate text-xs text-fg ${item().strong ? "font-medium" : ""}`}

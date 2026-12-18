@@ -6,6 +6,7 @@
 import { resource, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button, Field, Pressable, Spinner } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Dialog } from "lumilio-ui/overlays";
 import { api } from "../../lib/session";
 import type { MusicPlaylist } from "./model";
@@ -87,7 +88,7 @@ export function AddToPlaylistDialog(props: { open: boolean; trackId?: string; on
                   label={playlist().title || t("music.playlists.untitled")}
                   disabled={feedback.pending()}
                   onPress={() => choose(playlist())}
-                  class="group h-8 w-full flex-row items-center justify-center gap-1.5 rounded-md px-3 transition-colors duration-150 hover:bg-hover active:bg-active"
+                  class={`group h-8 w-full flex-row items-center justify-center gap-1.5 rounded-md px-3 ${motion.colors} hover:bg-hover active:bg-active`}
                 >
                   <Text class="min-w-0 truncate text-sm font-medium text-fg-muted group-hover:text-fg">{playlist().title || t("music.playlists.untitled")}</Text>
                   <Text class="text-xs tabular-nums text-fg-muted">{String(playlist().entry_count ?? 0)}</Text>

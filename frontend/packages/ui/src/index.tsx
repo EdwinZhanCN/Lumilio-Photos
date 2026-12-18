@@ -7,6 +7,7 @@ import { context, Image, locale, signal, Text, token, View, type Accessor, type 
 import type { JSX } from "nsh/jsx-runtime";
 
 import { ICONS, type IconName } from "./icons.generated";
+import { motion } from "./motion";
 
 export type { IconName };
 
@@ -127,7 +128,7 @@ export function Button(props: ButtonProps) {
       hasPopup={props.hasPopup}
       testID={props.testID}
       onPress={press}
-      class={`group flex-row items-center justify-center gap-1.5 rounded-md transition-colors duration-150 ${variant() === "link" ? linkSize[size()] : buttonSize[size()]} ${buttonVariant[variant()]} ${props.pressed ? "bg-bg-sunken" : ""} ${props.fullWidth ? "w-full" : ""} ${focusRing} disabled:opacity-50`}
+      class={`group flex-row items-center justify-center gap-1.5 rounded-md ${motion.press} ${variant() === "link" ? linkSize[size()] : buttonSize[size()]} ${buttonVariant[variant()]} aria-pressed:bg-bg-sunken ${props.fullWidth ? "w-full" : ""} ${focusRing} disabled:opacity-50`}
     >
       {/* The button itself is `busy`: its spinner is decorative, so the name is said (and found) once. */}
       <If when={props.pending}>
@@ -190,10 +191,10 @@ export function IconButton(props: IconButtonProps) {
   const size = () => props.size ?? "md";
   const toneClass = () => {
     if (props.onMedia) {
-      return `border border-transparent bg-transparent text-on-media hover:bg-on-media-hover active:bg-on-media-hover ${props.pressed ? "bg-on-media-hover" : ""}`;
+      return "border border-transparent bg-transparent text-on-media hover:bg-on-media-hover active:bg-on-media-hover aria-pressed:bg-on-media-hover";
     }
     // web/'s pressed toggle (a like, a shuffle) only takes the selected colour; no fill.
-    return `${iconButtonVariant[variant()]} ${props.pressed ? "text-accent-text" : ""}`;
+    return `${iconButtonVariant[variant()]} aria-pressed:text-accent-text`;
   };
   const press = () => {
     if (props.disabled || props.pending) return;
@@ -211,7 +212,7 @@ export function IconButton(props: IconButtonProps) {
       testID={props.testID}
       onPress={press}
       tooltip={props.tooltip === false ? undefined : <Text>{props.label}</Text>}
-      class={`items-center justify-center rounded-md transition-colors duration-150 ${iconButtonSize[size()]} ${toneClass()} ${focusRing} disabled:opacity-50`}
+      class={`items-center justify-center rounded-md ${motion.press} ${iconButtonSize[size()]} ${toneClass()} ${focusRing} disabled:opacity-50`}
     >
       <If when={props.pending} else={props.icon}>
         <BusyMark />
@@ -325,7 +326,7 @@ export function Field(props: FieldProps) {
       </If>
       <View class={horizontal() ? "min-w-0 flex-1 gap-1.5" : "gap-1.5"}>
         <View
-          class={`flex-row items-center gap-2 rounded-md border bg-bg-raised px-2.5 transition-colors duration-150 ${controlHeight[size()]} ${props.error ? "border-danger" : "border-input focus-within:border-ring"} disabled:opacity-50`}
+          class={`flex-row items-center gap-2 rounded-md border bg-bg-raised px-2.5 ${motion.colors} ${controlHeight[size()]} ${props.error ? "border-danger" : "border-input focus-within:border-ring"} disabled:opacity-50`}
           disabled={props.disabled}
         >
           <If when={props.leadingIcon}>
@@ -509,9 +510,9 @@ export type LinkFeedback = "wash" | "opacity" | "none";
 
 const linkFeedback: Record<LinkFeedback, string> = {
   // DESIGN.md Feedback: the background fades in under the pointer, darker while pressed.
-  wash: "rounded-sm transition-colors duration-150 hover:bg-hover active:bg-active",
+  wash: `rounded-sm ${motion.colors} hover:bg-hover active:bg-active`,
   // Over media (tiles, thumbnails) the picture itself answers.
-  opacity: "transition-opacity duration-150 hover:opacity-90 active:opacity-80",
+  opacity: `${motion.opacity} hover:opacity-90 active:opacity-80`,
   // The caller draws hover and pressed itself (navigation rows with a selected state).
   none: "",
 };
@@ -698,7 +699,7 @@ export function ListItem(props: ListItemProps) {
         disabled={props.disabled}
         onPress={props.onPress}
         testID={props.testID}
-        class={`flex-row items-center gap-3 rounded-md px-3 py-2 transition-colors duration-150 hover:bg-hover active:bg-active ${props.selected ? "bg-hover" : ""} ${focusRing} disabled:opacity-50`}
+        class={`flex-row items-center gap-3 rounded-md px-3 py-2 ${motion.colors} hover:bg-hover active:bg-active selected:bg-hover ${focusRing} disabled:opacity-50`}
       >
         {body()}
       </BaseButton>
@@ -861,7 +862,7 @@ export function SearchField(props: {
   return (
     <View
       disabled={props.disabled}
-      class={`flex-row items-center gap-2 rounded-md border border-input bg-bg-raised px-2.5 transition-colors duration-150 focus-within:border-ring disabled:opacity-50 ${controlHeight[size()]}`}
+      class={`flex-row items-center gap-2 rounded-md border border-input bg-bg-raised px-2.5 ${motion.colors} focus-within:border-ring disabled:opacity-50 ${controlHeight[size()]}`}
     >
       <View class="text-fg-subtle">
         <Icon name="lucide/search" size={14} />
@@ -925,7 +926,7 @@ export function TextArea(props: {
   return (
     <View class="gap-1.5">
       <View
-        class={`rounded-md border bg-bg-raised px-2.5 py-1.5 transition-colors duration-150 ${isInvalid() ? "border-danger" : "border-input focus-within:border-ring"} disabled:opacity-50`}
+        class={`rounded-md border bg-bg-raised px-2.5 py-1.5 ${motion.colors} ${isInvalid() ? "border-danger" : "border-input focus-within:border-ring"} disabled:opacity-50`}
         disabled={props.disabled}
       >
         <Input
@@ -1027,7 +1028,7 @@ export function InlineEdit(props: InlineEditProps) {
           disabled={props.disabled}
           testID={props.testID}
           onPress={begin}
-          class={`h-8 flex-row items-center rounded-md border border-transparent px-2 transition-colors duration-150 hover:bg-hover active:bg-active ${focusRing} disabled:opacity-50`}
+          class={`h-8 flex-row items-center rounded-md border border-transparent px-2 ${motion.colors} hover:bg-hover active:bg-active ${focusRing} disabled:opacity-50`}
         >
           <Text class={`min-w-0 flex-1 truncate text-sm ${props.value ? "text-fg" : "text-fg-faint"}`}>
             {props.value || props.placeholder || ""}

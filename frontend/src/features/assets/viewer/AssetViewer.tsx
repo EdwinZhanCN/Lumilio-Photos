@@ -29,6 +29,7 @@ import { t } from "nsh/i18n";
 import { contribute } from "../../../lib/agent/contextStore";
 import { AgentPanel, askAbout, resizingPanel, viewerHostsPanel } from "../../agent";
 import { IconButton, Icon } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Lightbox } from "lumilio-ui/overlays";
 import { HERO_MOTION, hero, heroKey, moveHero } from "../hero";
 import { assetUrls, refreshMediaToken, type Asset } from "../../../lib/assets";
@@ -129,6 +130,7 @@ function Page(props: { browse: Browse; tile: number; width: number; height: numb
               else={
                 <Image
                   src={assetUrls.thumbnail(asset()!.asset_id, "large")}
+                  placeholder={assetUrls.thumbnail(asset()!.asset_id, "small")}
                   accessibilityLabel={asset()!.original_filename}
                   style={{ ...fit(), objectFit: "contain", opacity: held() ? 0 : 1 }}
                 />
@@ -136,6 +138,7 @@ function Page(props: { browse: Browse; tile: number; width: number; height: numb
             >
               <Image
                 src={assetUrls.thumbnail(asset()!.asset_id, "large")}
+                placeholder={assetUrls.thumbnail(asset()!.asset_id, "small")}
                 testID="viewer-hero"
                 sharedElement={heroKey(asset()!.asset_id)}
                 sharedTransition={HERO_MOTION}
@@ -600,14 +603,14 @@ export function AssetViewer(props: {
                     large button over a scrim while the pointer is in it or the
                     focus is on it; none on a phone, where the swipe pages. */}
                 <If when={index() > 0 && pointerEdges()}>
-                  <View class="absolute inset-y-0 left-0 w-20 justify-center pl-3 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100">
+                  <View class={`absolute inset-y-0 left-0 w-20 justify-center pl-3 opacity-0 ${motion.opacity} hover:opacity-100 focus-within:opacity-100`}>
                     <View class="self-start rounded-md bg-scrim">
                       <IconButton onMedia size="lg" label={t("common.previous")} icon={<Icon name="lucide/chevron-left" />} onPress={() => go(index() - 1)} />
                     </View>
                   </View>
                 </If>
                 <If when={index() < props.browse.loadedCount - 1 && pointerEdges()}>
-                  <View class="absolute inset-y-0 right-0 w-20 items-end justify-center pr-3 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100">
+                  <View class={`absolute inset-y-0 right-0 w-20 items-end justify-center pr-3 opacity-0 ${motion.opacity} hover:opacity-100 focus-within:opacity-100`}>
                     <View class="rounded-md bg-scrim">
                       <IconButton onMedia size="lg" label={t("common.next")} icon={<Icon name="lucide/chevron-right" />} onPress={() => go(index() + 1)} />
                     </View>

@@ -4,6 +4,7 @@
 import { Image, Scroll, signal, Text, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Icon, Pressable, Spinner } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
 import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
@@ -72,7 +73,7 @@ export function FacesDialog(props: { personId: number; onClose: () => void; onCh
                               label={face().is_representative ? t("people.faces.coverFace", { id: face().face_id }) : t("people.faces.face", { id: face().face_id })}
                               pressed={chosen()}
                               onPress={() => toggle(face().face_id)}
-                              class={`w-full items-center justify-center overflow-hidden rounded-sm bg-bg-sunken transition-transform duration-150 ${chosen() ? "scale-[0.94] outline-2 outline-accent" : ""}`}
+                              class={`w-full items-center justify-center overflow-hidden rounded-sm bg-bg-sunken ${motion.transform} ${chosen() ? "scale-[0.94] outline-2 outline-accent" : ""}`}
                               style={{ aspectRatio: 1 }}
                             >
                               <If when={face().has_crop} else={<Text class="text-xs text-fg-subtle">{t("people.faces.missingCrop")}</Text>}>

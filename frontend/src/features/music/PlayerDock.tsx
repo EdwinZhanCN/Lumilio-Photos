@@ -49,8 +49,9 @@ export function PlayerDock() {
     const loaded = detail();
     return loaded && playing && loaded.track_id === playing.track_id ? loaded : playing;
   };
+  const seeking = signal<number | null>(null);
   const max = () => (duration() > 0 ? duration() : (current()?.track.duration ?? 0));
-  const progress = () => (max() > 0 ? Math.min(max(), currentTime()) : 0);
+  const progress = () => (max() > 0 ? Math.min(max(), seeking() ?? currentTime()) : 0);
   const seekable = () => Boolean(current()?.available) && max() > 0;
   const width = () => windowSize().width;
   const shown = () => Boolean(current()) || queue().length > 0 || isLoading() || Boolean(playerError());
@@ -103,7 +104,18 @@ export function PlayerDock() {
                 <View class="flex-row items-center gap-2">
                   <Text class="text-xs tabular-nums text-fg-muted">{formatMusicDuration(progress())}</Text>
                   <View class="w-32">
-                    <Slider label={t("music.player.seek")} min={0} max={max() || 1} step={0.1} value={progress()} onChange={(value) => seekable() && seek(value)} />
+                    <Slider
+                      label={t("music.player.seek")}
+                      min={0}
+                      max={max() || 1}
+                      step={0.1}
+                      value={progress()}
+                      onChange={(value) => seekable() && seeking.set(value)}
+                      onChangeEnd={(value) => {
+                        seeking.set(null);
+                        if (seekable()) seek(value);
+                      }}
+                    />
                   </View>
                   <Text class="text-xs tabular-nums text-fg-subtle">{formatMusicDuration(max())}</Text>
                 </View>

@@ -8,6 +8,7 @@
     "lumilio-ui/overlays": "src/overlays.tsx",
     "lumilio-ui/toast": "src/toast.tsx",
     "lumilio-ui/carousel": "src/carousel.tsx",
-    "lumilio-ui/agent": "src/agent/index.tsx"
+    "lumilio-ui/agent": "src/agent/index.tsx",
+    "lumilio-ui/motion": "src/motion.ts"
   }
 }

@@ -8,6 +8,7 @@ import { Button as BaseButton, Input } from "nsh/base";
 import { computed, effect, keymap, signal, Text, View, type InputRef } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Icon, Kbd, Spinner } from "../index";
+import { motion } from "../motion";
 import { AgentPicker } from "./AgentPicker";
 import { FoldChips, type FoldChipItem } from "./FoldChips";
 import type { AgentContextItem, AgentModeOption, IslandMention } from "./model";
@@ -274,7 +275,7 @@ export function AgentComposer(props: AgentComposerProps) {
       <View class="relative" style={{ borderRadius: RADIUS }}>
         <RimLight mode={glow()} radius={RADIUS} />
         <View
-          class={`gap-1.5 rounded-lg border bg-bg-raised p-2 transition-colors duration-300 ${
+          class={`gap-1.5 rounded-lg border bg-bg-raised p-2 ${motion.colorsSlow} ${
             glow() !== "off" ? "border-transparent" : "border-border-strong"
           }`}
           style={{ borderRadius: RADIUS }}
@@ -346,7 +347,7 @@ export function AgentComposer(props: AgentComposerProps) {
               disabled={props.disabled}
               tooltip={<Text>{strings().pickMode}</Text>}
               onPress={() => openTrigger("/")}
-              class={`size-7 items-center justify-center rounded-full transition-colors duration-150 disabled:opacity-50 ${
+              class={`size-7 items-center justify-center rounded-full ${motion.colors} disabled:opacity-50 ${
                 props.mode
                   ? "bg-accent-soft text-accent-text"
                   : "text-fg-muted hover:bg-hover hover:text-fg active:bg-active"
@@ -362,7 +363,7 @@ export function AgentComposer(props: AgentComposerProps) {
               disabled={props.disabled}
               tooltip={<Text>{strings().pickMention}</Text>}
               onPress={() => openTrigger("@")}
-              class={`size-7 items-center justify-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-hover hover:text-fg active:bg-active disabled:opacity-50 ${focusRing}`}
+              class={`size-7 items-center justify-center rounded-full text-fg-muted ${motion.colors} hover:bg-hover hover:text-fg active:bg-active disabled:opacity-50 ${focusRing}`}
             >
               <View class="text-fg-muted">
                 <Icon name="lucide/at-sign" size={14} />
@@ -377,7 +378,7 @@ export function AgentComposer(props: AgentComposerProps) {
                     accessibilityLabel={strings().send}
                     disabled={!canSend()}
                     onPress={submit}
-                    class={`size-7 items-center justify-center rounded-full border transition-colors duration-150 ${
+                    class={`size-7 items-center justify-center rounded-full border ${motion.colors} ${
                       canSend()
                         ? "border-primary bg-primary hover:bg-primary-hover active:bg-primary-active"
                         : "border-border bg-bg-sunken"
@@ -394,7 +395,7 @@ export function AgentComposer(props: AgentComposerProps) {
                   busy={props.stopping}
                   disabled={props.stopping}
                   onPress={props.onStop}
-                  class={`size-7 items-center justify-center rounded-full border border-border-strong bg-bg transition-colors duration-150 hover:bg-hover active:bg-active disabled:opacity-50 ${focusRing}`}
+                  class={`size-7 items-center justify-center rounded-full border border-border-strong bg-bg ${motion.colors} hover:bg-hover active:bg-active disabled:opacity-50 ${focusRing}`}
                 >
                   <If
                     when={props.stopping}

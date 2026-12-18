@@ -4,6 +4,7 @@
 import { cleanup, computed, keymap, PanResponder, reduceMotion, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Icon, IconButton, Pressable, Spinner, TextLink } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Tooltip } from "lumilio-ui/overlays";
 import { AgentComposer, type AgentComposerState, type IslandMention } from "lumilio-ui/agent";
 import { activeContext, exclude } from "../../lib/agent/contextStore";
@@ -100,7 +101,7 @@ function SizeHandle() {
         if (event.key === "ArrowRight" || event.key === "right") adjust(-KEY_STEP);
       }}
       class="absolute inset-y-0 -left-1 w-2 focus-visible:outline-2 focus-visible:outline-ring" style={{ cursor: "col-resize" }}>
-      <View class={`absolute inset-y-0 left-1 w-px transition-colors duration-150 ${hovered() || dragging() ? "bg-border-strong" : ""}`} />
+      <View class={`absolute inset-y-0 left-1 w-px ${motion.colors} ${hovered() || dragging() ? "bg-border-strong" : ""}`} />
     </View>
   );
 }

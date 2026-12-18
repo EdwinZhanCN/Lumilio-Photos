@@ -4,6 +4,7 @@ import { Button as BaseButton } from "nsh/base";
 import { computed, createMotion, effect, reduceMotion, Scroll, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Badge, Icon } from "../index";
+import { motion } from "../motion";
 import { traceIcon, type IslandTraceBlock, type TraceView } from "./model";
 import { useAgentStrings } from "./strings";
 
@@ -91,7 +92,7 @@ export function TraceStage(props: TraceStageProps) {
                       props.onSelect(item().id);
                       props.onViewChange("detail");
                     }}
-                    class={`h-9 shrink-0 flex-row items-center gap-2 rounded-full border px-3 transition-colors duration-150 ${
+                    class={`h-9 shrink-0 flex-row items-center gap-2 rounded-full border px-3 ${motion.colors} ${
                       isCurrent()
                         ? "border-accent bg-accent-soft"
                         : "border-border bg-bg-sunken hover:border-border-strong hover:bg-hover active:bg-active"
@@ -128,7 +129,7 @@ function TraceDetail(props: {
   onOpenFull?: () => void;
 }) {
   const strings = useAgentStrings();
-  const chipClass = `h-6 shrink-0 flex-row items-center gap-1 rounded-full border border-border px-2 transition-colors duration-150 hover:bg-hover active:bg-active ${focusRing}`;
+  const chipClass = `h-6 shrink-0 flex-row items-center gap-1 rounded-full border border-border px-2 ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`;
 
   return (
     <View class="gap-2">

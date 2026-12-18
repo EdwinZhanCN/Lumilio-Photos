@@ -1,12 +1,15 @@
 # Frontend: nsh 0.10 Idioms
 
 Status: active (created 2026-12-17 on branch `spike/frontend-nsh-phase-0`).
-Phase 0 (the map) is done and verified on radxa-x4, headless and in
-Chromium. So is Phase 1's Slider `onChangeEnd` fix. Phase 2 is done
+Phase 0 (the map) and **Phase 1** (motion tokens, reduced-motion gate,
+Switch/Progress transitions, popup enter/exit, press sink & semantic state
+variants, thumbnail placeholder/fadeDuration, and Slider `onChangeEnd`) are
+done and verified on radxa-x4, headless and in Chromium. Phase 2 is done
 (2026-12-17, the owner's go: "the flagged points are all real, fix them"),
 and so are Phase 3's kept section pages and Phase 4's Agent Markdown and
-upload tray. Open: the rest of Phase 1, Phase 3's NavStacks and shared
-viewer transition, and Phase 4's form and data controls. The pin is nsh v0.10.0 (`138a434`). The reference
+upload tray. Open: Phase 3's NavStacks, Settings SplitView and shared
+viewer transition (implementation plan ready for owner review), and Phase
+4's form and data controls. The pin is nsh v0.10.0 (`138a434`). The reference
 checkout for this plan is a shallow clone of the `v0.10.0` tag (its
 `examples/gallery`, `examples/nsh-gallery-ui` and `website/` docs).
 
@@ -107,37 +110,51 @@ architecture/reactivity. Each finding below is marked:
 - Still open: `web/`'s LocationSection map in the filter (the `bounds`
   prop draws its box).
 
-### Phase 1: native motion and control fixes (low risk, one PR)
+### Phase 1: native motion and control fixes (done 2026-12-18)
 
-- **Slider `onChangeEnd`** (verified bug, fixed 2026-12-17).
-  - Our `Slider` hid it, so every step of a Studio develop drag called
-    `edit` → `remember()`, and one drag filled the 50-entry undo history.
-  - Fix: `Slider` exposes `onChangeEnd`. Studio's `ValueSlider` opens an
-    `EditGesture` (a context `StudioPage` provides) on a drag's first
-    change and closes it on `onChangeEnd`, so the drag is one undo step.
-  - `app/Studio.test.tsx` now undoes once more. Before the fix that Undo
-    landed on a value the drag had passed (Exposure 1.30); now it lands on
-    0.00.
-  - Still open: the server health-check interval writes on every step, and
-    the player seeks on every step.
-- **Switch, Progress** (verified).
-  - The thumb moves by `ml-4`/`ml-0` and Progress by width. Both are
-    layout, which nsh never transitions.
-  - Use `checked:translate-x-4 transition-transform` and gallery-ui's
-    progress glide (`look/meter.ts`).
-- **Motion tokens and reduced motion** (verified).
-  - There are 66 `duration-*` classes and zero `motion-reduce:`, and the
-    theme's `motion-*` tokens are read by nobody.
-  - Add `packages/ui/src/motion.ts`: classes, springs and a `follow()`, as
-    gallery-ui's `theme.ts` does. The gate then rejects `duration-*`
-    outside it, and any `transition` without `motion-reduce:`.
-- **Popup entrance/exit** (reported): `popupStartingClass` and
-  `popupEndingClass` on Menu, Popover, Select and Combobox (gallery-ui
-  `popup.tsx`).
-- **Press sink and semantic state variants** (reported): `active:scale-[0.97]`,
-  plus `checked:` / `selected:` / `aria-pressed:` instead of JS ternaries.
-- **Images** (reported): the viewer's large image takes the cached small
-  thumbnail as `placeholder`. Wall tiles get a short `fadeDuration`.
+- **Slider `onChangeEnd`** (done):
+  - Studio `ValueSlider` opens an `EditGesture` on the drag's first change
+    and closes it on `onChangeEnd` (2026-12-17).
+  - `ServerSection` health-check interval writes only in `onChangeEnd` (live
+    readout via `draftSeconds`).
+  - `PlayerDock` and `NowPlaying` seek sliders call `seek()` only in
+    `onChangeEnd` (live readout via `seeking`).
+- **Switch, Progress** (done):
+  - `Switch` uses `checked:bg-primary` on the track and
+    `checked:translate-x-4` with `motion.transform` on the thumb.
+  - `Progress` keeps `BaseProgress` `value` / `indeterminate` for screen
+    readers while `w-full` + `follow()` drives `scaleX` (`transformOrigin: "0% 50%"`),
+    jumping immediately under `reduceMotion()`.
+- **Motion tokens and reduced motion** (done):
+  - Added `packages/ui/src/motion.ts` (exported as `lumilio-ui/motion`):
+    theme durations (`token("motion-*")`), springs, `follow()`,
+    `tileFadeDuration()`, and shared Tailwind transition classes that all
+    include `motion-reduce:transition-none`.
+  - Migrated every `duration-*` and transition class in `packages/ui`,
+    `app/` and `src/` to `lumilio-ui/motion` (`Lightbox` uses
+    `motionDuration.base()` / `motionDuration.baseExit()`).
+  - `scripts/gate.mjs lint` rejects raw `duration-*` classes and
+    `transition*` class strings without `motion-reduce:` outside
+    `packages/ui/src/motion.ts` (verified firing on a probe file).
+- **Popup entrance/exit** (done): `popupStartingClass` /
+  `popupEndingClass` (`opacity-0 scale-95`) and `motion.popup` wired on
+  `Menu`, `ContextMenu`, `Popover`, `Select`, and `Combobox`.
+- **Press sink and semantic state variants** (done): `Button` and
+  `IconButton` use `motion.press` (`active:scale-[0.97]`,
+  `motion-reduce:active:scale-100`) and `aria-pressed:`; tiles use
+  `motion.pressSurface`; `Checkbox` uses `checked:`/`indeterminate:`,
+  `ToggleGroup` uses `aria-pressed:`, `SegmentedControl` and `RadioList`
+  use `checked:`, `ListItem` and `AgentPicker` use `selected:`.
+- **Images** (done): `AssetViewer` large `<Image>` passes the cached small
+  thumbnail as `placeholder`; `AssetsWall` tiles pass
+  `fadeDuration={tileFadeDuration()}` (120 ms, 0 under reduced motion).
+- **Verification on `radxa-x4` (nsh v0.10.0, strict):** `gate.mjs lint`
+  clean; `task frontend:check` clean; `task frontend:test` clean (zero
+  unknown-class warnings); `task frontend:package` clean (18.0 MB; first
+  screen unchanged at 5,675,539 B / 5,900,000 B, `app.js` 484,113 B);
+  `task frontend:test:web` app 136/137 (only the upstream `Studio.test.tsx`
+  `Slider` drag); gallery `App.test.tsx --target web` 11/12 (the 1 failure
+  is nsh-testing's `compose` not yet implemented on web).
 
 ### Phase 2: reactivity and lists
 

@@ -4,6 +4,7 @@ import logo from "../../src/components/logo.png";
 import { Image, Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Icon, LabelText, Link } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { AccountMenu } from "./AccountMenu";
 import { SystemStatusLine } from "./SystemStatusLine";
 import { activeNavKey, navTargets, type NavKey } from "./navigation";
@@ -35,7 +36,7 @@ function NavRow(props: { target: NavKey; label: string; active: boolean; navigat
       current={props.active}
       onPress={() => props.navigate(to)}
       feedback="none"
-      class={`group relative h-8 flex-row items-center gap-2.5 rounded-md px-2 transition-colors duration-150 active:bg-active ${props.active ? "bg-accent-soft" : "hover:bg-hover"}`}
+      class={`group relative h-8 flex-row items-center gap-2.5 rounded-md px-2 ${motion.colors} active:bg-active ${props.active ? "bg-accent-soft" : "hover:bg-hover"}`}
     >
       <If when={props.active}><View class="absolute -left-2 top-1.5 h-5 w-0.5 rounded-sm bg-accent" /></If>
       <View class={props.active ? "text-accent-text" : "text-fg-muted group-hover:text-fg"}>

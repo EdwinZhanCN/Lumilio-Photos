@@ -10,6 +10,7 @@
 import { computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Field, Icon, IconButton, LabelText, Pressable, Spinner, TextArea } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Popover } from "lumilio-ui/overlays";
 import { DefinitionList, type DefinitionListItem } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
@@ -93,7 +94,7 @@ const mono = (value: string) => (
  * fact, not a selection, so a rated star is lit, never filled with a colour.
  */
 function Stars(props: { rating: number; onChange: (rating: number) => void; disabled: boolean }) {
-  const star = "group size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-on-media-hover active:bg-on-media-hover";
+  const star = `group size-7 items-center justify-center rounded-md ${motion.colors} hover:bg-on-media-hover active:bg-on-media-hover`;
   return (
     <View class="-ml-1.5 flex-row items-center">
       {[1, 2, 3, 4, 5].map((value) => (
@@ -116,7 +117,7 @@ function PickerRow(props: { label: string; icon?: "lucide/check" | "lucide/plus"
     <Pressable
       label={props.label}
       onPress={props.onPress}
-      class={`group h-7 w-full flex-row items-center gap-1.5 rounded-md px-2.5 transition-colors duration-150 hover:bg-hover active:bg-active ${props.indent ? "pl-7" : ""}`}
+      class={`group h-7 w-full flex-row items-center gap-1.5 rounded-md px-2.5 ${motion.colors} hover:bg-hover active:bg-active ${props.indent ? "pl-7" : ""}`}
     >
       <If when={props.icon}>
         <View class="text-fg-muted group-hover:text-fg">

@@ -4,6 +4,7 @@
 import { Button as BaseButton } from "nsh/base";
 import { computed, signal, Text, View } from "nsh";
 import { Icon } from "../index";
+import { motion } from "../motion";
 import { traceIcon, type IslandTraceBlock } from "./model";
 import { useAgentStrings } from "./strings";
 
@@ -59,7 +60,7 @@ export function AgentSteps(props: AgentStepsProps) {
             accessibilityLabel={strings().steps(props.steps.length)}
             expanded={open()}
             onPress={() => open.update((v) => !v)}
-            class={`h-7 self-start flex-row items-center gap-2 rounded-full pl-1 pr-2.5 transition-colors duration-150 hover:bg-hover active:bg-active ${focusRing}`}
+            class={`h-7 self-start flex-row items-center gap-2 rounded-full pl-1 pr-2.5 ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
           >
             <View class="size-5 shrink-0 items-center justify-center rounded-full border border-border bg-bg">
               {traceIcon(last(), false, strings().working)}
@@ -118,7 +119,7 @@ function StepRow(props: { step: IslandTraceBlock }) {
           accessibilityLabel={props.step.label}
           expanded={open()}
           onPress={() => open.update((v) => !v)}
-          class={`min-h-7 flex-row items-center gap-2 rounded-md py-0.5 pr-1 transition-colors duration-150 hover:bg-hover active:bg-active ${focusRing}`}
+          class={`min-h-7 flex-row items-center gap-2 rounded-md py-0.5 pr-1 ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
         >
           {head()}
           <View

@@ -15,6 +15,7 @@
 import { computed, resource, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Count, Icon, IconButton, Link, type BadgeTone, type IconName } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { ConfirmDialog, Menu, type MenuEntry } from "lumilio-ui/overlays";
 import { LedgerPage, PageHeader, Section } from "../../../components/page";
 import { CollectionState, EmptyState, type CollectionStatus } from "../../../components/collection";
@@ -99,7 +100,7 @@ function LinkButton(props: { label: string; onPress: () => void }) {
       label={props.label}
       onPress={props.onPress}
       feedback="none"
-      class="h-7 flex-row items-center justify-center rounded-md border border-border-strong px-2.5 transition-colors duration-150 hover:bg-hover active:bg-active"
+      class={`h-7 flex-row items-center justify-center rounded-md border border-border-strong px-2.5 ${motion.colors} hover:bg-hover active:bg-active`}
     >
       <Text class="text-sm font-medium text-fg">{props.label}</Text>
     </Link>

@@ -6,6 +6,7 @@
 import { computed, Scroll, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Icon, LabelText, Link, type IconName } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 
 export interface AreaNavItem {
   id: string;
@@ -71,7 +72,7 @@ export function AreaNavLayout(props: AreaNavLayoutProps) {
                               current={active()}
                               onPress={() => props.onNavigate(item().to)}
                               feedback="none"
-                              class={`group min-h-8 flex-row items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150 ${
+                              class={`group min-h-8 flex-row items-center gap-2.5 rounded-md px-2 py-1.5 ${motion.colors} ${
                                 active()
                                   ? "bg-accent-soft"
                                   : "hover:bg-hover active:bg-active"

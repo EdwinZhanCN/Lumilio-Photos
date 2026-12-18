@@ -189,7 +189,8 @@ export function ServerSection() {
       { label: t("settings.serverSettings.runtimeFields.lumen_discovery_enabled"), value: yesNo(r.lumen_discovery_enabled as boolean | undefined) },
     ];
   };
-  const seconds = () => healthCheckIntervalMs() / 1000;
+  const draftSeconds = signal<number | null>(null);
+  const seconds = () => draftSeconds() ?? healthCheckIntervalMs() / 1000;
   const intervalLabel = () => t("settings.serverSettings.healthCheckInterval");
   return (
     <LedgerPage header={<PageHeader title={t("settings.nav.server")} />}>
@@ -205,10 +206,22 @@ export function ServerSection() {
             action={
               <>
                 <View class="w-40">
-                  <Slider label={intervalLabel()} min={1} max={50} step={0.5} value={seconds()} onChange={(value) => void setHealthCheckInterval(Math.min(50, Math.max(1, value)) * 1000)} />
+                  <Slider
+                    label={intervalLabel()}
+                    min={1}
+                    max={50}
+                    step={0.5}
+                    value={seconds()}
+                    onChange={(value) => draftSeconds.set(Math.min(50, Math.max(1, value)))}
+                    onChangeEnd={(value) => {
+                      const clamped = Math.min(50, Math.max(1, value));
+                      draftSeconds.set(null);
+                      void setHealthCheckInterval(clamped * 1000);
+                    }}
+                  />
                 </View>
                 <Text class="w-16 text-right font-mono tabular-nums text-xs text-fg">{`${seconds().toFixed(1)} s`}</Text>
-                <Button size="sm" variant="ghost" label={t("settings.serverSettings.reset")} disabled={healthCheckIntervalMs() === DEFAULT_HEALTH_CHECK_MS} onPress={() => void setHealthCheckInterval(DEFAULT_HEALTH_CHECK_MS)} />
+                <Button size="sm" variant="ghost" label={t("settings.serverSettings.reset")} disabled={healthCheckIntervalMs() === DEFAULT_HEALTH_CHECK_MS && draftSeconds() === null} onPress={() => { draftSeconds.set(null); void setHealthCheckInterval(DEFAULT_HEALTH_CHECK_MS); }} />
               </>
             }
           />

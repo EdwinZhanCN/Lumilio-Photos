@@ -20,6 +20,7 @@ import {
 } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Button, Icon, LabelText } from "../index";
+import { motion, motionSpring } from "../motion";
 import { AgentPicker } from "./AgentPicker";
 import { FoldChips, type FoldChipItem } from "./FoldChips";
 import {
@@ -232,8 +233,7 @@ export function AgentIsland(props: AgentIslandProps) {
     if (open !== previous && !reduceMotion()) {
       shell?.animateLayout({
         type: "spring",
-        stiffness: open ? 280 : 360,
-        damping: open ? 24 : 32,
+        ...(open ? motionSpring.islandOpen : motionSpring.islandClose),
       });
     }
     previous = open;
@@ -462,7 +462,7 @@ export function AgentIsland(props: AgentIslandProps) {
               selected={isAgentActive()}
               tooltip={<Text>{isAgentActive() ? strings().deactivate : strings().activate}</Text>}
               onPress={handleToggle}
-              class={`size-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
+              class={`size-7 shrink-0 items-center justify-center rounded-full border ${motion.colors} ${
                 isAgentActive()
                   ? "border-accent bg-accent-soft text-accent-text"
                   : "border-border bg-bg-sunken text-fg-muted hover:border-border-strong hover:bg-hover hover:text-fg active:bg-active"
@@ -617,7 +617,7 @@ export function AgentIsland(props: AgentIslandProps) {
                 setSearch("");
                 queueMicrotask(() => searchInput?.focus());
               }}
-              class={`size-7 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-hover hover:text-fg active:bg-active ${focusRing}`}
+              class={`size-7 shrink-0 items-center justify-center rounded-full text-fg-muted ${motion.colors} hover:bg-hover hover:text-fg active:bg-active ${focusRing}`}
             >
               <View class="text-fg-muted">
                 <Icon name="lucide/x" size={14} />
@@ -629,7 +629,7 @@ export function AgentIsland(props: AgentIslandProps) {
             <BaseButton
               accessibilityLabel={strings().stop}
               onPress={() => props.onStop?.()}
-              class={`size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg transition-colors duration-150 hover:bg-hover active:bg-active ${focusRing}`}
+              class={`size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
             >
               <View class="text-fg">
                 <View accessibilityElementsHidden class="bg-fg" style={{ width: 10, height: 10, borderRadius: 2 }} />
@@ -642,7 +642,7 @@ export function AgentIsland(props: AgentIslandProps) {
               accessibilityLabel={expanded() ? strings().collapse : strings().expand}
               expanded={expanded()}
               onPress={() => (expanded() ? props.onExpandedChange?.(false) : openTrace())}
-              class={`size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg-sunken transition-colors duration-150 hover:bg-hover active:bg-active ${focusRing}`}
+              class={`size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg-sunken ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
             >
               <View
                 class="text-fg-muted"
@@ -658,7 +658,7 @@ export function AgentIsland(props: AgentIslandProps) {
               accessibilityLabel={strings().send}
               disabled={!promptReady()}
               onPress={handleSubmit}
-              class={`size-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
+              class={`size-7 shrink-0 items-center justify-center rounded-full border ${motion.colors} ${
                 promptReady()
                   ? "border-primary bg-primary hover:bg-primary-hover active:bg-primary-active"
                   : "border-border bg-bg-sunken"

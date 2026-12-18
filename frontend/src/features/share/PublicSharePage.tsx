@@ -11,6 +11,7 @@ import { computed, Image, keymap, signal, Text, Video, View, windowSize } from "
 import { t } from "nsh/i18n";
 import { Lightbox as MediaOverlay } from "lumilio-ui/overlays";
 import { Button, Icon, IconButton, Pressable, Skeleton } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import logo from "../../components/logo.png";
 import { PageHeader, TablePage, WorkbenchPage } from "../../components/page";
 import { CollectionState, EmptyState, TileList, type CollectionStatus, type LoadMoreProps } from "../../components/collection";
@@ -41,7 +42,7 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
   const next = () => index.set(Math.min(props.assets.length - 1, index() + 1));
   keymap.bind({ left: previous, right: next });
   // web/'s edges show on hover or keyboard focus, and always on a small screen.
-  const edge = () => `absolute transition-opacity duration-150 ${windowSize().width < 640 ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`;
+  const edge = () => `absolute ${motion.opacity} ${windowSize().width < 640 ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`;
   return (
     <MediaOverlay label={t("share.public.lightbox.label")} onClose={props.close}>
       <WorkbenchPage surround="black" bar={

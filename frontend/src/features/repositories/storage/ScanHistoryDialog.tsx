@@ -6,6 +6,7 @@
 import { computed, resource, Scroll, signal, Text, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Pressable, Skeleton } from "lumilio-ui";
+import { motion } from "lumilio-ui/motion";
 import { Dialog } from "lumilio-ui/overlays";
 import { DefinitionList } from "../../../components/ledger";
 import { effectiveLanguage } from "../../../lib/preferences";
@@ -91,7 +92,7 @@ export function ScanHistoryDialog(props: { repositoryId: string; name: string; o
                       label={`${scanStatusLabel(run().status) ?? "—"}, ${when(run())}`}
                       selected={run().operation_id === selected()}
                       onPress={() => selected.set(run().operation_id)}
-                      class={`items-start rounded-md px-2.5 py-1.5 transition-colors duration-150 ${run().operation_id === selected() ? "bg-accent-soft" : "hover:bg-hover active:bg-active"}`}
+                      class={`items-start rounded-md px-2.5 py-1.5 ${motion.colors} ${run().operation_id === selected() ? "bg-accent-soft" : "hover:bg-hover active:bg-active"}`}
                     >
                       <Text class={`text-sm font-medium ${run().operation_id === selected() ? "text-accent-text" : "text-fg"}`}>{scanStatusLabel(run().status) ?? "—"}</Text>
                       <Text class="tabular-nums text-xs text-fg-subtle">{when(run())}</Text>

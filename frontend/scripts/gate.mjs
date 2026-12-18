@@ -70,6 +70,11 @@ const structureRules = [
 const linkRule = [/<View\b[^>]*\brole=["{]?["']?link\b/, "a bare <View role=\"link\">: use lumilio-ui Link or TextLink (hover, pressed and focus states)"];
 // The `label` type step has one owner (lumilio-ui LabelText / labelStyle).
 const labelRule = [/token\(\s*["']text-label/, "the text-label token outside lumilio-ui: use LabelText (or labelStyle) so labels cannot drift"];
+// Motion classes live in packages/ui/src/motion.ts so durations stay on theme
+// tokens and every transition ships a `motion-reduce:` guard (idioms Phase 1).
+const rawDurationRule = [/\bduration-(?:\d|\[)/, "raw duration-* class outside packages/ui/src/motion.ts: use lumilio-ui/motion"];
+const transitionClassPattern = /\bclass(?:Name)?=[^>\n]*\btransition(?:-(?:all|colors|opacity|transform|shadow))?\b/;
+const transitionLiteralPattern = /["'`](?:[^"'`]*\s)?transition(?:-(?:all|colors|opacity|transform|shadow))?(?:\s[^"'`]*)?["'`]/;
 
 // Every <Text> in the app names its colour from the theme, so Dark never
 // shows an unthemed default. A colour given as data (Studio's text layer,
@@ -149,6 +154,16 @@ async function lint() {
       rawLines.forEach((line, i) => {
         if (/^\s*(?:\/\/|\*|\{\/\*)/.test(line)) return;
         for (const [pattern, why] of designRules) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
+        if (rel !== "packages/ui/src/motion.ts") {
+          if (rawDurationRule[0].test(line)) problems.push(`${rel}:${i + 1}: ${rawDurationRule[1]}`);
+          if (
+            rel.endsWith(".tsx") &&
+            (transitionClassPattern.test(line) || transitionLiteralPattern.test(line)) &&
+            !/\bmotion-reduce:/.test(line)
+          ) {
+            problems.push(`${rel}:${i + 1}: transition class without motion-reduce: outside packages/ui/src/motion.ts (use lumilio-ui/motion)`);
+          }
+        }
         if (!inUi && rel.endsWith(".tsx")) for (const [pattern, why] of pageFlowRules) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
       });
       if (rel.endsWith(".tsx") && !inUi) {

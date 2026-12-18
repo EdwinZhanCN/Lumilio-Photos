@@ -4,6 +4,7 @@ import { ContextMenu as BaseContextMenu, Dialog as BaseDialog, Menu as BaseMenu,
 import { createAnimatedValue, Easing, effect, Overlay, platform, reduceMotion, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Alert, Button, Icon, IconButton, LabelText, UIStringsContext, type IconName } from "./index";
+import { motion, motionDuration } from "./motion";
 
 export interface MenuEntry {
   id: string;
@@ -34,7 +35,7 @@ function menuItems(items: MenuEntry[], onSelect: (id: string) => void): JSX.Elem
             accessibilityLabel={item.label}
             disabled={item.disabled}
             closeOnSelect={false}
-            class="flex-row items-center justify-between gap-4 rounded-sm px-2 py-1.5 transition-colors duration-100 hover:bg-hover focus:bg-hover active:bg-active disabled:opacity-50"
+            class={`flex-row items-center justify-between gap-4 rounded-sm px-2 py-1.5 ${motion.colorsFast} hover:bg-hover focus:bg-hover active:bg-active disabled:opacity-50`}
           >
             <Text class="text-sm text-popover-foreground">{item.label}</Text>
             <View class="text-fg-subtle">
@@ -52,7 +53,7 @@ function menuItems(items: MenuEntry[], onSelect: (id: string) => void): JSX.Elem
         disabled={item.disabled}
         checked={item.checked ?? null}
         onSelect={() => onSelect(item.id)}
-        class="flex-row items-center justify-between gap-3 rounded-sm px-2 py-1.5 transition-colors duration-100 hover:bg-hover focus:bg-hover active:bg-active disabled:opacity-50"
+        class={`flex-row items-center justify-between gap-3 rounded-sm px-2 py-1.5 ${motion.colorsFast} hover:bg-hover focus:bg-hover active:bg-active disabled:opacity-50`}
       >
         <View class="flex-row items-center gap-2">
           <If when={item.icon}><Icon name={item.icon!} /></If>
@@ -74,7 +75,7 @@ function menuItems(items: MenuEntry[], onSelect: (id: string) => void): JSX.Elem
   });
 }
 
-const popup = "min-w-40 rounded-md border border-border bg-popover p-1 shadow-md";
+const popup = `min-w-40 rounded-md border border-border bg-popover p-1 shadow-md ${motion.popup}`;
 
 export function Menu(props: {
   trigger: JSX.Element;
@@ -84,7 +85,7 @@ export function Menu(props: {
   align?: "start" | "center" | "end";
 }) {
   return (
-    <BaseMenu trigger={props.trigger} align={props.align} popupClass={popup} backdropClass={modalBackdrop()}>
+    <BaseMenu trigger={props.trigger} align={props.align} popupClass={popup} popupStartingClass={motion.popupStarting} popupEndingClass={motion.popupEnding} backdropClass={modalBackdrop()}>
       {menuItems(props.items, props.onSelect)}
     </BaseMenu>
   );
@@ -93,7 +94,7 @@ export function Menu(props: {
 /** A right-click (or long-press) menu around `children`. */
 export function ContextMenu(props: { children: JSX.Element; items: MenuEntry[]; onSelect: (id: string) => void }) {
   return (
-    <BaseContextMenu trigger={props.children} popupClass={popup} backdropClass={modalBackdrop()}>
+    <BaseContextMenu trigger={props.children} popupClass={popup} popupStartingClass={motion.popupStarting} popupEndingClass={motion.popupEnding} backdropClass={modalBackdrop()}>
       {menuItems(props.items, props.onSelect)}
     </BaseContextMenu>
   );
@@ -116,6 +117,8 @@ export function Popover(props: {
       placement={props.placement}
       onOpenChange={({ open }) => props.onOpenChange?.(open)}
       popupClass={`${popup} p-3`}
+      popupStartingClass={motion.popupStarting}
+      popupEndingClass={motion.popupEnding}
     >
       <View class="gap-2">
         <If when={props.title}>
@@ -369,13 +372,13 @@ export function Lightbox(props: {
 }) {
   const fade = createAnimatedValue(reduceMotion() ? 1 : 0);
   const entered = () => props.onEntered?.();
-  if (!reduceMotion()) void fade.timing(1, { duration: 180, easing: Easing.out(Easing.cubic) }).then(entered, entered);
+  if (!reduceMotion()) void fade.timing(1, { duration: motionDuration.base(), easing: Easing.out(Easing.cubic) }).then(entered, entered);
   else queueMicrotask(entered);
   effect(() => {
     if (!props.closing) return;
     const done = () => props.onExited?.();
     if (untracked(reduceMotion)) return void queueMicrotask(done);
-    void fade.timing(0, { duration: 200, easing: Easing.in(Easing.cubic) }).then(done, done);
+    void fade.timing(0, { duration: motionDuration.baseExit(), easing: Easing.in(Easing.cubic) }).then(done, done);
   });
   return (
     // `closing` hands Escape, back and outside presses on; the overlay's own
