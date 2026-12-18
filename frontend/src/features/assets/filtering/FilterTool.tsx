@@ -125,6 +125,8 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
 
   return (
     <Popover
+      align="end"
+      title={t("assets.filterTool.main.filters_header")}
       open={open()}
       onOpenChange={onOpenChange}
       trigger={

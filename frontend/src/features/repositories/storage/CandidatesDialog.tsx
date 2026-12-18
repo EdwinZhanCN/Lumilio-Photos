@@ -5,9 +5,10 @@
 // acknowledged, bound to the review's token. Nothing here classifies a folder.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Badge, Button, Icon, IconButton, Spinner } from "lumilio-ui";
+import { Alert, Badge, Button, Skeleton, Spinner, type BadgeTone } from "lumilio-ui";
 import { Checkbox } from "lumilio-ui/controls";
-import { Dialog, Menu } from "lumilio-ui/overlays";
+import { Dialog } from "lumilio-ui/overlays";
+import { Group, Row } from "../../../components/ledger";
 import { localizeAPIProblem, localizeProblemType } from "../../../lib/problem";
 import { toast } from "../../../lib/toast";
 import { storageRiskLabel } from "../model";
@@ -44,6 +45,12 @@ const actionsOf = (candidate: RepositoryCandidate): CandidateAction[] => [
   ...(candidate.allowed_resolutions?.includes("add_separate") ? (["add_separate"] as const) : []),
 ];
 
+const candidateTone = (classification: string): BadgeTone => {
+  if (classification === "existing_repository" || classification === "empty_writable" || classification === "registered_repository") return "neutral";
+  if (classification === "nonempty_unmarked") return "warning";
+  return "danger";
+};
+
 export function CandidatesDialog(props: { onClose: () => void; onDone: () => void }) {
   const candidates = signal<RepositoryCandidate[] | null>(null);
   const failed = signal(false);
@@ -54,7 +61,12 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
   const notice = signal("");
   const acknowledged = signal(false);
   const busy = signal(false);
-  void loadCandidates().then((list) => candidates.set(list), () => failed.set(true));
+  const load = () => {
+    failed.set(false);
+    candidates.set(null);
+    void loadCandidates().then((list) => candidates.set(list), () => failed.set(true));
+  };
+  load();
 
   async function assess(directory: string) {
     reviewing.set(true);
@@ -114,17 +126,19 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
   return (
     <Dialog
       open
+      size="lg"
+      dismissible={!busy()}
       title={t("manage.repositories.candidates.title")}
       description={pending() ? t("manage.repositories.candidates.reviewTitle") : t("manage.repositories.candidates.description")}
       onClose={() => (pending() ? cancel() : props.onClose())}
       footer={
         pending() ? (
           <View class="flex-row gap-2">
-            <Button variant="ghost" label={t("common.back")} disabled={busy()} onPress={cancel} />
-            <Button variant="primary" label={confirmLabel(pending()!.action)} disabled={confirmDisabled()} onPress={() => void confirm()} />
+            <Button variant="secondary" label={t("common.back")} disabled={busy()} onPress={cancel} />
+            <Button variant="primary" label={confirmLabel(pending()!.action)} pending={busy()} disabled={confirmDisabled()} onPress={() => void confirm()} />
           </View>
         ) : (
-          <Button label={t("common.close")} onPress={props.onClose} />
+          <Button variant="secondary" label={t("common.close")} onPress={props.onClose} />
         )
       }
     >
@@ -136,8 +150,8 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
           </View>
           {pending()!.action === "add_separate" ? <Alert tone="warning">{t("manage.repositories.candidates.copyConfirmation")}</Alert> : null}
           {reviewing() ? (
-            <View class="flex-row items-center gap-2">
-              <Spinner label={t("manage.repositories.review.assessing")} />
+            <View role="status" class="flex-row items-center gap-2">
+              <Spinner size={16} label={t("manage.repositories.review.assessing")} />
               <Text class="text-sm text-fg-muted">{t("manage.repositories.review.assessing")}</Text>
             </View>
           ) : null}
@@ -158,34 +172,33 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
           ) : null}
         </View>
       ) : failed() ? (
-        <Alert tone="danger">{t("manage.repositories.candidates.unavailable")}</Alert>
+        <Alert tone="danger" action={<Button size="sm" leadingIcon="lucide/refresh-cw" label={t("common.retry")} onPress={load} />}>
+          {t("manage.repositories.candidates.unavailable")}
+        </Alert>
       ) : candidates() === null ? (
-        <Spinner label={t("common.loading")} />
+        <View accessibilityState={{ busy: true }} class="gap-2">
+          <Skeleton height={44} />
+          <Skeleton height={44} />
+        </View>
       ) : candidates()!.length === 0 ? (
         <Text class="text-sm text-fg-muted">{t("manage.repositories.candidates.empty")}</Text>
       ) : (
-        <View accessibilityLabel={t("manage.repositories.candidates.title")} class="gap-1">
+        <Group label={t("manage.repositories.candidates.title")}>
           {candidates()!.map((candidate) => {
             const [first, ...rest] = actionsOf(candidate);
             return (
-              <View testID={`repository-candidate-${candidate.directory_name}`} class="flex-row items-center gap-3 border-t border-border py-2">
-                <View class="min-w-0 flex-1">
-                  <Text class="text-sm font-medium text-fg">{candidate.name || candidate.directory_name}</Text>
-                  <Text class="font-mono text-xs text-fg-muted">{candidate.directory_name}</Text>
-                </View>
-                <Badge>{classificationLabel(candidate.classification)}</Badge>
-                {first ? <Button size="sm" label={actionLabel(first)} onPress={() => begin(candidate, first)} /> : null}
-                {rest.length > 0 ? (
-                  <Menu
-                    trigger={<IconButton size="sm" label={t("common.moreActions")} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
-                    items={rest.map((action) => ({ id: action, label: actionLabel(action) }))}
-                    onSelect={(id) => begin(candidate, id as CandidateAction)}
-                  />
-                ) : null}
-              </View>
+              <Row
+                testID={`repository-candidate-${candidate.directory_name}`}
+                name={candidate.name || candidate.directory_name}
+                mono={candidate.directory_name}
+                state={<Badge tone={candidateTone(candidate.classification)}>{classificationLabel(candidate.classification)}</Badge>}
+                action={first ? <Button size="sm" disabled={busy()} label={actionLabel(first)} onPress={() => begin(candidate, first)} /> : undefined}
+                menu={rest.length > 0 ? rest.map((action) => ({ id: action, label: actionLabel(action) })) : undefined}
+                onMenuSelect={(id) => begin(candidate, id as CandidateAction)}
+              />
             );
           })}
-        </View>
+        </Group>
       )}
     </Dialog>
   );

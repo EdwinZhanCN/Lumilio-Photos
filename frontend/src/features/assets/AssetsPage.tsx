@@ -643,6 +643,7 @@ export function AssetsPage(props: {
       {dialog() === "share" ? <ShareDialog source={{ kind: "asset_snapshot", assetIds: shareIds() }} onClose={() => dialog.set(null)} /> : null}
       <Dialog
         open={dialog() === "album"}
+        size="md"
         title={t("assets.assetsPageHeader.addToAlbumModal.title")}
         description={tn("assets.assetsPageHeader.addToAlbumModal.message", selectedCount())}
         onClose={() => dialog.set(null)}
@@ -652,10 +653,10 @@ export function AssetsPage(props: {
         ) : albums()!.length === 0 ? (
           <Text class="text-sm text-fg-muted">{t("assets.assetsPageHeader.addToAlbumModal.noAlbumsFound")}</Text>
         ) : (
-          <Scroll class="max-h-80">
+          <Scroll style={{ maxHeight: 320 }}>
             <View class="gap-1">
               {albums()!.map((album) => (
-                <View class="flex-row items-center justify-between gap-3 py-1">
+                <View class="flex-row items-center justify-between gap-3 border-t border-border py-2">
                   <View class="min-w-0 flex-1">
                     <Text class="text-sm text-fg">{album.album_name}</Text>
                     <Text class="text-xs text-fg-muted">{tn("assets.assetsPageHeader.addToAlbumModal.itemCount", album.asset_count || 0)}</Text>
@@ -669,16 +670,20 @@ export function AssetsPage(props: {
       </Dialog>
       <Dialog
         open={dialog() === "tags"}
+        size="sm"
         title={t("assets.assetsPageHeader.addTagsModal.title")}
         description={tn("assets.assetsPageHeader.addTagsModal.message", selectedCount())}
         onClose={() => dialog.set(null)}
         footer={
-          <Button
-            variant="primary"
-            label={tn("assets.assetsPageHeader.addTagsModal.apply", pendingTags().length)}
-            disabled={pendingTags().length === 0}
-            onPress={() => void applyTags()}
-          />
+          <View class="flex-row gap-2">
+            <Button variant="secondary" label={t("common.cancel")} onPress={() => dialog.set(null)} />
+            <Button
+              variant="primary"
+              label={tn("assets.assetsPageHeader.addTagsModal.apply", pendingTags().length)}
+              disabled={pendingTags().length === 0}
+              onPress={() => void applyTags()}
+            />
+          </View>
         }
       >
         <TagPicker
@@ -714,7 +719,7 @@ export function AssetsPage(props: {
                 : t("assets.lifecycle.deletePermanently")
         }
         cancelLabel={t("common.cancel")}
-        onConfirm={() => void runConfirmed()}
+        onConfirm={runConfirmed}
         onClose={() => confirming.set(null)}
       />
       {stackView() && viewerModule() ? (

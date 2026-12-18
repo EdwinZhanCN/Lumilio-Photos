@@ -5,7 +5,7 @@
 // dialog to change their username, display name, role and whether they may
 // sign in, or to reset their access (a temporary password, every MFA factor
 // cleared). Not yet here: the avatar picker.
-import { signal, Text, View } from "nsh";
+import { Clipboard, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Badge, Button, Field, Skeleton } from "lumilio-ui";
 import { Avatar, RadioList, Switch } from "lumilio-ui/controls";
@@ -13,15 +13,12 @@ import { LedgerPage, PageHeader, Section } from "../../../components/page";
 import { Group, Row, Timestamp } from "../../../components/ledger";
 import { assetUrls } from "../../../lib/assets";
 import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
-import { effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
 import { user as currentUser } from "../../auth";
 
 type User = { user_id: number; username: string; display_name: string; role: string; is_active: boolean; last_login?: string; created_at: string; avatar_asset_id?: string };
-
-const when = (value?: string) => (value ? new Intl.DateTimeFormat(effectiveLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : t("settings.users.neverLoggedIn"));
 
 function UserDialog(props: { user: User; onClose: () => void; onSaved: () => void }) {
   const username = signal(props.user.username);
@@ -31,11 +28,14 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
   const failure = signal("");
   const busy = signal(false);
   const confirming = signal(false);
+  const resetFailure = signal("");
   const temporary = signal("");
+  const copied = signal(false);
   const self = () => currentUser()?.user_id === props.user.user_id;
   const name = () => props.user.display_name || props.user.username;
   const dirty = () => username() !== props.user.username || displayName() !== (props.user.display_name ?? "") || role() !== props.user.role || active() !== props.user.is_active;
   async function save() {
+    if (busy()) return;
     busy.set(true);
     failure.set("");
     try {
@@ -54,13 +54,26 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
     }
   }
   async function resetAccess() {
+    resetFailure.set("");
+    copied.set(false);
     try {
       const { data, error, response } = await api.POST("/api/v1/users/{id}/reset-access", { params: { path: { id: props.user.user_id } } } as never);
       const password = (data as { temporary_password?: string } | undefined)?.temporary_password;
       if (!response.ok || !password) throw error;
       temporary.set(password);
     } catch (error) {
-      failure.set(localizeAPIProblem(error, t("settings.users.resetAccessError")));
+      resetFailure.set(localizeAPIProblem(error, t("settings.users.resetAccessError")));
+      throw error;
+    }
+  }
+  async function copyPassword() {
+    if (!temporary()) return;
+    try {
+      await Clipboard.writeText(temporary());
+      copied.set(true);
+    } catch {
+      copied.set(false);
+      failure.set(t("common.copyFailed"));
     }
   }
   return (
@@ -68,21 +81,24 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
       <Dialog
         open
         title={name()}
+        description={`@${props.user.username}`}
+        dismissible={!busy()}
+        error={failure() || undefined}
         onClose={props.onClose}
         footer={
           <View class="flex-row gap-2">
-            <Button variant="ghost" label={t("common.cancel")} onPress={props.onClose} />
-            <Button variant="primary" label={t("settings.users.save")} disabled={!dirty() || busy()} onPress={() => void save()} />
+            <Button variant="secondary" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />
+            <Button variant="primary" label={t("settings.users.save")} pending={busy()} disabled={!dirty() || busy()} onPress={() => void save()} />
           </View>
         }
       >
-        <View class="gap-3">
-          {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-          <Field label={t("settings.users.username")} hint={t("settings.users.usernameHint")} value={username()} onChange={(value) => username.set(value)} />
-          <Field label={t("settings.users.displayName")} hint={t("settings.users.displayNameHint")} maxLength={64} value={displayName()} onChange={(value) => displayName.set(value)} />
+        <View class="gap-4">
+          <Field label={t("settings.users.username")} hint={t("settings.users.usernameHint")} value={username()} disabled={busy()} onChange={(value) => username.set(value)} />
+          <Field label={t("settings.users.displayName")} hint={t("settings.users.displayNameHint")} maxLength={64} value={displayName()} disabled={busy()} onChange={(value) => displayName.set(value)} />
           <RadioList
             label={t("settings.users.role")}
             value={role()}
+            disabled={busy()}
             onChange={(value) => role.set(value)}
             options={[
               { value: "user", title: t("settings.users.roleUser") },
@@ -90,21 +106,31 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
             ]}
           />
           <View class="gap-0.5">
-            <Switch label={t("settings.users.active")} checked={active()} disabled={self()} onChange={(value) => active.set(value)} />
+            <Switch label={t("settings.users.active")} checked={active()} disabled={self() || busy()} onChange={(value) => active.set(value)} />
             <Text class="text-xs text-fg-muted">{t("settings.users.activeHint")}</Text>
           </View>
-          <Text class="text-xs text-fg-muted">{`${t("settings.users.lastSignIn")}: ${when(props.user.last_login)}`}</Text>
-          {!self() ? (
+          <Group>
+            <Row name={t("settings.users.lastLogin")} action={<Timestamp value={props.user.last_login} absent={t("settings.users.neverLoggedIn")} />} />
+            <Row name={t("settings.users.createdAt")} action={<Timestamp value={props.user.created_at} absent={t("common.notAvailable")} />} />
+          </Group>
+          <If when={!self()}>
             <View class="gap-2 border-t border-border pt-3">
               <Text class="text-sm font-medium text-fg">{t("settings.users.resetAccessTitle")}</Text>
-              <Button size="sm" variant="danger" label={t("settings.users.resetAccess")} onPress={() => confirming.set(true)} />
-              {temporary() ? (
-                <Alert tone="warning" title={t("settings.users.resetAccessPanelTitle")}>
-                  {`${t("settings.users.resetAccessPanelBody")} ${temporary()}`}
+              <Button size="sm" variant="danger" label={t("settings.users.resetAccess")} disabled={busy()} onPress={() => { resetFailure.set(""); confirming.set(true); }} />
+              <If when={Boolean(temporary())}>
+                <Alert
+                  tone="warning"
+                  title={t("settings.users.resetAccessPanelTitle")}
+                  action={<Button size="sm" label={copied() ? t("common.copied") : t("common.copy")} onPress={() => void copyPassword()} />}
+                >
+                  <View class="gap-1">
+                    <Text class="text-sm text-fg">{t("settings.users.resetAccessPanelBody")}</Text>
+                    <Text class="font-mono text-xs text-fg">{temporary()}</Text>
+                  </View>
                 </Alert>
-              ) : null}
+              </If>
             </View>
-          ) : null}
+          </If>
         </View>
       </Dialog>
       <ConfirmDialog
@@ -114,7 +140,8 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
         description={t("settings.users.resetAccessHint")}
         confirmLabel={t("settings.users.resetAccessConfirm", { name: name() })}
         cancelLabel={t("common.cancel")}
-        onConfirm={() => void resetAccess()}
+        error={resetFailure() || undefined}
+        onConfirm={resetAccess}
         onClose={() => confirming.set(false)}
       />
     </>

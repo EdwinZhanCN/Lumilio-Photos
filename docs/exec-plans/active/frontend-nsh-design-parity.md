@@ -807,11 +807,62 @@ failed `nsh check`) is finished on web/'s PasswordStrength and RecoveryCodes.
   panel is open, New conversation keeps the composer, web/'s unavailable
   panel and connection alert.
 
-**Not opened this pass:** Map, Places, the Assets wall and its filters and
-selection bar, Users, AddRepositoryWizard, CandidatesDialog, EventDialogs
-(add, merge, move), the viewer's bar and More dialogs, MusicSelection,
-TurnView's chat rendering and the island picker internals (deferred
-Chat/TextView work).
+**Second pass completed (2026-12-18):** opened and audited every screen
+listed above against its `web/` reference (`MapFlow`/`PlacesPanel`,
+`PlacesFlow`, `BrowseHeaderControls`/`AssetsSelectionBar`/`FilterTool`,
+`UsersSection`/`UserDetailDialog`/`ResetAccess`, `AddRepositoryModal`,
+`RepositoryCandidateModal`, `EventMergeDialog`/`EventMoveModal`/`EventAddMediaModal`,
+`AssetViewerActions`, `MusicAgentResult`, `ChatMessages`, `AgentPicker`).
+
+- **Fixed in this pass:**
+  - `UsersSection.tsx`: `Dialog` `dismissible`/`error`/`description` (`@username`),
+    Cancel `secondary`, Save `pending`, `Group`/`Row` `Timestamp` rows for
+    Last sign-in & Created, `ConfirmDialog` awaits `resetAccess()` with
+    inline `resetFailure`, temporary password `Copy` via `Clipboard.writeText`.
+  - `MusicSelection.tsx`: `bounded` shown only when `truncated` is true,
+    checkboxes & Move up/down hidden in read-only `ApprovalCard` mode and
+    disabled while `disabled`, rows clickable to audition from that track,
+    bordered `<Scroll>` list with hairlines/hover, `hideLabel` compact inputs
+    with Enter submit, `role="status"` / `role="alert"` load/error states.
+  - `AddRepositoryWizard.tsx`: `dismissible`, `error` prop, Back `secondary`,
+    Create `pending`, `required` fields, `Disclosure` for advanced storage
+    folder, `DefinitionList` + `role="status"` `Spinner` in Review step.
+  - `CandidatesDialog.tsx`: `size="lg"`, `dismissible`, `pending`, Back/Close
+    `secondary`, `Group`/`Row` with `candidateTone` badges, `Skeleton` loading,
+    retry on error.
+  - `EventDialogs.tsx`: fixed `AddToEventDialog` `w-160` narrow overflow
+    (`w-full min-w-0` in `size="lg"`), added `busy`/`pending`/`dismissible`/
+    `error` prop and `secondary` Cancel across Merge/Move/Add dialogs.
+  - `ViewerMoreDialogs.tsx`: `AlbumPickDialog` uses `Group`/`Row` with
+    per-row `pending` Add button, `dismissible` and inline `error`;
+    `RetryProcessingDialog` uses `dismissible`, `error` prop, `pending`,
+    `secondary` Cancel and `LabelText` category headings.
+  - `FilterTool.tsx` / `AssetsPage.tsx`: `Popover` `align="end"` + `title`;
+    `Add tags` dialog `size="sm"` with `secondary` Cancel; `Add to Album`
+    dialog `size="md"` with hairline rows; `ConfirmDialog` awaits
+    `runConfirmed()`.
+- **Remaining / intentional deltas noted for cutover:**
+  - `UsersSection`: `AvatarPickerDialog` not yet ported; Reset access is
+    hidden for self (matches `app/Users.test.tsx`).
+  - `MapPage` / `PlacesPage`: `MapPage` shows `Spinner` instead of a 12-cell
+    `Skeleton` grid while loading and does not cap stacked phone panel height
+    (`max-h-[45dvh]`); `PlacesPage` lacks loading `Skeleton` tiles and keeps
+    `Open Map` (switches to `Map` when empty and non-admin/geocoding on).
+  - `AssetsPage`: phone header wraps controls instead of collapsing them into
+    `web/`'s `View` menu; `searchByImage` is always offered rather than gated
+    on semantic analysis; `Add to Album` / `Add tags` dialogs lack server-side
+    in-dialog pending/error states (`useSelectionActions`).
+  - `AddRepositoryWizard`: creatable candidate folder chips and
+    `Select` fallback when > 5 Storage Locations are not yet ported.
+  - `CandidatesDialog`: `focusDirectoryName` highlight and
+    `PortableFactsNote` are not yet ported.
+  - `TurnView` / `Panel` / `AgentPicker`: `TurnScope` context badges omit
+    counts; dropped mentions show warning lines below instead of icon + tooltip;
+    `Panel.tsx` lacks `followLatest` auto-scroll; `Turn` stores tool calls
+    separately from `text` so interleaved tool/text segments flatten;
+    `AgentPicker` keeps instant highlight instead of `GlideHighlight` stagger.
+  - **Signed-in `:6681` vs `:6682` captures** (Light/Dark, en/zh, 1280/390)
+    await demo credential source confirmation from the owner.
 
 **web/ bugs not copied:** health-check Reset to 5 s (default is 30 s); the
 raw role in the permissions sentence; silent failures of the backup

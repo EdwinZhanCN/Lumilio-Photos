@@ -66,6 +66,7 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
   async function merge() {
     if (merging()) return;
     merging.set(true);
+    failure.set("");
     try {
       await mergeEvents([props.eventId, ...selected()], props.eventId);
       toast(tn("events.mergeSuccess", selected().length + 1), { tone: "success" });
@@ -74,6 +75,7 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
     } catch (error) {
       confirming.set(false);
       failure.set(localizeAPIProblem(error, t("events.mergeError")));
+      throw error;
     } finally {
       merging.set(false);
     }
@@ -84,18 +86,17 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
         open
         title={t("events.mergeTitle")}
         description={t("events.mergeDescription", { name: props.title })}
+        dismissible={!merging()}
+        error={failure() || undefined}
         onClose={props.onClose}
         footer={
           <View class="flex-row gap-2">
-            <Button label={t("common.cancel")} onPress={props.onClose} />
-            <Button variant="primary" label={t("events.mergeReview")} disabled={selected().length === 0} onPress={() => confirming.set(true)} />
+            <Button variant="secondary" label={t("common.cancel")} disabled={merging()} onPress={props.onClose} />
+            <Button variant="primary" label={t("events.mergeReview")} disabled={selected().length === 0 || merging()} onPress={() => confirming.set(true)} />
           </View>
         }
       >
-        <View class="gap-3">
-          {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-          <EventPicker excludeId={props.eventId} multi selected={selected()} onChange={(ids) => selected.set(ids)} />
-        </View>
+        <EventPicker excludeId={props.eventId} multi selected={selected()} onChange={(ids) => selected.set(ids)} />
       </Dialog>
       <ConfirmDialog
         open={confirming()}
@@ -105,7 +106,7 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
         pending={merging()}
         confirmLabel={t("events.mergeConfirm")}
         cancelLabel={t("common.cancel")}
-        onConfirm={() => void merge()}
+        onConfirm={merge}
         onClose={() => confirming.set(false)}
       />
     </>
@@ -115,8 +116,11 @@ export function MergeEventsDialog(props: { eventId: string; title: string; onClo
 export function MoveToEventDialog(props: { eventId: string; assetIds: string[]; onClose: () => void; onMoved: () => void }) {
   const target = signal<string[]>([]);
   const failure = signal("");
+  const busy = signal(false);
   async function move() {
-    if (!target()[0]) return;
+    if (!target()[0] || busy()) return;
+    busy.set(true);
+    failure.set("");
     try {
       await addToEvent(target()[0]!, props.assetIds);
       toast(tn("events.moveSuccess", props.assetIds.length), { tone: "success" });
@@ -124,6 +128,8 @@ export function MoveToEventDialog(props: { eventId: string; assetIds: string[]; 
       props.onClose();
     } catch (error) {
       failure.set(localizeAPIProblem(error, t("events.moveError")));
+    } finally {
+      busy.set(false);
     }
   }
   return (
@@ -131,18 +137,17 @@ export function MoveToEventDialog(props: { eventId: string; assetIds: string[]; 
       open
       title={t("events.moveTitle")}
       description={tn("events.moveDescription", props.assetIds.length)}
+      dismissible={!busy()}
+      error={failure() || undefined}
       onClose={props.onClose}
       footer={
         <View class="flex-row gap-2">
-          <Button label={t("common.cancel")} onPress={props.onClose} />
-          <Button variant="primary" label={t("events.moveConfirm")} disabled={!target()[0]} onPress={() => void move()} />
+          <Button variant="secondary" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />
+          <Button variant="primary" label={t("events.moveConfirm")} pending={busy()} disabled={!target()[0] || busy()} onPress={() => void move()} />
         </View>
       }
     >
-      <View class="gap-3">
-        {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
-        <EventPicker excludeId={props.eventId} multi={false} selected={target()} onChange={(ids) => target.set(ids)} />
-      </View>
+      <EventPicker excludeId={props.eventId} multi={false} selected={target()} onChange={(ids) => target.set(ids)} />
     </Dialog>
   );
 }
@@ -151,11 +156,15 @@ export function MoveToEventDialog(props: { eventId: string; assetIds: string[]; 
 export function AddToEventDialog(props: { eventId: string; onClose: () => void; onAdded: () => void }) {
   const browse = signal<Browse | null>(null);
   const failure = signal("");
+  const busy = signal(false);
   // selection() is the reactive count; selectedItems() reads the timeline once.
   const count = () => browse()?.selection() ?? 0;
   async function add() {
+    if (busy()) return;
     const ids = (browse()?.selectedItems() ?? []).map((item) => (item.type === "stack" ? item.representative.asset_id : item.asset.asset_id)).filter(Boolean) as string[];
     if (ids.length === 0) return;
+    busy.set(true);
+    failure.set("");
     try {
       await addToEvent(props.eventId, ids);
       toast(tn("events.addMediaSuccess", ids.length), { tone: "success" });
@@ -163,23 +172,27 @@ export function AddToEventDialog(props: { eventId: string; onClose: () => void; 
       props.onClose();
     } catch (error) {
       failure.set(localizeAPIProblem(error, t("events.addMediaError")));
+    } finally {
+      busy.set(false);
     }
   }
   return (
     <Dialog
       scrollBody={false}
+      size="lg"
       open
       title={t("events.addMediaPickerTitle")}
+      dismissible={!busy()}
+      error={failure() || undefined}
       onClose={props.onClose}
       footer={
         <View class="flex-row gap-2">
-          <Button label={t("common.close")} onPress={props.onClose} />
-          <Button variant="primary" label={t("events.addSelectedMedia")} disabled={count() === 0} onPress={() => void add()} />
+          <Button variant="secondary" label={t("common.close")} disabled={busy()} onPress={props.onClose} />
+          <Button variant="primary" label={t("events.addSelectedMedia")} pending={busy()} disabled={count() === 0 || busy()} onPress={() => void add()} />
         </View>
       }
     >
-      <View class="h-112 w-160 gap-2">
-        {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
+      <View class="h-112 w-full min-w-0 gap-2">
         <AssetsWall
           query={{ filter: { types: ["PHOTO", "VIDEO"] } }}
           onBrowse={(next) => {

@@ -6,10 +6,10 @@
 // dialog of theirs.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Pressable, Spinner } from "lumilio-ui";
+import { Alert, Button, LabelText, Spinner } from "lumilio-ui";
 import { Checkbox } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
-import { DefinitionList, SpecStrip } from "../../../components/ledger";
+import { DefinitionList, Group, Row, SpecStrip } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
@@ -85,34 +85,52 @@ export function TrashDialog(props: { assetId: string; filename: string; onClose:
 
 export function AlbumPickDialog(props: { assetId: string; onClose: () => void }) {
   const albums = signal<AlbumOption[] | null>(null);
-  const busy = signal(false);
+  const pendingId = signal<number | null>(null);
+  const failure = signal("");
   void loadAlbums().then(albums.set, () => albums.set([]));
   async function pick(album: AlbumOption) {
-    busy.set(true);
+    if (pendingId() !== null) return;
+    pendingId.set(album.album_id!);
+    failure.set("");
     try {
       await addToAlbum(album.album_id!, [props.assetId]);
       toast(t("settings.section.saved"), { tone: "success" });
       props.onClose();
     } catch (error) {
-      toast(localizeAPIProblem(error, t("photoExport.failed")), { tone: "danger" });
+      failure.set(localizeAPIProblem(error, t("assets.viewer.addToAlbumFailed")));
     } finally {
-      busy.set(false);
+      pendingId.set(null);
     }
   }
   return (
-    <Dialog open title={t("exportModal.addToAlbum")} onClose={props.onClose} footer={<Button label={t("common.cancel")} onPress={props.onClose} />}>
+    <Dialog
+      open
+      title={t("assets.assetsPageHeader.addToAlbumModal.title")}
+      dismissible={pendingId() === null}
+      error={failure() || undefined}
+      onClose={props.onClose}
+    >
       {albums() === null ? (
         <Spinner label={t("common.loading")} />
+      ) : albums()!.length === 0 ? (
+        <Text class="text-sm text-fg-muted">{t("assets.assetsPageHeader.addToAlbumModal.noAlbumsFound")}</Text>
       ) : (
-        <View web={{ element: "ul" }} accessibilityLabel={t("exportModal.addToAlbum")} class="gap-0.5">
+        <Group label={t("assets.assetsPageHeader.addToAlbumModal.title")}>
           {albums()!.map((album) => (
-            <View web={{ element: "li" }}>
-              <Pressable label={album.album_name ?? ""} disabled={busy()} onPress={() => void pick(album)} class="w-full rounded-md px-3 py-2 hover:bg-hover active:bg-active">
-                <Text class="text-sm text-fg">{album.album_name ?? ""}</Text>
-              </Pressable>
-            </View>
+            <Row
+              name={album.album_name ?? ""}
+              action={
+                <Button
+                  size="sm"
+                  label={t("assets.viewer.addToAlbum")}
+                  pending={pendingId() === album.album_id}
+                  disabled={pendingId() !== null}
+                  onPress={() => void pick(album)}
+                />
+              }
+            />
           ))}
-        </View>
+        </Group>
       )}
     </Dialog>
   );
@@ -158,19 +176,20 @@ export function RetryProcessingDialog(props: { assetId: string; type: string; on
       open
       title={t("exportModal.retryTitle")}
       description={tn("exportModal.selectedCount", selected().length)}
+      dismissible={!busy()}
+      error={failure() || undefined}
       onClose={() => (busy() ? undefined : props.onClose())}
       footer={[
-        <Button label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />,
-        <Button variant="primary" label={busy() ? t("exportModal.submitting") : t("exportModal.submitRetry")} disabled={busy() || (!force() && selected().length === 0)} onPress={() => void submit()} />,
+        <Button variant="secondary" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />,
+        <Button variant="primary" label={busy() ? t("exportModal.submitting") : t("exportModal.submitRetry")} pending={busy()} disabled={busy() || (!force() && selected().length === 0)} onPress={() => void submit()} />,
       ]}
     >
-      {failure() ? <Alert tone="danger">{failure()}</Alert> : null}
       {tasks.length === 0 ? <Text class="text-sm text-fg-muted">{t("exportModal.noRetryTasks")}</Text> : null}
       {CATEGORIES.map((category) => {
         const inCategory = tasks.filter((task) => task.category === category.key);
         return inCategory.length === 0 ? null : (
           <View class="gap-2">
-            <Text class="text-xs font-medium text-fg-subtle">{category.label()}</Text>
+            <LabelText>{category.label()}</LabelText>
             {inCategory.map((task) => (
               <View class="gap-0.5">
                 <Checkbox
