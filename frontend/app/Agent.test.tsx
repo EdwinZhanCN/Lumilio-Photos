@@ -310,3 +310,41 @@ test("a reply's Markdown shows formatted, also as it streams, and its links open
   await app.press("label:Lumilio Agent >> text:the insights");
   await app.waitFor("text:The focal lengths you shoot at most.");
 });
+
+test("the viewer's Agent panel keeps its resized width within bounds across a close", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 900,
+    network: { ...signedIn, ...wall, [`GET ${base}/api/v1/capabilities`]: capabilities("disabled") },
+  });
+  await app.press("label:Photo: IMG_1.jpg");
+  const ask = "label:Ask Lumilio about this asset";
+  await app.press(ask);
+  const handle = "label:Resize the Agent panel";
+  await app.waitFor(handle);
+  const width = () => app.layout("label:Lumilio Agent")?.width;
+  await app.drag(handle, { x: -350, y: 0 });
+  await app.waitUntil(() => width() === 640);
+  await app.drag(handle, { x: 350, y: 0 });
+  await app.waitUntil(() => width() === 320);
+  await app.press("label:Lumilio Agent >> label:Close");
+  await app.press(ask);
+  await app.waitUntil(() => width() === 320);
+});
+
+test("Escape closes the narrow Agent sheet and leaves the photo open", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 800,
+    height: 900,
+    network: { ...signedIn, ...wall, [`GET ${base}/api/v1/capabilities`]: capabilities("disabled") },
+  });
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.press("label:Ask Lumilio about this asset");
+  await app.waitFor("label:Lumilio Agent >> label:Close");
+  expect(app.count("label:Resize the Agent panel")).toBe(0);
+  await app.keyboard.press("escape");
+  await app.waitFor("label:Lumilio Agent >> label:Close", { state: "gone" });
+  expect(app.count("id:viewer")).toBe(1);
+});

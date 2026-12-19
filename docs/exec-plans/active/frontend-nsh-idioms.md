@@ -7,8 +7,9 @@ variants, thumbnail placeholder/fadeDuration, and Slider `onChangeEnd`) are
 done and verified on radxa-x4, headless and in Chromium. Phase 2 is done
 (2026-12-17, the owner's go: "the flagged points are all real, fix them"),
 and so are Phase 3's links and toaster and Phase 4's Agent Markdown and
-upload tray. Phase 3's section stacks and Settings shipped in `0f2d6f4e`.
-The viewer uses a shared transition. The Agent panel follows.
+upload tray. Phase 3's section stacks and Settings landed in `0f2d6f4e`,
+the viewer in `6e373bb4`. The Agent now uses native panels and sheets.
+Phase 3 still needs a clean parity run before cutover.
 Phase 4's form and data controls remain open. The pin is nsh v0.10.0 (`138a434`). The reference
 checkout for this plan is a shallow clone of the `v0.10.0` tag (its
 `examples/gallery`, `examples/nsh-gallery-ui` and `website/` docs).
@@ -295,8 +296,20 @@ architecture/reactivity. Each finding below is marked:
     `current`, so middle/Cmd-click and the browser's link menu work
     (done in `11a0faa9`).
   - The toaster uses an `Overlay` with a role per tone (done in `11a0faa9`).
-  - The Agent panel on `ResizablePanel` (wide) or `Sheet` (narrow),
-    dropping the app-wide Escape binding (reported).
+  - The Agent uses a ResizablePanelGroup with a transparent spacer so
+    the rest of the window stays interactive. The width is saved on
+    resize and clamped to 320–640 px. At widths below 1024 px and when
+    maximised it uses a Sheet. Escape belongs to that sheet. The panel
+    no longer registers an app-wide shortcut.
+  - On radxa-x4 both new panel tests passed headless and in Chromium.
+    Playwright dragged the panel from 400 to 525 px, reloaded at that
+    width and dismissed the 800 px sheet without closing the viewer.
+    ArrowRight on the handle resized the panel and kept the same photo.
+    Check, package and all 140 headless app tests passed.
+    The 3.3 Chromium run passed 137/138 before removal of the duplicate
+    dismissal callback. The combined 3.4 run passed 139/140. Both
+    stopped at the same Studio slider failure (longbridge/nsh#6420).
+    First screen and core stayed at 5,695,564 B and 4,858,563 B.
 
 ### Phase 4: elements the app should be using
 

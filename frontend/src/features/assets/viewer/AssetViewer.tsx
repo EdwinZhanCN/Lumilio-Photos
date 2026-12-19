@@ -27,7 +27,7 @@ import { ShareDialog } from "../../share";
 import { openExternal } from "../../../platform/download";
 import { t } from "nsh/i18n";
 import { contribute } from "../../../lib/agent/contextStore";
-import { AgentPanel, askAbout, resizingPanel, viewerHostsPanel } from "../../agent";
+import { AgentPanel, askAbout, viewerHostsPanel } from "../../agent";
 import { IconButton, Icon } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
 import { assetUrls, refreshMediaToken, type Asset } from "../../../lib/assets";
@@ -313,9 +313,7 @@ export function AssetViewer(props: {
     <View role="dialog" accessibilityLabel={asset()?.original_filename ?? t("assets.mediaThumbnail.asset_alt_text")} class="flex-1 bg-media-black text-on-media">
       {/* A stack's carousel is the viewer's region itself. */}
       <View role={props.stack ? undefined : "region"} accessibilityLabel={props.stack ? undefined : t("assets.viewer.label")} class="flex-1">
-        <If when={!resizingPanel()}>
-          <Keys bindings={{ left: () => go(index() - 1), right: () => go(index() + 1), home: () => go(0), end: () => go(props.browse.loadedCount - 1) }} />
-        </If>
+        <Keys bindings={{ left: () => go(index() - 1), right: () => go(index() + 1), home: () => go(0), end: () => go(props.browse.loadedCount - 1) }} />
         <Frame>
         <WorkbenchPage
           surround="black"

@@ -1,11 +1,9 @@
-// web/'s AgentPanelView. Both hosts share the conversation and size. A viewer
-// is an overlay, so its copy must mount inside that overlay to receive presses
-// and keyboard input.
-import { cleanup, computed, keymap, PanResponder, reduceMotion, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
+// Both hosts share the conversation and size. The active NavPage owns the panel.
+import { cleanup, computed, reduceMotion, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Icon, IconButton, Pressable, Spinner, TextLink } from "lumilio-ui";
-import { motion } from "lumilio-ui/motion";
-import { Tooltip } from "lumilio-ui/overlays";
+import { ResizablePanel, ResizablePanelGroup } from "lumilio-ui/layout";
+import { Sheet, Tooltip } from "lumilio-ui/overlays";
 import { AgentComposer, type AgentComposerState, type IslandMention } from "lumilio-ui/agent";
 import { activeContext, exclude } from "../../lib/agent/contextStore";
 import { readPreference, writePreference } from "../../platform/storage";
@@ -28,15 +26,11 @@ const preference = "lumilio.agent.panel";
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 640;
 const DEFAULT_WIDTH = 400;
-const KEY_STEP = 16;
 /** web/'s useCapabilities(5000) while the panel is open. */
 const AVAILABILITY_POLL_MS = 5000;
 const width = signal(DEFAULT_WIDTH);
 const clampWidth = (value: number) => (Number.isFinite(value) ? Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(value))) : DEFAULT_WIDTH);
 let changed = false;
-
-// Viewer arrow shortcuts yield while this handle owns keyboard focus.
-export const resizingPanel = signal(false);
 
 /** Why the person cannot use the Agent now, as web/'s one sentence; null when they can. */
 const reasons: Partial<Record<AgentAvailability, () => string>> = {
@@ -61,50 +55,6 @@ const stateWords: Record<PanelState, () => string> = {
   degraded: () => t("lumilio.dock.degraded"),
   unreachable: () => t("lumilio.dock.unreachable"),
 };
-
-function SizeHandle() {
-  cleanup(() => resizingPanel.set(false));
-  const hovered = signal(false);
-  const dragging = signal(false);
-  let start = DEFAULT_WIDTH;
-  const persist = () => {
-    changed = true;
-    dragging.set(false);
-    void writePreference(preference, width()).catch(() => undefined);
-  };
-  const pan = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: () => {
-      start = width();
-      changed = true;
-      dragging.set(true);
-    },
-    onPanResponderMove: (_, gesture) => width.set(clampWidth(start - gesture.dx)),
-    onPanResponderRelease: persist,
-    onPanResponderTerminate: persist,
-  });
-
-  const adjust = (delta: number) => {
-    width.set(clampWidth(width() + delta));
-    persist();
-  };
-
-  // web/'s separator: an 8 px grip over the left edge whose 1 px line shows
-  // on hover and while dragging; the arrow keys widen and narrow it.
-  return (
-    <View {...pan.panHandlers} role="adjustable" accessibilityLabel={t("lumilio.panel.resize")}
-      accessibilityValue={{ min: MIN_WIDTH, max: MAX_WIDTH, now: width() }}
-      focusable onFocus={() => resizingPanel.set(true)} onBlur={() => resizingPanel.set(false)}
-      onMouseEnter={() => hovered.set(true)} onMouseLeave={() => hovered.set(false)}
-      onKeyDown={(event) => {
-        if (event.key === "ArrowLeft" || event.key === "left") adjust(KEY_STEP);
-        if (event.key === "ArrowRight" || event.key === "right") adjust(-KEY_STEP);
-      }}
-      class="absolute inset-y-0 -left-1 w-2 focus-visible:outline-2 focus-visible:outline-ring" style={{ cursor: "col-resize" }}>
-      <View class={`absolute inset-y-0 left-1 w-px ${motion.colors} ${hovered() || dragging() ? "bg-border-strong" : ""}`} />
-    </View>
-  );
-}
 
 export function AgentPanel(props: { inViewer?: boolean }) {
   return (
@@ -175,7 +125,6 @@ function PanelContent() {
   if (!changed) void readPreference(preference, DEFAULT_WIDTH).then((value) => {
     if (!changed) width.set(clampWidth(value));
   }, () => undefined);
-  keymap.bind("escape", closePanel);
   // Read the capability now and every 5 s while open (an administrator may
   // have just turned the Agent on in Settings).
   let polling = true;
@@ -190,10 +139,9 @@ function PanelContent() {
     if (timer !== undefined) clearTimeout(timer);
   });
 
-  return (
-    <View web={{ element: "aside" }} role={narrow() ? "dialog" : undefined} accessibilityLabel={t("lumilio.dock.title")}
-      class={`absolute inset-y-0 right-0 min-h-0 bg-bg text-fg ${full() ? "left-0" : "border-l border-border"}`}
-      style={{ width: full() ? windowSize().width : width(), zIndex: 2 }}>
+  const content = () => (
+    <View web={{ element: "aside" }} accessibilityLabel={t("lumilio.dock.title")}
+      class="min-h-0 flex-1 bg-bg text-fg">
       <View class="h-12 shrink-0 flex-row items-center gap-2 border-b border-border pl-4 pr-2">
         <AgentGlyph working={panelState() === "busy"} />
         <View class="min-w-0 flex-1">
@@ -279,7 +227,38 @@ function PanelContent() {
           </View>
         </View>
       </If>
-      <If when={!full()}><SizeHandle /></If>
     </View>
+  );
+
+  // Keep the wall interactive outside the panel. The flexible spacer
+  // absorbs changes in window width without changing the saved size.
+  return (
+    <If when={full()} else={
+      <ResizablePanelGroup
+        axis="horizontal"
+        class="absolute inset-0"
+        style={{ pointerEvents: "box-none", zIndex: 2 }}
+        handleAccessibilityLabel={t("lumilio.panel.resize")}
+        handleClass="bg-border group-hover:bg-border-strong group-active:bg-border-strong group-focus-visible:bg-ring"
+      >
+        <ResizablePanel style={{ pointerEvents: "none" }} />
+        <ResizablePanel
+          size={width()}
+          minSize={MIN_WIDTH}
+          maxSize={MAX_WIDTH}
+          onResize={({ size }) => {
+            changed = true;
+            width.set(clampWidth(size));
+            void writePreference(preference, width()).catch(() => undefined);
+          }}
+        >
+          {content()}
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    }>
+      <Sheet open title={t("lumilio.dock.title")} widthClass="w-full" hideHeader padded={false} onClose={closePanel}>
+        {content()}
+      </Sheet>
+    </If>
   );
 }
