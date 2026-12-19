@@ -33,8 +33,12 @@ test("@settings Processing shows the Server's stages, and Cloud import its provi
   if ((diagnostics.queues ?? []).length > 0) await expect(diagnosticsDialog.getByRole("table").getByRole("row")).toHaveCount((diagnostics.queues ?? []).length + 1);
   else await expect(diagnosticsDialog.getByText(t("monitor.diagnostics.noQueues"))).toBeVisible();
   await diagnosticsDialog.getByRole("button", { name: t("common.close"), exact: true }).first().click();
+  await expect(diagnosticsDialog).toBeHidden();
 
-  await page.goto("/settings/cloud-import");
+  // Within Settings, the section list takes you to Cloud import; a full page
+  // load here would race the Processing page's own requests.
+  await page.getByRole("link", { name: t("settings.nav.cloudImport"), exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/settings\/cloud-import$/);
   if ((credentials.credentials ?? []).length === 0) await expect(page.getByText(t("settings.cloud.empty"), { exact: true })).toBeVisible();
   await page.getByRole("button", { name: t("settings.cloud.addCredential") }).click();
   const dialog = page.getByRole("dialog", { name: t("settings.cloud.providerTitle") });
