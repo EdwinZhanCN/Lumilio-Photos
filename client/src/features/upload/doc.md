@@ -17,7 +17,7 @@ times a second. [pauseJob](./state.ts), [resumeJob](./state.ts) and [stopJob](./
 on the job's [UploadControl](./model/control.ts); [retryJob](./state.ts) sends a finished job's
 failed files, or a blocked job's, again in its place. The host keeps a
 job's files until nothing can send them again. Nothing is persisted.
-[libraryVersion](./process.ts) tells walls that the library changed.
+[libraryVersion](./process.ts) tells walls that the set of assets changed.
 
 ## Flows
 

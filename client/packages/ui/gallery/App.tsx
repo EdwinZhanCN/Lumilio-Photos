@@ -338,7 +338,7 @@ function Overlays() {
       >
         <Text class="text-sm text-fg">Dialog body</Text>
       </Dialog>
-      <ConfirmDialog title="Delete album?" description="Photos stay in the library." open={confirm()} confirmLabel="Delete" cancelLabel="Cancel" destructive onConfirm={() => last.set("deleted")} onClose={() => confirm.set(false)} />
+      <ConfirmDialog title="Delete album?" description="Photos stay in their Repository." open={confirm()} confirmLabel="Delete" cancelLabel="Cancel" destructive onConfirm={() => last.set("deleted")} onClose={() => confirm.set(false)} />
       <Sheet title="Filters" closeLabel="Close sheet" open={sheet()} onClose={() => sheet.set(false)}>
         <Text class="text-sm text-fg">Sheet body</Text>
       </Sheet>

@@ -13,11 +13,11 @@
  * in this session ({@link toggleLike}) shows in every like control at once: a
  * table row, the dock, Now playing and the track page.
  *
- * The library opens on Playlists by default. The route selects the tab
+ * Music opens on Playlists by default. The route selects the tab
  * and query. Track requests include the sort and page. Creating a playlist
- * from the library reuses the dialog for adding a track. Detail pages show
+ * from the Music page reuses the dialog for adding a track. Detail pages show
  * {@link MusicDetailStatus} until their item loads, and the result of a change
- * as one quiet line ({@link musicFeedback}), as web/'s useMusicFeedback.
+ * as one quiet line ({@link musicFeedback}).
  *
  * ## Flows
  *
@@ -35,7 +35,7 @@
  *
  * {@link playSource} turns a source into a Server playback session
  * ({@link createPlaybackSession}); {@link listTracks}, {@link getTrack},
- * {@link correctTrack} and {@link resetTrack} serve the library and its
+ * {@link correctTrack} and {@link resetTrack} serve the music catalog and its
  * corrections.
  *
  * @module

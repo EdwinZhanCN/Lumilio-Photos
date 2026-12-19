@@ -13,11 +13,11 @@ pages; [keepPlayback](./player.ts) saves and restores it per user. A like confir
 in this session ([toggleLike](./MusicParts.tsx)) shows in every like control at once: a
 table row, the dock, Now playing and the track page.
 
-The library opens on Playlists by default. The route selects the tab
+Music opens on Playlists by default. The route selects the tab
 and query. Track requests include the sort and page. Creating a playlist
-from the library reuses the dialog for adding a track. Detail pages show
+from the Music page reuses the dialog for adding a track. Detail pages show
 [MusicDetailStatus](./MusicParts.tsx) until their item loads, and the result of a change
-as one quiet line ([musicFeedback](./MusicParts.tsx)), as web/'s useMusicFeedback.
+as one quiet line ([musicFeedback](./MusicParts.tsx)).
 
 ## Flows
 
@@ -35,5 +35,5 @@ flowchart LR
 
 [playSource](./player.ts) turns a source into a Server playback session
 ([createPlaybackSession](./api.ts)); [listTracks](./api.ts), [getTrack](./api.ts),
-[correctTrack](./api.ts) and [resetTrack](./api.ts) serve the library and its
+[correctTrack](./api.ts) and [resetTrack](./api.ts) serve the music catalog and its
 corrections.
