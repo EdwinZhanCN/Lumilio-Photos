@@ -51,7 +51,9 @@ test("@agent-runtime a found asset set pins to the Pinboard, renames, changes vi
   // `@` offers the pin among the mention kinds; picked, it rides the next chat.
   const field = panel.root.getByRole("textbox", { name: t("lumilio.input.label") });
   await field.fill("@Found");
-  await panel.root.getByRole("option", { name: "Found", exact: true }).click();
+  // A bounded click: a covered option fails the step instead of the test's
+  // time budget.
+  await panel.root.getByRole("option", { name: "Found", exact: true }).click({ timeout: 15_000 });
   await expect(panel.root.getByRole("button", { name: t("lumilio.mention.remove", { label: "Found" }), exact: true })).toBeVisible();
   const mentioned = agentPost(page, "/api/v1/agent/chat");
   await field.fill(agentScenarioPrompt({ name: "plain" }));
