@@ -83,7 +83,7 @@ export function TopBar(props: {
                     <View class="min-w-0 flex-row items-center gap-1">
                       {i > 0 ? <View accessibilityElementsHidden class="text-fg-subtle"><Icon name="lucide/chevron-right" size={14} /></View> : null}
                       {crumb.to && !last ? (
-                        <TextLink label={crumb.label} tone="subtle" onPress={() => props.navigate(crumb.to!)} />
+                        <TextLink href={crumb.to!} label={crumb.label} tone="subtle" onPress={() => props.navigate(crumb.to!)} />
                       ) : (
                         <Text class={`truncate text-sm ${last ? "font-medium text-fg" : "text-fg-subtle"}`}>{crumb.label}</Text>
                       )}

@@ -68,6 +68,7 @@ export function AreaNavLayout(props: AreaNavLayoutProps) {
                           const active = () => props.activeId === item().id;
                           return (
                             <Link
+                              href={item().to}
                               label={item().label}
                               current={active()}
                               onPress={() => props.onNavigate(item().to)}
@@ -111,6 +112,7 @@ export function AreaNavLayout(props: AreaNavLayoutProps) {
                       <Each of={group().items} key={(item) => item.id}>
                         {(item) => (
                           <Link
+                            href={item().to}
                             label={item().label}
                             current={props.activeId === item().id}
                             onPress={() => props.onNavigate(item().to)}

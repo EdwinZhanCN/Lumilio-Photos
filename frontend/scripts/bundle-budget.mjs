@@ -25,7 +25,19 @@ const BUDGET = {
 /** Chunks that must exist on their own (screens behind import()). */
 const SPLIT = [/^Shell\.[0-9a-f]+\.js$/, /^AssetViewer\.[0-9a-f]+\.js$/];
 /** Side modules the first screen must not fetch. */
-const LATER = [/^nsh-shader\./, /^nsh-menu\./, /^nsh-overlays\./, /^nsh-toast\./, /^Shell\./, /^AssetViewer\./];
+const LATER = [
+  /^nsh-shader\./,
+  /^nsh-menu\./,
+  /^nsh-overlays\./,
+  /^nsh-toast\./,
+  /^nsh-text-view\./,
+  /^nsh-math\./,
+  /^nsh-plot\./,
+  /^nsh-carousel\./,
+  /^nsh-audio\./,
+  /^Shell\./,
+  /^AssetViewer\./,
+];
 
 const html = await readFile(join(out, "index.html"), "utf8");
 const first = new Set();

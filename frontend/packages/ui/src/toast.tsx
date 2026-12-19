@@ -1,7 +1,7 @@
 // Toasts on nsh/base's ToastManager, ToastStack and Toast (plan Phase 1 step
 // 7). Messages arrive from the app (no product copy here).
 import { Toast, ToastManager, ToastStack } from "nsh/base";
-import { signal, Text, View } from "nsh";
+import { Overlay, signal, Text, View } from "nsh";
 import { Button, Icon, IconButton } from "./index";
 import { motion } from "./motion";
 
@@ -67,58 +67,61 @@ export function createToaster(limit = 3) {
 
   function Toaster() {
     return (
-      <View class="absolute bottom-4 right-4 w-80">
-        <ToastStack
-          placement="bottomRight"
-          onExpandedChange={({ expanded }) => { paused = expanded; }}
-          onCancel={() => {
-            const newest = visible().at(-1);
-            if (newest) dismiss(newest.id);
-          }}
-        >
-          <Each of={visible()} key={(entry) => entry.id}>
-            {(entry) => {
-              const message = () => messages.get(entry().id);
-              return (
-                <If when={message()}>
-                  {(msg) => (
-                    <Toast
-                      transitionStatus={entry().status}
-                      accessibilityLabel={msg().description ? `${msg().title}. ${msg().description}` : msg().title}
-                      onDismissRequest={() => dismiss(entry().id)}
-                      startingClass="opacity-0 translate-y-2"
-                      endingClass="opacity-0"
-                      class={`flex-row items-start gap-2 rounded-lg border bg-bg-raised p-3 shadow-md ${motion.toast} ${toneClass[msg().tone ?? "neutral"]}`}
-                    >
-                      <View class="min-w-0 flex-1 gap-0.5">
-                        <Text class="text-sm font-medium text-fg">{msg().title}</Text>
-                        <If when={msg().description}>
-                          <Text class="text-xs text-fg-muted">{msg().description}</Text>
-                        </If>
-                      </View>
-                      <If when={msg().action}>
-                        <Button
-                          variant="link"
-                          size="sm"
-                          label={msg().action!.label}
-                          onPress={() => { msg().action?.onPress(); dismiss(entry().id); }}
-                        />
-                      </If>
-                      <IconButton
-                        size="sm"
-                        tooltip={false}
-                        label={msg().dismissLabel}
-                        icon={<Icon name="lucide/x" size={14} />}
-                        onPress={() => dismiss(entry().id)}
-                      />
-                    </Toast>
-                  )}
-                </If>
-              );
+      <Overlay style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, pointerEvents: "box-none" }}>
+        <View class="absolute bottom-4 right-4 w-80" style={{ pointerEvents: "box-none" }}>
+          <ToastStack
+            placement="bottomRight"
+            onExpandedChange={({ expanded }) => { paused = expanded; }}
+            onCancel={() => {
+              const newest = visible().at(-1);
+              if (newest) dismiss(newest.id);
             }}
-          </Each>
-        </ToastStack>
-      </View>
+          >
+            <Each of={visible()} key={(entry) => entry.id}>
+              {(entry) => {
+                const message = () => messages.get(entry().id);
+                return (
+                  <If when={message()}>
+                    {(msg) => (
+                      <Toast
+                        role={msg().tone === "danger" ? "alert" : "status"}
+                        transitionStatus={entry().status}
+                        accessibilityLabel={msg().description ? `${msg().title}. ${msg().description}` : msg().title}
+                        onDismissRequest={() => dismiss(entry().id)}
+                        startingClass="opacity-0 translate-y-2"
+                        endingClass="opacity-0"
+                        class={`flex-row items-start gap-2 rounded-lg border bg-bg-raised p-3 shadow-md ${motion.toast} ${toneClass[msg().tone ?? "neutral"]}`}
+                      >
+                        <View class="min-w-0 flex-1 gap-0.5">
+                          <Text class="text-sm font-medium text-fg">{msg().title}</Text>
+                          <If when={msg().description}>
+                            <Text class="text-xs text-fg-muted">{msg().description}</Text>
+                          </If>
+                        </View>
+                        <If when={msg().action}>
+                          <Button
+                            variant="link"
+                            size="sm"
+                            label={msg().action!.label}
+                            onPress={() => { msg().action?.onPress(); dismiss(entry().id); }}
+                          />
+                        </If>
+                        <IconButton
+                          size="sm"
+                          tooltip={false}
+                          label={msg().dismissLabel}
+                          icon={<Icon name="lucide/x" size={14} />}
+                          onPress={() => dismiss(entry().id)}
+                        />
+                      </Toast>
+                    )}
+                  </If>
+                );
+              }}
+            </Each>
+          </ToastStack>
+        </View>
+      </Overlay>
     );
   }
 

@@ -32,6 +32,7 @@ function NavRow(props: { target: NavKey; label: string; active: boolean; navigat
   const { to, icon } = navTargets[props.target];
   return (
     <Link
+      href={to}
       label={props.label}
       current={props.active}
       onPress={() => props.navigate(to)}
@@ -57,7 +58,7 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
   );
   return (
     <View web={{ element: "nav" }} accessibilityLabel={t("shell.nav.label")} class="h-full w-56 border-r border-sidebar-border bg-sidebar">
-      <Link label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class="h-12 flex-row items-center gap-2 px-4">
+      <Link href="/" label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class="h-12 flex-row items-center gap-2 px-4">
         <Image src={logo} accessibilityElementsHidden class="size-5" />
         <Text class="text-sm font-semibold text-fg">{t("app.name")}</Text>
       </Link>

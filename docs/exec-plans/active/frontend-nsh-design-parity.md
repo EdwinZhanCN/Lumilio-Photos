@@ -210,12 +210,14 @@ Completed locally (`node frontend/scripts/gate.mjs lint` exits 0):
 - [ ] `task test:web` (final tree, 116 tests): all pass but
   `Studio.test.tsx` › "a slider changes the develop". `Storage.test.tsx`
   failed only on a saturated worker (25 s of a 30 s budget when idle) and
-  passes. The Studio failure is upstream: nsh v0.10.0's `Slider` thumb does
-  not move under `app.drag` with `--target web`, reproduced on the gallery's
-  own `Slider.test.tsx` (`packages/ui/gallery`, `nsh test Slider.test.tsx
-  --target web`), with or without a scroll first. No matching longbridge/nsh
-  issue or fix as of 2026-12-16; the test stays as is (it passes headless).
-  **Open:** report it upstream (owner's call) and rerun once fixed.
+  passes. The Studio failure is upstream: nsh v0.10.0's web host never
+  queues `Op::SetListened` for TSX component event handlers, so `Slider`'s
+  `has_listeners()` gate drops `onChange` on `--target web` (reproduced on
+  gallery `Slider.test.tsx` and a 30-line standalone `nsh/base` `Slider`
+  app). **Fixed upstream** after v0.10.0 in `longbridge/nsh#6420` / PR
+  `#6422` (merged on `main`, op 316); no duplicate issue filed. Rerun
+  `Studio.test.tsx` and gallery `Slider.test.tsx` on `--target web` after
+  the next nsh pin bump.
 - [x] `task package` (strict, zero warnings): web runtime built in 15 min,
   `.nsh/out/Lumilio Photos` 12.7 MB. Split intact: `Shell`, `AssetViewer`,
   `controls`, `PublicSharePage`, `BootstrapScreen` and `repositories` are
@@ -861,8 +863,23 @@ listed above against its `web/` reference (`MapFlow`/`PlacesPanel`,
     `Panel.tsx` lacks `followLatest` auto-scroll; `Turn` stores tool calls
     separately from `text` so interleaved tool/text segments flatten;
     `AgentPicker` keeps instant highlight instead of `GlideHighlight` stagger.
-  - **Signed-in `:6681` vs `:6682` captures** (Light/Dark, en/zh, 1280/390)
-    await demo credential source confirmation from the owner.
+  - **Signed-in `:6681` vs `:6682` captures** (`69168dac` / `app.8d0507b604.js`,
+    60 shots total across Light/Dark, en/zh, 1280/390; zero horizontal overflow
+    on every view, `viewer-info`, `viewer-more`, `places`, `map` (Light & Dark),
+    `music` (1280), `settings/storage`, `settings/processing`, `settings/server`,
+    and `settings/appearance` visually match `web/`):
+    - `settings/server` logs `404 /api/v1/settings/backup-restores/latest`
+      identically on **both** `:6681` and `:6682` (no restore record in demo DB).
+    - **New defects caught:** `UsersSection` truncates `lumilio-de...` and wraps
+      `@lumilio-demo` at 1280 px (and borders `Active` instead of plain check +
+      text); `MusicPage` Playlists table truncates `Like...` at 390 px (fits in
+      `web/`); `AddRepositoryWizard` Step 1 omits `Cancel` beside `Next` and the
+      `"Family Media"` placeholder; `AssetsPage` toolbar wraps `Select` onto a
+      second row at 1280 px because `Search by image...` is always rendered.
+    - **Follow-up capture gap:** `:6681` `light-zh-1280` remained in English
+      because `nsh` does not expose `pref:language` in `localStorage` and the
+      radio click did not switch locale — re-verify Chinese rendering after
+      Phase 3 redeploy.
 
 **web/ bugs not copied:** health-check Reset to 5 s (default is 30 s); the
 raw role in the permissions sentence; silent failures of the backup

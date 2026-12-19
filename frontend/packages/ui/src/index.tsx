@@ -2,7 +2,7 @@
 // arrive as props (contract 6); every interactive control has a role and an
 // accessible name, required by its types (contract 7).
 import { compositionGuard } from "./composition";
-import { Button as BaseButton, Input } from "nsh/base";
+import { Button as BaseButton, Input, Link as BaseLink } from "nsh/base";
 import { context, Image, locale, signal, Text, token, View, type Accessor, type InputRef, type StyleProp, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 
@@ -520,6 +520,11 @@ const linkFeedback: Record<LinkFeedback, string> = {
 export interface LinkProps {
   /** Required: the accessible name, usually the visible text. */
   label: string;
+  /** Where the link goes (route path or external URL), shown in the hover hint. */
+  href?: string;
+  /** How `href` opens: `"app"` (default, leaves navigation to `onPress`/`onOpen`) or `"system"`. */
+  openWith?: "app" | "system";
+  onOpen?: (event: { href: string }) => void;
   onPress: () => void;
   /** A navigation entry: announced as the current page while it is one. */
   current?: boolean;
@@ -533,23 +538,25 @@ export interface LinkProps {
 }
 
 /**
- * Something that goes somewhere: the `link` role with web/'s hover, pressed and
- * focus-visible states. Features use this (or `TextLink`), never a bare
+ * Something that goes somewhere: `nsh/base` `Link` with web/'s hover, pressed
+ * and focus-visible states. Features use this (or `TextLink`), never a bare
  * `<View role="link">` (`gate.mjs lint`), so no link can lose a state.
  */
 export function Link(props: LinkProps) {
   return (
-    <View
-      role="link"
+    <BaseLink
+      href={props.href}
+      openWith={props.openWith ?? "app"}
+      onOpen={props.onOpen}
       accessibilityLabel={props.label}
-      accessibilityState={props.current === undefined ? undefined : { current: props.current ? "page" : false }}
+      current={props.current}
       onPress={props.onPress}
       testID={props.testID}
-      class={`cursor-pointer ${focusRing} ${linkFeedback[props.feedback ?? "wash"]} ${props.class ?? ""}`}
+      class={`${focusRing} ${linkFeedback[props.feedback ?? "wash"]} ${props.class ?? ""}`}
       style={props.style}
     >
       {props.children}
-    </View>
+    </BaseLink>
   );
 }
 
@@ -565,6 +572,8 @@ const textLinkTone: Record<TextLinkTone, string> = {
 /** A link drawn as words: `accent-text` by default (DESIGN.md: links take `accent-text`). */
 export function TextLink(props: {
   label: string;
+  href?: string;
+  openWith?: "app" | "system";
   onPress: () => void;
   tone?: TextLinkTone;
   size?: "xs" | "sm";
@@ -574,7 +583,7 @@ export function TextLink(props: {
   testID?: string;
 }) {
   return (
-    <Link label={props.label} onPress={props.onPress} testID={props.testID} class={`min-w-0 ${props.class ?? ""}`}>
+    <Link href={props.href} openWith={props.openWith} label={props.label} onPress={props.onPress} testID={props.testID} class={`min-w-0 ${props.class ?? ""}`}>
       <Text class={`truncate ${props.size === "xs" ? "text-xs" : "text-sm"} ${props.strong ? "font-medium" : ""} ${textLinkTone[props.tone ?? "accent"]}`}>
         {props.label}
       </Text>
