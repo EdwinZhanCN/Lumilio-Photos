@@ -1,7 +1,0 @@
-{
-  "assets": {
-    "summary": "{{count}} assets, {{size}}",
-    "mask": "••••••••",
-    "or": "a||b"
-  }
-}

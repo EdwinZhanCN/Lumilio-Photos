@@ -1,9 +1,0 @@
-{
-  "name": "Timeline probe",
-  "id": "photos.lumilio.timeline",
-  "version": "0.1.0",
-  "build": 1,
-  "dependencies": {
-    "lumilio-timeline": { "path": "ext/lumilio-timeline" }
-  }
-}

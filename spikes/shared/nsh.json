@@ -1,7 +1,0 @@
-{
-  "name": "Shared",
-  "id": "photos.lumilio.shared",
-  "version": "0.1.0",
-  "build": 1,
-  "web": { "base": "/" }
-}

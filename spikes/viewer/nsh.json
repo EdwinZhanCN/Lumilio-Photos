@@ -1,7 +1,0 @@
-{
-  "name": "Viewer",
-  "id": "photos.lumilio.viewer",
-  "version": "0.1.0",
-  "build": 1,
-  "web": { "base": "/" }
-}

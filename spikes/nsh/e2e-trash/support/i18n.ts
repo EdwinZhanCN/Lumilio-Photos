@@ -1,1 +1,0 @@
-../../e2e/support/i18n.ts

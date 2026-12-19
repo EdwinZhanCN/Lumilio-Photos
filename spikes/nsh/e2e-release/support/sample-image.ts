@@ -1,1 +1,0 @@
-../../../../web/e2e/support/sample-image.ts

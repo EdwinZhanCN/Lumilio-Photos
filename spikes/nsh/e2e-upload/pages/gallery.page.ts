@@ -1,1 +1,0 @@
-../../e2e-ported/pages/gallery.page.ts

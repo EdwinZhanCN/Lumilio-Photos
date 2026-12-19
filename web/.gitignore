@@ -1,8 +1,0 @@
-# Vite build outputs
-/dist/
-/dist-ssr/
-
-# Self-hosted Studio depth model and ONNX Runtime WASM
-/public/models/
-/public/ort/
-.vitest/
