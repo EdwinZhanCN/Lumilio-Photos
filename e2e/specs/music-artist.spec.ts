@@ -100,8 +100,8 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
   await dock.getByRole("button", { name: t("music.queue.title"), exact: true }).click();
   await page.getByRole("button", { name: t("music.player.close"), exact: true }).click();
 
-  // Edit artist is in the artist's More menu.
-  await page.getByRole("button", { name: t("music.actions.more"), exact: true }).click();
+  // Edit artist is in the artist's More menu (the first; each track row has one).
+  await page.getByRole("button", { name: t("music.actions.more"), exact: true }).first().click();
   await page.getByRole("menuitem", { name: t("music.actions.editArtist"), exact: true }).click();
   const dialog = page.getByRole("dialog", { name: t("music.actions.editArtist") });
   await dialog.getByRole("textbox", { name: t("music.artist.label"), exact: true }).fill("Khoi Dau Minh");
@@ -133,7 +133,7 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
   await page.getByRole("button", { name: t("music.actions.play"), exact: true }).click();
   const playerDock = page.getByRole("region", { name: t("music.player.label"), exact: true });
   await playerDock.getByRole("button", { name: t("music.nowPlaying.label"), exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: t("music.nowPlaying.label") });
+  const sheet = page.getByRole("region", { name: t("music.nowPlaying.label"), exact: true });
   await expect(sheet.getByRole("button", { name: "Second line", exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "Second line", exact: true }).click();
   await expect.poll(() => newest<number>("element.currentTime"), { timeout: 15_000 }).toBeGreaterThanOrEqual(5);
@@ -200,7 +200,7 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
   await page.getByRole("button", { name: t("music.actions.more"), exact: true }).first().click();
   await page.getByRole("menuitem", { name: t("music.playlist.delete"), exact: true }).click();
   await page.getByRole("alertdialog", { name: t("music.playlist.deleteTitle") }).getByRole("button", { name: t("music.playlist.delete"), exact: true }).click();
-  await expect(page).toHaveURL(/\/music$/);
+  await expect(page).toHaveURL(/\/music(\?view=playlists)?$/);
   const gone = await fetch(`${baseURL}/api/v1/music/playlists/${created.playlist_id}`, { headers: { authorization: `Bearer ${workspace.token}` } });
   expect(gone.status).toBe(404);
 });
