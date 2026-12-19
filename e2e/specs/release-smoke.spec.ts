@@ -224,7 +224,8 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   await page
     .getByRole("button", { name: t("settings.serverSettings.backup.refresh"), exact: true })
     .click();
-  const row = page.getByRole("row").filter({ hasText: backupName as string });
+  // The name cell may be cut short on screen; its text keeps the full name as its label.
+  const row = page.getByRole("row").filter({ has: page.getByLabel(backupName as string, { exact: true }) });
   await expect(row).toBeVisible();
   const restoreAccepted = page.waitForResponse(
     (response) =>
