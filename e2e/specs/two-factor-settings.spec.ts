@@ -6,6 +6,7 @@
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { nextTOTPCode, totpCode } from "../support/totp";
+import { t } from "../support/i18n";
 
 test("@account two-factor turns on, adds and removes a passkey, regenerates its codes and turns off", async ({ page, workspace }) => {
   test.setTimeout(150_000);
@@ -20,72 +21,72 @@ test("@account two-factor turns on, adds and removes a passkey, regenerates its 
   await new LoginPage(page).signIn(workspace.username, password);
   await page.goto("/settings/account");
   // Manage: the authenticator's, then the passkeys'.
-  await page.getByRole("button", { name: "Manage", exact: true }).first().click();
-  const authenticator = page.getByRole("dialog", { name: "Authenticator App" });
-  await expect(authenticator).toContainText("Not configured yet. Secure your account with TOTP.");
-  await authenticator.getByRole("button", { name: "Enable TOTP" }).click();
+  await page.getByRole("button", { name: t("settings.account.manage"), exact: true }).first().click();
+  const authenticator = page.getByRole("dialog", { name: t("settings.account.mfa.authenticatorAppTitle") });
+  await expect(authenticator).toContainText(t("settings.account.mfa.notConfigured"));
+  await authenticator.getByRole("button", { name: t("settings.account.mfa.enableButton") }).click();
   await expect(page).toHaveURL(/\/mfa\?mfa=setup$/);
 
-  await expect(page.getByRole("heading", { name: "Confirm account security" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Current password" }).fill(password);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Add your authenticator" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Authenticator QR code" })).toBeVisible();
-  await page.getByRole("button", { name: "Can’t scan? Enter key manually" }).click();
+  await expect(page.getByRole("heading", { name: t("auth.mfa.confirmSetup") })).toBeVisible();
+  await page.getByRole("textbox", { name: t("settings.account.mfa.currentPassword") }).fill(password);
+  await page.getByRole("button", { name: t("auth.mfa.continueSetup"), exact: true }).click();
+  await expect(page.getByRole("heading", { name: t("auth.mfa.setupTitle") })).toBeVisible();
+  await expect(page.getByRole("img", { name: t("auth.mfa.qrAlt") })).toBeVisible();
+  await page.getByRole("button", { name: t("auth.bootstrap.totp.setup.showKey") }).click();
   const secret = (await page.getByText(/^[A-Z2-7]{16,}$/).first().textContent())!.trim();
   const first = totpCode(secret);
-  await page.getByRole("textbox", { name: "Enter the 6-digit code" }).fill(first);
-  await page.getByRole("button", { name: "Verify & enable" }).click();
-  await expect(page.getByRole("heading", { name: "Recovery codes" })).toBeVisible();
+  await page.getByRole("textbox", { name: t("auth.bootstrap.totp.setup.enterCode") }).fill(first);
+  await page.getByRole("button", { name: t("auth.register.verifyAndEnable") }).click();
+  await expect(page.getByRole("heading", { name: t("settings.account.mfa.recoveryCodesTitle") })).toBeVisible();
   const codes = (await page.getByTestId("recovery-codes").innerText()).split(/\s+/).filter(Boolean);
   expect(codes.length).toBeGreaterThan(0);
-  await page.getByRole("checkbox", { name: "I’ve saved my recovery codes somewhere safe" }).check();
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("checkbox", { name: t("auth.register.recoverySavedConfirm") }).check();
+  await page.getByRole("button", { name: t("common.done"), exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/account$/);
-  await expect(page.getByText("Enabled", { exact: true })).toBeVisible();
+  await expect(page.getByText(t("settings.account.mfa.enabledBadge"), { exact: true })).toBeVisible();
 
   // A passkey on top of TOTP, added and removed, each confirmed with a recovery code.
-  await page.getByRole("button", { name: "Manage", exact: true }).nth(1).click();
-  const passkeys = page.getByRole("dialog", { name: "Passkeys" });
-  await expect(passkeys).toContainText("No passkeys enrolled yet");
+  await page.getByRole("button", { name: t("settings.account.manage"), exact: true }).nth(1).click();
+  const passkeys = page.getByRole("dialog", { name: t("settings.account.mfa.enrolledPasskeys") });
+  await expect(passkeys).toContainText(t("settings.account.mfa.noPasskeys"));
   const confirm = async (recovery: string) => {
-    await passkeys.getByRole("textbox", { name: "Password" }).fill(password);
-    await passkeys.getByRole("radiogroup", { name: "Verification method" }).getByRole("radio", { name: "Recovery code" }).click();
-    await passkeys.getByRole("textbox", { name: "Recovery code" }).fill(recovery);
+    await passkeys.getByRole("textbox", { name: t("auth.login.password") }).fill(password);
+    await passkeys.getByRole("radiogroup", { name: t("settings.account.mfa.methodLabel") }).getByRole("radio", { name: t("auth.mfa.recoveryCode") }).click();
+    await passkeys.getByRole("textbox", { name: t("auth.mfa.recoveryCode") }).fill(recovery);
   };
   await confirm(codes[1]!);
-  await passkeys.getByRole("button", { name: "Add Passkey" }).click();
-  await expect(passkeys.getByText("Passkey added successfully.")).toBeVisible();
+  await passkeys.getByRole("button", { name: t("settings.account.mfa.addPasskey") }).click();
+  await expect(passkeys.getByText(t("settings.account.passkeys.added"))).toBeVisible();
   expect(registered).toEqual(["added"]);
-  await expect(passkeys.getByRole("list", { name: "Passkeys" }).getByRole("listitem")).toHaveCount(1);
+  await expect(passkeys.getByRole("list", { name: t("settings.account.mfa.enrolledPasskeys") }).getByRole("listitem")).toHaveCount(1);
   await confirm(codes[2]!);
-  await passkeys.getByRole("list", { name: "Passkeys" }).getByRole("button", { name: "Remove" }).click();
-  await expect(passkeys.getByText("Passkey removed successfully.")).toBeVisible();
-  await expect(passkeys).toContainText("No passkeys enrolled yet");
-  await passkeys.getByRole("button", { name: "Close", exact: true }).click();
+  await passkeys.getByRole("list", { name: t("settings.account.mfa.enrolledPasskeys") }).getByRole("button", { name: t("common.remove") }).click();
+  await expect(passkeys.getByText(t("settings.account.passkeys.removed"))).toBeVisible();
+  await expect(passkeys).toContainText(t("settings.account.mfa.noPasskeys"));
+  await passkeys.getByRole("button", { name: t("common.close"), exact: true }).click();
   await expect(passkeys).toBeHidden();
 
   // New recovery codes, confirmed with one of the old ones.
   await page.goto("/mfa");
-  await expect(page.getByRole("heading", { name: "Two-factor is on" })).toBeVisible();
-  await page.getByRole("button", { name: "Regenerate recovery codes" }).click();
-  await page.getByRole("textbox", { name: "Current password" }).fill(password);
-  await page.getByRole("radiogroup", { name: "Existing factor" }).getByRole("radio", { name: "Recovery code" }).click();
-  await page.getByRole("textbox", { name: "Current authenticator or recovery code" }).fill(codes[0]!);
-  await page.getByRole("button", { name: "Generate new recovery codes" }).click();
-  await expect(page.getByRole("heading", { name: "Recovery codes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("auth.mfa.enabledTitle") })).toBeVisible();
+  await page.getByRole("button", { name: t("settings.account.mfa.regenerateButton") }).click();
+  await page.getByRole("textbox", { name: t("settings.account.mfa.currentPassword") }).fill(password);
+  await page.getByRole("radiogroup", { name: t("auth.mfa.existingFactor") }).getByRole("radio", { name: t("auth.mfa.recoveryCode") }).click();
+  await page.getByRole("textbox", { name: t("auth.mfa.existingFactorCode") }).fill(codes[0]!);
+  await page.getByRole("button", { name: t("settings.account.mfa.confirmRegenerate") }).click();
+  await expect(page.getByRole("heading", { name: t("settings.account.mfa.recoveryCodesTitle") })).toBeVisible();
   const fresh = (await page.getByTestId("recovery-codes").innerText()).split(/\s+/).filter(Boolean);
   expect(fresh).not.toContain(codes[0]);
-  await page.getByRole("checkbox", { name: "I’ve saved my recovery codes somewhere safe" }).check();
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("checkbox", { name: t("auth.register.recoverySavedConfirm") }).check();
+  await page.getByRole("button", { name: t("common.done"), exact: true }).click();
 
   // Off again, with a fresh authenticator code (the Server refuses a reused one).
   await page.goto("/mfa?action=disable");
-  await expect(page.getByRole("heading", { name: "Disable TOTP" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Current password" }).fill(password);
-  await page.getByRole("textbox", { name: "Current authenticator or recovery code" }).fill(await nextTOTPCode(secret, first));
-  await page.getByRole("button", { name: "Disable TOTP" }).click();
-  await expect(page.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("settings.account.mfa.confirmDisable") })).toBeVisible();
+  await page.getByRole("textbox", { name: t("settings.account.mfa.currentPassword") }).fill(password);
+  await page.getByRole("textbox", { name: t("auth.mfa.existingFactorCode") }).fill(await nextTOTPCode(secret, first));
+  await page.getByRole("button", { name: t("settings.account.mfa.confirmDisable") }).click();
+  await expect(page.getByRole("heading", { name: t("auth.mfa.introTitle") })).toBeVisible();
   await page.goto("/settings/account");
-  await expect(page.getByText("Disabled", { exact: true })).toBeVisible();
+  await expect(page.getByText(t("settings.account.mfa.disabledBadge"), { exact: true })).toBeVisible();
 });

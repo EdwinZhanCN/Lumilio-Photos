@@ -11,6 +11,7 @@ import { agentPost, AgentIsland } from "../pages/agent.page";
 import { LoginPage } from "../pages/login.page";
 import { agentScenarioPrompt, prepareAgentAlbumFixture } from "../support/agentRuntime";
 import { api } from "../support/api";
+import { t } from "../support/i18n";
 
 type Pin = { pin_id: string; title: string; widget: string };
 
@@ -39,18 +40,18 @@ test("@agent-runtime a found asset set pins to the Pinboard, renames, changes vi
   await confirm.click();
   expect((await resumed).status()).toBe(200);
   const panel = await island.openInPanel();
-  const pin = panel.root.getByRole("button", { name: "Pin", exact: true });
+  const pin = panel.root.getByRole("button", { name: t("lumilio.widgets.pin"), exact: true });
   await expect(pin).toBeVisible({ timeout: 30_000 });
   await pin.click();
-  await expect(panel.root.getByText("Pinned", { exact: true })).toBeVisible();
+  await expect(panel.root.getByText(t("lumilio.widgets.pinned"), { exact: true })).toBeVisible();
   let pins: Pin[] = [];
   await expect.poll(async () => (pins = await api<Pin[]>("/api/v1/agent/pins", { token: workspace.token })).length).toBe(1);
 
   // `@` offers the pin among the mention kinds; picked, it rides the next chat.
-  const field = panel.root.getByRole("textbox", { name: "Message to Lumilio Agent" });
+  const field = panel.root.getByRole("textbox", { name: t("lumilio.input.label") });
   await field.fill("@Found");
   await panel.root.getByRole("option", { name: "Found", exact: true }).click();
-  await expect(panel.root.getByRole("button", { name: "Remove Found", exact: true })).toBeVisible();
+  await expect(panel.root.getByRole("button", { name: t("lumilio.mention.remove", { label: "Found" }), exact: true })).toBeVisible();
   const mentioned = agentPost(page, "/api/v1/agent/chat");
   await field.fill(agentScenarioPrompt({ name: "plain" }));
   await field.press("Enter");
@@ -58,22 +59,22 @@ test("@agent-runtime a found asset set pins to the Pinboard, renames, changes vi
   expect(sent.mentions).toEqual([{ type: "pin", id: pins[0]!.pin_id, label: "Found" }]);
 
   await page.goto("/collections/pinboard");
-  const board = page.getByRole("list", { name: "Pinboard" });
+  const board = page.getByRole("list", { name: t("shell.nav.pinboard") });
   await expect(board.getByRole("listitem")).toHaveCount(1);
   const card = board.getByRole("listitem").first();
-  await card.getByRole("combobox", { name: "View" }).click();
-  await page.getByRole("option", { name: "Stat", exact: true }).click();
+  await card.getByRole("combobox", { name: t("lumilio.widgets.view.switcher") }).click();
+  await page.getByRole("option", { name: t("lumilio.widgets.view.number"), exact: true }).click();
   await expect.poll(async () => (await api<Pin[]>("/api/v1/agent/pins", { token: workspace.token }))[0]?.widget).toBe("number_card");
-  await expect(card.getByText("Assets", { exact: true })).toBeVisible();
-  await card.getByRole("textbox", { name: "Rename", exact: true }).fill("Found photo");
-  await card.getByRole("textbox", { name: "Rename", exact: true }).press("Enter");
+  await expect(card.getByText(t("lumilio.widgets.fact.assets"), { exact: true })).toBeVisible();
+  await card.getByRole("textbox", { name: t("lumilio.widgets.menu.rename"), exact: true }).fill("Found photo");
+  await card.getByRole("textbox", { name: t("lumilio.widgets.menu.rename"), exact: true }).press("Enter");
   await expect.poll(async () => (await api<Pin[]>("/api/v1/agent/pins", { token: workspace.token }))[0]?.title).toBe("Found photo");
 
-  await card.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(page.getByText("Found photo will be removed in 5 seconds.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await card.getByRole("button", { name: t("lumilio.widgets.menu.remove"), exact: true }).click();
+  await expect(page.getByText(t("lumilio.pins.removePending", { title: "Found photo" }), { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
   await expect(board.getByRole("listitem")).toHaveCount(1);
-  await board.getByRole("listitem").first().getByRole("button", { name: "Remove", exact: true }).click();
+  await board.getByRole("listitem").first().getByRole("button", { name: t("lumilio.widgets.menu.remove"), exact: true }).click();
   await expect.poll(async () => (await api<Pin[]>("/api/v1/agent/pins", { token: workspace.token })).length, { timeout: 15_000 }).toBe(0);
-  await expect(page.getByText("Nothing is pinned", { exact: true })).toBeVisible();
+  await expect(page.getByText(t("lumilio.pins.emptyTitle"), { exact: true })).toBeVisible();
 });

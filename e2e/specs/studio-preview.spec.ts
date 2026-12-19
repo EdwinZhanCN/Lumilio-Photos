@@ -7,17 +7,18 @@ import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { baseURL } from "../support/api";
 import { withCameraExif } from "../support/exif";
+import { t } from "../support/i18n";
 
 test("@library Studio previews the photo through the develop shader; Exposure brightens it", async ({ page, browser, workspace }) => {
   // Export opens the export dialog; its own Export encodes and downloads.
   const runExport = async (choose?: () => Promise<void>) => {
     // The previous dialog leaves first (it stays in the page while it closes).
-    await expect(page.getByRole("dialog", { name: "Export photo" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Export", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Export photo" });
+    await expect(page.getByRole("dialog", { name: t("photoExport.title") })).toHaveCount(0);
+    await page.getByRole("button", { name: t("photoExport.confirm"), exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: t("photoExport.title") });
     await dialog.waitFor();
     if (choose) await choose();
-    await dialog.getByRole("button", { name: "Export", exact: true }).click();
+    await dialog.getByRole("button", { name: t("photoExport.confirm"), exact: true }).click();
   };
   test.setTimeout(120_000);
   const origin = baseURL;
@@ -81,19 +82,19 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   };
   await expect.poll(brightness, { timeout: 20_000 }).toBeGreaterThan(30);
   const base = await brightness();
-  const slider = page.getByRole("slider", { name: "Exposure" });
+  const slider = page.getByRole("slider", { name: t("studio.develop.exposure") });
   await slider.focus();
   for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowRight");
   await expect.poll(brightness, { timeout: 10_000 }).toBeGreaterThan(base + 20);
   const bright = await brightness();
   // Save writes the develop to the asset's sidecar; reopening Studio loads it.
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Sidecar saved", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t("studio.editor.save"), exact: true }).click();
+  await expect(page.getByText(t("studio.editor.savedToast"), { exact: true })).toBeVisible();
   const sidecar = (await (await fetch(`${origin}/api/v1/assets/${assetId}/sidecar`, { headers: auth })).json()) as { sidecar?: { adjustments?: { exposure?: number } } };
   expect(sidecar.sidecar?.adjustments?.exposure).toBeGreaterThan(0);
   await page.reload();
   await preview.waitFor();
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: t("studio.editor.save"), exact: true })).toBeDisabled();
   await expect.poll(brightness, { timeout: 20_000 }).toBeGreaterThan(base + 20);
   // Export develops the original in the host's worker (the studio-wasm CPU
   // develop) and downloads it: brighter than the original, as the preview.
@@ -127,7 +128,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   // The CPU export and the GPU preview develop the same way: means within a few levels.
   expect(Math.abs(exportedBrightness.mean - bright)).toBeLessThan(6);
   // A 1:1 crop: the export is the centred square of the 800 × 600 photo.
-  await page.getByRole("combobox", { name: "Aspect ratio" }).click();
+  await page.getByRole("combobox", { name: t("studio.crop.aspect") }).click();
   await page.getByRole("option", { name: "1:1", exact: true }).click();
   const squared = page.waitForEvent("download");
   await runExport();
@@ -147,31 +148,31 @@ test("@library Studio previews the photo through the develop shader; Exposure br
       return { width: image.width, height: image.height };
     }, [...readFileSync((await (await download).path())!)]);
   };
-  await page.getByRole("combobox", { name: "Aspect ratio" }).click();
-  await page.getByRole("option", { name: "Free", exact: true }).click();
-  await page.getByRole("button", { name: "Crop", exact: true }).click();
+  await page.getByRole("combobox", { name: t("studio.crop.aspect") }).click();
+  await page.getByRole("option", { name: t("studio.crop.free"), exact: true }).click();
+  await page.getByRole("button", { name: t("studio.tab.crop"), exact: true }).click();
   const handle = (await page.getByTestId("crop-handle-se").boundingBox())!;
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   for (let step = 1; step <= 10; step++) await page.mouse.move(handle.x + handle.width / 2 - 20 * step, handle.y + handle.height / 2 - 15 * step);
   await page.mouse.up();
-  await page.getByRole("button", { name: "Crop", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.tab.crop"), exact: true }).click();
   const dragged = await exportSize();
   expect(Math.abs(dragged.width - 550)).toBeLessThan(4);
   expect(Math.abs(dragged.height - 412)).toBeLessThan(4);
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
   // Undo returns the state before the drag: Free with no crop (the whole photo).
   expect(await exportSize()).toEqual({ width: 800, height: 600 });
   // The dialog's choices reach the file: a PNG at a 400 px long edge.
   const png = page.waitForEvent("download");
   await runExport(async () => {
-    const dialog = page.getByRole("dialog", { name: "Export photo" });
-    await dialog.getByRole("combobox", { name: "Format" }).click();
+    const dialog = page.getByRole("dialog", { name: t("photoExport.title") });
+    await dialog.getByRole("combobox", { name: t("photoExport.format") }).click();
     await page.getByRole("option", { name: "PNG", exact: true }).click();
-    await dialog.getByRole("combobox", { name: "Size" }).click();
-    await page.getByRole("option", { name: "Long edge", exact: true }).click();
-    await dialog.getByRole("textbox", { name: "Long edge (px)" }).fill("400");
-    await expect(dialog.getByRole("list", { name: "Estimated output" })).toContainText("400 × 300");
+    await dialog.getByRole("combobox", { name: t("photoExport.size") }).click();
+    await page.getByRole("option", { name: t("photoExport.longEdge"), exact: true }).click();
+    await dialog.getByRole("textbox", { name: t("photoExport.longEdgePx") }).fill("400");
+    await expect(dialog.getByRole("list", { name: t("photoExport.output") })).toContainText("400 × 300");
   });
   const pngDownload = await png;
   expect(pngDownload.suggestedFilename()).toMatch(/-lumilio\.png$/);
@@ -186,8 +187,8 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   // EXIF chunk with the original's GPS pointer; it still decodes.
   const webp = page.waitForEvent("download");
   await runExport(async () => {
-    const dialog = page.getByRole("dialog", { name: "Export photo" });
-    await dialog.getByRole("combobox", { name: "Format" }).click();
+    const dialog = page.getByRole("dialog", { name: t("photoExport.title") });
+    await dialog.getByRole("combobox", { name: t("photoExport.format") }).click();
     await page.getByRole("option", { name: "WEBP", exact: true }).click();
   });
   const webpBytes = readFileSync((await (await webp).path())!);
@@ -206,23 +207,23 @@ test("@library Studio previews the photo through the develop shader; Exposure br
     return { width: image.width, height: image.height };
   }, [...webpBytes]);
   expect(decoded).toEqual({ width: 400, height: 300 });
-  await page.getByRole("button", { name: "Reset all adjustments" }).click();
+  await page.getByRole("button", { name: t("studio.develop.resetAll") }).click();
   await expect.poll(async () => Math.abs((await brightness()) - base), { timeout: 10_000 }).toBeLessThan(2);
 
   // A text layer: shown over the preview, saved in the sidecar, and drawn into
   // the export. The photo is a grey gradient, so white pixels are the text.
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.text.add"), exact: true }).click();
   const layer = page.getByRole("group", { name: "Text 1" });
-  await layer.getByRole("textbox", { name: "Text", exact: true }).fill("LUMILIO");
+  await layer.getByRole("textbox", { name: t("studio.text.content"), exact: true }).fill("LUMILIO");
   await expect(page.getByTestId("text-overlay").getByText("LUMILIO", { exact: true })).toBeVisible();
   // The preview sets it in the layer's family, from a face the app ships.
   await expect.poll(() => page.getByTestId("text-overlay").getByText("LUMILIO", { exact: true }).evaluate((node) => getComputedStyle(node).fontFamily)).toContain("Plus Jakarta Sans");
   await expect.poll(() => fontRequests.filter((request) => new URL(request.url).origin === new URL(origin).origin && request.status === 200).length).toBeGreaterThanOrEqual(27);
   expect(fontRequests.every((request) => new URL(request.url).origin === new URL(origin).origin)).toBe(true);
-  await layer.getByRole("switch", { name: "Outline", exact: true }).click();
-  await layer.getByRole("combobox", { name: "Weight" }).click();
+  await layer.getByRole("switch", { name: t("studio.text.outline"), exact: true }).click();
+  await layer.getByRole("combobox", { name: t("studio.text.weight") }).click();
   await page.getByRole("option", { name: "800", exact: true }).click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.editor.save"), exact: true }).click();
   await expect.poll(async () => {
     const body = (await (await fetch(`${origin}/api/v1/assets/${assetId}/sidecar`, { headers: auth })).json()) as { sidecar?: { layers?: { type: string; text: string; font?: { weight?: number }; stroke?: unknown }[] } };
     return body.sidecar?.layers?.map((item) => `${item.type}:${item.text}:${item.font?.weight}:${item.stroke ? "outline" : "plain"}`);
@@ -248,24 +249,24 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   expect(white.dark).toBeGreaterThan(100);
   // Text edits are in Undo: the weight, the outline, the typed text, then the layer.
   const overlay = page.getByTestId("text-overlay");
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(layer.getByRole("combobox", { name: "Weight" })).toContainText("400");
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(layer.getByRole("switch", { name: "Outline", exact: true })).not.toBeChecked();
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(overlay.getByText("Your text", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(overlay.getByText("Your text", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("No text yet. Add a layer, or apply a frame preset.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
+  await expect(layer.getByRole("combobox", { name: t("studio.text.weight") })).toContainText("400");
+  await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
+  await expect(layer.getByRole("switch", { name: t("studio.text.outline"), exact: true })).not.toBeChecked();
+  await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
+  await expect(overlay.getByText(t("studio.text.newLayer"), { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
+  await expect(overlay.getByText(t("studio.text.newLayer"), { exact: true })).toHaveCount(0);
+  await expect(page.getByText(t("studio.text.empty"), { exact: true })).toBeVisible();
 
   // A white border of 0.05 of the short edge: in the preview, the sidecar and
   // the export. At a 400 px long edge the 800 × 600 photo becomes 372 × 279
   // inside a 14 px border: 400 × 307, its corner the frame's white.
-  const border = page.getByRole("group", { name: "Frame" }).getByRole("slider", { name: "Border width" });
+  const border = page.getByRole("group", { name: t("studio.tab.frame") }).getByRole("slider", { name: t("studio.frame.padding") });
   await border.focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("studio-frame")).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.editor.save"), exact: true }).click();
   await expect.poll(async () => {
     const body = (await (await fetch(`${origin}/api/v1/assets/${assetId}/sidecar`, { headers: auth })).json()) as { sidecar?: { canvas?: { pad?: { top: number; bottom: number } } } };
     return body.sidecar?.canvas?.pad;
@@ -285,10 +286,10 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   expect(Math.min(...framedFacts.corner.map(Number))).toBeGreaterThan(240);
   // Outer corners and a vignette: the WebP's corner is transparent, and the
   // white border's top middle is dimmed (1 − t²·0.5 at t ≈ 0.6 ≈ 0.82).
-  const frameGroup = page.getByRole("group", { name: "Frame" });
-  await frameGroup.getByRole("slider", { name: "Outer corners" }).focus();
+  const frameGroup = page.getByRole("group", { name: t("studio.tab.frame") });
+  await frameGroup.getByRole("slider", { name: t("studio.frame.outerRadius") }).focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
-  await frameGroup.getByRole("slider", { name: "Vignette" }).focus();
+  await frameGroup.getByRole("slider", { name: t("studio.frame.vignette") }).focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
   const rounded = page.waitForEvent("download");
   await runExport();
@@ -304,9 +305,9 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   expect(roundedFacts.cornerAlpha).toBeLessThan(20);
   expect(roundedFacts.top).toBeLessThan(235);
   // Reset border clears the frame in one step, and Undo brings it back.
-  await frameGroup.getByRole("button", { name: "Reset border", exact: true }).click();
+  await frameGroup.getByRole("button", { name: t("studio.frame.resetBorder"), exact: true }).click();
   await expect(page.getByTestId("studio-frame")).toHaveCount(0);
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
   await expect(page.getByTestId("studio-frame")).toBeVisible();
 
   // Utilities' Edited lists the photo opened in Studio, and reopens it there.
@@ -317,22 +318,22 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   await expect(page).toHaveURL(/\/studio\?assetId=/);
 
   // Another family: the preview follows it, and Han text goes to Noto Sans SC.
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.text.add"), exact: true }).click();
   const second = page.getByRole("group", { name: "Text 1" });
-  await second.getByRole("combobox", { name: "Font" }).click();
+  await second.getByRole("combobox", { name: t("studio.text.font") }).click();
   await page.getByRole("option", { name: "Playfair Display", exact: true }).click();
-  const shown = page.getByTestId("text-overlay").getByText("Your text", { exact: true });
+  const shown = page.getByTestId("text-overlay").getByText(t("studio.text.newLayer"), { exact: true });
   await expect.poll(() => shown.evaluate((node) => getComputedStyle(node).fontFamily)).toContain("Playfair Display");
-  await second.getByRole("textbox", { name: "Text", exact: true }).fill("海滩");
+  await second.getByRole("textbox", { name: t("studio.text.content"), exact: true }).fill("海滩");
   await expect.poll(() => page.getByTestId("text-overlay").getByText("海滩", { exact: true }).evaluate((node) => getComputedStyle(node).fontFamily)).toContain("Noto Sans SC");
 
   // Clean up the manual layer, then verify EXIF presets: logo tint + scrim.
-  await second.getByRole("button", { name: "Remove", exact: true }).click();
+  await second.getByRole("button", { name: t("common.remove"), exact: true }).click();
   await expect(page.getByText("This photo has no camera EXIF", { exact: false })).toHaveCount(0);
 
   // Info bar · Model expands model text + tinted Canon wordmark (#cc0011) into preview & export.
-  const infoBar = page.getByRole("group", { name: "Info bar" });
-  await infoBar.getByRole("button", { name: "Model", exact: true }).click();
+  const infoBar = page.getByRole("group", { name: t("studio.frame.family.bar") });
+  await infoBar.getByRole("button", { name: t("studio.frame.template.barId"), exact: true }).click();
   await expect(page.getByTestId("studio-frame")).toBeVisible();
   await expect(page.getByTestId("text-overlay").getByText("Canon EOS R5", { exact: true })).toBeVisible();
   await expect(page.getByTestId("logo-overlay").locator("img")).toBeVisible();
@@ -359,8 +360,8 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   expect(barFacts.darkPixels).toBeGreaterThan(20);
 
   // On photo · Corners renders the scrim canvas, date, model, EXIF, and Canon logo.
-  const overlayGroup = page.getByRole("group", { name: "On photo" });
-  await overlayGroup.getByRole("button", { name: "Corners", exact: true }).click();
+  const overlayGroup = page.getByRole("group", { name: t("studio.frame.family.overlay") });
+  await overlayGroup.getByRole("button", { name: t("studio.frame.template.overlayCorners"), exact: true }).click();
   await expect(page.getByTestId("studio-scrim")).toBeVisible();
   await expect(page.getByTestId("text-overlay").getByText("2025.04.01", { exact: true })).toBeVisible();
   await expect(page.getByTestId("text-overlay").getByText("f/2.8   |   ISO 200", { exact: true })).toBeVisible();
@@ -378,7 +379,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   expect(scrimFacts.topLuma - scrimFacts.bottomLuma).toBeGreaterThan(20);
 
   // Remove frame clears scrim, preset frame, and preset layers.
-  await page.getByRole("button", { name: "Remove frame", exact: true }).click();
+  await page.getByRole("button", { name: t("studio.frame.clear"), exact: true }).click();
   await expect(page.getByTestId("studio-scrim")).toHaveCount(0);
   await expect(page.getByTestId("studio-frame")).toHaveCount(0);
   await expect(page.getByTestId("text-overlay").getByText("Canon EOS R5", { exact: true })).toHaveCount(0);

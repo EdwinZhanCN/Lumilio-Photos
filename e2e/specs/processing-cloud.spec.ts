@@ -5,6 +5,7 @@
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
+import { t } from "../support/i18n";
 
 const get = <T>(path: string, token: string) => api<T>(path, { token });
 
@@ -16,27 +17,27 @@ test("@settings Processing shows the Server's stages, and Cloud import its provi
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/settings/processing");
-  const pipeline = page.getByRole("table", { name: "Pipeline" });
+  const pipeline = page.getByRole("table", { name: t("monitor.processing.pipeline.label") });
   await expect(pipeline.getByRole("row")).toHaveCount(processing.stages.length + 1);
   await expect(pipeline.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText(String(processing.stages[0]!.queued));
   const failing = processing.stages.filter((stage) => stage.failed > 0).length;
-  await expect(page.getByRole("button", { name: "Retry all" })).toHaveCount(failing ? processing.stages.filter((s) => s.failed > 0 && ["metadata", "thumbnails", "video", "analysis", "events", "places", "text_search"].includes(s.id)).length : 0);
+  await expect(page.getByRole("button", { name: t("monitor.processing.retryAll") })).toHaveCount(failing ? processing.stages.filter((s) => s.failed > 0 && ["metadata", "thumbnails", "video", "analysis", "events", "places", "text_search"].includes(s.id)).length : 0);
 
   // Diagnostics: the delivery totals and one row per queue the Server reports.
   const diagnostics = await get<{ completed?: number; queues?: unknown[] }>("/api/v1/admin/processing/diagnostics", bearer);
-  await page.getByRole("button", { name: "Diagnostics", exact: true }).click();
-  const diagnosticsDialog = page.getByRole("dialog", { name: "Diagnostics" });
-  await expect(diagnosticsDialog.getByText("Completed deliveries", { exact: true })).toBeVisible();
-  if ((diagnostics.queues ?? []).length > 0) await expect(diagnosticsDialog.getByRole("table", { name: "Queue" }).getByRole("row")).toHaveCount((diagnostics.queues ?? []).length + 1);
-  else await expect(diagnosticsDialog.getByText("No background queues have recorded work yet.")).toBeVisible();
-  await diagnosticsDialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: t("monitor.processing.diagnostics.title"), exact: true }).click();
+  const diagnosticsDialog = page.getByRole("dialog", { name: t("monitor.processing.diagnostics.title") });
+  await expect(diagnosticsDialog.getByText(t("monitor.delivery.completed"), { exact: true })).toBeVisible();
+  if ((diagnostics.queues ?? []).length > 0) await expect(diagnosticsDialog.getByRole("table", { name: t("monitor.diagnostics.queue") }).getByRole("row")).toHaveCount((diagnostics.queues ?? []).length + 1);
+  else await expect(diagnosticsDialog.getByText(t("monitor.diagnostics.noQueues"))).toBeVisible();
+  await diagnosticsDialog.getByRole("button", { name: t("common.close"), exact: true }).click();
 
   await page.goto("/settings/cloud-import");
-  if ((credentials.credentials ?? []).length === 0) await expect(page.getByText("No cloud credentials are configured.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Add credential" }).click();
-  const dialog = page.getByRole("dialog", { name: "Choose provider" });
-  await expect(dialog.getByRole("button", { name: "Select" })).toHaveCount(providers.providers.length);
-  if (providers.providers.some((p) => p.id === "icloud")) await expect(dialog.getByText("iCloud", { exact: true })).toBeVisible();
+  if ((credentials.credentials ?? []).length === 0) await expect(page.getByText(t("settings.cloud.empty"), { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t("settings.cloud.addCredential") }).click();
+  const dialog = page.getByRole("dialog", { name: t("settings.cloud.providerTitle") });
+  await expect(dialog.getByRole("button", { name: t("common.select") })).toHaveCount(providers.providers.length);
+  if (providers.providers.some((p) => p.id === "icloud")) await expect(dialog.getByText(t("cloudProvider.icloud.title"), { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

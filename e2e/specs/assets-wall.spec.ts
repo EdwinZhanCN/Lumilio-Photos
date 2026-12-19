@@ -4,6 +4,7 @@
 // are screenshots of coloured pages in three shapes.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
+import { t } from "../support/i18n";
 
 const shapes = [
   { name: "wall-landscape", width: 900, height: 600, colour: "#c0392b" },
@@ -72,7 +73,7 @@ test("@library uploaded photos appear on the wall with their thumbnails", async 
     .toBe(true);
   await expect(page.getByText(/^1 of \d+$/)).toBeVisible();
   // The info panel: the facts of the open photo, and a rating the Server keeps.
-  await page.getByRole("button", { name: "Toggle asset information" }).click();
+  await page.getByRole("button", { name: t("assets.mediaViewer.toggleInfo") }).click();
   await expect(page.getByText(/^\d+ × \d+$/)).toBeVisible();
   const rated = page.waitForResponse((r) => r.request().method() === "PUT" && /\/api\/v1\/assets\/[0-9a-f-]+\/rating$/.test(new URL(r.url()).pathname));
   await page.getByRole("button", { name: "3 stars", exact: true }).click();
@@ -80,7 +81,7 @@ test("@library uploaded photos appear on the wall with their thumbnails", async 
   const ratedId = new URL(page.url()).pathname.split("/").pop();
   const detail = await request.get(`/api/v1/assets/${ratedId}`, { headers: { authorization: `Bearer ${token}` } });
   expect(((await detail.json()) as { rating?: number }).rating).toBe(3);
-  await page.getByRole("button", { name: "Toggle asset information" }).click();
+  await page.getByRole("button", { name: t("assets.mediaViewer.toggleInfo") }).click();
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => page.url()).not.toBe(opened);
   await expect(page.getByText(/^2 of \d+$/)).toBeVisible();
@@ -90,5 +91,5 @@ test("@library uploaded photos appear on the wall with their thumbnails", async 
   await expect(first).toBeVisible();
   // ⌘K / Ctrl+K focuses the top bar's search.
   await page.keyboard.press("ControlOrMeta+k");
-  await expect(page.getByRole("textbox", { name: "Search assets" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: t("shell.search.assets") })).toBeFocused();
 });

@@ -12,6 +12,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { withExif } from "../support/exif";
+import { t } from "../support/i18n";
 
 const shots = [
   { name: "kyoto-a", colour: "#c0392b", latitude: 35.0116, longitude: 135.7681 },
@@ -57,34 +58,34 @@ test("@library located photos show as clustered photo markers that open the phot
 
   // The viewer's info: the place row, the OCR section (none stored here), and
   // View EXIF, which lists the original's fields with its GPS among them.
-  await page.getByRole("button", { name: "Toggle asset information", exact: true }).click();
-  await expect(page.getByText("Place", { exact: true })).toBeVisible();
-  await expect(page.getByRole("group", { name: "OCR Text Recognition" })).toBeVisible();
-  await page.getByRole("button", { name: "View EXIF", exact: true }).click();
-  const exif = page.getByRole("dialog", { name: "EXIF Metadata" });
+  await page.getByRole("button", { name: t("assets.mediaViewer.toggleInfo"), exact: true }).click();
+  await expect(page.getByText(t("assets.info.place"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: t("assets.ocr.title") })).toBeVisible();
+  await page.getByRole("button", { name: t("assets.basicInfo.viewExif"), exact: true }).click();
+  const exif = page.getByRole("dialog", { name: t("studio.exif.title") });
   await expect(exif).toBeVisible();
-  await expect(exif.getByRole("list", { name: "EXIF Metadata" }).getByRole("listitem").filter({ hasText: /GPSLatitude/ }).first()).toBeVisible();
-  await exif.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(exif.getByRole("list", { name: t("studio.exif.title") }).getByRole("listitem").filter({ hasText: /GPSLatitude/ }).first()).toBeVisible();
+  await exif.getByRole("button", { name: t("common.close"), exact: true }).click();
 
   // More actions: Retry Processing posts the chosen stage; Add to album adds
   // the photo to a picked album, as the Server then lists.
-  const more = page.getByRole("button", { name: "More actions", exact: true });
+  const more = page.getByRole("button", { name: t("assets.assetsPageHeader.moreActions"), exact: true });
   await more.click();
-  await page.getByRole("menuitem", { name: "Retry Processing", exact: true }).click();
-  const retry = page.getByRole("dialog", { name: "Retry Processing Tasks" });
-  await retry.getByRole("checkbox", { name: "Thumbnail Generation", exact: true }).click();
+  await page.getByRole("menuitem", { name: t("exportModal.retryProcessing"), exact: true }).click();
+  const retry = page.getByRole("dialog", { name: t("exportModal.retryTitle") });
+  await retry.getByRole("checkbox", { name: t("exportModal.retryTasks.derivatives.label"), exact: true }).click();
   const reprocessed = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/v1/assets/${opened}/reprocess`);
-  await retry.getByRole("button", { name: "Submit Retry", exact: true }).click();
+  await retry.getByRole("button", { name: t("exportModal.submitRetry"), exact: true }).click();
   expect((await reprocessed).status()).toBeLessThan(300);
-  await expect(page.getByText("Processing retry submitted.", { exact: true })).toBeVisible();
+  await expect(page.getByText(t("exportModal.retrySubmitted"), { exact: true })).toBeVisible();
   // The album's cover is the Lisbon photo, so only the menu can add this one.
   const lisbon = points!.find((p) => p.original_filename.startsWith("lisbon"))!.asset_id;
   const album = (await (await request.post("/api/v1/albums", { headers: auth, data: { album_name: `Map ${stamp}`, cover_asset_id: lisbon } })).json()) as { album_id: number };
   const before = (await (await request.post("/api/v1/assets/list", { headers: auth, data: { filter: { album_id: album.album_id }, pagination: { limit: 10, offset: 0 } } })).json()) as { items?: { media_item?: { primary_asset?: { asset_id: string } } }[] };
   expect((before.items ?? []).map((item) => item.media_item?.primary_asset?.asset_id)).not.toContain(opened);
   await more.click();
-  await page.getByRole("menuitem", { name: "Add to album", exact: true }).click();
-  await page.getByRole("dialog", { name: "Add to album" }).getByRole("button", { name: `Map ${stamp}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: t("exportModal.addToAlbum"), exact: true }).click();
+  await page.getByRole("dialog", { name: t("exportModal.addToAlbum") }).getByRole("button", { name: `Map ${stamp}`, exact: true }).click();
   await expect
     .poll(async () => {
       const listed = (await (await request.post("/api/v1/assets/list", { headers: auth, data: { filter: { album_id: album.album_id }, pagination: { limit: 10, offset: 0 } } })).json()) as { items?: { media_item?: { primary_asset?: { asset_id: string } } }[] };
@@ -95,15 +96,15 @@ test("@library located photos show as clustered photo markers that open the phot
   // The location filter: Pick on map with a centre and 5 km makes the box
   // around Kyoto; applied, the wall holds the two Kyoto photos, not Lisbon.
   await page.goto("/assets");
-  await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.getByRole("button", { name: "Pick on map", exact: true }).click();
-  const picker = page.getByRole("group", { name: "Pick location" });
-  await picker.getByRole("textbox", { name: "Center lat", exact: true }).fill("35.0121");
-  await picker.getByRole("textbox", { name: "Center lon", exact: true }).fill("135.769");
-  await picker.getByRole("textbox", { name: "Radius (km)", exact: true }).fill("5");
-  await picker.getByRole("button", { name: "Generate BBox", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "North", exact: true })).not.toHaveValue("");
-  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await page.getByRole("button", { name: t("assets.filterTool.main.filters_header"), exact: true }).click();
+  await page.getByRole("button", { name: t("assets.filterTool.locationSection.pick_on_map"), exact: true }).click();
+  const picker = page.getByRole("group", { name: t("assets.filterTool.locationSection.modal_title") });
+  await picker.getByRole("textbox", { name: t("assets.filterTool.locationSection.center_lat"), exact: true }).fill("35.0121");
+  await picker.getByRole("textbox", { name: t("assets.filterTool.locationSection.center_lon"), exact: true }).fill("135.769");
+  await picker.getByRole("textbox", { name: t("assets.filterTool.locationSection.radius_km"), exact: true }).fill("5");
+  await picker.getByRole("button", { name: t("assets.filterTool.locationSection.generate_bbox"), exact: true }).click();
+  await expect(page.getByRole("textbox", { name: t("assets.filterTool.locationSection.north_placeholder"), exact: true })).not.toHaveValue("");
+  await page.getByRole("button", { name: t("assets.filterTool.main.apply_button"), exact: true }).click();
   await expect(page).toHaveURL(/bbox=/);
   await expect(page.getByRole("button", { name: /^Photo: kyoto-/ })).toHaveCount(2);
   await expect(page.getByRole("button", { name: /^Photo: lisbon-/ })).toHaveCount(0);
@@ -111,20 +112,20 @@ test("@library located photos show as clustered photo markers that open the phot
   // Insights from the Server's stats: the three photos of 2025
   // (the year's days summed), and no section failed.
   await page.goto("/collections/utilities/insights");
-  const yearsTable = page.getByRole("table", { name: "Years" });
+  const yearsTable = page.getByRole("table", { name: t("collections.insights.years.title") });
   await expect(yearsTable.getByRole("row").filter({ hasText: "2025" })).toContainText("3");
-  await expect(page.getByText("These figures could not be loaded.")).toHaveCount(0);
+  await expect(page.getByText(t("collections.insights.loadError"))).toHaveCount(0);
 
   // The viewer's Move to Trash confirms over the Server's deletion preview;
   // confirmed, Lisbon leaves the wall.
   await page.goto("/assets");
   await page.getByRole("button", { name: /^Photo: lisbon-/ }).click();
-  await page.getByRole("button", { name: "More actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Move to Trash", exact: true }).click();
+  await page.getByRole("button", { name: t("assets.assetsPageHeader.moreActions"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("delete.confirm"), exact: true }).click();
   const trash = page.getByRole("alertdialog");
   await expect(trash.getByText(/can be restored for \d+ days/)).toBeVisible();
-  await expect(trash.getByRole("list").getByRole("listitem").filter({ hasText: "Files" })).toContainText("1");
-  await trash.getByRole("button", { name: "Move to Trash", exact: true }).click();
+  await expect(trash.getByRole("list").getByRole("listitem").filter({ hasText: t("assets.lifecycle.impactFiles") })).toContainText("1");
+  await trash.getByRole("button", { name: t("delete.confirm"), exact: true }).click();
   await expect(trash).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Photo: kyoto-/ })).toHaveCount(2);
   await expect(page.getByRole("button", { name: /^Photo: lisbon-/ })).toHaveCount(0);
@@ -134,25 +135,25 @@ test("@library located photos show as clustered photo markers that open the phot
   await page.goto("/settings/storage");
   const actions = page.getByTestId(`repository-row-${workspace.repositoryId}`).getByRole("button", { name: /^Actions for / });
   await actions.click();
-  await page.getByRole("menuitem", { name: "Scan history", exact: true }).click();
-  const history = page.getByRole("dialog", { name: "Scan history" });
+  await page.getByRole("menuitem", { name: t("storagePanel.action.verificationHistory"), exact: true }).click();
+  const history = page.getByRole("dialog", { name: t("storagePanel.action.verificationHistory") });
   await expect(history.getByText(/^(No scans yet\.|Completed|Queued|Reading folders|Checking for missing files)$/).first()).toBeVisible();
-  await expect(history.getByText("Scan history could not be loaded.")).toHaveCount(0);
-  await history.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(history.getByText(t("storagePanel.verificationHistory.loadFailed"))).toHaveCount(0);
+  await history.getByRole("button", { name: t("common.close"), exact: true }).click();
   await expect(history).toHaveCount(0);
   await actions.click();
-  await page.getByRole("menuitem", { name: "Details", exact: true }).click();
+  await page.getByRole("menuitem", { name: t("storagePanel.action.details"), exact: true }).click();
   const details = page.getByRole("dialog").filter({ hasText: "Where this Repository is measured" });
-  await expect(details.getByText("Marker identity", { exact: true })).toBeVisible();
-  await expect(details.getByText("Filesystem", { exact: true })).toBeVisible();
+  await expect(details.getByText(t("storagePanel.technical.marker"), { exact: true })).toBeVisible();
+  await expect(details.getByText(t("storagePanel.inspector.filesystem"), { exact: true })).toBeVisible();
   // Taller than the window, the body scrolls and Close stays in reach.
-  await expect(details.getByRole("button", { name: "Close", exact: true })).toBeInViewport();
-  await details.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(details.getByRole("button", { name: t("common.close"), exact: true })).toBeInViewport();
+  await details.getByRole("button", { name: t("common.close"), exact: true }).click();
 
   // The support bundle is saved as a JSON file.
   const bundle = page.waitForEvent("download");
-  await page.getByRole("button", { name: "More storage actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Download support bundle", exact: true }).click();
+  await page.getByRole("button", { name: t("storagePanel.moreActions"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("storagePanel.action.supportBundle"), exact: true }).click();
   const saved = await bundle;
   expect(saved.suggestedFilename()).toMatch(/^lumilio-support-bundle-\d{4}-\d{2}-\d{2}\.json$/);
   expect(await saved.failure()).toBeNull();
@@ -162,10 +163,10 @@ test("@library located photos show as clustered photo markers that open the phot
   // Lumen Intelligence: the foot states a true sentence from its coverage of
   // the two photos left (whether or not a Lumen node is connected), and the
   // map says it is not available.
-  await page.getByRole("link", { name: "Lumen Intelligence", exact: true }).click();
+  await page.getByRole("link", { name: t("shell.nav.lumen"), exact: true }).click();
   await expect(page).toHaveURL(/\/lumen$/);
   await expect(page.getByText(/^(No Lumen node is connected\. Everything else works without one\.|Lumen is reading\. \d+ of 2 assets are understood\.|\d+ of 2 assets are understood\.|All 2 assets are understood\.)$/)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Understood" }).getByText(/^\d+ of 2$/).first()).toBeVisible();
-  await expect(page.getByRole("img", { name: "Map of meaning. It is not available yet." })).toBeVisible();
-  await expect(page.getByText("Coverage could not be read. It is tried again every few seconds.")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: t("monitor.lumen.coverage.label") }).getByText(/^\d+ of 2$/).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: t("monitor.lumen.map.labelUnavailable") })).toBeVisible();
+  await expect(page.getByText(t("monitor.lumen.coverage.error"))).toHaveCount(0);
 });

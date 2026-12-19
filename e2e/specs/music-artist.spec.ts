@@ -12,6 +12,7 @@ import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { api, baseURL } from "../support/api";
 import { smokeAsset } from "../support/assets";
+import { t } from "../support/i18n";
 
 type Track = { artist_name?: string; artists?: { artist_id: string; display_name: string }[] };
 type Artist = { artist_id: string; display_name: string; track_count?: number };
@@ -48,49 +49,49 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/music");
-  await page.getByRole("radio", { name: "Artists", exact: true }).click();
+  await page.getByRole("radio", { name: t("music.views.artists"), exact: true }).click();
   await page.getByRole("link", { name: "khoidauminh", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/music/artists/${artist!.artist_id}$`));
   await expect(page.getByRole("heading", { name: "khoidauminh", exact: true })).toBeVisible();
-  const rows = page.getByRole("table", { name: "Tracks" }).getByRole("row");
+  const rows = page.getByRole("table", { name: t("music.views.tracks") }).getByRole("row");
   await expect(rows).toHaveCount(3);
   // The Server's order: the dock follows it.
   const titles = await Promise.all([1, 2].map(async (index) => (await rows.nth(index).getByRole("cell").first().innerText()).split("\n")[0]!.trim()));
   expect([...titles].sort()).toEqual(["Dark chamber", "Light chamber"]);
 
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  const dock = page.getByRole("region", { name: "Music player", exact: true });
+  await page.getByRole("button", { name: t("music.player.play"), exact: true }).click();
+  const dock = page.getByRole("region", { name: t("music.player.label"), exact: true });
   await expect(dock.getByText(titles[0]!, { exact: true })).toBeVisible();
   await expect.poll(() => newest<boolean>("!element.paused && !element.error"), { timeout: 30_000 }).toBe(true);
   await expect.poll(() => newest<number>("element.volume")).toBeCloseTo(0.8, 2);
-  await dock.getByRole("button", { name: "Mute", exact: true }).click();
+  await dock.getByRole("button", { name: t("music.player.mute"), exact: true }).click();
   await expect.poll(() => newest<number>("element.volume")).toBe(0);
-  await dock.getByRole("button", { name: "Unmute", exact: true }).click();
+  await dock.getByRole("button", { name: t("music.player.unmute"), exact: true }).click();
   await expect.poll(() => newest<number>("element.volume")).toBeCloseTo(0.8, 2);
-  const repeat = dock.getByRole("button", { name: "Repeat", exact: true });
+  const repeat = dock.getByRole("button", { name: t("music.player.repeat"), exact: true });
   await expect(repeat).toHaveAttribute("aria-pressed", "false");
   await repeat.click();
   await expect(repeat).toHaveAttribute("aria-pressed", "true");
   // Repeat all wraps: from the last track, Next plays the first.
-  await dock.getByRole("button", { name: "Next track", exact: true }).click();
+  await dock.getByRole("button", { name: t("music.player.next"), exact: true }).click();
   await expect(dock.getByText(titles[1]!, { exact: true })).toBeVisible();
-  await dock.getByRole("button", { name: "Next track", exact: true }).click();
+  await dock.getByRole("button", { name: t("music.player.next"), exact: true }).click();
   await expect(dock.getByText(titles[0]!, { exact: true })).toBeVisible();
   // Saved playback: after a save (every 3 s), a reload restores the queue
   // paused on the same track with repeat kept; Play resumes it.
   await page.waitForTimeout(3500);
   await page.reload();
   await expect(dock.getByText(titles[0]!, { exact: true })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Play", exact: true })).toBeVisible();
-  await expect(dock.getByRole("button", { name: "Repeat", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await dock.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(dock.getByRole("button", { name: t("music.player.play"), exact: true })).toBeVisible();
+  await expect(dock.getByRole("button", { name: t("music.player.repeat"), exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dock.getByRole("button", { name: t("music.player.play"), exact: true }).click();
   await expect.poll(() => newest<boolean>("!element.paused && !element.error"), { timeout: 30_000 }).toBe(true);
-  await dock.getByRole("button", { name: "Close player", exact: true }).click();
+  await dock.getByRole("button", { name: t("music.player.close"), exact: true }).click();
 
-  await page.getByRole("button", { name: "Edit artist", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit artist" });
-  await dialog.getByRole("textbox", { name: "Artist", exact: true }).fill("Khoi Dau Minh");
-  await dialog.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: t("music.actions.editArtist"), exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: t("music.actions.editArtist") });
+  await dialog.getByRole("textbox", { name: t("music.artist.label"), exact: true }).fill("Khoi Dau Minh");
+  await dialog.getByRole("button", { name: t("music.actions.save"), exact: true }).click();
   await expect(page.getByRole("heading", { name: "Khoi Dau Minh", exact: true })).toBeVisible();
   await expect(dialog).toBeHidden();
   const renamed = await api<Artist>(`/api/v1/music/artists/${artist!.artist_id}`, { token: workspace.token });
@@ -101,50 +102,50 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
   await expect(page).toHaveURL(/\/music\/tracks\/[^/]+$/);
   const trackId = page.url().split("/").pop()!;
   await expect(page.getByRole("heading", { name: titles[0]!, exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Details" })).toContainText(".m4a");
+  await expect(page.getByRole("list", { name: t("music.track.facts") })).toContainText(".m4a");
   // Like and a rating are the Asset's.
-  await page.getByRole("button", { name: "Like", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Unlike", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("group", { name: "Rating" }).getByRole("button", { name: "Rate 4 stars", exact: true }).click();
+  await page.getByRole("button", { name: t("music.actions.like"), exact: true }).click();
+  await expect(page.getByRole("button", { name: t("music.actions.unlike"), exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("group", { name: t("music.rating.title") }).getByRole("button", { name: "Rate 4 stars", exact: true }).click();
   await expect.poll(async () => (await api<{ rating?: number; liked?: boolean }>(`/api/v1/music/tracks/${page.url().split("/").pop()}`, { token: workspace.token })).rating).toBe(4);
   expect((await api<{ liked?: boolean }>(`/api/v1/music/tracks/${page.url().split("/").pop()}`, { token: workspace.token })).liked).toBe(true);
   // Lyrics: LRC saved at the lyrics' revision.
-  const lyricsGroup = page.getByRole("group", { name: "Lyrics" });
-  await lyricsGroup.getByRole("textbox", { name: "Lyrics", exact: true }).fill("[00:01.00]First line\n[00:05.00]Second line");
-  await lyricsGroup.getByRole("button", { name: "Save changes", exact: true }).click();
+  const lyricsGroup = page.getByRole("group", { name: t("music.lyrics.title") });
+  await lyricsGroup.getByRole("textbox", { name: t("music.lyrics.title"), exact: true }).fill("[00:01.00]First line\n[00:05.00]Second line");
+  await lyricsGroup.getByRole("button", { name: t("music.actions.save"), exact: true }).click();
   await expect.poll(async () => (await api<{ content?: string }>(`/api/v1/music/tracks/${trackId}/lyrics`, { token: workspace.token })).content).toBe("[00:01.00]First line\n[00:05.00]Second line");
   // Now playing follows the timed lyrics: playing this track, its sheet
   // shows them, and a line pressed seeks there (the line becomes current).
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  const playerDock = page.getByRole("region", { name: "Music player", exact: true });
-  await playerDock.getByRole("button", { name: "Now playing", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Now playing" });
+  await page.getByRole("button", { name: t("music.actions.play"), exact: true }).click();
+  const playerDock = page.getByRole("region", { name: t("music.player.label"), exact: true });
+  await playerDock.getByRole("button", { name: t("music.nowPlaying.label"), exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: t("music.nowPlaying.label") });
   await expect(sheet.getByRole("button", { name: "Second line", exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "Second line", exact: true }).click();
   await expect.poll(() => newest<number>("element.currentTime"), { timeout: 15_000 }).toBeGreaterThanOrEqual(5);
   await expect(sheet.getByRole("button", { name: "Second line", exact: true })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
-  await playerDock.getByRole("button", { name: "Close player", exact: true }).click();
-  const metadata = page.getByRole("group", { name: "Correct metadata" });
-  await metadata.getByRole("textbox", { name: "Title", exact: true }).fill(`${titles[0]} (corrected)`);
-  await metadata.getByRole("button", { name: "Save changes", exact: true }).click();
+  await playerDock.getByRole("button", { name: t("music.player.close"), exact: true }).click();
+  const metadata = page.getByRole("group", { name: t("music.track.editTitle") });
+  await metadata.getByRole("textbox", { name: t("music.fields.title"), exact: true }).fill(`${titles[0]} (corrected)`);
+  await metadata.getByRole("button", { name: t("music.actions.save"), exact: true }).click();
   await expect(page.getByRole("heading", { name: `${titles[0]} (corrected)`, exact: true })).toBeVisible();
   const corrected = await api<{ title: string; overrides?: string[] }>(`/api/v1/music/tracks/${trackId}`, { token: workspace.token });
   expect(corrected.title).toBe(`${titles[0]} (corrected)`);
   expect(corrected.overrides?.length).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await page.getByRole("alertdialog", { name: "Reset this Track?" }).getByRole("button", { name: "Reset", exact: true }).click();
+  await page.getByRole("button", { name: t("music.actions.reset"), exact: true }).click();
+  await page.getByRole("alertdialog", { name: t("music.track.confirmResetTitle") }).getByRole("button", { name: t("music.actions.reset"), exact: true }).click();
   await expect(page.getByRole("heading", { name: titles[0]!, exact: true })).toBeVisible();
   expect((await api<{ title: string }>(`/api/v1/music/tracks/${trackId}`, { token: workspace.token })).title).toBe(titles[0]);
 
   // Add to playlist from the track page: Create playlist adds the track to it.
-  await page.getByRole("button", { name: "Add to playlist", exact: true }).click();
-  const adding = page.getByRole("dialog", { name: "Add to playlist" });
-  await adding.getByRole("button", { name: "Create playlist", exact: true }).click();
-  const creating = page.getByRole("dialog", { name: "Create playlist" });
-  await creating.getByRole("textbox", { name: "Playlist title", exact: true }).fill("Made here");
-  await creating.getByRole("button", { name: "Create playlist", exact: true }).click();
+  await page.getByRole("button", { name: t("music.playlists.addLabel"), exact: true }).click();
+  const adding = page.getByRole("dialog", { name: t("music.playlists.addLabel") });
+  await adding.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
+  const creating = page.getByRole("dialog", { name: t("music.playlists.create") });
+  await creating.getByRole("textbox", { name: t("music.fields.playlistTitle"), exact: true }).fill("Made here");
+  await creating.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
   await expect(creating).toHaveCount(0);
   const lists = await api<{ items?: { playlist_id: string; title: string }[] }>("/api/v1/music/playlists", { token: workspace.token });
   const made = lists.items!.find((item) => item.title === "Made here")!;
@@ -172,15 +173,15 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
   await expect.poll(order).toEqual([titles[1], titles[0]]);
   await page.getByRole("button", { name: `Remove entry: ${titles[0]}`, exact: true }).click();
   await expect.poll(order).toEqual([titles[1]]);
-  await page.getByRole("button", { name: "Edit playlist", exact: true }).click();
-  const edit = page.getByRole("dialog", { name: "Edit playlist" });
-  await edit.getByRole("textbox", { name: "Playlist title", exact: true }).fill("E2E list, edited");
-  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: t("music.playlist.edit"), exact: true }).click();
+  const edit = page.getByRole("dialog", { name: t("music.playlist.edit") });
+  await edit.getByRole("textbox", { name: t("music.fields.playlistTitle"), exact: true }).fill("E2E list, edited");
+  await edit.getByRole("button", { name: t("music.actions.save"), exact: true }).click();
   await expect(page.getByRole("heading", { name: "E2E list, edited", exact: true })).toBeVisible();
   expect((await api<Playlist>(`/api/v1/music/playlists/${created.playlist_id}`, { token: workspace.token })).title).toBe("E2E list, edited");
   await expect(edit).toHaveCount(0);
-  await page.getByRole("button", { name: "Delete playlist", exact: true }).click();
-  await page.getByRole("alertdialog", { name: "Delete this playlist?" }).getByRole("button", { name: "Delete playlist", exact: true }).click();
+  await page.getByRole("button", { name: t("music.playlist.delete"), exact: true }).click();
+  await page.getByRole("alertdialog", { name: t("music.playlist.deleteTitle") }).getByRole("button", { name: t("music.playlist.delete"), exact: true }).click();
   await expect(page).toHaveURL(/\/music$/);
   const gone = await fetch(`${baseURL}/api/v1/music/playlists/${created.playlist_id}`, { headers: { authorization: `Bearer ${workspace.token}` } });
   expect(gone.status).toBe(404);

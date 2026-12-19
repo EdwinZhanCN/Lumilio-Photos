@@ -3,6 +3,7 @@
 // photo clears it. View permissions lists the admin's grants.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
+import { t } from "../support/i18n";
 
 test("@account the avatar is chosen from the wall and saved, and the role's permissions show", async ({ page, browser, request, workspace }) => {
   test.setTimeout(150_000);
@@ -28,22 +29,22 @@ test("@account the avatar is chosen from the wall and saved, and the role's perm
 
   await new LoginPage(page).signIn(username, password);
   await page.goto("/settings/account");
-  await page.getByRole("button", { name: "Choose photo" }).click();
-  const picker = page.getByRole("dialog", { name: "Avatar photo" });
+  await page.getByRole("button", { name: t("settings.account.chooseAvatar") }).click();
+  const picker = page.getByRole("dialog", { name: t("settings.account.avatarPhoto") });
   await picker.getByRole("button", { name: `Photo: ${name}` }).click();
   await expect(picker).toBeHidden();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: t("settings.section.save"), exact: true }).click();
   await expect.poll(async () => (await me()).avatar_asset_id ?? "").not.toBe("");
-  await expect(page.getByRole("button", { name: "Change photo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("settings.account.changeAvatar") })).toBeVisible();
 
-  await page.getByRole("button", { name: "Remove photo" }).click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: t("settings.account.removeAvatar") }).click();
+  await page.getByRole("button", { name: t("settings.section.save"), exact: true }).click();
   await expect.poll(async () => (await me()).avatar_asset_id ?? "").toBe("");
 
   const granted = (await me()).permissions;
-  await page.getByRole("button", { name: "View permissions" }).click();
-  const permissions = page.getByRole("dialog", { name: "Account Permissions" });
+  await page.getByRole("button", { name: t("settings.account.viewPermissions") }).click();
+  const permissions = page.getByRole("dialog", { name: t("settings.account.permissionsTitle") });
   await expect(permissions.getByRole("list").getByRole("listitem")).toHaveCount(7 + granted.filter((key) => !["manage_users", "manage_settings", "view_all_assets", "manage_all_assets", "view_own_assets", "manage_own_assets", "manage_own_profile"].includes(key)).length);
-  await expect(permissions.getByText("Granted", { exact: true })).toHaveCount(granted.length);
-  await permissions.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(permissions.getByText(t("settings.account.permissions.granted"), { exact: true })).toHaveCount(granted.length);
+  await permissions.getByRole("button", { name: t("common.close"), exact: true }).click();
 });

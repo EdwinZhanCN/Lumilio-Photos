@@ -5,6 +5,7 @@
 // picked picture and shows what the Server finds.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
+import { t } from "../support/i18n";
 
 test("@library Similar lists the photos like this one; a hit and See all open the similar search", async ({ page, browser, request, workspace }) => {
   test.setTimeout(180_000);
@@ -54,19 +55,19 @@ test("@library Similar lists the photos like this one; a hit and See all open th
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto(`/assets/${ids[0]}`);
-  await page.getByRole("button", { name: "Similar", exact: true }).click();
-  const rail = page.getByRole("complementary", { name: "Similar" });
+  await page.getByRole("button", { name: t("assets.mediaViewer.similar"), exact: true }).click();
+  const rail = page.getByRole("complementary", { name: t("assets.mediaViewer.similar") });
   await expect(rail.getByRole("button")).not.toHaveCount(0);
   const railHits = await rail.getByRole("button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")).filter((label) => label && label !== "Close"));
   expect(railHits.length).toBeGreaterThan(0);
   await rail.getByRole("button", { name: railHits[0]!, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/assets/[0-9a-f-]{36}\\?similar=${ids[0]}$`));
   await page.goto(`/assets/${ids[0]}`);
-  await page.getByRole("button", { name: "Similar", exact: true }).click();
+  await page.getByRole("button", { name: t("assets.mediaViewer.similar"), exact: true }).click();
   // The wall searches by the asset (the request body is a stream Playwright
   // cannot read, so the request and the results are checked).
   const searched = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/assets/search" && r.method() === "POST");
-  await page.getByRole("complementary", { name: "Similar" }).getByRole("link", { name: "See all", exact: true }).click();
+  await page.getByRole("complementary", { name: t("assets.mediaViewer.similar") }).getByRole("link", { name: t("assets.mediaViewer.similarSeeAll"), exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/assets\\?similar=${ids[0]}$`));
   await searched;
   await expect(page.getByRole("button", { name: /^Photo: similar-/ }).first()).toBeVisible({ timeout: 30_000 });
@@ -75,12 +76,12 @@ test("@library Similar lists the photos like this one; a hit and See all open th
   // its chip names it, and removing the chip returns to the wall.
   await page.goto("/assets");
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Search by image…", exact: true }).click();
+  await page.getByRole("button", { name: t("assets.searchByImage.entry"), exact: true }).click();
   const byImage = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/assets/search/by-image" && r.method() === "POST");
   await (await chooser).setFiles({ name: "query.jpg", mimeType: "image/jpeg", buffer: pictures[0]! });
   const answered = await (await byImage).response();
   expect(answered?.status()).toBe(200);
-  const chip = page.getByRole("button", { name: "Remove search: query.jpg", exact: true });
+  const chip = page.getByRole("button", { name: t("assets.assetsPageHeader.activeFilters.removeQuery", { query: "query.jpg" }), exact: true });
   await expect(chip).toBeVisible();
   await expect(page.getByRole("button", { name: /^Photo: similar-/ }).first()).toBeVisible({ timeout: 30_000 });
   const listed = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/assets/list");
