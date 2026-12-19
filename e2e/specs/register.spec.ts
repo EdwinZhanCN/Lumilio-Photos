@@ -19,5 +19,9 @@ test("@account Create an account registers a new user who lands in the library",
   await expect(page.getByRole("navigation", { name: t("shell.nav.label") })).toBeVisible();
   const me = await page.evaluate(async () => (await fetch("/api/v1/auth/me", { credentials: "include" })).status);
   expect([200, 401]).toContain(me);
-  await expect(page.getByText(username, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  // The account menu at the foot of the navigation is named after the account
+  // (its visible text may be cut short).
+  await expect(
+    page.getByRole("navigation", { name: t("shell.nav.label") }).getByRole("button", { name: username, exact: true }),
+  ).toBeVisible();
 });
