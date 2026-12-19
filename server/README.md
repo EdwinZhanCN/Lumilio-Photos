@@ -48,7 +48,8 @@ bin/lumilio-server --config server.toml
 `dev` listens on `127.0.0.1:6680`; `task dev` puts the client's development server and this API on one origin
 (`tools/devproxy`, `http://localhost:6657`). On first start the
 setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the primary Repository.
-`config healthcheck` probes a running server; `config upgrade` rewrites an older manifest.
+`config healthcheck` probes a running server. A manifest of another `schema_version` is refused; write a new one with
+`config init`.
 
 The listener serves plain HTTP only. Where HTTPS is wanted, a reverse proxy in front of it terminates TLS and forwards
 the request-facing host and scheme in standard headers; `server.proxy.trusted_cidrs` names the proxies whose

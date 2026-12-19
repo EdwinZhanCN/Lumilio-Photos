@@ -18,10 +18,8 @@ import (
 )
 
 const (
-	// applicationID is this server's catalog, "LUMN" (DESIGN 4.2, amendment
-	// 413). The old server's is "LUMC" (0x4c554d43) and its pre-release one
-	// "LUMI" (0x4c554d49); neither may be read as this one, because the old
-	// catalog also has user_version 1.
+	// applicationID marks a Lumilio Photos catalog, "LUMN". A file with any
+	// other application_id is refused.
 	applicationID = 0x4c554d4e
 	// schemaVersion is the user_version of a catalog: one schema generation.
 	schemaVersion = 1

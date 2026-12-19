@@ -64,13 +64,9 @@ func Parse(manifestPath string, data []byte) (Config, error) {
 	return cfg, nil
 }
 
-var (
-	// ErrManifestUpgradeRequired marks a manifest an older build wrote.
-	ErrManifestUpgradeRequired = errors.New("runtime manifest needs an upgrade")
-	// ErrManifestIncompatible marks a manifest written by a newer build or a
-	// pre-release one: refused, nothing rewritten (INV-06).
-	ErrManifestIncompatible = errors.New("runtime manifest is incompatible with this build")
-)
+// ErrManifestIncompatible marks a manifest of another schema_version than
+// this build's: refused, nothing rewritten (INV-06).
+var ErrManifestIncompatible = errors.New("runtime manifest is incompatible with this build")
 
 // readSchemaVersion reads only the top-level schema_version. ok is false when
 // the file is not TOML or the key is absent or not an integer.
@@ -86,27 +82,23 @@ func readSchemaVersion(data []byte) (version int, ok bool) {
 	return int(v), true
 }
 
-// checkManifestVersion runs before the strict decode, so a manifest from an
-// older or newer build is reported as such and not as unknown keys.
+// checkManifestVersion runs before the strict decode, so a manifest of
+// another schema version is reported as such and not as unknown keys.
 func checkManifestVersion(data []byte, current int) error {
 	v, ok := readSchemaVersion(data)
 	if !ok {
 		return nil
 	}
-	if v < current && v >= 1 {
-		return fmt.Errorf("%w: schema_version = %d is older than this build (%d): run `lumilio-server config upgrade --config <this file>` to upgrade it; the current file is kept as a .bak copy",
-			ErrManifestUpgradeRequired, v, current)
-	}
 	return checkVersion(v, current)
 }
 
 func checkVersion(version, current int) error {
-	if version > current {
-		return fmt.Errorf("%w: schema_version = %d is newer than this build supports (%d): the file was written for a newer Lumilio Photos, or by a pre-release build whose configuration is not migrated (create a new one with `config init`)",
-			ErrManifestIncompatible, version, current)
-	}
 	if version < 1 {
 		return fmt.Errorf("schema_version = %d is invalid; versions start at 1", version)
+	}
+	if version != current {
+		return fmt.Errorf("%w: schema_version = %d is not this build's (%d): write a new manifest with `lumilio-server config init`",
+			ErrManifestIncompatible, version, current)
 	}
 	return nil
 }

@@ -21,7 +21,6 @@ environment = "test"
 
 [database]
 path = "%[1]s/state/library.sqlite3"
-queue_path = "%[1]s/state/river.sqlite3"
 
 [server]
 listen = "127.0.0.1:%[2]d"

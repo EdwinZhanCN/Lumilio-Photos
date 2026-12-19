@@ -118,7 +118,7 @@ func TestInspectRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string]string{
-		"old catalog": mk("old", 0x4c554d43, 1, "foreign.sql"),
+		"another app": mk("other", 0x0badcafe, 1, "foreign.sql"),
 		"newer":       mk("newer", 0x4c554d4e, 2, "foreign.sql"),
 		"version 0":   mk("v0", 0x4c554d4e, 0, "foreign.sql"),
 		"unclaimed":   mk("unclaimed", 0, 0, "foreign.sql"),
@@ -132,8 +132,8 @@ func TestInspectRefusals(t *testing.T) {
 			t.Errorf("%s: Inspect accepted it", name)
 		}
 	}
-	if _, _, err := catalog.Inspect(e.wdl(), cases["old catalog"], countRows); !errors.Is(err, catalog.ErrForeignCatalog) {
-		t.Errorf("old catalog: %v", err)
+	if _, _, err := catalog.Inspect(e.wdl(), cases["another app"], countRows); !errors.Is(err, catalog.ErrForeignCatalog) {
+		t.Errorf("another app: %v", err)
 	}
 	if _, _, err := catalog.Inspect(e.wdl(), cases["newer"], countRows); !errors.Is(err, catalog.ErrCatalogNewer) {
 		t.Errorf("newer: %v", err)

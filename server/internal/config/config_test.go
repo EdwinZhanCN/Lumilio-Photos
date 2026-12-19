@@ -17,7 +17,6 @@ environment = "test"
 
 [database]
 path = "/state/library.sqlite3"
-queue_path = "/state/river.sqlite3"
 
 [server]
 listen = "127.0.0.1:6680"
@@ -148,9 +147,6 @@ func TestValidManifestLoads(t *testing.T) {
 	if cfg.Auth.RateLimit.Window != 10*time.Second || cfg.Auth.RefreshTokenTTL != time.Hour {
 		t.Fatalf("durations: %+v", cfg.Auth)
 	}
-	if len(cfg.Ignored) != 1 || cfg.Ignored[0] != QueuePathKey {
-		t.Fatalf("Ignored = %v", cfg.Ignored)
-	}
 	if cfg.ManifestPath != "/etc/lumilio/server.toml" || len(cfg.ManifestSHA256) != 64 {
 		t.Fatalf("identity: %q %q", cfg.ManifestPath, cfg.ManifestSHA256)
 	}
@@ -159,8 +155,8 @@ func TestValidManifestLoads(t *testing.T) {
 // INV-04: one case per key, missing.
 func TestEveryKeyIsRequired(t *testing.T) {
 	keys := manifestKeys()
-	if len(keys) != 53 {
-		t.Fatalf("manifest has %d keys; want 53", len(keys))
+	if len(keys) != 52 {
+		t.Fatalf("manifest has %d keys; want 52", len(keys))
 	}
 	for _, key := range keys {
 		t.Run(key, func(t *testing.T) {
@@ -226,8 +222,8 @@ func TestSchemaVersionTable(t *testing.T) {
 		text    string
 	}{
 		{"1", nil, ""},
-		{"2", ErrManifestIncompatible, "newer"},
-		{"6", ErrManifestIncompatible, "newer"},
+		{"2", ErrManifestIncompatible, "not this build's"},
+		{"6", ErrManifestIncompatible, "not this build's"},
 		{"0", nil, "invalid"},
 		{"-3", nil, "invalid"},
 	}
@@ -249,9 +245,8 @@ func TestSchemaVersionTable(t *testing.T) {
 			}
 		})
 	}
-	// An older supported version asks for the upgrade (none is older than 1
-	// today, so the runner is exercised with a larger current).
-	if err := checkManifestVersion([]byte("schema_version = 1\n"), 2); !errors.Is(err, ErrManifestUpgradeRequired) {
+	// An older version is refused like a newer one: there is no upgrade path.
+	if err := checkManifestVersion([]byte("schema_version = 1\n"), 2); !errors.Is(err, ErrManifestIncompatible) {
 		t.Fatalf("older: %v", err)
 	}
 }
@@ -275,16 +270,12 @@ func TestContainmentTable(t *testing.T) {
 		{"backups inside storage", `backups_path = "/state/backups"`, `backups_path = "/storage/b"`, true},
 		{"logs inside storage", `dir = "/state/logs"`, `dir = "/storage/logs"`, true},
 		{"catalog inside storage", `path = "/state/library.sqlite3"`, `path = "/storage/library.sqlite3"`, true},
-		{"queue inside storage", `queue_path = "/state/river.sqlite3"`, `queue_path = "/storage/.river"`, true},
 		{"secret inside storage", `secret_key_file = "/state/secrets/key"`, `secret_key_file = "/storage/key"`, true},
 		{"catalog inside backups", `path = "/state/library.sqlite3"`, `path = "/state/backups/library.sqlite3"`, true},
-		{"queue inside backups", `queue_path = "/state/river.sqlite3"`, `queue_path = "/state/backups/q"`, true},
 		{"dotdot walks into storage", `dir = "/state/logs"`, `dir = "/state/../storage/logs"`, true},
 		{"sibling with shared prefix is outside", `dir = "/state/logs"`, `dir = "/storage-logs"`, false},
 		{"storage inside state is fine", `path = "/storage"`, `path = "/state/media"`, false},
-		{"queue equals catalog", `queue_path = "/state/river.sqlite3"`, `queue_path = "/state/library.sqlite3"`, true},
 		{"memory catalog", `path = "/state/library.sqlite3"`, `path = ":memory:"`, true},
-		{"memory queue", `queue_path = "/state/river.sqlite3"`, `queue_path = ":memory:"`, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

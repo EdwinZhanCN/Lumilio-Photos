@@ -9,23 +9,15 @@
 | Only writer | `app.Generation` |
 | Serialized by | one goroutine owns the value (DESIGN 6.5) |
 
-## Why this table differs
+## What the table describes
 
-The old server kept delivery state in a second SQLite file (`database.queue_path`) owned by a queue library. The
-new server keeps it in memory (`queue-job`, DESIGN 7.2), so the file states of the old machine (`absent`,
-`claimed_empty`, `healthy`, `corrupt`, `quarantined`) have nothing to describe. What remains of the machine is what
-an operator can observe: one server process owns one catalog, a second one fails to start within 5 s, and a stopped
-server leaves no delivery `running` (invariants.md INV-66, INV-67; incidents.md I-4, aftermath).
-
-Decisions (questions.md A1, accepted: `database.queue_path` is accepted and ignored):
-
-- `database.queue_path` is parsed and validated as before (it must differ from `database.path`) and then ignored
-  with one startup log line. A file at that path is never opened, changed or removed.
-- The ownership lock moves from `<queue_path>.lock` to `<database.path>.lock`: the thing two servers must not
-  share is the catalog.
-- The old events `E1 open`, `E2 integrity_failure`, `E6 migrate`, `E7 requeue` and `E11 plan_reset` have no
-  counterpart: there is no file to open, damage, migrate or reset, and nothing to requeue. They are listed under
-  "Retired events" so that no reader looks for them.
+Delivery state lives in memory (`queue-job`, `work.Ledger`), so there is no
+queue file. What the machine describes is what an operator can observe: one
+server process owns one catalog, a second one fails to start within 5 s, and a
+stopped server leaves no delivery `running` (INV-66, INV-67). The ownership
+lock is `<database.path>.lock`, because the thing two servers must not share is
+the catalog. The events of a queue file (open, integrity failure, migration,
+requeue, plan reset) have no counterpart and are listed under "Retired events".
 
 ## States
 

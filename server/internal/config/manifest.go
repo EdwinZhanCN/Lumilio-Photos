@@ -15,10 +15,6 @@ const SchemaVersion = 1
 // `#:schema` directive of a generated manifest.
 const SchemaID = "https://lumilio.org/schema/lumilio-server-v1.schema.json"
 
-// QueuePathKey is the one manifest key of a mechanism this server does not
-// have (DESIGN 4.1, 7.2): validated, then ignored.
-const QueuePathKey = "database.queue_path"
-
 // manifest uses a pointer for every value so an omitted key is distinct from
 // a configured false, zero, empty string or empty array. Decoding with
 // DisallowUnknownFields makes every extra key an error.
@@ -39,8 +35,7 @@ type manifest struct {
 }
 
 type databaseManifest struct {
-	Path      *string `toml:"path"`
-	QueuePath *string `toml:"queue_path"`
+	Path *string `toml:"path"`
 }
 
 type serverManifest struct {

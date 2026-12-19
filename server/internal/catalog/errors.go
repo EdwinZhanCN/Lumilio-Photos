@@ -18,11 +18,10 @@ var (
 
 // The refusals of the identity of a catalog file (DESIGN 4.2).
 var (
-	// ErrForeignCatalog: the file is not this server's catalog. Every foreign
-	// application_id (the old server's included) and a file with tables and no
-	// application_id are refused with this one message, which names A3 (U8).
-	ErrForeignCatalog = errors.New("this database file is not a catalog of this server: " +
-		"the old server's catalogs and unrecognised databases are never read or changed (A3); " +
+	// ErrForeignCatalog: the file is not a Lumilio Photos catalog. Every other
+	// application_id and a file with tables and no application_id are refused
+	// with this one message.
+	ErrForeignCatalog = errors.New("this database file is not a Lumilio Photos catalog and is never read or changed: " +
 		"move the file aside and restart to create a new catalog, and adopt the existing Repository through setup")
 	// ErrCatalogNewer: the file was written by a newer server.
 	ErrCatalogNewer = errors.New("catalog was written by a newer server than this one")

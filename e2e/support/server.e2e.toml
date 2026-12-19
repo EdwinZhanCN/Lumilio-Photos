@@ -3,7 +3,6 @@ environment = "test"
 
 [database]
 path = "/data/app-state/library.sqlite3"
-queue_path = "/data/app-state/river.sqlite3"
 
 [server]
 listen = "0.0.0.0:6680"

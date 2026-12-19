@@ -112,7 +112,6 @@ func ptr[T any](value T) *T { return &value }
 // Desktop app-data directory, and a container volume.
 type layout struct {
 	database   string
-	queueDB    string
 	logs       string
 	storage    string
 	cloudState string
@@ -133,7 +132,6 @@ func dirLayout(stateDir, storageDir string) layout {
 	}
 	return layout{
 		database:   stateDir + "/library.sqlite3",
-		queueDB:    stateDir + "/river.sqlite3",
 		logs:       stateDir + "/logs",
 		storage:    storageDir,
 		cloudState: stateDir + "/cloud",
@@ -146,7 +144,6 @@ func desktopLayout() layout {
 	const state = "/Users/example/Library/Application Support/Lumilio"
 	return layout{
 		database:   state + "/app-state/library.sqlite3",
-		queueDB:    state + "/app-state/river.sqlite3",
 		logs:       state + "/app-state/logs",
 		storage:    "/Users/example/Pictures/Lumilio",
 		cloudState: state + "/app-state/cloud",
@@ -163,7 +160,7 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 	return manifest{
 		SchemaVersion: ptr(SchemaVersion),
 		Environment:   ptr(environment),
-		Database:      &databaseManifest{Path: ptr(l.database), QueuePath: ptr(l.queueDB)},
+		Database:      &databaseManifest{Path: ptr(l.database)},
 		Server: &serverManifest{
 			Listen:             ptr("127.0.0.1:6680"),
 			CORSAllowedOrigins: ptr([]string{}),

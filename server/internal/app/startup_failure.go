@@ -11,23 +11,18 @@ import (
 
 // StartupFailureCode classifies why the server could not start. The server
 // owns this vocabulary so a host prints the same cause and the same way out
-// and never guesses from error text (legacy: server/app/startup_failure.go).
+// and never guesses from error text.
 type StartupFailureCode string
 
 const (
-	// StartupFailureCatalogLineageUnsupported: the file at database.path is
-	// not a catalog of this server (the old server's, or an unrecognised one).
-	// TODO(port): the old code named the pre-release lineage; this server
-	// refuses every foreign catalog (DESIGN 4.2) and keeps the one code.
-	StartupFailureCatalogLineageUnsupported StartupFailureCode = "catalog_lineage_unsupported"
+	// StartupFailureCatalogForeign: the file at database.path is not a
+	// Lumilio Photos catalog.
+	StartupFailureCatalogForeign StartupFailureCode = "catalog_foreign"
 	// StartupFailureCatalogNewer: a newer server wrote the catalog.
 	StartupFailureCatalogNewer StartupFailureCode = "catalog_newer"
-	// StartupFailureConfigurationIncompatible: the manifest was written by a
-	// newer or a pre-release build.
+	// StartupFailureConfigurationIncompatible: the manifest has another
+	// schema_version than this build's.
 	StartupFailureConfigurationIncompatible StartupFailureCode = "configuration_incompatible"
-	// StartupFailureConfigurationUpgradeRequired: an older manifest that
-	// `config upgrade` brings forward.
-	StartupFailureConfigurationUpgradeRequired StartupFailureCode = "configuration_upgrade_required"
 	// StartupFailureDefaultStorageMigrationRejected: storage.path differs from
 	// the registered Default Storage Location and does not prove its identity.
 	StartupFailureDefaultStorageMigrationRejected StartupFailureCode = "default_storage_migration_rejected"
@@ -78,13 +73,11 @@ func ClassifyStartupFailure(err error) *StartupFailure {
 	code := StartupFailureUnclassified
 	switch {
 	case errors.Is(err, catalog.ErrForeignCatalog):
-		code = StartupFailureCatalogLineageUnsupported
+		code = StartupFailureCatalogForeign
 	case errors.Is(err, catalog.ErrCatalogNewer):
 		code = StartupFailureCatalogNewer
 	case errors.Is(err, config.ErrManifestIncompatible):
 		code = StartupFailureConfigurationIncompatible
-	case errors.Is(err, config.ErrManifestUpgradeRequired):
-		code = StartupFailureConfigurationUpgradeRequired
 	case errors.Is(err, ErrDefaultStorageMigrationRejected):
 		code = StartupFailureDefaultStorageMigrationRejected
 	case errors.Is(err, ErrDefaultStorageUnavailable):
@@ -100,9 +93,9 @@ func (f *StartupFailure) Guidance() []string {
 		return nil
 	}
 	switch f.Code {
-	case StartupFailureCatalogLineageUnsupported:
+	case StartupFailureCatalogForeign:
 		return []string{
-			"The file at database.path is not a catalog of this server; catalogs of other builds are never read or changed.",
+			"The file at database.path is not a Lumilio Photos catalog; it is never read or changed.",
 			"Stop the server, move the application-state directory (the catalog, secrets and backups) aside, and start again to create a new catalog.",
 			"Your media folders and their .lumilioroot/.lumiliorepo markers are untouched; setup offers to adopt the Primary Repository they hold.",
 		}
@@ -113,13 +106,8 @@ func (f *StartupFailure) Guidance() []string {
 		}
 	case StartupFailureConfigurationIncompatible:
 		return []string{
-			"The runtime manifest was written by a newer or a pre-release build.",
-			"Create a new server.toml from the current examples (the Docker default profile is built into the image; Desktop writes its own), keeping storage.path pointed at your media.",
-		}
-	case StartupFailureConfigurationUpgradeRequired:
-		return []string{
-			"The runtime manifest is from an older build.",
-			"Run `server config upgrade --config <path>`; the previous file is kept as server.toml.bak.",
+			"The runtime manifest has another schema_version than this build.",
+			"Write a new one with `lumilio-server config init --profile <profile>` (the image carries its docker-http and docker-caddy manifests), keeping storage.path pointed at your media.",
 		}
 	case StartupFailureDefaultStorageMigrationRejected:
 		return []string{

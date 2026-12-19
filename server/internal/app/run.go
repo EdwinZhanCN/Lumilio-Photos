@@ -132,9 +132,6 @@ func Run(ctx context.Context, cfg config.Config, opts Options) (runErr error) {
 	p.log.Info("starting Lumilio Photos API", "operation", "server.start",
 		"db_path", cfg.Database.Path, "config_path", cfg.ManifestPath,
 		"config_schema_version", cfg.SchemaVersion, "config_sha256", cfg.ManifestSHA256)
-	for _, key := range cfg.Ignored {
-		p.log.Info("manifest key accepted and ignored: this server has no such mechanism", "key", key)
-	}
 
 	p.origin = placeholderOrigin()
 	if p.programs, err = proc.NewPrograms(proc.Commands{

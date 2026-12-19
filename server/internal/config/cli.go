@@ -14,24 +14,22 @@ import (
 	"time"
 )
 
-// RunCLI runs one `config` subcommand: init, validate, upgrade or
-// healthcheck. args are those after the word `config`. These are the only
-// writers of a manifest (INV-06); Load and the server reach none of them.
+// RunCLI runs one `config` subcommand: init, validate or healthcheck. args
+// are those after the word `config`. init is the only writer of a manifest
+// (INV-06); Load and the server reach none of it.
 func RunCLI(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: lumilio-server config <init|validate|upgrade|healthcheck> [options]")
+		return errors.New("usage: lumilio-server config <init|validate|healthcheck> [options]")
 	}
 	switch args[0] {
 	case "init":
 		return runInit(args[1:], stdout, stderr)
 	case "validate":
 		return runValidate(args[1:], stdout, stderr)
-	case "upgrade":
-		return runUpgrade(args[1:], stdout, stderr)
 	case "healthcheck":
 		return runHealthcheck(args[1:], stdout, stderr)
 	default:
-		return fmt.Errorf("unknown config command %q (want init, validate, upgrade, or healthcheck)", args[0])
+		return fmt.Errorf("unknown config command %q (want init, validate or healthcheck)", args[0])
 	}
 }
 
@@ -155,77 +153,6 @@ func runValidate(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	outln(stdout, "configuration valid")
-	writeReport(stdout, cfg)
-	return nil
-}
-
-// runUpgrade rewrites an older supported manifest. The previous file is kept
-// as <file>.bak, and the result must pass the strict load before it replaces
-// the original.
-func runUpgrade(args []string, stdout, stderr io.Writer) error {
-	return runUpgradeWith(upgradeEnv{steps: manifestSteps, current: SchemaVersion, load: Load}, args, stdout, stderr)
-}
-
-// upgradeEnv is the step table, current version and strict loader the upgrade
-// write path runs against. Production passes the package's own; tests pass a
-// synthetic table so the write path is reachable before a second version exists.
-type upgradeEnv struct {
-	steps   []manifestStep
-	current int
-	load    func(path string) (Config, error)
-}
-
-func runUpgradeWith(env upgradeEnv, args []string, stdout, stderr io.Writer) error {
-	flags := flag.NewFlagSet("lumilio-server config upgrade", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	pathFlag := flags.String("config", "", "runtime TOML manifest to upgrade in place")
-	if err := flags.Parse(args); err != nil {
-		return err
-	}
-	if flags.NArg() != 0 || strings.TrimSpace(*pathFlag) == "" {
-		return errors.New("config upgrade requires --config <path>")
-	}
-	path, err := filepath.Abs(strings.TrimSpace(*pathFlag))
-	if err != nil {
-		return err
-	}
-	original, err := os.ReadFile(path)
-	if err != nil {
-		return fmt.Errorf("read config: %w", err)
-	}
-	up, err := upgradeManifest(original, env.steps, env.current)
-	if err != nil {
-		return fmt.Errorf("upgrade %s: %w", path, err)
-	}
-	if up.Data == nil {
-		outf(stdout, "%s is already at schema_version %d; nothing to upgrade\n", path, up.To)
-		return nil
-	}
-	backup := path + ".bak"
-	if _, err := os.Stat(backup); err == nil {
-		return fmt.Errorf("refusing to overwrite existing %s; move it aside and run the upgrade again", backup)
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect %s: %w", backup, err)
-	}
-	candidate := path + ".upgrade"
-	if err := writeAtomic(candidate, up.Data); err != nil {
-		return err
-	}
-	defer func() { _ = os.Remove(candidate) }()
-	if _, err := env.load(candidate); err != nil {
-		return fmt.Errorf("upgraded config failed strict validation; %s is unchanged: %w", path, err)
-	}
-	if err := writeNewFile(backup, original); err != nil {
-		return err
-	}
-	if err := os.Rename(candidate, path); err != nil {
-		return fmt.Errorf("install upgraded config %s (previous file saved as %s): %w", path, backup, err)
-	}
-	cfg, err := env.load(path)
-	if err != nil {
-		return err
-	}
-	outf(stdout, "upgraded %s from schema_version %d to %d; previous file saved as %s\n", path, up.From, up.To, backup)
 	writeReport(stdout, cfg)
 	return nil
 }

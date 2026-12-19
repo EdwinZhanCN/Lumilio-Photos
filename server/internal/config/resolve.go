@@ -17,7 +17,7 @@ import (
 
 // resolveManifest turns a complete manifest into a Config and the list of
 // everything wrong with it. The containment rules (INV-05) run here, over
-// every path key including database.queue_path, before the Config exists.
+// every path key, before the Config exists.
 func resolveManifest(m manifest, base string) (Config, []string) {
 	var p []string
 	if *m.SchemaVersion != SchemaVersion {
@@ -27,19 +27,10 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 	requireOneOf(&p, "environment", environment, environmentValues...)
 
 	rawDatabasePath := strings.TrimSpace(*m.Database.Path)
-	rawQueuePath := strings.TrimSpace(*m.Database.QueuePath)
 	dbPath := resolvePath(base, rawDatabasePath)
-	queuePath := resolvePath(base, rawQueuePath)
 	requireNonEmpty(&p, "database.path", rawDatabasePath)
-	requireNonEmpty(&p, QueuePathKey, rawQueuePath)
 	if rawDatabasePath == ":memory:" {
 		p = append(p, "database.path must be a persistent filesystem path")
-	}
-	if rawQueuePath == ":memory:" {
-		p = append(p, "database.queue_path must be a persistent filesystem path")
-	}
-	if dbPath != "" && queuePath != "" && dbPath == queuePath {
-		p = append(p, "database.queue_path must differ from database.path")
 	}
 
 	server := ServerConfig{Listen: strings.TrimSpace(*m.Server.Listen)}
@@ -70,7 +61,7 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 
 	secretKeyFile := resolvePath(base, *m.Auth.SecretKeyFile)
 	requireNonEmpty(&p, "auth.secret_key_file", strings.TrimSpace(*m.Auth.SecretKeyFile))
-	containment(&p, storage, dbPath, queuePath, logging.LogDir, secretKeyFile)
+	containment(&p, storage, dbPath, logging.LogDir, secretKeyFile)
 
 	scan := RepositoryScanConfig{IntervalSeconds: *m.RepositoryScan.IntervalSeconds, SettleSeconds: *m.RepositoryScan.SettleSeconds}
 	requirePositive(&p, "repository_scan.interval_seconds", scan.IntervalSeconds)
@@ -185,20 +176,18 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 	return Config{
 		Environment: environment, Database: DatabaseConfig{Path: dbPath}, Server: server, Logging: logging,
 		Storage: storage, RepositoryScan: scan, RepositoryTrash: trash, Auth: auth, Transcode: transcode,
-		Lumen: lumen, Tools: tools, Execution: exec, Ignored: []string{QueuePathKey},
+		Lumen: lumen, Tools: tools, Execution: exec,
 	}, p
 }
 
 // containment is the one INV-05 function: private state sits outside
-// storage.path, and the databases outside the backups directory too.
-func containment(p *[]string, storage StorageConfig, dbPath, queuePath, logDir, secretKeyFile string) {
+// storage.path, and the catalog outside the backups directory too.
+func containment(p *[]string, storage StorageConfig, dbPath, logDir, secretKeyFile string) {
 	requireOutsidePath(p, "storage.cloud_state_path", storage.CloudStatePath, storage.Path)
 	requireOutsidePath(p, "storage.backups_path", storage.BackupsPath, storage.Path)
 	requireOutsidePath(p, "logging.dir", logDir, storage.Path)
 	requireOutsidePath(p, "database.path", dbPath, storage.Path)
 	requireOutsidePath(p, "database.path", dbPath, storage.BackupsPath)
-	requireOutsidePath(p, QueuePathKey, queuePath, storage.Path)
-	requireOutsidePath(p, QueuePathKey, queuePath, storage.BackupsPath)
 	requireOutsidePath(p, "auth.secret_key_file", secretKeyFile, storage.Path)
 }
 

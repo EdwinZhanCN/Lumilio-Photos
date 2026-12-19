@@ -15,10 +15,9 @@ func TestStartupFailureClassification(t *testing.T) {
 		err  error
 		code StartupFailureCode
 	}{
-		{catalog.ErrForeignCatalog, StartupFailureCatalogLineageUnsupported},
+		{catalog.ErrForeignCatalog, StartupFailureCatalogForeign},
 		{catalog.ErrCatalogNewer, StartupFailureCatalogNewer},
 		{config.ErrManifestIncompatible, StartupFailureConfigurationIncompatible},
-		{config.ErrManifestUpgradeRequired, StartupFailureConfigurationUpgradeRequired},
 		{ErrDefaultStorageMigrationRejected, StartupFailureDefaultStorageMigrationRejected},
 		{ErrDefaultStorageUnavailable, StartupFailureDefaultStorageUnavailable},
 		{errors.New("anything else"), StartupFailureUnclassified},
@@ -47,8 +46,8 @@ func TestStartupFailureClassification(t *testing.T) {
 }
 
 func TestGuidanceNeverSuggestsDeletingMedia(t *testing.T) {
-	for _, code := range []StartupFailureCode{StartupFailureCatalogLineageUnsupported, StartupFailureCatalogNewer,
-		StartupFailureConfigurationIncompatible, StartupFailureConfigurationUpgradeRequired,
+	for _, code := range []StartupFailureCode{StartupFailureCatalogForeign, StartupFailureCatalogNewer,
+		StartupFailureConfigurationIncompatible,
 		StartupFailureDefaultStorageMigrationRejected, StartupFailureDefaultStorageUnavailable, StartupFailureUnclassified} {
 		for _, line := range (&StartupFailure{Code: code}).Guidance() {
 			if strings.Contains(strings.ToLower(line), "delete") {

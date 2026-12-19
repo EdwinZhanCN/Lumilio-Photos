@@ -6,8 +6,7 @@ import (
 )
 
 // Config is the fully resolved, runtime-immutable configuration. It is made
-// only by Load or Parse. It keeps no queue path (DESIGN 4.1): Ignored names
-// the keys the server validated and does not use, for the startup log.
+// only by Load or Parse.
 type Config struct {
 	SchemaVersion   int
 	ManifestPath    string
@@ -24,7 +23,6 @@ type Config struct {
 	Lumen           LumenConfig
 	Tools           ToolsConfig
 	Execution       ExecutionConfig
-	Ignored         []string
 }
 
 type DatabaseConfig struct {

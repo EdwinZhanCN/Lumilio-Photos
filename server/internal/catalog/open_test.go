@@ -124,10 +124,8 @@ func itoa(n int64) string {
 }
 
 func TestOpenRefusesFilesThatAreNotThisCatalogAndWritesNothing(t *testing.T) {
-	const (
-		lumc = 0x4c554d43
-		lumi = 0x4c554d49
-	)
+	// otherID is another application's catalog at the same user_version.
+	const otherID = 0x0badcafe
 	cases := []struct {
 		name    string
 		appID   int64
@@ -136,12 +134,11 @@ func TestOpenRefusesFilesThatAreNotThisCatalogAndWritesNothing(t *testing.T) {
 		wal     bool
 		want    error
 	}{
-		{"old server catalog LUMC", lumc, 1, "foreign.sql", false, catalog.ErrForeignCatalog},
-		{"pre-release LUMI", lumi, 1, "foreign.sql", false, catalog.ErrForeignCatalog},
+		{"another application at user_version 1", otherID, 1, "foreign.sql", false, catalog.ErrForeignCatalog},
 		{"another application", 0x12345678, 3, "foreign.sql", false, catalog.ErrForeignCatalog},
 		{"tables and no id", 0, 0, "foreign.sql", false, catalog.ErrForeignCatalog},
 		{"newer version", 0x4c554d4e, 2, "foreign.sql", false, catalog.ErrCatalogNewer},
-		{"old server catalog LUMC in WAL mode", lumc, 1, "foreign.sql", true, catalog.ErrForeignCatalog},
+		{"another application at user_version 1 in WAL mode", otherID, 1, "foreign.sql", true, catalog.ErrForeignCatalog},
 		{"foreign file in WAL mode", 0x12345678, 3, "foreign.sql", true, catalog.ErrForeignCatalog},
 		{"tables and no id in WAL mode", 0, 0, "foreign.sql", true, catalog.ErrForeignCatalog},
 		{"newer version in WAL mode", 0x4c554d4e, 2, "foreign.sql", true, catalog.ErrCatalogNewer},

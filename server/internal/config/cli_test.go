@@ -2,16 +2,12 @@ package config
 
 import (
 	"bytes"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
-
-	"github.com/pelletier/go-toml/v2"
 )
 
 func TestEveryProfileBuildsAndLoads(t *testing.T) {
@@ -198,103 +194,6 @@ func TestValidateReports(t *testing.T) {
 	}
 }
 
-func TestUpgradeAtCurrentVersionIsANoop(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "server.toml")
-	run(t, initArgs(path)...)
-	before, _ := os.ReadFile(path)
-	old := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	os.Chtimes(path, old, old)
-	out, err := run(t, "upgrade", "--config", path)
-	if err != nil || !strings.Contains(out, "nothing to upgrade") {
-		t.Fatalf("%q %v", out, err)
-	}
-	after, _ := os.ReadFile(path)
-	st, _ := os.Stat(path)
-	if !bytes.Equal(before, after) || !st.ModTime().Equal(old) {
-		t.Fatal("no-op upgrade changed the file")
-	}
-	if _, err := os.Stat(path + ".bak"); err == nil {
-		t.Fatal(".bak written")
-	}
-}
-
-func TestUpgradeRefusesNewerAndWritesNothing(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "server.toml")
-	content := "schema_version = 7\n"
-	os.WriteFile(path, []byte(content), 0o600)
-	_, err := run(t, "upgrade", "--config", path)
-	if !errors.Is(err, ErrManifestIncompatible) {
-		t.Fatalf("err = %v", err)
-	}
-	if b, _ := os.ReadFile(path); string(b) != content {
-		t.Fatal("changed")
-	}
-	entries, _ := os.ReadDir(filepath.Dir(path))
-	if len(entries) != 1 {
-		t.Fatalf("left files: %v", entries)
-	}
-}
-
-// A synthetic step proves the runner: rename a key, stamp the version, the
-// result decodes strictly, and the version moves one at a time.
-func TestUpgradeRunnerWithSteps(t *testing.T) {
-	// Take the current manifest and pretend version 1 had `old_listen`.
-	m := tree(t, validTOML)
-	srv := m["server"].(map[string]any)
-	srv["old_listen"] = srv["listen"]
-	delete(srv, "listen")
-	steps := []manifestStep{{From: 1, Apply: func(tr map[string]any) error {
-		s := tr["server"].(map[string]any)
-		s["listen"] = s["old_listen"]
-		delete(s, "old_listen")
-		return nil
-	}}}
-	up, err := upgradeManifest([]byte(encodeTree(t, m)), steps, 2)
-	if err == nil {
-		// current=2 but manifest struct has no v2 differences: decode is
-		// strict on the same struct, so the upgraded tree must load.
-		if up.From != 1 || up.To != 2 || up.Data == nil {
-			t.Fatalf("%+v", up)
-		}
-		if !strings.Contains(string(up.Data), "schema_version = 2") {
-			t.Fatal("version not stamped")
-		}
-	} else {
-		t.Fatal(err)
-	}
-	// a missing step is an error
-	if _, err := upgradeManifest([]byte(encodeTree(t, m)), nil, 2); err == nil || !strings.Contains(err.Error(), "no upgrade step") {
-		t.Fatalf("err = %v", err)
-	}
-	// a failing step is an error and yields no data
-	bad := []manifestStep{{From: 1, Apply: func(map[string]any) error { return errors.New("boom") }}}
-	if up, err := upgradeManifest([]byte(encodeTree(t, m)), bad, 2); err == nil || up.Data != nil {
-		t.Fatalf("err = %v", err)
-	}
-	// an upgraded manifest that is incomplete is refused
-	hole := []manifestStep{{From: 1, Apply: func(tr map[string]any) error { delete(tr, "tools"); return nil }}}
-	if _, err := upgradeManifest([]byte(encodeTree(t, tree(t, validTOML))), hole, 2); err == nil {
-		t.Fatal("incomplete upgrade accepted")
-	}
-}
-
-func TestEncodeUpgradedRoundTrips(t *testing.T) {
-	var raw manifest
-	if err := toml.Unmarshal([]byte(validTOML), &raw); err != nil {
-		t.Fatal(err)
-	}
-	data, err := encodeUpgraded(raw, 1, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a := parseOK(t, validTOML)
-	b := parseOK(t, string(data))
-	a.ManifestSHA256, b.ManifestSHA256 = "", ""
-	if a.Database != b.Database || a.Auth != b.Auth || a.Execution != b.Execution || a.Storage != b.Storage {
-		t.Fatalf("round trip changed values:\n%+v\n%+v", a, b)
-	}
-}
-
 func TestLocalDialAddress(t *testing.T) {
 	cases := map[string]string{
 		":6680": "127.0.0.1:6680", "0.0.0.0:80": "127.0.0.1:80", "[::]:80": "127.0.0.1:80",
@@ -329,102 +228,4 @@ func TestHealthcheck(t *testing.T) {
 			t.Errorf("status %d: err=%v", c.status, err)
 		}
 	}
-}
-
-// upgradeFixture builds an env whose step renames server.old_listen to
-// server.listen and whose current version is 2. The strict loader maps the v2
-// stamp back to v1 because Parse only knows the package's SchemaVersion.
-func upgradeFixture(t *testing.T) (upgradeEnv, string, []byte) {
-	t.Helper()
-	m := tree(t, validTOML)
-	srv := m["server"].(map[string]any)
-	srv["old_listen"] = srv["listen"]
-	delete(srv, "listen")
-	original := []byte(encodeTree(t, m))
-	path := filepath.Join(t.TempDir(), "server.toml")
-	if err := os.WriteFile(path, original, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	env := upgradeEnv{
-		steps: []manifestStep{{From: 1, Apply: func(tr map[string]any) error {
-			s := tr["server"].(map[string]any)
-			s["listen"] = s["old_listen"]
-			delete(s, "old_listen")
-			return nil
-		}}},
-		current: 2,
-		load: func(p string) (Config, error) {
-			b, err := os.ReadFile(p)
-			if err != nil {
-				return Config{}, err
-			}
-			return Parse(p, bytes.Replace(b, []byte("schema_version = 2"), []byte("schema_version = 1"), 1))
-		},
-	}
-	return env, path, original
-}
-
-func runUpgradeEnv(env upgradeEnv, path string) (string, error) {
-	var out, errb bytes.Buffer
-	err := runUpgradeWith(env, []string{"--config", path}, &out, &errb)
-	return out.String(), err
-}
-
-func noUpgradeTemp(t *testing.T, path string) {
-	t.Helper()
-	if _, err := os.Stat(path + ".upgrade"); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf(".upgrade left behind: %v", err)
-	}
-}
-
-func TestUpgradeWritesBackupThenInstalls(t *testing.T) {
-	env, path, original := upgradeFixture(t)
-	out, err := runUpgradeEnv(env, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out, "upgraded") {
-		t.Fatalf("out = %q", out)
-	}
-	bak, err := os.ReadFile(path + ".bak")
-	if err != nil || !bytes.Equal(bak, original) {
-		t.Fatalf(".bak = %q, %v", bak, err)
-	}
-	got, _ := os.ReadFile(path)
-	if !strings.Contains(string(got), "schema_version = 2") || strings.Contains(string(got), "old_listen") || bytes.Equal(got, original) {
-		t.Fatalf("upgraded file:\n%s", got)
-	}
-	noUpgradeTemp(t, path)
-}
-
-func TestUpgradeRefusesExistingBackup(t *testing.T) {
-	env, path, original := upgradeFixture(t)
-	if err := os.WriteFile(path+".bak", []byte("keep"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := runUpgradeEnv(env, path); err == nil || !strings.Contains(err.Error(), "refusing to overwrite") {
-		t.Fatalf("err = %v", err)
-	}
-	if b, _ := os.ReadFile(path); !bytes.Equal(b, original) {
-		t.Fatal("original changed")
-	}
-	if b, _ := os.ReadFile(path + ".bak"); string(b) != "keep" {
-		t.Fatal(".bak changed")
-	}
-	noUpgradeTemp(t, path)
-}
-
-func TestUpgradeFailedStrictReloadLeavesOriginal(t *testing.T) {
-	env, path, original := upgradeFixture(t)
-	env.load = func(string) (Config, error) { return Config{}, errors.New("rejected") }
-	if _, err := runUpgradeEnv(env, path); err == nil || !strings.Contains(err.Error(), "failed strict validation") {
-		t.Fatalf("err = %v", err)
-	}
-	if b, _ := os.ReadFile(path); !bytes.Equal(b, original) {
-		t.Fatal("original changed")
-	}
-	if _, err := os.Stat(path + ".bak"); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf(".bak written: %v", err)
-	}
-	noUpgradeTemp(t, path)
 }

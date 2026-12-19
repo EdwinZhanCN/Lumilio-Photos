@@ -52,20 +52,6 @@ func encodeProfile(profile Profile, raw manifest, schemaRef string) ([]byte, err
 	return out.Bytes(), nil
 }
 
-func encodeUpgraded(raw manifest, from, to int) ([]byte, error) {
-	var out bytes.Buffer
-	fmt.Fprintf(&out, "#:schema %s\n", SchemaID)
-	comment(&out, "Lumilio Photos runtime manifest, schema v"+strconv.Itoa(to)+".")
-	comment(&out, "Upgraded from schema v"+strconv.Itoa(from)+" by `config upgrade`. The previous file,")
-	comment(&out, "including any comments added to it, is kept next to this one with a .bak suffix.")
-	manifestRules(&out)
-	out.WriteByte('\n')
-	if err := writeSection(&out, "", reflect.ValueOf(raw)); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
-}
-
 // writeSection emits one table: scalars first, then nested tables.
 func writeSection(out *bytes.Buffer, path string, v reflect.Value) error {
 	t := v.Type()
