@@ -61,9 +61,14 @@ function repositoryRow(page: Page, repositoryId: string): Locator {
 async function cellUnder(page: Page, row: Locator, headerKey: string): Promise<Locator> {
   const table = page.getByRole("table").filter({ has: row });
   const headers = await table.getByRole("columnheader").allTextContents();
-  const index = headers.findIndex((header) => header.trim() === t(headerKey));
-  expect(index, `column ${headerKey}`).toBeGreaterThanOrEqual(0);
-  return row.getByRole("cell").nth(index);
+  // The client sets column headers in capitals.
+  const index = headers.findIndex(
+    (header) => header.trim().toLowerCase() === t(headerKey).toLowerCase(),
+  );
+  // The first column is the row's name, which the row renders as its label
+  // rather than a cell, so the cells start under the second header.
+  expect(index, `column ${headerKey}`).toBeGreaterThanOrEqual(1);
+  return row.getByRole("cell").nth(index - 1);
 }
 
 /** A cell's visible text; a narrow layout repeats the column name inside it. */

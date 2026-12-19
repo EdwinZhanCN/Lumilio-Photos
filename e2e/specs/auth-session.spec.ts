@@ -446,7 +446,7 @@ test("@auth-hardening exhausted session clears user A before user B data loads",
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/assets");
   await chooseBrowseScope(page, workspace.repositoryName);
-  await expect(page.getByLabel(new RegExp(privateFilename, "i"))).toBeVisible({
+  await expect(page.getByRole("button", { name: new RegExp(privateFilename, "i") })).toBeVisible({
     timeout: 30_000,
   });
 
@@ -502,12 +502,12 @@ test("@auth-hardening exhausted session clears user A before user B data loads",
     await listRequestStarted;
 
     // While B's real response is held back, A's cached gallery must not render.
-    await expect(page.getByLabel(new RegExp(privateFilename, "i"))).toHaveCount(0);
+    await expect(page.getByRole("button", { name: new RegExp(privateFilename, "i") })).toHaveCount(0);
 
     releaseListRequest?.();
     const response = await listResponse;
     expect(response.ok(), await response.text()).toBe(true);
-    await expect(page.getByLabel(new RegExp(privateFilename, "i"))).toHaveCount(0);
+    await expect(page.getByRole("button", { name: new RegExp(privateFilename, "i") })).toHaveCount(0);
     expect(await userCanSeeAsset(request, userBToken, privateFilename)).toBe(false);
   } finally {
     releaseListRequest?.();

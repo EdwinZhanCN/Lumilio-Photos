@@ -27,10 +27,12 @@ test("@settings Processing shows the Server's stages, and Cloud import its provi
   const diagnostics = await get<{ completed?: number; queues?: unknown[] }>("/api/v1/admin/processing/diagnostics", bearer);
   await page.getByRole("button", { name: t("monitor.processing.diagnostics.title"), exact: true }).click();
   const diagnosticsDialog = page.getByRole("dialog", { name: t("monitor.processing.diagnostics.title") });
-  await expect(diagnosticsDialog.getByText(t("monitor.delivery.completed"), { exact: true })).toBeVisible();
-  if ((diagnostics.queues ?? []).length > 0) await expect(diagnosticsDialog.getByRole("table", { name: t("monitor.diagnostics.queue") }).getByRole("row")).toHaveCount((diagnostics.queues ?? []).length + 1);
+  // The totals' labels are set in capitals and may be cut short; the label is
+  // the full name.
+  await expect(diagnosticsDialog.getByLabel(t("monitor.delivery.completed"))).toBeVisible();
+  if ((diagnostics.queues ?? []).length > 0) await expect(diagnosticsDialog.getByRole("table").getByRole("row")).toHaveCount((diagnostics.queues ?? []).length + 1);
   else await expect(diagnosticsDialog.getByText(t("monitor.diagnostics.noQueues"))).toBeVisible();
-  await diagnosticsDialog.getByRole("button", { name: t("common.close"), exact: true }).click();
+  await diagnosticsDialog.getByRole("button", { name: t("common.close"), exact: true }).first().click();
 
   await page.goto("/settings/cloud-import");
   if ((credentials.credentials ?? []).length === 0) await expect(page.getByText(t("settings.cloud.empty"), { exact: true })).toBeVisible();

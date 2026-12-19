@@ -43,8 +43,9 @@ test("@account the avatar is chosen from the wall and saved, and the role's perm
 
   const granted = (await me()).permissions;
   await page.getByRole("button", { name: t("settings.account.viewPermissions") }).click();
+  // One entry per permission: the list's rows are groups.
   const permissions = page.getByRole("dialog", { name: t("settings.account.permissionsTitle") });
-  await expect(permissions.getByRole("list").getByRole("listitem")).toHaveCount(7 + granted.filter((key) => !["manage_users", "manage_settings", "view_all_assets", "manage_all_assets", "view_own_assets", "manage_own_assets", "manage_own_profile"].includes(key)).length);
+  await expect(permissions.getByRole("list").getByRole("group")).toHaveCount(7 + granted.filter((key) => !["manage_users", "manage_settings", "view_all_assets", "manage_all_assets", "view_own_assets", "manage_own_assets", "manage_own_profile"].includes(key)).length);
   await expect(permissions.getByText(t("settings.account.permissions.granted"), { exact: true })).toHaveCount(granted.length);
-  await permissions.getByRole("button", { name: t("common.close"), exact: true }).click();
+  await permissions.getByRole("button", { name: t("common.close"), exact: true }).first().click();
 });

@@ -67,7 +67,7 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
 
   // Create through the real gallery: selection mode, bulk Share, share form.
   const gallery = new GalleryPage(page);
-  const tile = page.getByLabel(new RegExp(filename, "i"));
+  const tile = page.getByRole("button", { name: new RegExp(filename, "i") });
   await expect(async () => {
     await gallery.scopeTo(workspace.repositoryName);
     await expect(tile).toBeVisible({ timeout: 5_000 });

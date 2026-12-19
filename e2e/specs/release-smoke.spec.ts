@@ -161,11 +161,11 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   };
   await expect(async () => {
     await scopeToPrimary();
-    await expect(page.getByLabel(new RegExp(filename, "i"))).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole("button", { name: new RegExp(filename, "i") })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 120_000 });
   const asset = await findAsset(token, filename);
   if (!asset?.asset_id) throw new Error("the upload did not appear through the browse API");
-  await page.getByLabel(new RegExp(filename, "i")).click();
+  await page.getByRole("button", { name: new RegExp(filename, "i") }).click();
   await expect(page).toHaveURL(new RegExp(`/${asset.asset_id}$`));
   await expect(
     page
@@ -254,7 +254,7 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   // Everything the user made is still there after the round trip.
   await expect(async () => {
     await scopeToPrimary();
-    await expect(page.getByLabel(new RegExp(filename, "i"))).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole("button", { name: new RegExp(filename, "i") })).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 120_000 });
   const restoredAlbum = await api<Album>(`/api/v1/albums/${album.album_id}`, { token });
   expect(restoredAlbum.cover_asset_id).toBe(asset.asset_id);

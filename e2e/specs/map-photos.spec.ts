@@ -65,7 +65,7 @@ test("@library located photos show as clustered photo markers that open the phot
   const exif = page.getByRole("dialog", { name: t("studio.exif.title") });
   await expect(exif).toBeVisible();
   await expect(exif.getByRole("list", { name: t("studio.exif.title") }).getByRole("listitem").filter({ hasText: /GPSLatitude/ }).first()).toBeVisible();
-  await exif.getByRole("button", { name: t("common.close"), exact: true }).click();
+  await exif.getByRole("button", { name: t("common.close"), exact: true }).first().click();
 
   // More actions: Retry Processing posts the chosen stage; Add to album adds
   // the photo to a picked album, as the Server then lists.
@@ -139,7 +139,7 @@ test("@library located photos show as clustered photo markers that open the phot
   const history = page.getByRole("dialog", { name: t("storagePanel.action.verificationHistory") });
   await expect(history.getByText(/^(No scans yet\.|Completed|Queued|Reading folders|Checking for missing files)$/).first()).toBeVisible();
   await expect(history.getByText(t("storagePanel.verificationHistory.loadFailed"))).toHaveCount(0);
-  await history.getByRole("button", { name: t("common.close"), exact: true }).click();
+  await history.getByRole("button", { name: t("common.close"), exact: true }).first().click();
   await expect(history).toHaveCount(0);
   await actions.click();
   await page.getByRole("menuitem", { name: t("storagePanel.action.details"), exact: true }).click();
@@ -147,8 +147,9 @@ test("@library located photos show as clustered photo markers that open the phot
   await expect(details.getByText(t("storagePanel.technical.marker"), { exact: true })).toBeVisible();
   await expect(details.getByText(t("storagePanel.inspector.filesystem"), { exact: true })).toBeVisible();
   // Taller than the window, the body scrolls and Close stays in reach.
-  await expect(details.getByRole("button", { name: t("common.close"), exact: true })).toBeInViewport();
-  await details.getByRole("button", { name: t("common.close"), exact: true }).click();
+  // The dialog's footer Close (after the header's) stays in reach.
+  await expect(details.getByRole("button", { name: t("common.close"), exact: true }).last()).toBeInViewport();
+  await details.getByRole("button", { name: t("common.close"), exact: true }).first().click();
 
   // The support bundle is saved as a JSON file.
   const bundle = page.waitForEvent("download");

@@ -464,10 +464,10 @@ test("@video-regression pinned videos cover semantic indexing lifecycle", async 
       await searchField.fill("ocean waves");
       await searchField.press("Enter");
       await uiSearchCompleted;
-      await expect(page.getByLabel(new RegExp(expectedFilename, "i"))).toBeVisible({
+      await expect(page.getByRole("button", { name: new RegExp(expectedFilename, "i") })).toBeVisible({
         timeout: 30_000,
       });
-      await page.getByLabel(new RegExp(expectedFilename, "i")).click();
+      await page.getByRole("button", { name: new RegExp(expectedFilename, "i") }).click();
 
       await expect.poll(() => new URL(page.url()).searchParams.get("t_ms")).toBe(String(bestTsMs));
       await expect(page).toHaveURL(new RegExp(`/assets/${expectedVideo.asset_id}`));
@@ -521,7 +521,7 @@ test("@video-regression pinned videos cover semantic indexing lifecycle", async 
       await waitForDisabledVideoCoverage(workspace.token, disabledRepository.id);
 
       await new GalleryPage(page).scopeTo(disabledRepository.name);
-      const disabledVideoTile = page.getByLabel(new RegExp(filename, "i"));
+      const disabledVideoTile = page.getByRole("button", { name: new RegExp(filename, "i") });
       await expect(disabledVideoTile).toBeVisible({ timeout: 30_000 });
       await disabledVideoTile.click();
       const video = page.getByRole("region", { name: new RegExp(filename, "i") }).locator("video");

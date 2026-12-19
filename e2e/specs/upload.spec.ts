@@ -62,7 +62,7 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   const gallery = new GalleryPage(page);
   await expect(async () => {
     await gallery.scopeTo(workspace.repositoryName);
-    await expect(page.getByLabel(new RegExp(workspace.uploadFilename, "i"))).toBeVisible({
+    await expect(page.getByRole("button", { name: new RegExp(workspace.uploadFilename, "i") })).toBeVisible({
       timeout: 5_000,
     });
   }).toPass({ timeout: 60_000 });
@@ -86,7 +86,7 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
 
   const albumPath = `/collections/${album.album_id}`;
   await page.goto(albumPath);
-  const albumAsset = page.getByLabel(new RegExp(workspace.uploadFilename, "i"));
+  const albumAsset = page.getByRole("button", { name: new RegExp(workspace.uploadFilename, "i") });
   await expect(albumAsset).toBeVisible();
   await albumAsset.click();
   await expect(page).toHaveURL(new RegExp(`${albumPath}/${asset.asset_id}$`));
@@ -115,9 +115,11 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
     })
     .click();
   expect((await deleteResponse).ok()).toBe(true);
+  // Moving the open photo to Trash closes the viewer back to the album.
+  await expect(page).toHaveURL(new RegExp(`${albumPath}$`));
 
   await page.goto("/collections/trash");
-  const trashedAsset = page.getByLabel(new RegExp(workspace.uploadFilename, "i"));
+  const trashedAsset = page.getByRole("button", { name: new RegExp(workspace.uploadFilename, "i") });
   await expect(trashedAsset).toBeVisible();
   await page
     .getByRole("button", {
@@ -143,5 +145,5 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   expect((await restoreResponse).ok()).toBe(true);
 
   await page.goto(albumPath);
-  await expect(page.getByLabel(new RegExp(workspace.uploadFilename, "i"))).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(workspace.uploadFilename, "i") })).toBeVisible();
 });
