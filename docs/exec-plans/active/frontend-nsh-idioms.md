@@ -10,9 +10,21 @@ and so are Phase 3's links and toaster and Phase 4's Agent Markdown and
 upload tray. Phase 3's section stacks and Settings landed in `0f2d6f4e`,
 the viewer in `6e373bb4`. The Agent now uses native panels and sheets.
 Phase 3 still needs a clean parity run before cutover.
-Phase 4's form and data controls remain open. The pin is nsh v0.10.0 (`138a434`). The reference
-checkout for this plan is a shallow clone of the `v0.10.0` tag (its
+Phase 4's form and data controls remain open. The pin is nsh v0.10.1
+(`b799cb0`). The original audit used the `v0.10.0` tag (its
 `examples/gallery`, `examples/nsh-gallery-ui` and `website/` docs).
+
+**v0.10.1 verification (2026-12-19, radxa-x4).** The CLI, Web component
+and Rust crates moved together. All four frontend gates passed. Headless
+and Chromium each passed 140 app tests (including Studio Slider drag and
+reset) and 252 tests in 50 `src/` suites. Headless also passed API 7/7
+and gallery 23/23. The headless driver now commits the current IME
+candidate on Enter. Gallery tests compose the chosen character before
+Enter and still require a separate submit. The extra gallery Chromium
+run and its four pre-existing failures are recorded in the parity plan.
+The first screen was 5,791,044 B of 5,900,000 B, including 4,953,311 B
+of core WASM against a 5,000,000 B limit. The split held. Playwright
+verified viewer history and Agent panel resizing on the packaged app.
 
 Goal: `frontend/` uses what nsh 0.10 already provides instead of
 hand-built equivalents that are slower, lose state, or do not work. These
@@ -273,7 +285,7 @@ architecture/reactivity. Each finding below is marked:
   failed at the same assertions on the 3.1 baseline and the candidate
   (Account Permissions list items, Completed deliveries in Diagnostics,
   Runtime configuration list items). Chromium passed 137/138 app tests.
-  The Studio slider still fails (longbridge/nsh#6420). The full parity
+  On v0.10.0 the Studio slider failed (longbridge/nsh#6420). The full parity
   suite remains open.
 - **Viewer (2026-12-19).** A NavStack covers the whole signed-in shell.
   The wall supplies its browse and callbacks to the viewer page. Native

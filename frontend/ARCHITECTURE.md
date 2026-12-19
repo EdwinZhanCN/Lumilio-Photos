@@ -1,6 +1,6 @@
 # Frontend architecture (nsh 0.10)
 
-`frontend/` is Lumilio Photos rewritten on [nsh](https://nsh.dev) v0.10.0. It
+`frontend/` is Lumilio Photos rewritten on [nsh](https://nsh.dev) v0.10.1. It
 replaces `web/` in one cutover
 ([plan](../docs/exec-plans/active/frontend-nsh-rewrite.md)). Until then
 `web/` is the frozen reference: same URLs, same product behaviour, same
@@ -243,7 +243,7 @@ Problem messages come from `src/lib/problem.ts`.
   `ERR_NSH_TEST_UNSUPPORTED`. Network stubs use `*` origins.
 - `nsh check` validates Tailwind classes. `nsh test` and `nsh package` print unknown classes and locale problems
   as `warn` and still exit 0. The Task targets run them through
-  `gate.mjs strict`, which fails on any `warn` but one: nsh-core 0.10.0's
+  `gate.mjs strict`, which fails on any `warn` but one: nsh-core 0.10.1's
   debug-only "a signal was written in a component body / an effect"
   diagnostic, which nsh-base's own `RadioGroup` and `ToastStack` trip
   (`allowedWarnings` in `gate.mjs`; the design-parity plan has the removal

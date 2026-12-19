@@ -4,7 +4,7 @@ Status: active (created 2026-12-16 on branch `spike/frontend-nsh-phase-0`).
 Phases 0–6 established layouts and automated checks on radxa-x4.
 Visual inspection was partial. The source audit below tracks further
 fixes and open work. The owner authorized sync, verification and the
-upgrade to pinned v0.10.0 on 2026-12-16.
+upgrade to pinned v0.10.0 on 2026-12-16 and v0.10.1 on 2026-12-19.
 
 Goal: bring `frontend/` (nsh v0.9.0 → v0.10.0) into strict visual, structural, and
 interaction parity with [`docs/DESIGN.md`](../../DESIGN.md) and the frozen
@@ -41,8 +41,8 @@ the frozen React `web/` build (`:6682`) revealed two structural gaps:
 
 - **No changes to frozen `server/`, `web/`, or `deploy/`.**
 - **No unpinned nsh upgrades.** Per Contract 4 (`frontend-nsh-rewrite.md` R1),
-  upgrade cleanly once from `v0.9.0` to pinned `v0.10.0` in Phase 0.5 and keep
-  it pinned at `v0.10.0` across the rest of the plan.
+  keep the CLI, web component and Rust dependencies on the same release.
+  The current pin is `v0.10.1`.
 - **No product redesign beyond `docs/DESIGN.md`.** `web/` at `:6682` is the
   visual and behavioural reference; every deviation required by nsh is
   recorded in the parity notes below.
@@ -215,9 +215,13 @@ Completed locally (`node frontend/scripts/gate.mjs lint` exits 0):
   `has_listeners()` gate drops `onChange` on `--target web` (reproduced on
   gallery `Slider.test.tsx` and a 30-line standalone `nsh/base` `Slider`
   app). **Fixed upstream** after v0.10.0 in `longbridge/nsh#6420` / PR
-  `#6422` (merged on `main`, op 316); no duplicate issue filed. Rerun
-  `Studio.test.tsx` and gallery `Slider.test.tsx` on `--target web` after
-  the next nsh pin bump.
+  `#6422` (merged on `main`, op 316). No duplicate issue filed.
+- [x] On 2026-12-19 the v0.10.1 pin (`b799cb0`) restored Slider drag in
+  Chromium on radxa-x4. Both Studio tests and the gallery Slider test
+  passed without changing the tests or the app. The extra full gallery
+  Web run improved from 18/23 on v0.10.0 to 19/23 on v0.10.1. Both
+  versions failed the same Agent mode selection test and three IME
+  tests that require `compose`, unsupported by the Web driver.
 - [x] `task package` (strict, zero warnings): web runtime built in 15 min,
   `.nsh/out/Lumilio Photos` 12.7 MB. Split intact: `Shell`, `AssetViewer`,
   `controls`, `PublicSharePage`, `BootstrapScreen` and `repositories` are

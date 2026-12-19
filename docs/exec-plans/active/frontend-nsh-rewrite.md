@@ -64,7 +64,7 @@ Owner decisions on 2026-12-13, after the first draft:
 - The server is not touched. Every server change the rewrite would benefit from
   is recorded under "Server backlog" and is outside this plan.
 
-The toolchain is pinned to nsh **v0.10.0** (parity Phase 0.5, 2026-12-16). The research
+The toolchain is pinned to nsh **v0.10.1** (2026-12-19). The research
 basis is:
 
 - all 139 English doc pages of 0.9.0, read in nine topic groups;
@@ -121,7 +121,7 @@ desktop) from the same code. Shipping those targets is not part of this plan.
 | # | Decision | Basis |
 |---|---|---|
 | D1 | Atomic cutover. `web/` is the frozen reference and `frontend/` is written fresh beside it. | Owner, 2026-12-13 |
-| D2 | nsh v0.10.0, mixed mode: TSX for UI and Rust `ext/` nshm crates for heavy or native work. 0.9.0 is the first release under nsh's compatibility promise (TSX/JS surface, types, Tailwind, package formats; not Rust). Releases only: nightlies cannot build mixed apps reliably. | Owner (official announcement), compatibility and installation docs |
+| D2 | nsh v0.10.1, mixed mode: TSX for UI and Rust `ext/` nshm crates for heavy or native work. 0.9.0 is the first release under nsh's compatibility promise (TSX/JS surface, types, Tailwind, package formats; not Rust). Releases only: nightlies cannot build mixed apps reliably. | Owner (official announcement), compatibility and installation docs |
 | D3 | No Vite+ in `frontend/`. nsh is the bundler, checker (`nsh check`: tsgo plus `cargo check`) and test runner. oxlint and oxfmt remain only as lint and format, because nsh ships neither. | Probe; CLI docs |
 | D4 | `packages/ui` is a TSX nshm built on `nsh/base`, consumed by path. It is the only importer of `nsh/base` controls (the design guide's app `ui` layer) and has its own `gallery/` sub-app. | Owner; design-guides; probe |
 | D5 | `packages/api` is a TSX nshm wrapping `openapi-fetch`, `@tanstack/query-core` and session handling, consumed by path. Its npm deps resolve from its own `node_modules`. | Probe (6/6 tests, QuickJS and Chromium) |
@@ -168,7 +168,7 @@ The work must not violate these.
    about 70 routes, including deep links, share links and the paths E2E opens.
    A route table test pins them.
 4. **Toolchain pin.** The nsh CLI, the `web` component and the nsh crates on
-   crates.io are one version (v0.10.0). A version bump is its own PR, which runs
+   crates.io are one version (v0.10.1). A version bump is its own PR, which runs
    every frontend gate and updates this pin. CI verifies the release tarball's
    `.sha256`.
 5. **Engine-neutral code (D8).** The following are banned in `frontend/src` and

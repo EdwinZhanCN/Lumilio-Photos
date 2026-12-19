@@ -39,11 +39,11 @@ test("confirming pinyin keeps the Island draft until the next submit", async () 
   const app = await open("./AgentHost.tsx", { platform: "web", width: 1200, height: 1400 });
   await app.press("label:Ask Lumilio");
   const input = "label:Ask Lumilio";
-  await app.type(input, "找");
+  // nsh 0.10.1 commits the current candidate on Enter without submitting.
   await app.compose(input, "zhao");
+  await app.compose(input, "找");
   await app.keyboard.press("enter");
   expect(app.texts()).toContain("Island phase:agent");
-  await app.compose(input, "");
   await app.submit(input);
   await app.waitFor("text:Island prompt:free:找");
 });
@@ -51,11 +51,11 @@ test("confirming pinyin keeps the Island draft until the next submit", async () 
 test("composer ignores IME Enter and submits the committed message", async () => {
   const app = await open("./AgentHost.tsx", { platform: "web", width: 1200, height: 1400 });
   const input = "label:Message to Lumilio Agent";
-  await app.type(input, "京都");
-  await app.compose(input, "zhao");
+  await app.type(input, "京");
+  await app.compose(input, "du");
+  await app.compose(input, "都");
   await app.keyboard.press("enter");
   expect(app.texts()).toContain("Island idle");
-  await app.compose(input, "");
   await app.keyboard.press("enter");
   await app.waitFor("text:Island composer:京都");
 });

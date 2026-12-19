@@ -1,7 +1,7 @@
 {
   "name": "lumilio-ui",
   "version": "0.0.0",
-  "nsh": ">=0.10.0",
+  "nsh": ">=0.10.1",
   "exports": {
     "lumilio-ui": "src/index.tsx",
     "lumilio-ui/controls": "src/controls.tsx",

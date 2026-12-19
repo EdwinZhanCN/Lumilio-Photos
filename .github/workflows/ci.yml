@@ -822,8 +822,8 @@ jobs:
         if: needs.changes.outputs.frontend == 'true'
         runs-on: ubuntu-24.04
         env:
-            NSH_VERSION: v0.10.0
-            NSH_SHA256: e3cf02629ba3efc781f76a60a29b7a85d89c5fba700dc868f346136f987e7f01
+            NSH_VERSION: v0.10.1
+            NSH_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
         steps:
             - uses: actions/checkout@v7
 

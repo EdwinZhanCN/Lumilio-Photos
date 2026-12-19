@@ -93,22 +93,22 @@ test("a radio list picks one option, table renders rows, and alerts are announce
 test("search and inline editing leave IME Enter to the candidate picker", async () => {
   const app = await open("./App.tsx", { platform: "web", width: 1400, height: 2200 });
   const search = "id:gallery-search";
-  await app.type(search, "京都");
-  await app.compose(search, "zhao");
+  await app.type(search, "京");
+  await app.compose(search, "du");
+  await app.compose(search, "都");
   await app.keyboard.press("enter");
   expect(app.texts()).not.toContain("Search: 京都");
-  await app.compose(search, "");
   await app.submit(search);
   await app.waitFor("text:Search: 京都");
 
   const title = "label:Album title";
   await app.press(title);
   await app.clear(title);
-  await app.type(title, "旅行");
-  await app.compose(title, "jing");
+  await app.type(title, "旅");
+  await app.compose(title, "xing");
+  await app.compose(title, "行");
   await app.keyboard.press("enter");
   expect(app.texts()).toContain("Title Summer Trip 2026");
-  await app.compose(title, "");
   await app.submit(title);
   await app.waitFor("text:Title 旅行");
 });

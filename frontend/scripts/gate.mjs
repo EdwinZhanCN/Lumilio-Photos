@@ -227,10 +227,10 @@ async function lint() {
 // upstream diagnostic that our code cannot silence; everything else stays an
 // error.
 //
-// nsh-core 0.10.0 reports, in debug builds only, a signal written inside an
-// effect or a component body (`warn_write`, nsh-core-0.10.0/src/reactive.rs
+// nsh-core 0.10.1 reports, in debug builds only, a signal written inside an
+// effect or a component body (`warn_write`, nsh-core-0.10.1/src/reactive.rs
 // 1815-1844). The hybrid Rust headless runner trips it inside nsh-base
-// 0.10.0's own RadioGroup/Radio (roving.rs) and ToastStack/Toast
+// 0.10.1's own RadioGroup/Radio (roving.rs) and ToastStack/Toast
 // (status_line.rs). The pin stays unpatched (owner decision 2026-12-16,
 // docs/exec-plans/active/frontend-nsh-design-parity.md Phase 0.5). The
 // diagnostic does not name the signal, so a write of our own would be masked
