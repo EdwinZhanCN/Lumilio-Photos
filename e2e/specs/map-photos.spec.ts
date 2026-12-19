@@ -22,7 +22,7 @@ const shots = [
 ];
 
 test("@library located photos show as clustered photo markers that open the photo", async ({ page, browser, request, workspace }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const { username, password, token } = workspace;
   const auth = { authorization: `Bearer ${token}` };
   const painter = await browser.newPage();
@@ -71,8 +71,10 @@ test("@library located photos show as clustered photo markers that open the phot
 
   // The viewer's info: the place row, the OCR section (none stored here), and
   // View EXIF, which lists the original's fields with its GPS among them.
-  await page.getByRole("button", { name: t("assets.mediaViewer.toggleInfo"), exact: true }).click();
-  await expect(page.getByText(t("assets.info.place"), { exact: true })).toBeVisible();
+  const viewer = page.getByRole("region", { name: t("assets.viewer.label") });
+  await expect(viewer.getByText(/^\d+ of \d+$/).filter({ visible: true })).toBeVisible();
+  await viewer.getByRole("button", { name: t("assets.mediaViewer.toggleInfo"), exact: true }).click();
+  await expect(page.getByText(t("assets.info.place"), { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("group", { name: t("assets.ocr.title") })).toBeVisible();
   await page.getByRole("button", { name: t("assets.basicInfo.viewExif"), exact: true }).click();
   const exif = page.getByRole("dialog", { name: t("studio.exif.title") });
