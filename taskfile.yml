@@ -38,9 +38,9 @@ includes:
   site:
     taskfile: ./site/taskfile.yml
     dir: ./site
-  frontend:
-    taskfile: ./frontend/taskfile.yml
-    dir: ./frontend
+  client:
+    taskfile: ./client/taskfile.yml
+    dir: ./client
 
 # prefixed output keeps parallel dependency output attributable; the strict
 # shell options keep Task subprocesses aligned across local and CI runs.
@@ -107,7 +107,7 @@ tasks:
       - task: server:openapi
       - task: web:openapi-types
       - go -C server run ./tools/problemcatalog ../site/docs/public/problems ../web/src/lib/http-commons/problemRecovery.ts
-      - task: frontend:contract
+      - task: client:contract
       - task: site:openapi-docs
 
   # The product vocabulary spans the Web, Desktop, docs, and API annotations,
@@ -411,9 +411,9 @@ tasks:
       - task: config:examples
       - task: web:docs
       - task: web:icons
-      - task: frontend:locales
-      - task: frontend:icons
-      - task: frontend:host
+      - task: client:locales
+      - task: client:icons
+      - task: client:host
       - task: atlas:generate
       - git diff --exit-code -- docs/atlas web/src/ui/icon server/docs web/src/lib/http-commons/schema.d.ts web/src/lib/http-commons/problemRecovery.ts web/src/features server/config/examples server/config/schema site/docs/public/redoc-static.html site/docs/public/problems frontend/packages/api/src/schema.d.ts frontend/packages/api/src/problemRecovery.ts frontend/packages/ui/src/icons.generated.ts frontend/host/host.js frontend/locales
 
