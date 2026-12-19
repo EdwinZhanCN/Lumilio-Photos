@@ -1,21 +1,27 @@
-# Build and run the current checkout in the production Linux runtime shape.
+# Build the current checkout and run it in the production Linux shape: the
+# runtime image target of the repository's Dockerfile, on host networking,
+# with named volumes for media and state.
+#
+#   docker compose -f deploy/compose/dev.compose.yml up -d --build
 name: lumilio-photos-dev
 
 services:
     lumilio:
-        image: lumilio-server:dev
+        image: lumilio-photos:dev
         pull_policy: build
         build:
             context: ../..
-            dockerfile: server/Dockerfile
+            dockerfile: Dockerfile
+            target: runtime
             args:
                 VERSION: ${LUMILIO_DEV_VERSION:-dev}
         restart: unless-stopped
         network_mode: host
+        command: ["lumilio-server", "--config", "${LUMILIO_CONFIG:-/app/config/docker-http.toml}"]
         volumes:
             - media:/data/storage
-            - app_state:/data/app-state
+            - app-state:/data/app-state
 
 volumes:
     media:
-    app_state:
+    app-state:

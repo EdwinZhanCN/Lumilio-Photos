@@ -120,10 +120,19 @@ host paths; retain the previous bundle and database snapshot for rollback.
 The default Compose uses host networking so mDNS discovery of Lumi nodes
 works on the LAN. It does not need a `ports` mapping.
 
-Remote HTTP is unencrypted and cannot use passkeys. Existing reverse proxies
-may forward to port 6680 without configuring a public URL in Lumilio. Optional
-same-host Caddy and built-in ACME files remain available as
-`caddy.compose.yml` and `acme.compose.yml`.
+Remote HTTP is unencrypted and cannot use passkeys. For HTTPS at a public
+domain, start the same Compose file with its `caddy` profile and the
+docker-caddy manifest:
+
+```bash
+LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
+  docker compose --profile caddy up -d --wait
+```
+
+Caddy then owns host ports 80 and 443 and obtains the certificate, and
+Lumilio listens on `127.0.0.1:6680` only. An existing reverse proxy can
+forward to port 6680 instead; it must remove any `Forwarded` header the
+client sent.
 
 ::: warning Back up through Lumilio
 While Lumilio is running, do not copy or open `library.sqlite3`, `-wal`, or

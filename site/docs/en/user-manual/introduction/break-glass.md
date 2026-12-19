@@ -13,7 +13,7 @@ The temporary password is written only to `security.log`. Do not upload this fil
 Select the same production file used for the deployment:
 
 ```bash
-export COMPOSE_FILE=/path/to/compose.yml # or caddy.compose.yml / acme.compose.yml
+export COMPOSE_FILE=/path/to/compose.yml
 ```
 
 1. Stop the normal server so two queue and API instances cannot run together:
