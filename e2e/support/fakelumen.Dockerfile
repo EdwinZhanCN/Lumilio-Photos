@@ -2,10 +2,10 @@
 
 FROM golang:1.25.12-trixie AS build
 WORKDIR /src
-COPY server/go.mod server/go.sum ./
+COPY tools/go.mod tools/go.sum ./
 RUN go mod download
-COPY server/ ./
-RUN CGO_ENABLED=0 go build -trimpath -o /out/fakelumen ./tools/fakelumen
+COPY tools/ ./
+RUN CGO_ENABLED=0 go build -trimpath -o /out/fakelumen ./fakelumen
 
 FROM scratch
 COPY --from=build /out/fakelumen /fakelumen

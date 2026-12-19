@@ -1,10 +1,7 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "repository": "https://github.com/EdwinZhanCN/lumi.git",
   "release": "v0.1.2",
   "revision": "52ee0661e266aa47f58f8fc11afef2a1e901893a",
-  "checksumsSha256": "faec044437a8118ecd117f42cc6e6dc3090d6a9273f08704b1e4c50a3471b29c",
-  "image": "ghcr.io/edwinzhancn/lumi:0.1.2@sha256:7aabfd44768f9d207175858e4f940ab2b88860ee635651c94de48e2a5f6b9cad",
-  "catalogSha256": "b544c4ec6411f07e82ff3d7e8b3da653cf8c3c6d0ff8f8f0966b0edac20fbb6e",
-  "controlProtoSha256": "53fc3328d734ced4497a74842592244383186356bd2ac54cce419077113934a3"
+  "image": "ghcr.io/edwinzhancn/lumi:0.1.2@sha256:7aabfd44768f9d207175858e4f940ab2b88860ee635651c94de48e2a5f6b9cad"
 }
