@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { components } from "../../client/packages/api/src/schema.d.ts";
-import { api } from "./api";
+import { api, baseURL } from "./api";
 import { compose, docker, repositoryRoot } from "./docker.ts";
 import { isMFAInvalidError, loadBootstrapTOTP, nextTOTPCode, totpCode } from "./totp";
 import {
@@ -187,8 +187,29 @@ export function placeScanFixture(repository: Repository, source: string, scanFil
  * The caller derives `index` from test/repeat/retry identity, so a retry never
  * inherits mutable catalog state from an earlier failed attempt.
  */
+/**
+ * The bootstrap administrator's session, reused across the attempts a worker
+ * provisions. With TOTP on, each fresh sign-in spends a thirty-second code, so
+ * signing in per attempt would wait for the next counter every time. The
+ * session is checked before reuse (a reinstall invalidates it) and renewed
+ * well inside the manifest's 15 minute access-token lifetime.
+ */
+let provisioningSession: { token: string; at: number } | undefined;
+
+async function provisioningToken(): Promise<string> {
+  if (provisioningSession && Date.now() - provisioningSession.at < 10 * 60_000) {
+    const current = await fetch(`${baseURL}/api/v1/auth/me`, {
+      headers: { authorization: `Bearer ${provisioningSession.token}` },
+    }).catch(() => undefined);
+    if (current?.ok) return provisioningSession.token;
+  }
+  const { token } = await loginBootstrap();
+  provisioningSession = { token, at: Date.now() };
+  return token;
+}
+
 export async function provisionWorkspace(index: number): Promise<Workspace> {
-  const { token: adminToken } = await loginBootstrap();
+  const adminToken = await provisioningToken();
 
   const username = await ensureAttemptAdmin(index, adminToken);
   const workerAuth = await api<Auth>("/api/v1/auth/login", {

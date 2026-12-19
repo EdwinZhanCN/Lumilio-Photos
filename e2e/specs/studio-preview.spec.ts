@@ -55,6 +55,8 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   await expect.poll(async () => (await fetch(`${origin}/api/v1/assets/${assetId}/thumbnail?size=large`, { headers: auth })).status, { timeout: 60_000 }).toBe(200);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
+  // The tool rail switches the side panel: Develop, Crop, Frame and Text.
+  const tool = (key: string) => page.getByRole("button", { name: t(key), exact: true }).click();
   // The bundled faces: requested only once Studio opens, from the app's own
   // files (no CDN), by the page and by the export worker.
   const fontRequests: { url: string; status: number }[] = [];
@@ -128,6 +130,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   // The CPU export and the GPU preview develop the same way: means within a few levels.
   expect(Math.abs(exportedBrightness.mean - bright)).toBeLessThan(6);
   // A 1:1 crop: the export is the centred square of the 800 × 600 photo.
+  await tool("studio.tab.crop");
   await page.getByRole("combobox", { name: t("studio.crop.aspect") }).click();
   await page.getByRole("option", { name: "1:1", exact: true }).click();
   const squared = page.waitForEvent("download");
@@ -138,8 +141,8 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   }, [...readFileSync((await (await squared).path())!)]);
   expect(square).toEqual({ width: 600, height: 600 });
   // The crop box dragged on the photo: Free, then the bottom-right handle up
-  // and left by 200 × 150 display px (0.8 px per source px) crops to about
-  // 550 × 412; one Undo returns the state before the drag.
+  // and left by 200 × 150 display px crops the 800 × 600 photo by that much
+  // at the preview's scale; one Undo returns the state before the drag.
   const exportSize = async () => {
     const download = page.waitForEvent("download");
     await runExport();
@@ -150,16 +153,18 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   };
   await page.getByRole("combobox", { name: t("studio.crop.aspect") }).click();
   await page.getByRole("option", { name: t("studio.crop.free"), exact: true }).click();
-  await page.getByRole("button", { name: t("studio.tab.crop"), exact: true }).click();
+  // The Crop tool shows the crop box's handles over the whole photo.
   const handle = (await page.getByTestId("crop-handle-se").boundingBox())!;
+  const corner = (await page.getByTestId("crop-handle-nw").boundingBox())!;
+  // Display px per source px: the crop box spans the whole photo.
+  const scale = (handle.x - corner.x) / 800;
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   for (let step = 1; step <= 10; step++) await page.mouse.move(handle.x + handle.width / 2 - 20 * step, handle.y + handle.height / 2 - 15 * step);
   await page.mouse.up();
-  await page.getByRole("button", { name: t("studio.tab.crop"), exact: true }).click();
   const dragged = await exportSize();
-  expect(Math.abs(dragged.width - 550)).toBeLessThan(4);
-  expect(Math.abs(dragged.height - 412)).toBeLessThan(4);
+  expect(Math.abs(dragged.width - (800 - 200 / scale))).toBeLessThan(4);
+  expect(Math.abs(dragged.height - (600 - 150 / scale))).toBeLessThan(4);
   await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
   // Undo returns the state before the drag: Free with no crop (the whole photo).
   expect(await exportSize()).toEqual({ width: 800, height: 600 });
@@ -207,11 +212,13 @@ test("@library Studio previews the photo through the develop shader; Exposure br
     return { width: image.width, height: image.height };
   }, [...webpBytes]);
   expect(decoded).toEqual({ width: 400, height: 300 });
+  await tool("studio.tab.develop");
   await page.getByRole("button", { name: t("studio.develop.resetAll") }).click();
   await expect.poll(async () => Math.abs((await brightness()) - base), { timeout: 10_000 }).toBeLessThan(2);
 
   // A text layer: shown over the preview, saved in the sidecar, and drawn into
   // the export. The photo is a grey gradient, so white pixels are the text.
+  await tool("studio.tab.text");
   await page.getByRole("button", { name: t("studio.text.add"), exact: true }).click();
   const layer = page.getByRole("group", { name: "Text 1" });
   await layer.getByRole("textbox", { name: t("studio.text.content"), exact: true }).fill("LUMILIO");
@@ -262,6 +269,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   // A white border of 0.05 of the short edge: in the preview, the sidecar and
   // the export. At a 400 px long edge the 800 × 600 photo becomes 372 × 279
   // inside a 14 px border: 400 × 307, its corner the frame's white.
+  await tool("studio.tab.frame");
   const border = page.getByRole("group", { name: t("studio.tab.frame") }).getByRole("slider", { name: t("studio.frame.padding") });
   await border.focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
@@ -318,6 +326,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   await expect(page).toHaveURL(/\/studio\?assetId=/);
 
   // Another family: the preview follows it, and Han text goes to Noto Sans SC.
+  await tool("studio.tab.text");
   await page.getByRole("button", { name: t("studio.text.add"), exact: true }).click();
   const second = page.getByRole("group", { name: "Text 1" });
   await second.getByRole("combobox", { name: t("studio.text.font") }).click();
@@ -332,6 +341,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   await expect(page.getByText("This photo has no camera EXIF", { exact: false })).toHaveCount(0);
 
   // Info bar · Model expands model text + tinted Canon wordmark (#cc0011) into preview & export.
+  await tool("studio.tab.frame");
   const infoBar = page.getByRole("group", { name: t("studio.frame.family.bar") });
   await infoBar.getByRole("button", { name: t("studio.frame.template.barId"), exact: true }).click();
   await expect(page.getByTestId("studio-frame")).toBeVisible();

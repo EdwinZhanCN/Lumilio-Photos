@@ -1,8 +1,8 @@
 // Photos with GPS (EXIF written by support/exif.ts) show on the Map as photo
 // markers. Opened at a URL viewport (lat, lng, zoom) over two nearby photos,
-// the map draws a cluster thumbnail with its count; pressing it zooms in until
-// the photos part, and pressing a photo opens it. The viewport stays in the
-// URL; the opened photo's info shows its place, OCR section and EXIF, and its
+// the map draws a cluster marker with its count; pressing it selects the two
+// photos, Zoom to fits the map to them (the viewport stays in the URL), and
+// pressing one in the panel opens it. The opened photo's info shows its place, OCR section and EXIF, and its
 // More actions retry processing and add it to an album. The location filter
 // keeps the photos inside a picked box. Insights counts them by year. Move to
 // Trash shows the deletion preview, then trashes one. Storage's Scan history
@@ -38,20 +38,32 @@ test("@library located photos show as clustered photo markers that open the phot
   let points: Points["points"] = [];
   await expect
     .poll(async () => {
-      points = ((await (await request.get("/api/v1/assets/map-points?limit=100&west=-180&south=-90&east=180&north=90", { headers: auth })).json()) as Points).points ?? [];
+      points = (((await (await request.get(`/api/v1/assets/map-points?limit=1000&west=-180&south=-90&east=180&north=90&repository_id=${workspace.repositoryId}`, { headers: auth })).json()) as Points).points ?? []).filter((point) => point.original_filename.endsWith(`-${stamp}.jpg`));
       return points.length;
     }, { timeout: 120_000, intervals: [1000, 2000] })
     .toBe(3);
 
   await new LoginPage(page).signIn(username, password);
   await page.goto("/collections/map?lat=35.0121&lng=135.7690&zoom=12");
-  const map = page.frameLocator('[data-testid="places-map"] iframe, iframe[data-testid="places-map"]');
-  const cluster = map.locator(".ph", { has: map.locator("b", { hasText: "2" }) });
+  // Pages with a Repository scope show only the workspace's Repository, whose
+  // photos are this test's.
+  const chooseScope = async () => {
+    await page.getByRole("combobox", { name: t("collections.scope.label") }).click();
+    await page.getByRole("option", { name: workspace.repositoryName }).click();
+  };
+  await chooseScope();
+  // The cluster marker is named by its count; pressing it selects its photos,
+  // which the panel lists, and Zoom to fits the map to them.
+  const map = page.getByTestId("places-map");
+  const cluster = map.getByRole("button", { name: t("assets.map.markerLabel.other", { count: 2 }), exact: true });
   await expect(cluster).toBeVisible({ timeout: 30_000 });
   await cluster.click();
-  await expect(map.locator(".ph img")).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: t("collections.places.panel.selectedTitle") })).toBeVisible();
+  const kyoto = page.getByRole("link", { name: new RegExp(`^kyoto-[ab]-${stamp}\\.jpg$`) });
+  await expect(kyoto).toHaveCount(2);
+  await page.getByRole("button", { name: t("collections.places.panel.zoomTo"), exact: true }).click();
   await expect(page).toHaveURL(/\/collections\/map\?lat=35\.\d+&lng=135\.\d+&zoom=1[3-9]/);
-  await map.locator(".leaflet-marker-icon").first().click();
+  await kyoto.first().click();
   await expect(page).toHaveURL(/\/assets\/[^/?]+$/);
   const opened = page.url().split("/").pop();
   expect(points!.filter((p) => p.original_filename.startsWith("kyoto")).map((p) => p.asset_id)).toContain(opened);
@@ -112,6 +124,7 @@ test("@library located photos show as clustered photo markers that open the phot
   // Insights from the Server's stats: the three photos of 2025
   // (the year's days summed), and no section failed.
   await page.goto("/collections/utilities/insights");
+  await chooseScope();
   const yearsTable = page.getByRole("table", { name: t("collections.insights.years.title") });
   await expect(yearsTable.getByRole("row").filter({ hasText: "2025" })).toContainText("3");
   await expect(page.getByText(t("collections.insights.loadError"))).toHaveCount(0);
@@ -137,7 +150,7 @@ test("@library located photos show as clustered photo markers that open the phot
   await actions.click();
   await page.getByRole("menuitem", { name: t("storagePanel.action.verificationHistory"), exact: true }).click();
   const history = page.getByRole("dialog", { name: t("storagePanel.action.verificationHistory") });
-  await expect(history.getByText(/^(No scans yet\.|Completed|Queued|Reading folders|Checking for missing files)$/).first()).toBeVisible();
+  await expect(history.getByText(/^(No scans yet\.|Completed|Queued|Reading folders|Checking for missing files)$/).filter({ visible: true }).first()).toBeVisible();
   await expect(history.getByText(t("storagePanel.verificationHistory.loadFailed"))).toHaveCount(0);
   await history.getByRole("button", { name: t("common.close"), exact: true }).first().click();
   await expect(history).toHaveCount(0);
@@ -161,13 +174,14 @@ test("@library located photos show as clustered photo markers that open the phot
   const text = await readFile((await saved.path())!, "utf8");
   expect(() => JSON.parse(text)).not.toThrow();
 
-  // Lumen Intelligence: the foot states a true sentence from its coverage of
-  // the two photos left (whether or not a Lumen node is connected), and the
-  // map says it is not available.
+  // Lumen Intelligence: the foot states a true sentence from the instance's
+  // coverage (whether or not a Lumen node is connected; every Repository
+  // counts, so the totals are the stack's), and the map says it is not
+  // available.
   await page.getByRole("link", { name: t("shell.nav.lumen"), exact: true }).click();
   await expect(page).toHaveURL(/\/lumen$/);
-  await expect(page.getByText(/^(No Lumen node is connected\. Everything else works without one\.|Lumen is reading\. \d+ of 2 assets are understood\.|\d+ of 2 assets are understood\.|All 2 assets are understood\.)$/)).toBeVisible();
-  await expect(page.getByRole("region", { name: t("monitor.lumen.coverage.label") }).getByText(/^\d+ of 2$/).first()).toBeVisible();
+  await expect(page.getByText(/^(No Lumen node is connected\. Everything else works without one\.|Lumen is reading\. \d+ of \d+ assets are understood\.|\d+ of \d+ assets are understood\.|All \d+ assets are understood\.)$/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: t("monitor.lumen.coverage.label") }).getByText(/^\d+ of \d+$/).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("img", { name: t("monitor.lumen.map.labelUnavailable") })).toBeVisible();
   await expect(page.getByText(t("monitor.lumen.coverage.error"))).toHaveCount(0);
 });

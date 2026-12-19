@@ -54,8 +54,16 @@ test("@library Similar lists the photos like this one; a hit and See all open th
     .toBeGreaterThan(0);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
+  // Similar is in the viewer's More actions.
+  const openSimilar = async () => {
+    await page
+      .getByRole("region", { name: t("assets.viewer.label") })
+      .getByRole("button", { name: t("assets.assetsPageHeader.moreActions"), exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: t("assets.mediaViewer.similar"), exact: true }).click();
+  };
   await page.goto(`/assets/${ids[0]}`);
-  await page.getByRole("button", { name: t("assets.mediaViewer.similar"), exact: true }).click();
+  await openSimilar();
   const rail = page.getByRole("complementary", { name: t("assets.mediaViewer.similar") });
   await expect(rail.getByRole("button")).not.toHaveCount(0);
   const railHits = await rail.getByRole("button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")).filter((label) => label && label !== "Close"));
@@ -63,14 +71,16 @@ test("@library Similar lists the photos like this one; a hit and See all open th
   await rail.getByRole("button", { name: railHits[0]!, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/assets/[0-9a-f-]{36}\\?similar=${ids[0]}$`));
   await page.goto(`/assets/${ids[0]}`);
-  await page.getByRole("button", { name: t("assets.mediaViewer.similar"), exact: true }).click();
+  await openSimilar();
   // The wall searches by the asset (the request body is a stream Playwright
-  // cannot read, so the request and the results are checked).
+  // cannot read, so the request and the results are checked). The Lumen
+  // fixture embeds every image alike, so the hits may be any of the stack's
+  // photos.
   const searched = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/assets/search" && r.method() === "POST");
   await page.getByRole("complementary", { name: t("assets.mediaViewer.similar") }).getByRole("link", { name: t("assets.mediaViewer.similarSeeAll"), exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/assets\\?similar=${ids[0]}$`));
   await searched;
-  await expect(page.getByRole("button", { name: /^Photo: similar-/ }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /^Photo: / }).first()).toBeVisible({ timeout: 30_000 });
 
   // Search by image: a picked picture is posted to /assets/search/by-image;
   // its chip names it, and removing the chip returns to the wall.
@@ -83,7 +93,7 @@ test("@library Similar lists the photos like this one; a hit and See all open th
   expect(answered?.status()).toBe(200);
   const chip = page.getByRole("button", { name: t("assets.assetsPageHeader.activeFilters.removeQuery", { query: "query.jpg" }), exact: true });
   await expect(chip).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Photo: similar-/ }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /^Photo: / }).first()).toBeVisible({ timeout: 30_000 });
   const listed = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/assets/list");
   await chip.click();
   await listed;
