@@ -3,8 +3,8 @@ name: lumilio-photos-e2e
 services:
   agent-model-fixture:
     build:
-      context: ../..
-      dockerfile: web/e2e/support/fakeollama.Dockerfile
+      context: ..
+      dockerfile: e2e/support/fakeollama.Dockerfile
     ports:
       - "127.0.0.1:${LUMILIO_E2E_AGENT_MODEL_PORT:-16659}:11434"
     healthcheck:
@@ -15,8 +15,8 @@ services:
 
   lumen-fixture:
     build:
-      context: ../..
-      dockerfile: web/e2e/support/fakelumen.Dockerfile
+      context: ..
+      dockerfile: e2e/support/fakelumen.Dockerfile
     ports:
       - "127.0.0.1:${LUMILIO_E2E_LUMEN_METRICS_PORT:-16658}:50052"
     healthcheck:
@@ -27,8 +27,8 @@ services:
 
   lumilio:
     build:
-      context: ../..
-      dockerfile: server/Dockerfile
+      context: ..
+      dockerfile: Dockerfile
       target: e2e
     depends_on:
       agent-model-fixture:
@@ -40,7 +40,7 @@ services:
       - app_state_data:/data/app-state
     # The dedicated image target carries the complete test manifest, avoiding
     # host bind mounts so the same Compose project works with a remote daemon.
-    command: ["server", "--config", "/app/config/server.e2e.toml"]
+    command: ["lumilio-server", "--config", "/app/config/server.e2e.toml"]
     ports:
       - "${LUMILIO_E2E_PORT:-16657}:6680"
     healthcheck:

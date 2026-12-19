@@ -1,0 +1,88 @@
+# Server tasks. Runs in server/.
+#
+# DEV_CONFIG and GO_BUILD_TAGS come from the root Taskfile include; the
+# defaults at each use keep standalone runs (`cd server && task test`)
+# working.
+version: '3'
+
+env:
+  CGO_ENABLED: '1'
+  # cgo needs these for the libraw binding (root taskfile sets them too).
+  CGO_LDFLAGS_ALLOW: -Xpreprocessor
+  CGO_CFLAGS_ALLOW: -Xpreprocessor
+
+vars:
+  TAGS: '{{.GO_BUILD_TAGS | default "sqlite_fts5"}}'
+
+tasks:
+  install:
+    desc: Download Go module dependencies
+    cmds:
+      - go mod download
+
+  build:
+    desc: Build bin/lumilio-server (with the client in internal/webui/dist embedded, if it is there)
+    cmds:
+      - go build -trimpath -tags "{{.TAGS}} release" -o bin/lumilio-server ./cmd/lumilio-server
+
+  test:
+    desc: Run the server's Go tests
+    cmds:
+      - go test -tags {{.TAGS}} ./...
+
+  test:contract:
+    desc: Check that every operation of internal/httpapi/openapi.json has a handler and the router serves the spec
+    cmds:
+      - go test -tags "{{.TAGS}} release" -run 'TestBindComplete|TestSpecIsTheContract' ./internal/app/
+
+  test:ci:
+    desc: Run gofmt, go vet, the Go tests from clean caches, and the contract tests
+    cmds:
+      - task: fmt:check
+      - go vet -tags {{.TAGS}} ./...
+      - go clean -cache -testcache
+      - go test -tags {{.TAGS}} ./...
+      - task: test:contract
+
+  fmt:check:
+    desc: Fail if any Go file needs gofmt
+    cmds:
+      - test -z "$(gofmt -l .)" || { gofmt -l .; echo 'run gofmt -w on the files above' >&2; exit 1; }
+
+  lint:
+    desc: Run golangci-lint with .golangci.yml
+    preconditions:
+      - sh: command -v golangci-lint >/dev/null 2>&1
+        msg: Install golangci-lint v2 first
+    cmds:
+      - golangci-lint run ./...
+
+  dev:
+    desc: Start the server against the development manifest (.local/dev/config/server.toml)
+    deps:
+      - ':dev:config'
+    preconditions:
+      - sh: 'test -n "{{.DEV_CONFIG}}"'
+        msg: 'DEV_CONFIG is empty; run from the repository root (task dev:server)'
+    cmds:
+      - go run -tags {{.TAGS}} ./cmd/lumilio-server --config '{{.DEV_CONFIG}}'
+
+  config:init:
+    desc: Write the development manifest (dev-vite profile, state and storage under .local/dev)
+    internal: true
+    preconditions:
+      - sh: 'test -n "{{.DEV_CONFIG}}"'
+        msg: 'DEV_CONFIG is empty; run from the repository root (task dev:config)'
+    cmds:
+      - go run -tags {{.TAGS}} ./cmd/lumilio-server config init --profile dev-vite --state-dir ../state --storage-dir ../storage --output '{{.DEV_CONFIG}}' --force
+
+  sqlc:
+    desc: Regenerate each store's queries.sql.go from its schema.sql and queries.sql
+    cmds:
+      - go build -o bin/sqlc-gen-lumilio ./tools/sqlcgen
+      - go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0 generate
+
+  problems:
+    desc: Render the Problem registry into the site's /problems pages and the client's recovery table
+    cmds:
+      - go run ./tools/problemcatalog ../site/docs/public/problems ../client/packages/api/src/problemRecovery.ts

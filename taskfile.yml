@@ -1,16 +1,11 @@
-# Root orchestration layer (Taskfile v3).
+# Repository tasks (Taskfile v3). Module taskfiles hold each module's own
+# commands (server/, client/, site/); this file includes them and owns what
+# spans modules: development, the image, generated files, the repository
+# tools and the cross-repository pins.
 #
-# Ownership boundary:
-#   - GitHub Actions: triggers, path filters, runner OS, native packages,
-#     credentials, caches, Buildx, artifacts, branch-protection aggregation.
-#   - This file + the included module Taskfiles: repository commands, working
-#     directories, sequencing, platform-specific Go flags, and local/CI
-#     command consistency.
-#
-# Module Taskfiles use the plain names (server/taskfile.yml, web/taskfile.yml,
-# ...) so `task test` inside a module directory resolves to that module's
-# Taskfile. Root aggregates are named with colons (dev:config, compose:test,
-# ci:*) and are invoked from the repository root.
+# GitHub Actions own triggers, path filters, runners, native packages,
+# credentials and caches; tasks own commands, working directories and flags,
+# so a workflow step and a local run are the same command.
 version: '3'
 
 includes:
@@ -19,198 +14,200 @@ includes:
     dir: ./server
     aliases: [s]
     vars:
-      REPO_ROOT: '{{.ROOT_DIR}}'
       DEV_CONFIG: '{{.DEV_CONFIG}}'
       GO_BUILD_TAGS: '{{.GO_BUILD_TAGS}}'
-  web:
-    taskfile: ./web/taskfile.yml
-    dir: ./web
-    aliases: [w]
-    vars:
-      API_URL: '{{.API_URL}}'
-      WEB_DEV_PORT: '{{.WEB_DEV_PORT}}'
-  desktop:
-    taskfile: ./desktop/taskfile.yml
-    dir: ./desktop
-    aliases: [d]
-    vars:
-      GO_BUILD_TAGS: '{{.GO_BUILD_TAGS}}'
-  site:
-    taskfile: ./site/taskfile.yml
-    dir: ./site
   client:
     taskfile: ./client/taskfile.yml
     dir: ./client
+    aliases: [c]
+  site:
+    taskfile: ./site/taskfile.yml
+    dir: ./site
 
-# prefixed output keeps parallel dependency output attributable; the strict
-# shell options keep Task subprocesses aligned across local and CI runs.
 output: prefixed
 set: [errexit, nounset, pipefail]
 
 vars:
   GO_BUILD_TAGS: '{{.GO_BUILD_TAGS | default "sqlite_fts5"}}'
-  API_URL: '{{.API_URL | default "http://127.0.0.1:6680"}}'
-  WEB_DEV_PORT: '{{.WEB_DEV_PORT | default "6657"}}'
   DEV_ROOT: '{{joinPath .ROOT_DIR ".local" "dev"}}'
   DEV_CONFIG: '{{joinPath .DEV_ROOT "config" "server.toml"}}'
+  # task dev: the browser opens the proxy, which serves the nsh dev server
+  # and forwards /api to the development server (dev-vite profile, :6680).
+  DEV_PORT: '{{.DEV_PORT | default "6657"}}'
+  CLIENT_DEV_PORT: '{{.CLIENT_DEV_PORT | default "8790"}}'
+  IMAGE: '{{.IMAGE | default "lumilio-photos:dev"}}'
 
-# Keep these at the orchestration boundary so Server and Desktop commands get
-# the same CGo allowlist locally and in CI.
 env:
   CGO_LDFLAGS_ALLOW: -Xpreprocessor
   CGO_CFLAGS_ALLOW: -Xpreprocessor
 
 tasks:
   default:
-    desc: List available repository tasks
+    desc: List the repository tasks
     silent: true
     cmds:
       - task --list
 
   setup:
-    desc: Install repository dependencies and development tools
+    desc: Install the server, client and site dependencies, the development manifest and the Git hook
     cmds:
       - task: server:install
-      - task: dev:config
-      - task: web:install
+      - task: client:install
       - task: site:install
+      - task: dev:config
       - task: hooks:install
 
+  # Development
+
   dev:
-    desc: Start Server and Web development processes
+    desc: Run the development server, the client's nsh dev server and the proxy that joins them on http://localhost:6657
     cmds:
       - task: dev:config
-      - task: dev:services
+      - task: dev:processes
 
-  dev:services:
+  dev:processes:
     internal: true
     deps:
       - server:dev
-      - web:dev
+      - task: client:dev
+        vars:
+          PORT: '{{.CLIENT_DEV_PORT}}'
+      - dev:proxy
+
+  dev:proxy:
+    desc: Serve the client dev server and the API on one origin (http://localhost:6657)
+    cmds:
+      - go -C tools run ./devproxy -listen 127.0.0.1:{{.DEV_PORT}} -api http://127.0.0.1:6680 -client http://127.0.0.1:{{.CLIENT_DEV_PORT}}
+
+  dev:server:
+    desc: Run only the development server (http://127.0.0.1:6680, no client)
+    cmds:
+      - task: dev:config
+      - task: server:dev
+
+  dev:config:
+    desc: Create .local/dev and write its server manifest
+    cmds:
+      - go -C tools run ./devstate init "{{.ROOT_DIR}}"
+      - task: server:config:init
+
+  dev:clean:
+    desc: Remove the generated development files, keeping state and media
+    cmds:
+      - go -C tools run ./devstate clean "{{.ROOT_DIR}}"
+
+  dev:reset:
+    desc: Reset the development state, keeping media
+    cmds:
+      - go -C tools run ./devstate reset "{{.ROOT_DIR}}"
+
+  dev:purge:
+    desc: Permanently remove the development state and media
+    prompt: This permanently deletes local development state, including media. Continue?
+    env:
+      CONFIRM_DEV_PURGE: dev-purge
+    cmds:
+      - go -C tools run ./devstate purge "{{.ROOT_DIR}}"
+
+  hooks:install:
+    desc: Point Git at the repository hooks (.githooks)
+    if: git rev-parse --git-dir >/dev/null 2>&1
+    cmds:
+      - git config --local core.hooksPath .githooks
+
+  # Tests
 
   test:
-    desc: Run terminology, Atlas, Server, and Web tests
+    desc: Run the local gates (terminology, the repository tools, the server, the client's checks and tests)
     cmds:
       - task: terminology:check
-      - task: atlas:check
-      - task: test:modules
+      - task: tools:test
+      - task: server:test
+      - task: client:check
+      - task: client:test
 
-  test:modules:
-    internal: true
-    deps:
-      - server:test
-      - web:test
-
-  dto:
-    desc: Generate OpenAPI, TypeScript types, Problem pages, and API documentation
+  tools:test:
+    desc: Vet and test the repository tools module
     cmds:
-      - task: server:openapi
-      - task: web:openapi-types
-      - go -C server run ./tools/problemcatalog ../site/docs/public/problems ../web/src/lib/http-commons/problemRecovery.ts
-      - task: client:contract
+      - go -C tools vet ./...
+      - go -C tools test ./...
+
+  terminology:check:
+    desc: Check the product vocabulary and the literal copy of the contract's closed code sets
+    cmds:
+      - go -C tools run ./terminology
+
+  compose:test:
+    desc: Validate every Docker Compose file and the invariants of the deployment
+    cmds:
+      - docker compose -f deploy/compose/compose.yml config --quiet
+      - docker compose -f deploy/compose/compose.yml --profile ml config --quiet
+      - >-
+        LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com
+        docker compose -f deploy/compose/compose.yml --profile caddy config --quiet
+      - docker compose -f deploy/compose/lumi.compose.yml config --quiet
+      - docker compose -f deploy/compose/dev.compose.yml config --quiet
+      - docker compose -f e2e/compose.yml -f e2e/compose.ci.yml config --quiet
+      - docker compose -f e2e/compose.yml -f e2e/compose.record.yml config --quiet
+      # Without a profile only Lumilio runs; every service shares the host
+      # network, which mDNS discovery of Lumi nodes needs.
+      - cmd: 'test "$(docker compose -f deploy/compose/compose.yml config --services)" = lumilio'
+        msg: compose.yml must start only Lumilio without a profile
+      - cmd: 'docker compose -f deploy/compose/compose.yml --profile ml config --services | grep -x lumi >/dev/null'
+        msg: the ml profile must add the lumi service
+      - cmd: 'LUMILIO_DOMAIN=photos.example.com docker compose -f deploy/compose/compose.yml --profile caddy config --services | grep -x caddy >/dev/null'
+        msg: the caddy profile must add the caddy service
+      - cmd: >-
+          docker compose -f deploy/compose/compose.yml --profile ml --profile caddy config --format json
+          | jq -e '[.services[].network_mode] | all(. == "host")' >/dev/null
+        msg: every compose.yml service must use host networking
+      - cmd: >-
+          docker compose -f deploy/compose/compose.yml --profile caddy config --format json
+          | jq -e '.configs.caddyfile.content | test("header_up -Forwarded")' >/dev/null
+        msg: the caddy profile must remove a client-supplied Forwarded header
+      - cmd: >-
+          test "$(docker compose -f deploy/compose/compose.yml --profile ml config --format json | jq -r .services.lumi.image)"
+          = "$(docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -r .services.lumi.image)"
+        msg: compose.yml and lumi.compose.yml must pin the same Lumi image
+
+  # Generated files
+
+  generate:
+    desc: Regenerate every checked-in generated file (client contract and assets, the site's API reference)
+    cmds:
+      - task: client:generate
       - task: site:openapi-docs
 
-  # The product vocabulary spans the Web, Desktop, docs, and API annotations,
-  # so its check lives here; lumilio-frontend-i18n owns the term registry.
-  terminology:check:
-    desc: Check canonical product terminology and literal copy for contract codes
+  verify:generated:
+    desc: Regenerate the checked-in generated files and fail if any of them drifted
     cmds:
-      - go -C server run ./tools/terminology
-
-  # The Atlas spans Server, Desktop, and Web, so its targets live here. The Web
-  # facts are extracted first; the Go tool joins them with the Go packages.
-  atlas:
-    desc: Open the Atlas code map in the internal docs site (http://localhost:6690/atlas/)
-    cmds:
-      - task: atlas:data
-      - task: site:atlas
-
-  atlas:data:
-    desc: Write the Atlas site model to .local/atlas; an open Atlas page hot-reloads
-    cmds:
-      - task: web:atlas:facts
-      - task: atlas:run
-        vars: { ATLAS_ARGS: data }
-
-  atlas:generate:
-    desc: Regenerate docs/atlas/generated; fails on broken anchors, rule findings, or stale views
-    cmds:
-      - task: web:atlas:facts
-      - task: atlas:run
-        vars: { ATLAS_ARGS: generate }
-
-  atlas:check:
-    desc: Fail if any Atlas rule, anchor, dependency declaration, package doc, or generated file is out of sync
-    cmds:
-      - task: web:atlas:facts
-      - task: atlas:run
-        vars: { ATLAS_ARGS: check }
-
-  atlas:lock:
-    desc: Mark every Atlas view verified against the current code (only after re-reading stale views) and drop fixed baseline entries
-    cmds:
-      - task: web:atlas:facts
-      - task: atlas:run
-        vars: { ATLAS_ARGS: lock }
-
-  atlas:baseline:
-    desc: Record the existing findings of a new Atlas rule (task atlas:baseline -- <rule-id>); the owner approves it in the PR
-    requires:
-      vars: [CLI_ARGS]
-    cmds:
-      - task: web:atlas:facts
-      - task: atlas:run
-        vars: { ATLAS_ARGS: 'baseline {{.CLI_ARGS}}' }
-
-  atlas:split-report:
-    desc: File-to-file dependencies of one Go package, and the edges, crossing unexported symbols, and cycles of a proposed cut (task atlas:split-report -- internal/storage [--clusters file])
-    requires:
-      vars: [CLI_ARGS]
-    cmds:
-      - task: atlas:run
-        vars: { ATLAS_ARGS: 'split-report {{.CLI_ARGS}}' }
-
-  atlas:movecheck:
-    desc: Every Go function changed, renamed, moved, added, or removed since a ref (task atlas:movecheck -- --base origin/dev); attach the report to a move PR
-    requires:
-      vars: [CLI_ARGS]
-    cmds:
-      - task: atlas:run
-        vars: { ATLAS_ARGS: 'movecheck {{.CLI_ARGS}}' }
-
-  # The Atlas type-checks Server and Desktop with go/packages, so it builds the
-  # way the binaries do (cgo, GO_BUILD_TAGS) and on the newest toolchain any
-  # module declares: go/types refuses a module newer than the tool's own Go.
-  atlas:run:
-    internal: true
-    env:
-      GOTOOLCHAIN:
-        sh: awk '$1 == "go" { print "go" $2 "+auto"; exit }' desktop/go.mod
-      GOFLAGS: '-tags={{.GO_BUILD_TAGS}}'
-    cmds:
-      - go -C server run ./tools/atlas {{.ATLAS_ARGS}}
-
-  # Published-artifact smoke (release-smoke.yml): install one Server image the
-  # way the release bundle does, from its Compose file and .env into host
-  # directories, run the browser journey against it, and keep what it made as
-  # the compatibility fixture. SUDO=sudo on runners where the container's app
-  # user owns the bind mounts.
-  # Build the Server release image (the Dockerfile's runtime target) from this
-  # checkout and tag it LUMILIO_IMAGE, so a smoke run can prove unpublished
-  # code. RELEASE_SMOKE_CACHE_FLAGS carries the workflow's buildx cache flags.
-  release:smoke:build:
-    desc: Build the Server release image from this checkout and tag it LUMILIO_IMAGE
-    cmds:
-      - test -n "$LUMILIO_IMAGE" || { echo "LUMILIO_IMAGE is required (the tag to build)" >&2; exit 1; }
-      # The labels a published image carries; release:smoke:fixture records them.
+      - task: generate
       - >-
-        docker buildx build --load --file server/Dockerfile --target runtime --tag "$LUMILIO_IMAGE"
+        git diff --exit-code --
+        client/packages/api/src/schema.d.ts client/packages/api/src/problemRecovery.ts
+        client/packages/ui/src/icons.generated.ts client/host/host.js client/assets/map
+        client/src/features/studio/developWgsl.ts client/src/features/studio/logoAssets.generated.ts
+        client/src/features client/packages/ui/src
+        site/docs/public/problems site/docs/public/redoc-static.html
+
+  # The image
+
+  image:build:
+    desc: Build the runtime image from this checkout and tag it IMAGE (default lumilio-photos:dev)
+    cmds:
+      - >-
+        docker buildx build --load --target runtime --tag "{{.IMAGE}}"
+        --build-arg VERSION="${VERSION:-dev}"
         --label org.opencontainers.image.revision="$(git rev-parse HEAD)"
-        --label org.opencontainers.image.version=dev
-        ${RELEASE_SMOKE_CACHE_FLAGS:-} .
+        --label org.opencontainers.image.version="${VERSION:-dev}"
+        ${IMAGE_BUILD_FLAGS:-} .
+
+  # Release smoke: install an image the way the release bundle does, into
+  # .local/release-smoke, and keep what it made. SUDO=sudo on runners where
+  # the container's app user owns the bind mounts.
 
   release:smoke:up:
-    desc: Install LUMILIO_IMAGE from the release bundle's Compose files into .local/release-smoke and wait for it (PULL=false for an image built locally)
+    desc: Install LUMILIO_IMAGE from deploy/compose/compose.yml into .local/release-smoke and wait for it (PULL=false for a local image)
     vars:
       SMOKE_DIR: '{{.ROOT_DIR}}/.local/release-smoke'
       PULL: '{{default "true" .PULL}}'
@@ -223,7 +220,7 @@ tasks:
       - docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke up -d --wait --wait-timeout 180
 
   release:smoke:fixture:
-    desc: Stop the smoke install and collect its catalog, config, backups, originals, and markers into .local/release-smoke/fixture (SUDO=sudo when the app user owns the mounts)
+    desc: Stop the smoke install and collect its catalog, manifest, backups, originals and markers into .local/release-smoke/fixture
     vars:
       SMOKE_DIR: '{{.ROOT_DIR}}/.local/release-smoke'
       SUDO: '{{default "" .SUDO}}'
@@ -233,21 +230,21 @@ tasks:
       - mkdir -p {{.SMOKE_DIR}}/fixture/app-state
       - docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke cp lumilio:/app/config/docker-http.toml {{.SMOKE_DIR}}/fixture/config.toml
       - '{{.SUDO}} cp -a {{.SMOKE_DIR}}/media {{.SMOKE_DIR}}/fixture/media'
-      - '{{.SUDO}} cp -a {{.SMOKE_DIR}}/app-state/library.sqlite3 {{.SMOKE_DIR}}/app-state/river.sqlite3 {{.SMOKE_DIR}}/app-state/backups {{.SMOKE_DIR}}/fixture/app-state/'
+      - '{{.SUDO}} cp -a {{.SMOKE_DIR}}/app-state/library.sqlite3 {{.SMOKE_DIR}}/app-state/backups {{.SMOKE_DIR}}/fixture/app-state/'
       - '{{.SUDO}} chown -R "$(id -u):$(id -g)" {{.SMOKE_DIR}}/fixture'
       - >-
         docker image inspect "$LUMILIO_IMAGE" --format '{"image":"{{"{{"}}.Id{{"}}"}}","repo_digests":{{"{{"}}json .RepoDigests{{"}}"}},"revision":{{"{{"}}json (index .Config.Labels "org.opencontainers.image.revision"){{"}}"}},"version":{{"{{"}}json (index .Config.Labels "org.opencontainers.image.version"){{"}}"}}}'
         > {{.SMOKE_DIR}}/fixture/image.json
 
   release:smoke:logs:
-    desc: Print the smoke install's Server logs
+    desc: Print the smoke install's server logs
     vars:
       SMOKE_DIR: '{{.ROOT_DIR}}/.local/release-smoke'
     cmds:
       - docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke logs --no-color
 
   release:smoke:down:
-    desc: Remove the smoke install and its host directories (SUDO=sudo when the app user owns the mounts)
+    desc: Remove the smoke install and its host directories
     vars:
       SMOKE_DIR: '{{.ROOT_DIR}}/.local/release-smoke'
       SUDO: '{{default "" .SUDO}}'
@@ -255,91 +252,41 @@ tasks:
       - docker compose --project-directory {{.SMOKE_DIR}}/bundle -p lumilio-release-smoke down --remove-orphans || true
       - '{{.SUDO}} rm -rf {{.SMOKE_DIR}}/media {{.SMOKE_DIR}}/app-state {{.SMOKE_DIR}}/bundle'
 
-  compose:test:
-    desc: Validate every Docker Compose configuration
-    cmds:
-      - docker compose -f deploy/compose/compose.yml config --quiet
-      - docker compose -f deploy/compose/dev.compose.yml config --quiet
-      - >-
-        LUMILIO_STORAGE=/srv/lumilio/media
-        LUMILIO_STATE=/srv/lumilio/state
-        LUMILIO_DOMAIN=photos.example.com
-        docker compose -f deploy/compose/caddy.compose.yml config --quiet
-      - >-
-        LUMILIO_STORAGE=/srv/lumilio/media
-        LUMILIO_STATE=/srv/lumilio/state
-        docker compose -f deploy/compose/acme.compose.yml config --quiet
-      - docker compose -f deploy/compose/compose.yml --profile ml config --quiet
-      - docker compose -f deploy/compose/lumi.compose.yml config --quiet
-      - docker compose -f web/e2e/compose.yml -f web/e2e/compose.ci.yml config --quiet
-      - docker compose -f web/e2e/compose.yml -f web/e2e/compose.record.yml config --quiet
-      # Lumi nodes are host-network only: mDNS discovery needs the host LAN.
-      # The local node is opt-in, so the default project runs Lumilio alone.
-      # Assertions run on `docker compose config` output, so they also catch
-      # render-time drift.
-      - cmd: "test \"$(docker compose -f deploy/compose/compose.yml config --services)\" = lumilio"
-        msg: compose.yml must start only Lumilio without the ml profile
-      - cmd: "docker compose -f deploy/compose/compose.yml --profile ml config --services | grep -qx lumi"
-        msg: compose.yml must add the lumi service with the ml profile
-      - cmd: "docker compose -f deploy/compose/compose.yml --profile ml config --format json | jq -e '.services.lumi.network_mode == \"host\"' >/dev/null"
-        msg: the compose.yml lumi service must use host networking
-      - cmd: "docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -e '.services.lumi.network_mode == \"host\"' >/dev/null"
-        msg: lumi.compose.yml must use host networking
-      - cmd: >-
-          test "$(docker compose -f deploy/compose/compose.yml --profile ml config --format json | jq -r .services.lumi.image)"
-          = "$(docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -r .services.lumi.image)"
-        msg: compose.yml and lumi.compose.yml must pin the same Lumi image
-      - cmd: "docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -e '.services.lumi.image | test(\"^ghcr.io/edwinzhancn/lumi:[0-9.]+@sha256:[0-9a-f]{64}$\")' >/dev/null"
-        msg: the Lumi image must be pinned by version and digest
+  # Cross-repository pins
 
   assets:check:
-    desc: Validate the committed assets.lock.json without network access
+    desc: Validate assets.lock.json without network access
     cmds:
-      - go -C server run ./tools/assetslock check "{{.ROOT_DIR}}"
+      - go -C tools run ./assetslock check "{{.ROOT_DIR}}"
 
   assets:verify:
     desc: Verify assets.lock.json against the pinned Lumilio-Assets release
     cmds:
-      - go -C server run ./tools/assetslock verify "{{.ROOT_DIR}}"
+      - go -C tools run ./assetslock verify "{{.ROOT_DIR}}"
 
   assets:reconcile:
-    desc: >-
-      Update assets.lock.json to the newest stable Lumilio-Assets release
-      (or the explicit RELEASE), rejecting downgrades
+    desc: Move assets.lock.json to the newest stable Lumilio-Assets release (or RELEASE), refusing downgrades
     vars:
       RELEASE: '{{.RELEASE | default ""}}'
     cmds:
-      - >-
-        go -C server run ./tools/assetslock reconcile "{{.ROOT_DIR}}"
-        {{if .RELEASE}}--release {{.RELEASE}}{{end}}
+      - go -C tools run ./assetslock reconcile "{{.ROOT_DIR}}" {{if .RELEASE}}--release {{.RELEASE}}{{end}}
 
   lumen:check:
-    desc: Check offline that the Lumi lock, Desktop catalog, and compose images agree
+    desc: Check offline that lumen.lock.json and the compose files pin the same Lumi image
     cmds:
-      - go -C server run ./tools/lumenlock check "{{.ROOT_DIR}}"
+      - go -C tools run ./lumenlock check "{{.ROOT_DIR}}"
 
   lumen:verify:
-    desc: Prove the Lumi pin against its GitHub release, image, and control proto
+    desc: Verify the Lumi pin against its release tag and published image
     cmds:
-      - go -C server run ./tools/lumenlock verify "{{.ROOT_DIR}}"
+      - go -C tools run ./lumenlock verify "{{.ROOT_DIR}}"
 
   lumen:sync:
-    desc: >-
-      Reconcile lumen.lock.json, the Desktop catalog, and the compose images
-      from the pinned Lumi release or an explicit RELEASE
+    desc: Rewrite lumen.lock.json and the compose images from the pinned Lumi release (or RELEASE)
     vars:
       RELEASE: '{{.RELEASE | default ""}}'
     cmds:
-      - >-
-        go -C server run ./tools/lumenlock sync "{{.ROOT_DIR}}"
-        {{if .RELEASE}}--release {{.RELEASE}}{{end}}
-
-  lumen:record:
-    desc: Start the E2E stack with fakelumen recording against a real Home Native node
-    env:
-      LUMILIO_E2E_COMPOSE_EXTRA: '{{joinPath .ROOT_DIR "web" "e2e" "compose.record.yml"}}'
-    cmds:
-      - task: web:e2e:up
+      - go -C tools run ./lumenlock sync "{{.ROOT_DIR}}" {{if .RELEASE}}--release {{.RELEASE}}{{end}}
 
   dependencies:verify:
     desc: Verify both cross-repository pins against their producer repositories
@@ -347,99 +294,21 @@ tasks:
       - task: lumen:verify
       - task: assets:verify
 
-  config:examples:
-    desc: Regenerate runtime configuration schema and examples
-    cmds:
-      - task: server:config-examples
+  # CI entry points that span modules. A workflow calls a module's own task
+  # (server:test:ci, client:check, ...) directly.
 
-  dev:config:
-    desc: Initialize local development state and generate server.toml
-    cmds:
-      - go -C server run ./tools/devstate init "{{.ROOT_DIR}}"
-      - task: server:config-init
-
-  dev:clean:
-    desc: Clean generated local development files
-    cmds:
-      - go -C server run ./tools/devstate clean "{{.ROOT_DIR}}"
-
-  dev:reset:
-    desc: Reset local development state
-    cmds:
-      - go -C server run ./tools/devstate reset "{{.ROOT_DIR}}"
-
-  dev:purge:
-    desc: Permanently remove local development state
-    prompt: This permanently deletes local development state, including media. Continue?
-    env:
-      CONFIRM_DEV_PURGE: dev-purge
-    cmds:
-      - go -C server run ./tools/devstate purge "{{.ROOT_DIR}}"
-
-  hooks:install:
-    desc: Configure repository Git hooks
-    if: git rev-parse --git-dir >/dev/null 2>&1
-    cmds:
-      - git config --local core.hooksPath .githooks
-
-  wasm:setup:
-    desc: Install the optional wasm-pack CLI for rebuilding browser WASM packages
-    status:
-      - command -v wasm-pack >/dev/null 2>&1
-    cmds:
-      - cargo install wasm-pack --locked
-
-  wasm:blake3:
-    desc: Rebuild the single-threaded browser BLAKE3 package
-    preconditions:
-      - sh: command -v wasm-pack >/dev/null 2>&1
-        msg: Run `task wasm:setup` to install wasm-pack first
-    cmds:
-      - wasm-pack build wasm/blake3-wasm --target web --no-pack
-      - >-
-        cp
-        wasm/blake3-wasm/pkg/blake3_wasm.d.ts
-        wasm/blake3-wasm/pkg/blake3_wasm.js
-        wasm/blake3-wasm/pkg/blake3_wasm_bg.wasm
-        wasm/blake3-wasm/pkg/blake3_wasm_bg.wasm.d.ts
-        web/src/wasm/blake3/
-
-  verify:generated:
-    desc: Regenerate checked-in artifacts and fail if any of them drifted
-    cmds:
-      - task: dto
-      - task: config:examples
-      - task: web:docs
-      - task: web:icons
-      - task: client:locales
-      - task: client:icons
-      - task: client:host
-      - task: atlas:generate
-      - git diff --exit-code -- docs/atlas web/src/ui/icon server/docs web/src/lib/http-commons/schema.d.ts web/src/lib/http-commons/problemRecovery.ts web/src/features server/config/examples server/config/schema site/docs/public/redoc-static.html site/docs/public/problems frontend/packages/api/src/schema.d.ts frontend/packages/api/src/problemRecovery.ts frontend/packages/ui/src/icons.generated.ts frontend/host/host.js frontend/locales
-
-  # CI contracts exist only when they orchestrate more than one module target.
-  # One-to-one wrappers are forbidden: workflows call the module target
-  # (web:test, server:test:ci, web:e2e:up, …) directly.
-  ci:architecture:
-    desc: Run terminology, Compose, and cross-repository catalog CI gates
+  ci:repository:
+    desc: Run the repository gates (terminology, tools, Compose, the two pins)
     cmds:
       - task: terminology:check
+      - task: tools:test
       - task: compose:test
       - task: lumen:check
       - task: assets:check
 
   ci:site:
-    desc: Install and build the documentation site in CI mode
+    desc: Install, check and build the documentation site in CI mode
     cmds:
       - task: site:install:ci
       - task: site:checks
       - task: site:build
-      - task: site:build:atlas
-
-  ci:desktop:native:
-    desc: Test embedded Server and Desktop modules, check the Settings window, then compile Desktop
-    cmds:
-      - task: server:test:ci
-      - task: desktop:test:ci
-      - task: desktop:panel:check
-      - task: desktop:compile

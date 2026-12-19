@@ -100,6 +100,11 @@ tasks:
       - cd {{.API_TESTS}} && {{.STRICT}} nsh test
       - cd {{.UI_GALLERY}} && {{.STRICT}} nsh test
 
+  dev:
+    desc: Serve the client from nsh's development server with hot updates (PORT, default 8790); task dev joins it with the API
+    cmds:
+      - nsh run --target web --port {{.PORT | default "8790"}}
+
   test:web:
     desc: Run the app's tests in headless Chromium (nsh test --target web)
     cmds:
