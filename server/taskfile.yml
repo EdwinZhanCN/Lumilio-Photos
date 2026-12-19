@@ -53,7 +53,7 @@ tasks:
     desc: Run golangci-lint with .golangci.yml
     preconditions:
       - sh: command -v golangci-lint >/dev/null 2>&1
-        msg: Install golangci-lint v2 first
+        msg: Install golangci-lint v2.16.0 first (the version CI runs)
     cmds:
       - golangci-lint run ./...
 

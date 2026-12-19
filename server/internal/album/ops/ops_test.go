@@ -472,8 +472,8 @@ func TestAddAssetOrderOfRefusalsAndPosition(t *testing.T) {
 	if err := s.AddAsset(dl, asUser(alice), 1, a1, nil); code(t, err) != problem.AboutNotFound {
 		t.Errorf("trashed asset: %v", err)
 	}
-	for _, any := range f.sawAnyState {
-		if any {
+	for _, anyState := range f.sawAnyState {
+		if anyState {
 			t.Error("an add read an Asset in any lifecycle state")
 		}
 	}

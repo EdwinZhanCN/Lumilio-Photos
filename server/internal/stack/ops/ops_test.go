@@ -129,8 +129,8 @@ func TestReadsAreAuthorizedAgainstTheAssetsOwner(t *testing.T) {
 	if _, err := s.MediaItem(nil, dl, asUser(bob), a1); code(t, err) != problem.AuthPermissionDenied {
 		t.Errorf("media item of another user's asset: %v", err)
 	}
-	for _, any := range f.sawAnyState {
-		if !any {
+	for _, anyState := range f.sawAnyState {
+		if !anyState {
 			t.Error("a read asked for an active Asset only: the reads take any lifecycle state")
 		}
 	}
@@ -176,8 +176,8 @@ func TestCreateChecksEveryAssetBeforeWriting(t *testing.T) {
 	if _, err := s.Create(dl, asUser(alice), []id.ID{a1, a2}); code(t, err) != problem.AboutNotFound {
 		t.Errorf("an inactive asset: %v", err)
 	}
-	for _, any := range f.sawAnyState {
-		if any {
+	for _, anyState := range f.sawAnyState {
+		if anyState {
 			t.Error("a change read an Asset in any lifecycle state")
 		}
 	}

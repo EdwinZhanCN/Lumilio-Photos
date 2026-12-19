@@ -1,7 +1,5 @@
-# Lint configuration. The structural rules of the design (dependency direction,
-# transaction bodies, waits, table ownership) are not here: tools/check/arch
-# holds them, because they depend on the layout file. This file holds what a
-# general linter does well.
+# golangci-lint configuration for the server (task server:lint; the server CI
+# job runs the same pinned version).
 version: "2"
 
 run:

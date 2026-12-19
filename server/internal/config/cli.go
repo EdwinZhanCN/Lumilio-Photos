@@ -157,23 +157,6 @@ func runValidate(args []string, stdout, stderr io.Writer) error {
 	return nil
 }
 
-// writeNewFile writes data to a path that must not exist yet.
-func writeNewFile(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return fmt.Errorf("create %s: %w", path, err)
-	}
-	if _, err := f.Write(data); err != nil {
-		_ = f.Close()
-		return fmt.Errorf("write %s: %w", path, err)
-	}
-	if err := f.Sync(); err != nil {
-		_ = f.Close()
-		return fmt.Errorf("sync %s: %w", path, err)
-	}
-	return f.Close()
-}
-
 // outf and outln write a report line; a failed write to the terminal is not
 // something a subcommand can act on.
 func outf(w io.Writer, format string, a ...any) { _, _ = fmt.Fprintf(w, format, a...) }

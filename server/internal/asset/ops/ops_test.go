@@ -346,9 +346,9 @@ func TestAccessOrder(t *testing.T) {
 					}
 				}
 			}
-			for _, any := range f.anyState {
-				if any != r.anyAll {
-					t.Errorf("anyState = %v, want %v", any, r.anyAll)
+			for _, got := range f.anyState {
+				if got != r.anyAll {
+					t.Errorf("anyState = %v, want %v", got, r.anyAll)
 					break
 				}
 			}
