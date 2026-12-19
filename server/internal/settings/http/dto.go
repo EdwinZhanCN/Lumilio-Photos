@@ -123,17 +123,12 @@ type ValidateLLMSettingsResponseDTO struct {
 
 // RuntimeInfoDTO is the contract's RuntimeInfoDTO.
 type RuntimeInfoDTO struct {
-	Environment                   string     `json:"environment" example:"production"`
-	ServerListen                  string     `json:"server_listen" example:"0.0.0.0:6680"`
-	TLSMode                       string     `json:"tls_mode" example:"off"`
-	PasskeyEnabled                bool       `json:"passkey_enabled" example:"true"`
-	ACMECertificateHostname       string     `json:"acme_certificate_hostname,omitempty" example:"photos.example.com"`
-	ACMECertificateStatus         string     `json:"acme_certificate_status" example:"active"`
-	ACMECertificateExpiresAt      *time.Time `json:"acme_certificate_expires_at,omitempty"`
-	ACMELastManagedAt             *time.Time `json:"acme_last_managed_at,omitempty"`
-	LogLevel                      string     `json:"log_level" example:"info"`
-	StorageLocation               string     `json:"storage_location" example:"/data/storage"`
-	HardwareAccel                 string     `json:"hardware_accel" example:"none"`
-	RepositoryScanIntervalSeconds int        `json:"repository_scan_interval_seconds" example:"300"`
-	LumenDiscoveryEnabled         bool       `json:"lumen_discovery_enabled" example:"true"`
+	Environment                   string `json:"environment" example:"production"`
+	ServerListen                  string `json:"server_listen" example:"0.0.0.0:6680"`
+	PasskeyEnabled                bool   `json:"passkey_enabled" example:"true"`
+	LogLevel                      string `json:"log_level" example:"info"`
+	StorageLocation               string `json:"storage_location" example:"/data/storage"`
+	HardwareAccel                 string `json:"hardware_accel" example:"none"`
+	RepositoryScanIntervalSeconds int    `json:"repository_scan_interval_seconds" example:"300"`
+	LumenDiscoveryEnabled         bool   `json:"lumen_discovery_enabled" example:"true"`
 }

@@ -1,8 +1,6 @@
 package config
 
 import (
-	"context"
-	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -49,8 +47,6 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("lumilio-server config init", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	profile := flags.String("profile", "", strings.Join(ProfileNames(true), " or "))
-	hostname := flags.String("hostname", "", "ACME certificate hostname (docker-acme)")
-	email := flags.String("email", "", "ACME account email (docker-acme)")
 	listen := flags.String("listen", "", "application listener (docker-http; defaults to :6680)")
 	output := flags.String("output", "", "destination server.toml")
 	force := flags.Bool("force", false, "replace an existing output file")
@@ -68,8 +64,6 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 		return errors.New("config init requires --profile and --output")
 	}
 	data, err := GenerateManifest(ProfileName(strings.TrimSpace(*profile)), ProfileInputs{
-		Hostname:          strings.TrimSpace(*hostname),
-		Email:             strings.TrimSpace(*email),
 		Listen:            strings.TrimSpace(*listen),
 		TrustedProxyCIDRs: trusted,
 		StateDir:          strings.TrimSpace(*stateDir),
@@ -262,18 +256,10 @@ func writeReport(out io.Writer, cfg Config) {
 	outln(out, "browser origin: derived from each request")
 	outln(out, "passkey RP ID: derived from each secure browser origin")
 	outf(out, "application listener: %s\n", cfg.Server.Listen)
-	outf(out, "TLS owner: %s\n", cfg.Server.TLS.Mode)
-	if cfg.Server.TLS.Mode == TLSModeACME {
-		outf(out, "ACME hostname: %s\n", cfg.Server.TLS.Hostname)
-		outf(out, "ACME HTTP listener: %s\n", cfg.Server.TLS.HTTPListen)
-		outln(out, "required host ports: the host-network container binds TCP 80 and 443 directly")
-	}
 	if len(cfg.Server.Proxy.TrustedCIDRs) != 0 {
 		outf(out, "trusted client-IP proxy CIDRs: %s\n", prefixesString(cfg.Server.Proxy.TrustedCIDRs))
 	}
-	if cfg.Server.TLS.Mode == TLSModeOff {
-		outln(out, "security warning: plaintext HTTP; use only for local development or an explicitly accepted LAN profile")
-	}
+	outln(out, "security warning: the listener speaks plaintext HTTP; outside local development or an accepted LAN, put an HTTPS reverse proxy in front of it")
 }
 
 func prefixesString(prefixes []netip.Prefix) string {
@@ -305,25 +291,16 @@ func runHealthcheck(args []string, stdout, stderr io.Writer) error {
 	return nil
 }
 
-// checkRuntimeHealth bounds the whole request by the client timeout; no
-// context is made here (bounded-waits), and TODO(port): the old check also
-// carried a 5 s context, which the client timeout equals.
+// checkRuntimeHealth probes the readiness route over plain HTTP on the
+// listener's local address. The client timeout bounds the whole request; no
+// context is made here (bounded-waits).
 func checkRuntimeHealth(server ServerConfig) error {
 	dial, err := localDialAddress(server.Listen)
 	if err != nil {
 		return err
 	}
-	url := "http://" + dial + "/api/v1/health/ready"
-	transport := &http.Transport{}
-	if server.TLS.Mode == TLSModeACME {
-		url = "https://" + server.TLS.Hostname + "/api/v1/health/ready"
-		transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, ServerName: server.TLS.Hostname}
-		transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, network, dial)
-		}
-	}
-	client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	client := &http.Client{Transport: &http.Transport{}, Timeout: 5 * time.Second}
+	req, err := http.NewRequest(http.MethodGet, "http://"+dial+"/api/v1/health/ready", nil)
 	if err != nil {
 		return err
 	}

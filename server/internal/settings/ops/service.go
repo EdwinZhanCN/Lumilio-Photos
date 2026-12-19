@@ -73,9 +73,6 @@ type Config struct {
 	SecretKeyFile string
 	// Runtime is the runtime-immutable configuration reported by the runtime info.
 	Runtime settings.RuntimeInfo
-	// Certificate reports the managed certificate once the transport serves; nil
-	// reports Runtime's.
-	Certificate func() (settings.Certificate, bool)
 	// Validate is the provider check; nil is llm/ops.ValidateChatModel.
 	Validate Validator
 	Log      *slog.Logger
@@ -253,14 +250,5 @@ func (s *Service) ValidateDraft(dl wait.Deadline, d Draft) error {
 	return nil
 }
 
-// RuntimeInfo is GET /settings/runtime-info: the configuration snapshot with
-// the certificate state of the transport once it serves.
-func (s *Service) RuntimeInfo() settings.RuntimeInfo {
-	info := s.cfg.Runtime
-	if s.cfg.Certificate != nil {
-		if c, ok := s.cfg.Certificate(); ok {
-			info = info.WithCertificate(c)
-		}
-	}
-	return info
-}
+// RuntimeInfo is GET /settings/runtime-info: the configuration snapshot.
+func (s *Service) RuntimeInfo() settings.RuntimeInfo { return s.cfg.Runtime }

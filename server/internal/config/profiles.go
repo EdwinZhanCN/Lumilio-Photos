@@ -17,15 +17,12 @@ const (
 	ProfileDesktopLANHTTP ProfileName = "desktop-lan-http"
 	ProfileDockerHTTP     ProfileName = "docker-http"
 	ProfileDockerCaddy    ProfileName = "docker-caddy"
-	ProfileDockerACME     ProfileName = "docker-acme"
 )
 
 // ProfileInputs are the values an operator supplies for a profile that cannot
 // be fully determined in advance. They are one-shot generation inputs and never
 // runtime overrides: the generated manifest is complete on its own.
 type ProfileInputs struct {
-	Hostname          string
-	Email             string
 	Listen            string
 	TrustedProxyCIDRs []string
 	StateDir          string
@@ -33,10 +30,9 @@ type ProfileInputs struct {
 }
 
 // Profile is one fully-specified point in the deployment matrix. Because TOML
-// comments cannot express conditional legality ("http_listen is non-empty only
-// when tls.mode is acme"), a complete valid manifest per scenario is what
-// actually documents the matrix; Notes carries the cross-field reasoning that
-// no single key can own.
+// comments cannot express legality that spans keys, a complete valid manifest
+// per scenario is what actually documents the matrix; Notes carries the
+// cross-field reasoning that no single key can own.
 type Profile struct {
 	Name ProfileName
 	// Path names the profile's example manifest.
@@ -86,12 +82,6 @@ func ProfileNames(operatorOnly bool) []string {
 // the same presence check and resolver the runtime loader uses. A profile can
 // therefore never emit a manifest the server would reject.
 func (p Profile) Build(inputs ProfileInputs) (manifest, error) {
-	if inputs.Hostname == "" {
-		inputs.Hostname = p.Defaults.Hostname
-	}
-	if inputs.Email == "" {
-		inputs.Email = p.Defaults.Email
-	}
 	if strings.TrimSpace(inputs.Listen) == "" {
 		inputs.Listen = p.Defaults.Listen
 	}
@@ -103,12 +93,6 @@ func (p Profile) Build(inputs ProfileInputs) (manifest, error) {
 	}
 	if strings.TrimSpace(inputs.StorageDir) == "" {
 		inputs.StorageDir = p.Defaults.StorageDir
-	}
-	if inputs.Hostname != "" {
-		inputs.Hostname = normalizeHostname(inputs.Hostname)
-		if !validACMEHostname(inputs.Hostname) {
-			return manifest{}, errors.New("hostname must be a registrable DNS hostname")
-		}
 	}
 
 	raw := p.build(inputs)
@@ -191,13 +175,6 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 			Listen:             ptr("127.0.0.1:6680"),
 			CORSAllowedOrigins: ptr([]string{}),
 			WebRoot:            ptr(l.webRoot),
-			TLS: &tlsManifest{
-				Mode:        ptr(string(TLSModeOff)),
-				Hostname:    ptr(""),
-				HTTPListen:  ptr(""),
-				Email:       ptr(""),
-				StoragePath: ptr(""),
-			},
 			Proxy: &proxyManifest{
 				TrustedCIDRs: ptr([]string{}),
 			},
@@ -366,39 +343,6 @@ var profileTable = []Profile{
 			return m
 		},
 	},
-	{
-		Name:     ProfileDockerACME,
-		Path:     "docker/acme.toml",
-		Summary:  "Docker with built-in ACME HTTPS.",
-		Scenario: "optional built-in ACME HTTPS",
-		Operator: true,
-		Notes: []string{
-			"The server owns public TCP 80/443 and obtains a certificate for tls.hostname.",
-			"Certificate acquisition failure remains fatal and never falls back to HTTP.",
-			"",
-			"Generate a real one with:",
-			"",
-			"    lumilio-server config init --profile docker-acme \\",
-			"      --hostname photos.example.com \\",
-			"      --email admin@example.com \\",
-			"      --output /data/app-state/server.toml",
-		},
-		Defaults: ProfileInputs{Hostname: "photos.example.com", Email: "admin@example.com"},
-		build: func(inputs ProfileInputs) manifest {
-			m := dockerBase(inputs)
-			stateDir := strings.TrimRight(strings.TrimSpace(inputs.StateDir), "/")
-			if stateDir == "" {
-				stateDir = "/data/app-state"
-			}
-			m.Server.Listen = ptr(":443")
-			m.Server.TLS.Mode = ptr(string(TLSModeACME))
-			m.Server.TLS.Hostname = ptr(inputs.Hostname)
-			m.Server.TLS.HTTPListen = ptr(":80")
-			m.Server.TLS.Email = ptr(inputs.Email)
-			m.Server.TLS.StoragePath = ptr(stateDir + "/tls")
-			return m
-		},
-	},
 }
 
 // validateOperatorInputs rejects flag combinations that name a value the chosen
@@ -406,29 +350,11 @@ var profileTable = []Profile{
 func validateOperatorInputs(name ProfileName, inputs ProfileInputs) error {
 	switch name {
 	case ProfileDevVite:
-		if strings.TrimSpace(inputs.Hostname) != "" || strings.TrimSpace(inputs.Email) != "" {
-			return errors.New("dev-vite does not accept ACME inputs")
-		}
 		if strings.TrimSpace(inputs.Listen) != "" {
 			return errors.New("dev-vite owns its loopback listener and does not accept --listen")
 		}
-	case ProfileDockerACME:
-		if strings.TrimSpace(inputs.Hostname) == "" {
-			return errors.New("docker-acme requires --hostname")
-		}
-		if strings.TrimSpace(inputs.Email) == "" {
-			return errors.New("docker-acme requires --email")
-		}
-		if strings.TrimSpace(inputs.Listen) != "" {
-			return errors.New("docker-acme owns fixed host listeners and does not accept --listen")
-		}
-		if len(inputs.TrustedProxyCIDRs) != 0 {
-			return errors.New("docker-acme does not accept trusted proxies")
-		}
 	case ProfileDockerHTTP:
-		if strings.TrimSpace(inputs.Hostname) != "" || strings.TrimSpace(inputs.Email) != "" {
-			return errors.New("docker-http does not accept ACME inputs")
-		}
+		// Every operator input has a place in docker-http.
 	case ProfileDesktopLocal, ProfileDesktopLANHTTP, ProfileDockerCaddy:
 		// Not operator profiles: GenerateManifest refuses them first.
 	}

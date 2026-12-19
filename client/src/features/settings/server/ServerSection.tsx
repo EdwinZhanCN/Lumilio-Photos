@@ -174,12 +174,7 @@ export function ServerSection() {
     return [
       { label: t("settings.serverSettings.runtimeFields.environment"), value: r.environment as string },
       { label: t("settings.serverSettings.runtimeFields.server_listen"), value: r.server_listen as string },
-      { label: t("settings.serverSettings.runtimeFields.tls_mode"), value: r.tls_mode as string },
       { label: t("settings.serverSettings.runtimeFields.passkey_enabled"), value: yesNo(r.passkey_enabled as boolean | undefined) },
-      { label: t("settings.serverSettings.runtimeFields.acme_certificate_hostname"), value: r.acme_certificate_hostname as string | undefined },
-      { label: t("settings.serverSettings.runtimeFields.acme_certificate_status"), value: r.acme_certificate_status as string | undefined },
-      { label: t("settings.serverSettings.runtimeFields.acme_certificate_expires_at"), value: r.acme_certificate_expires_at as string | undefined },
-      { label: t("settings.serverSettings.runtimeFields.acme_last_managed_at"), value: r.acme_last_managed_at as string | undefined },
       { label: t("settings.serverSettings.runtimeFields.current_browser_origin"), value: capabilities()?.current_origin },
       { label: t("settings.serverSettings.runtimeFields.passkey_available"), value: yesNo(capabilities()?.passkey_available) },
       { label: t("settings.serverSettings.runtimeFields.storage_location"), value: r.storage_location as string | undefined },

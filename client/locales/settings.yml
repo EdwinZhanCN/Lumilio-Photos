@@ -755,18 +755,6 @@ _version: 2
 "settings.serverSettings.reset":
   en: "Reset"
   zh: "重置"
-"settings.serverSettings.runtimeFields.acme_certificate_expires_at":
-  en: "Certificate expires"
-  zh: "证书到期时间"
-"settings.serverSettings.runtimeFields.acme_certificate_hostname":
-  en: "Certificate hostname"
-  zh: "证书主机名"
-"settings.serverSettings.runtimeFields.acme_certificate_status":
-  en: "Certificate status"
-  zh: "证书状态"
-"settings.serverSettings.runtimeFields.acme_last_managed_at":
-  en: "Certificate last managed"
-  zh: "证书上次管理时间"
 "settings.serverSettings.runtimeFields.current_browser_origin":
   en: "This browser's origin"
   zh: "此浏览器的来源"
@@ -797,9 +785,6 @@ _version: 2
 "settings.serverSettings.runtimeFields.storage_location":
   en: "Default Storage Location"
   zh: "默认存储位置"
-"settings.serverSettings.runtimeFields.tls_mode":
-  en: "TLS mode"
-  zh: "TLS 模式"
 "settings.serverSettings.runtimeInfoDescription":
   en: "Effective server configuration. Change these values in TOML and restart the server."
   zh: "当前生效的服务器配置。请在 TOML 中修改这些值并重启服务器。"

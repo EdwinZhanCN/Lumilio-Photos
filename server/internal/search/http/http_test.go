@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/catalog"
-	"lumilio.dev/server/internal/config"
 	"lumilio.dev/server/internal/httpapi"
 	"lumilio.dev/server/internal/httpapi/httpapitest"
 	"lumilio.dev/server/internal/kernel/clock"
@@ -385,9 +384,7 @@ func serveTransport(t *testing.T, h nethttp.Handler, clk clock.Clock) string {
 	t.Helper()
 	group := run.NewGroup(clk)
 	d := wait.Shutdown.Start(clk)
-	tr, err := httpapi.StartTransport(group, d, config.ServerConfig{
-		Listen: "127.0.0.1:0", TLS: config.TLSConfig{Mode: config.TLSModeOff},
-	}, h, clk)
+	tr, err := httpapi.StartTransport(group, "127.0.0.1:0", h, clk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +396,7 @@ func serveTransport(t *testing.T, h nethttp.Handler, clk clock.Clock) string {
 			t.Errorf("wait: %v", err)
 		}
 	})
-	return tr.Addrs()[0].String()
+	return tr.Addr().String()
 }
 
 // stallImageSearch writes, on a fresh connection to addr, alice's image

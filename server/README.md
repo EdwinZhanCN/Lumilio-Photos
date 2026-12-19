@@ -29,7 +29,7 @@ route. At run time the server also needs `exiftool`, `ffmpeg` and `ffprobe` (pat
 The server reads one TOML manifest and nothing else: no environment variables, no defaults, no file search.
 
 ```sh
-# write a manifest from a profile: dev-vite, docker-http or docker-acme
+# write a manifest from a profile: dev-vite or docker-http
 bin/lumilio-server config init --profile dev-vite --state-dir ../state --storage-dir ../storage --output server.toml
 
 bin/lumilio-server config validate --config server.toml
@@ -39,6 +39,18 @@ bin/lumilio-server --config server.toml
 `dev-vite` listens on `127.0.0.1:6680` for the Vite development server, which proxies `/api` to it. On first start the
 setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the primary Repository.
 `config healthcheck` probes a running server; `config upgrade` rewrites an older manifest.
+
+The listener serves plain HTTP only. Where HTTPS is wanted, a reverse proxy in front of it terminates TLS and forwards
+the request-facing host and scheme in standard headers; `server.proxy.trusted_cidrs` names the proxies whose
+forwarded client address the server believes.
+
+| Profile | `config init` | Shape |
+| --- | --- | --- |
+| `dev-vite` | yes | development behind the Vite proxy, API on `127.0.0.1:6680` |
+| `docker-http` | yes | container, HTTP on `:6680` (`--listen` and `--trusted-proxy` adjust it) |
+| `docker-caddy` | no | container behind a same-host Caddy that terminates HTTPS; the server listens on loopback |
+| `desktop-local` | no | a desktop host, loopback only |
+| `desktop-lan-http` | no | a desktop host, reachable on the LAN over HTTP |
 
 ## Layout
 

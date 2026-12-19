@@ -47,16 +47,7 @@ type serverManifest struct {
 	Listen             *string        `toml:"listen"`
 	CORSAllowedOrigins *[]string      `toml:"cors_allowed_origins"`
 	WebRoot            *string        `toml:"web_root"`
-	TLS                *tlsManifest   `toml:"tls"`
 	Proxy              *proxyManifest `toml:"proxy"`
-}
-
-type tlsManifest struct {
-	Mode        *string `toml:"mode"`
-	Hostname    *string `toml:"hostname"`
-	HTTPListen  *string `toml:"http_listen"`
-	Email       *string `toml:"email"`
-	StoragePath *string `toml:"storage_path"`
 }
 
 type proxyManifest struct {

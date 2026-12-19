@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	serverconfig "lumilio.dev/server/internal/config"
 	"lumilio.dev/server/internal/httpapi"
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/id"
@@ -53,9 +52,7 @@ func serveTransport(t *testing.T, h nethttp.Handler, clk clock.Clock) string {
 	sys := clock.System()
 	group := run.NewGroup(sys)
 	d := wait.Shutdown.Start(sys)
-	tr, err := httpapi.StartTransport(group, d, serverconfig.ServerConfig{
-		Listen: "127.0.0.1:0", TLS: serverconfig.TLSConfig{Mode: serverconfig.TLSModeOff},
-	}, h, clk)
+	tr, err := httpapi.StartTransport(group, "127.0.0.1:0", h, clk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +64,7 @@ func serveTransport(t *testing.T, h nethttp.Handler, clk clock.Clock) string {
 			t.Errorf("wait: %v", err)
 		}
 	})
-	return tr.Addrs()[0].String()
+	return tr.Addr().String()
 }
 
 // stallBoundary is the boundary of every form these tests write by hand.

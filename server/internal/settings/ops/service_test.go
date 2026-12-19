@@ -55,7 +55,7 @@ func newSvc(t *testing.T, f *fake, v ops.Validator) *ops.Service {
 	t.Helper()
 	return ops.New(ops.Config{
 		Catalog: f, Clock: clock.System(), SecretKeyFile: filepath.Join(t.TempDir(), "secret.key"), Validate: v,
-		Runtime: settings.RuntimeInfo{Environment: "test", TLSMode: "acme", Certificate: settings.Certificate{Status: "initializing"}},
+		Runtime: settings.RuntimeInfo{Environment: "test"},
 	})
 }
 
@@ -277,25 +277,5 @@ func TestValidateDraft(t *testing.T) {
 	}
 	if last := got[len(got)-1]; last.APIKey != "sk-stored" {
 		t.Errorf("stored key not used: %+v", last)
-	}
-}
-
-func TestRuntimeInfoTakesTheCertificateOnceReported(t *testing.T) {
-	exp := time.Unix(5000, 0).UTC()
-	ready := false
-	s := ops.New(ops.Config{
-		Catalog: newFake(), Clock: clock.System(), SecretKeyFile: filepath.Join(t.TempDir(), "k"),
-		Runtime: settings.RuntimeInfo{Environment: "e", Certificate: settings.Certificate{Status: "initializing"}},
-		Certificate: func() (settings.Certificate, bool) {
-			return settings.Certificate{Hostname: "h", Status: "active", ExpiresAt: &exp}, ready
-		},
-	})
-	if got := s.RuntimeInfo(); got.Certificate.Status != "initializing" || got.Certificate.Hostname != "" {
-		t.Errorf("before: %+v", got)
-	}
-	ready = true
-	got := s.RuntimeInfo()
-	if got.Certificate.Status != "active" || got.Certificate.Hostname != "h" || got.Environment != "e" {
-		t.Errorf("after: %+v", got)
 	}
 }

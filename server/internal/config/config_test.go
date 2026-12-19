@@ -24,13 +24,6 @@ listen = "127.0.0.1:6680"
 cors_allowed_origins = []
 web_root = ""
 
-[server.tls]
-mode = "off"
-hostname = ""
-http_listen = ""
-email = ""
-storage_path = ""
-
 [server.proxy]
 trusted_cidrs = []
 
@@ -167,8 +160,8 @@ func TestValidManifestLoads(t *testing.T) {
 // INV-04: one case per key, missing.
 func TestEveryKeyIsRequired(t *testing.T) {
 	keys := manifestKeys()
-	if len(keys) != 59 {
-		t.Fatalf("manifest has %d keys; the file next.sh writes has 59", len(keys))
+	if len(keys) != 54 {
+		t.Fatalf("manifest has %d keys; want 54", len(keys))
 	}
 	for _, key := range keys {
 		t.Run(key, func(t *testing.T) {
@@ -188,7 +181,7 @@ func TestEveryKeyIsRequired(t *testing.T) {
 
 func TestEverySectionIsRequired(t *testing.T) {
 	for _, section := range []string{"database", "server", "logging", "storage", "repository_scan", "repository_trash",
-		"auth", "transcode", "lumen", "tools", "execution", "server.tls", "server.proxy", "auth.passkey", "auth.rate_limit"} {
+		"auth", "transcode", "lumen", "tools", "execution", "server.proxy", "auth.passkey", "auth.rate_limit"} {
 		t.Run(section, func(t *testing.T) {
 			m := tree(t, validTOML)
 			tbl, leaf := at(t, m, section)
@@ -202,7 +195,7 @@ func TestEverySectionIsRequired(t *testing.T) {
 }
 
 func TestUnknownKeyIsRefusedAtEveryTable(t *testing.T) {
-	for _, section := range []string{"", "database", "server", "server.tls", "server.proxy", "logging", "storage",
+	for _, section := range []string{"", "database", "server", "server.proxy", "logging", "storage",
 		"repository_scan", "repository_trash", "auth", "auth.passkey", "auth.rate_limit", "transcode", "lumen", "tools", "execution"} {
 		t.Run("["+section+"]", func(t *testing.T) {
 			m := tree(t, validTOML)
@@ -305,27 +298,6 @@ func TestContainmentTable(t *testing.T) {
 	}
 }
 
-func TestTLSStorageOutsideStorage(t *testing.T) {
-	src := acmeTOML("/storage/tls")
-	if _, err := Parse("/etc/x.toml", []byte(src)); err == nil || !strings.Contains(err.Error(), "server.tls.storage_path") {
-		t.Fatalf("err = %v", err)
-	}
-	if _, err := Parse("/etc/x.toml", []byte(acmeTOML("/state/tls"))); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func acmeTOML(tlsStorage string) string {
-	s := validTOML
-	s = strings.Replace(s, `mode = "off"`, `mode = "acme"`, 1)
-	s = strings.Replace(s, `hostname = ""`, `hostname = "photos.example.com"`, 1)
-	s = strings.Replace(s, `http_listen = ""`, `http_listen = ":80"`, 1)
-	s = strings.Replace(s, `email = ""`, `email = "admin@example.com"`, 1)
-	s = strings.Replace(s, `storage_path = ""`, `storage_path = "`+tlsStorage+`"`, 1)
-	s = strings.Replace(s, `listen = "127.0.0.1:6680"`, `listen = ":443"`, 1)
-	return s
-}
-
 func TestRelativePathsResolveFromManifestDirectory(t *testing.T) {
 	src := replaceOnce(t, validTOML, `dir = "/state/logs"`, `dir = "logs"`)
 	src = replaceOnce(t, src, `exiftool_path = "exiftool"`, `exiftool_path = "bin/exiftool"`)
@@ -420,67 +392,6 @@ func TestOriginListIsDeduplicatedInOrder(t *testing.T) {
 	got := parseOK(t, src).Server.CORSAllowedOrigins
 	if strings.Join(got, ",") != "http://localhost:5173,https://a.example" {
 		t.Fatalf("origins = %v", got)
-	}
-}
-
-func TestACMEHostnameTable(t *testing.T) {
-	cases := []struct {
-		host string
-		ok   bool
-	}{
-		{"photos.example.com", true},
-		{"example.com", true},
-		{"Photos.Example.COM.", true}, // normalised: case and trailing dot
-		{"bücher.example", true},
-		{"localhost", false},
-		{"com", false},
-		{"co.uk", false},
-		{"192.168.1.1", false},
-		{"*.example.com", false},
-		{"photos.example.com:443", false},
-		{"-bad.example.com", false},
-		{"a..example.com", false},
-	}
-	for _, c := range cases {
-		src := strings.Replace(acmeTOML("/state/tls"), "photos.example.com", c.host, 1)
-		_, err := Parse("/etc/x.toml", []byte(src))
-		if (err == nil) != c.ok {
-			t.Errorf("hostname %q: err=%v want ok=%v", c.host, err, c.ok)
-		}
-	}
-	cfg := parseOK(t, strings.Replace(acmeTOML("/state/tls"), "photos.example.com", "Photos.Example.COM.", 1))
-	if cfg.Server.TLS.Hostname != "photos.example.com" {
-		t.Fatalf("hostname = %q", cfg.Server.TLS.Hostname)
-	}
-}
-
-func TestTLSFieldsIffACME(t *testing.T) {
-	for _, field := range []struct{ old, new string }{
-		{`hostname = ""`, `hostname = "photos.example.com"`},
-		{`http_listen = ""`, `http_listen = ":80"`},
-		{`email = ""`, `email = "a@example.com"`},
-		{`storage_path = ""`, `storage_path = "/state/tls"`},
-	} {
-		if _, err := Parse("/etc/x.toml", []byte(replaceOnce(t, validTOML, field.old, field.new))); err == nil {
-			t.Errorf("mode off accepted %s", field.new)
-		}
-	}
-	for _, field := range []string{`email = "admin@example.com"`, `http_listen = ":80"`, `storage_path = "/state/tls"`} {
-		key := strings.Split(field, " ")[0]
-		src := strings.Replace(acmeTOML("/state/tls"), field, key+` = ""`, 1)
-		if _, err := Parse("/etc/x.toml", []byte(src)); err == nil {
-			t.Errorf("acme accepted empty %s", key)
-		}
-	}
-	// the two listeners must not collide
-	src := strings.Replace(acmeTOML("/state/tls"), `http_listen = ":80"`, `http_listen = "0.0.0.0:443"`, 1)
-	if _, err := Parse("/etc/x.toml", []byte(src)); err == nil {
-		t.Error("conflicting listeners accepted")
-	}
-	// email must be a bare address
-	src = strings.Replace(acmeTOML("/state/tls"), "admin@example.com", "Admin <admin@example.com>", 1)
-	if _, err := Parse("/etc/x.toml", []byte(src)); err == nil {
-		t.Error("display-name email accepted")
 	}
 }
 

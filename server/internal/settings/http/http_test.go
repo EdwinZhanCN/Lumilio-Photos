@@ -295,15 +295,13 @@ func TestValidateLLM(t *testing.T) {
 }
 
 func TestRuntimeInfoWire(t *testing.T) {
-	exp := time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)
 	api := &fakeAPI{info: settings.RuntimeInfo{
-		Environment: "test", ServerListen: "127.0.0.1:1", TLSMode: "off", PasskeyEnabled: true, LogLevel: "info",
+		Environment: "test", ServerListen: "127.0.0.1:1", PasskeyEnabled: true, LogLevel: "info",
 		StorageLocation: "/data", HardwareAccel: "none", RepositoryScanIntervalSeconds: 3600,
-		Certificate: settings.Certificate{Status: "not_applicable"},
 	}}
 	m := asMap(t, do(newHandler(t, api), "GET", "/api/v1/settings/runtime-info", "admin", ""))
 	want := map[string]any{
-		"environment": "test", "server_listen": "127.0.0.1:1", "tls_mode": "off", "passkey_enabled": true, "acme_certificate_status": "not_applicable",
+		"environment": "test", "server_listen": "127.0.0.1:1", "passkey_enabled": true,
 		"log_level": "info", "storage_location": "/data", "hardware_accel": "none", "repository_scan_interval_seconds": float64(3600), "lumen_discovery_enabled": false,
 	}
 	if len(m) != len(want) {
@@ -313,11 +311,6 @@ func TestRuntimeInfoWire(t *testing.T) {
 		if m[k] != v {
 			t.Errorf("%s: %v want %v", k, m[k], v)
 		}
-	}
-	api.info.Certificate = settings.Certificate{Hostname: "h.example", Status: "active", ExpiresAt: &exp, LastManagedAt: &exp}
-	m = asMap(t, do(newHandler(t, api), "GET", "/api/v1/settings/runtime-info", "admin", ""))
-	if m["acme_certificate_hostname"] != "h.example" || m["acme_certificate_expires_at"] != "2027-01-02T03:04:05Z" || m["acme_last_managed_at"] != "2027-01-02T03:04:05Z" {
-		t.Errorf("%v", m)
 	}
 }
 

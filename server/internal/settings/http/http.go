@@ -132,9 +132,7 @@ type ValidateLLMSettingsOutput struct {
 func runtimeInfo(reads Reads, _ *httpapi.Call, _ *struct{}) (*RuntimeInfoOutput, error) {
 	r := reads.RuntimeInfo()
 	return &RuntimeInfoOutput{Body: RuntimeInfoDTO{
-		Environment: r.Environment, ServerListen: r.ServerListen, TLSMode: r.TLSMode, PasskeyEnabled: r.PasskeyEnabled,
-		ACMECertificateHostname: r.Certificate.Hostname, ACMECertificateStatus: r.Certificate.Status,
-		ACMECertificateExpiresAt: r.Certificate.ExpiresAt, ACMELastManagedAt: r.Certificate.LastManagedAt,
+		Environment: r.Environment, ServerListen: r.ServerListen, PasskeyEnabled: r.PasskeyEnabled,
 		LogLevel: r.LogLevel, StorageLocation: r.StorageLocation, HardwareAccel: r.HardwareAccel,
 		RepositoryScanIntervalSeconds: r.RepositoryScanIntervalSeconds, LumenDiscoveryEnabled: r.LumenDiscoveryEnabled,
 	}}, nil

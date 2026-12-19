@@ -105,8 +105,8 @@ type Gen struct {
 
 // Info is what a generation publishes once it serves, for a host or a test.
 type Info struct {
-	// Addrs are the bound listener addresses, the HTTPS one first.
-	Addrs []string
+	// Addr is the bound listener address.
+	Addr string
 }
 
 func (p *process) newGen(ctx context.Context, postRestore bool) *Gen {
@@ -264,7 +264,7 @@ func (g *Gen) serve(opts Options) error {
 	if err != nil {
 		return err
 	}
-	tr, err := httpapi.StartTransport(g.Group, wait.Quiesce.Start(g.Clock), g.Config.Server, handler, g.Clock)
+	tr, err := httpapi.StartTransport(g.Group, g.Config.Server.Listen, handler, g.Clock)
 	if err != nil {
 		return err
 	}
@@ -277,11 +277,8 @@ func (g *Gen) serve(opts Options) error {
 		}
 	})
 	g.ready.Store(true)
-	info := Info{}
-	for _, a := range tr.Addrs() {
-		info.Addrs = append(info.Addrs, a.String())
-	}
-	g.Log.Info("server is ready", "addrs", joinNames(info.Addrs), "version", g.Version)
+	info := Info{Addr: tr.Addr().String()}
+	g.Log.Info("server is ready", "addr", info.Addr, "version", g.Version)
 	if opts.Ready != nil {
 		opts.Ready(info)
 	}

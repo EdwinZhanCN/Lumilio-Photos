@@ -28,13 +28,6 @@ listen = "127.0.0.1:%[2]d"
 cors_allowed_origins = []
 web_root = ""
 
-[server.tls]
-mode = "off"
-hostname = ""
-http_listen = ""
-email = ""
-storage_path = ""
-
 [server.proxy]
 trusted_cidrs = []
 
@@ -133,7 +126,7 @@ type server struct {
 	cancel context.CancelFunc
 	ready  *wait.Gate
 	done   *wait.Gate
-	addrs  []string
+	addr   string
 	runErr error
 	starts atomic.Int32
 	sig    wait.Signal
@@ -158,7 +151,7 @@ func startServerWith(t *testing.T, dir string, opts Options) *server {
 		defer s.done.Open()
 		opts.Clock = s.clk
 		opts.Ready = func(i Info) {
-			s.addrs = i.Addrs
+			s.addr = i.Addr
 			s.starts.Add(1)
 			s.sig.Notify()
 			s.ready.Open()
@@ -191,7 +184,7 @@ func (s *server) stop() error {
 func (s *server) get(path string) (int, string) {
 	s.t.Helper()
 	c := &http.Client{Timeout: 10 * time.Second}
-	resp, err := c.Get("http://" + s.addrs[0] + path)
+	resp, err := c.Get("http://" + s.addr + path)
 	if err != nil {
 		s.t.Fatal(err)
 	}

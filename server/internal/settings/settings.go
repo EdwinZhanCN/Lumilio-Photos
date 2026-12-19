@@ -403,33 +403,15 @@ func DraftKeyBelongs(storedProvider, draftProvider string, hasKey bool) bool {
 // ErrDraftKey is the refusal of a stored key that is not the draft provider's.
 var ErrDraftKey = errors.New("the stored API key does not belong to the selected provider")
 
-// Certificate is the TLS certificate state of a managed transport.
-type Certificate struct {
-	Hostname      string
-	Status        string
-	ExpiresAt     *time.Time
-	LastManagedAt *time.Time
-}
-
 // RuntimeInfo is the read-only snapshot of the runtime-immutable
 // configuration.
 type RuntimeInfo struct {
 	Environment                   string
 	ServerListen                  string
-	TLSMode                       string
 	PasskeyEnabled                bool
 	LogLevel                      string
 	StorageLocation               string
 	HardwareAccel                 string
 	RepositoryScanIntervalSeconds int
 	LumenDiscoveryEnabled         bool
-	// ACMECertificateStatus before the transport reports one: "initializing"
-	// in acme mode, "not_applicable" otherwise.
-	Certificate Certificate
-}
-
-// WithCertificate is the info with the transport's certificate state.
-func (r RuntimeInfo) WithCertificate(c Certificate) RuntimeInfo {
-	r.Certificate = c
-	return r
 }

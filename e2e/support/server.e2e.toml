@@ -10,13 +10,6 @@ listen = "0.0.0.0:6680"
 cors_allowed_origins = []
 web_root = "/app/web"
 
-[server.tls]
-mode = "off"
-hostname = ""
-http_listen = ""
-email = ""
-storage_path = ""
-
 [server.proxy]
 trusted_cidrs = []
 

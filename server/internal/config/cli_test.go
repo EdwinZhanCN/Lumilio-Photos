@@ -41,10 +41,10 @@ func TestEveryProfileBuildsAndLoads(t *testing.T) {
 
 func TestProfileNames(t *testing.T) {
 	got := strings.Join(ProfileNames(true), ",")
-	if got != "dev-vite,docker-http,docker-acme" {
+	if got != "dev-vite,docker-http" {
 		t.Fatalf("operator profiles = %s", got)
 	}
-	if len(ProfileNames(false)) != 6 {
+	if len(ProfileNames(false)) != 5 {
 		t.Fatal("profile count")
 	}
 }
@@ -55,19 +55,11 @@ func TestOperatorInputRules(t *testing.T) {
 		in     ProfileInputs
 		accept bool
 	}{
-		{ProfileDockerACME, ProfileInputs{Hostname: "photos.example.com", Email: "a@example.com"}, true},
-		{ProfileDockerACME, ProfileInputs{Email: "a@example.com"}, false},
-		{ProfileDockerACME, ProfileInputs{Hostname: "photos.example.com"}, false},
-		{ProfileDockerACME, ProfileInputs{Hostname: "localhost", Email: "a@example.com"}, false},
-		{ProfileDockerACME, ProfileInputs{Hostname: "photos.example.com", Email: "a@example.com", Listen: ":1"}, false},
-		{ProfileDockerACME, ProfileInputs{Hostname: "photos.example.com", Email: "a@example.com", TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, false},
 		{ProfileDockerHTTP, ProfileInputs{}, true},
 		{ProfileDockerHTTP, ProfileInputs{Listen: "127.0.0.1:7000", TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, true},
-		{ProfileDockerHTTP, ProfileInputs{Hostname: "photos.example.com"}, false},
 		{ProfileDockerHTTP, ProfileInputs{Listen: "7000"}, false},
 		{ProfileDevVite, ProfileInputs{}, true},
 		{ProfileDevVite, ProfileInputs{Listen: ":1"}, false},
-		{ProfileDevVite, ProfileInputs{Email: "a@example.com"}, false},
 		{ProfileDesktopLocal, ProfileInputs{}, false}, // not an operator profile
 		{"nope", ProfileInputs{}, false},
 	}
@@ -316,27 +308,6 @@ func TestLocalDialAddress(t *testing.T) {
 	}
 }
 
-func TestListenConflictTable(t *testing.T) {
-	cases := []struct {
-		l, r string
-		want bool
-	}{
-		{":443", ":80", false},
-		{":80", ":80", true},
-		{":80", "127.0.0.1:80", true},
-		{"0.0.0.0:80", "127.0.0.1:80", true},
-		{"0.0.0.0:80", "[::1]:80", false},
-		{"127.0.0.1:80", "127.0.0.2:80", false},
-		{"localhost:80", "LOCALHOST:80", true},
-		{"garbage", ":80", false},
-	}
-	for _, c := range cases {
-		if got := listenAddressesConflict(c.l, c.r); got != c.want {
-			t.Errorf("%q %q = %v", c.l, c.r, got)
-		}
-	}
-}
-
 func TestHealthcheck(t *testing.T) {
 	for _, c := range []struct {
 		status int
@@ -349,7 +320,7 @@ func TestHealthcheck(t *testing.T) {
 			}
 			w.WriteHeader(c.status)
 		}))
-		err := checkRuntimeHealth(ServerConfig{Listen: srv.Listener.Addr().String(), TLS: TLSConfig{Mode: TLSModeOff}})
+		err := checkRuntimeHealth(ServerConfig{Listen: srv.Listener.Addr().String()})
 		srv.Close()
 		if (err == nil) != c.ok {
 			t.Errorf("status %d: err=%v", c.status, err)

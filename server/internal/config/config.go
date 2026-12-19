@@ -32,27 +32,13 @@ type DatabaseConfig struct {
 	Path string
 }
 
+// ServerConfig is the HTTP listener. It serves plain HTTP; HTTPS, where a
+// deployment wants it, is terminated by a reverse proxy in front of it.
 type ServerConfig struct {
 	Listen             string
 	CORSAllowedOrigins []string
 	WebRoot            string
-	TLS                TLSConfig
 	Proxy              ProxyConfig
-}
-
-type TLSMode string
-
-const (
-	TLSModeOff  TLSMode = "off"
-	TLSModeACME TLSMode = "acme"
-)
-
-type TLSConfig struct {
-	Mode        TLSMode
-	Hostname    string
-	HTTPListen  string
-	Email       string
-	StoragePath string
 }
 
 type ProxyConfig struct {
@@ -151,7 +137,6 @@ type LumenConfig struct {
 // Closed manifest value sets: one list for validation and for the profiles.
 var (
 	environmentValues   = []string{"development", "production", "test"}
-	tlsModeValues       = []string{string(TLSModeOff), string(TLSModeACME)}
 	logLevelValues      = []string{"debug", "info", "warn", "error"}
 	logFormatValues     = []string{"console", "json"}
 	hardwareAccelValues = []string{"auto", "vaapi", "nvenc", "qsv", "videotoolbox", "none"}

@@ -12414,26 +12414,6 @@
             "RuntimeInfoDTO": {
                 "additionalProperties": false,
                 "properties": {
-                    "acme_certificate_expires_at": {
-                        "format": "date-time",
-                        "type": "string"
-                    },
-                    "acme_certificate_hostname": {
-                        "examples": [
-                            "photos.example.com"
-                        ],
-                        "type": "string"
-                    },
-                    "acme_certificate_status": {
-                        "examples": [
-                            "active"
-                        ],
-                        "type": "string"
-                    },
-                    "acme_last_managed_at": {
-                        "format": "date-time",
-                        "type": "string"
-                    },
                     "environment": {
                         "examples": [
                             "production"
@@ -12482,20 +12462,12 @@
                             "/data/storage"
                         ],
                         "type": "string"
-                    },
-                    "tls_mode": {
-                        "examples": [
-                            "off"
-                        ],
-                        "type": "string"
                     }
                 },
                 "required": [
                     "environment",
                     "server_listen",
-                    "tls_mode",
                     "passkey_enabled",
-                    "acme_certificate_status",
                     "log_level",
                     "storage_location",
                     "hardware_accel",

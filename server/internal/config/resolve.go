@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/mail"
 	"net/netip"
 	"net/url"
 	"path"
@@ -14,7 +13,6 @@ import (
 	"time"
 
 	"golang.org/x/net/idna"
-	"golang.org/x/net/publicsuffix"
 )
 
 // resolveManifest turns a complete manifest into a Config and the list of
@@ -47,19 +45,10 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 	server := ServerConfig{
 		Listen:  strings.TrimSpace(*m.Server.Listen),
 		WebRoot: resolveOptionalPath(base, *m.Server.WebRoot),
-		TLS: TLSConfig{
-			Mode:        TLSMode(strings.ToLower(strings.TrimSpace(*m.Server.TLS.Mode))),
-			Hostname:    normalizeHostname(strings.TrimSpace(*m.Server.TLS.Hostname)),
-			HTTPListen:  strings.TrimSpace(*m.Server.TLS.HTTPListen),
-			Email:       strings.TrimSpace(*m.Server.TLS.Email),
-			StoragePath: resolveOptionalPath(base, *m.Server.TLS.StoragePath),
-		},
 	}
 	validateListenAddress(&p, "server.listen", server.Listen)
 	server.CORSAllowedOrigins = normalizeOriginList(&p, "server.cors_allowed_origins", *m.Server.CORSAllowedOrigins)
-	requireOneOf(&p, "server.tls.mode", string(server.TLS.Mode), tlsModeValues...)
 	server.Proxy.TrustedCIDRs = parseTrustedCIDRs(&p, *m.Server.Proxy.TrustedCIDRs)
-	validateNetworkTopology(&p, server)
 
 	logging := LoggingConfig{
 		Level:                  strings.ToLower(strings.TrimSpace(*m.Logging.Level)),
@@ -84,7 +73,7 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 
 	secretKeyFile := resolvePath(base, *m.Auth.SecretKeyFile)
 	requireNonEmpty(&p, "auth.secret_key_file", strings.TrimSpace(*m.Auth.SecretKeyFile))
-	containment(&p, storage, dbPath, queuePath, logging.LogDir, secretKeyFile, server.TLS.StoragePath)
+	containment(&p, storage, dbPath, queuePath, logging.LogDir, secretKeyFile)
 
 	scan := RepositoryScanConfig{IntervalSeconds: *m.RepositoryScan.IntervalSeconds, SettleSeconds: *m.RepositoryScan.SettleSeconds}
 	requirePositive(&p, "repository_scan.interval_seconds", scan.IntervalSeconds)
@@ -205,7 +194,7 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 
 // containment is the one INV-05 function: private state sits outside
 // storage.path, and the databases outside the backups directory too.
-func containment(p *[]string, storage StorageConfig, dbPath, queuePath, logDir, secretKeyFile, tlsStorage string) {
+func containment(p *[]string, storage StorageConfig, dbPath, queuePath, logDir, secretKeyFile string) {
 	requireOutsidePath(p, "storage.cloud_state_path", storage.CloudStatePath, storage.Path)
 	requireOutsidePath(p, "storage.backups_path", storage.BackupsPath, storage.Path)
 	requireOutsidePath(p, "logging.dir", logDir, storage.Path)
@@ -214,9 +203,6 @@ func containment(p *[]string, storage StorageConfig, dbPath, queuePath, logDir, 
 	requireOutsidePath(p, QueuePathKey, queuePath, storage.Path)
 	requireOutsidePath(p, QueuePathKey, queuePath, storage.BackupsPath)
 	requireOutsidePath(p, "auth.secret_key_file", secretKeyFile, storage.Path)
-	if tlsStorage != "" {
-		requireOutsidePath(p, "server.tls.storage_path", tlsStorage, storage.Path)
-	}
 }
 
 func normalizedRequired(p *[]string, name, value string) string {
@@ -368,82 +354,6 @@ func parseTrustedCIDRs(p *[]string, values []string) []netip.Prefix {
 		out = append(out, prefix)
 	}
 	return out
-}
-
-func validateNetworkTopology(p *[]string, server ServerConfig) {
-	switch server.TLS.Mode {
-	case TLSModeOff:
-		requireEmptyTLSFields(p, server.TLS)
-	case TLSModeACME:
-		if !validACMEHostname(server.TLS.Hostname) {
-			*p = append(*p, "server.tls.hostname must be a registrable DNS hostname without a wildcard, port, or trailing dot")
-		}
-		validateListenAddress(p, "server.tls.http_listen", server.TLS.HTTPListen)
-		if listenAddressesConflict(server.Listen, server.TLS.HTTPListen) {
-			*p = append(*p, "server.listen and server.tls.http_listen must not conflict")
-		}
-		if address, err := mail.ParseAddress(server.TLS.Email); err != nil || address.Address != server.TLS.Email {
-			*p = append(*p, "server.tls.email must be a valid email address")
-		}
-		requireNonEmpty(p, "server.tls.storage_path", server.TLS.StoragePath)
-	}
-}
-
-func requireEmptyTLSFields(p *[]string, tls TLSConfig) {
-	if tls.Hostname != "" {
-		*p = append(*p, "server.tls.hostname must be empty unless TLS mode is acme")
-	}
-	if tls.HTTPListen != "" {
-		*p = append(*p, "server.tls.http_listen must be empty unless TLS mode is acme")
-	}
-	if tls.Email != "" {
-		*p = append(*p, "server.tls.email must be empty unless TLS mode is acme")
-	}
-	if tls.StoragePath != "" {
-		*p = append(*p, "server.tls.storage_path must be empty unless TLS mode is acme")
-	}
-}
-
-func normalizeHostname(value string) string {
-	value = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(value)), ".")
-	ascii, err := idna.Lookup.ToASCII(value)
-	if err != nil {
-		return value
-	}
-	return strings.ToLower(ascii)
-}
-
-func validACMEHostname(host string) bool {
-	if host == "" ||
-		host == "localhost" ||
-		strings.ContainsAny(host, "*:/") ||
-		net.ParseIP(host) != nil ||
-		!validDomainName(host) {
-		return false
-	}
-	registrable, err := publicsuffix.EffectiveTLDPlusOne(host)
-	return err == nil && registrable == host || err == nil && strings.HasSuffix(host, "."+registrable)
-}
-
-func listenAddressesConflict(left, right string) bool {
-	leftHost, leftPort, leftErr := net.SplitHostPort(left)
-	rightHost, rightPort, rightErr := net.SplitHostPort(right)
-	if leftErr != nil || rightErr != nil || leftPort != rightPort {
-		return false
-	}
-	if leftHost == rightHost || leftHost == "" || rightHost == "" {
-		return true
-	}
-	leftIP, leftIPErr := netip.ParseAddr(leftHost)
-	rightIP, rightIPErr := netip.ParseAddr(rightHost)
-	if leftIPErr != nil || rightIPErr != nil {
-		return strings.EqualFold(leftHost, rightHost)
-	}
-	if leftIP == rightIP {
-		return true
-	}
-	return (leftIP.IsUnspecified() && leftIP.Is4() == rightIP.Is4()) ||
-		(rightIP.IsUnspecified() && rightIP.Is4() == leftIP.Is4())
 }
 
 func requireOutsidePath(p *[]string, name, candidate, root string) {

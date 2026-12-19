@@ -21201,14 +21201,6 @@ export interface components {
             remaining: number;
         };
         RuntimeInfoDTO: {
-            /** Format: date-time */
-            acme_certificate_expires_at?: string;
-            /** @example photos.example.com */
-            acme_certificate_hostname?: string;
-            /** @example active */
-            acme_certificate_status: string;
-            /** Format: date-time */
-            acme_last_managed_at?: string;
             /** @example production */
             environment: string;
             /** @example none */
@@ -21228,8 +21220,6 @@ export interface components {
             server_listen: string;
             /** @example /data/storage */
             storage_location: string;
-            /** @example off */
-            tls_mode: string;
         };
         SearchAssetsRequestDTO: {
             debug?: boolean;

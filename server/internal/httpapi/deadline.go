@@ -46,13 +46,13 @@ func timedOut(err error) bool {
 	return errors.As(err, &ne) && ne.Timeout()
 }
 
-// bodyEdge is the outermost handler of every http.Server newHTTPServer makes
+// bodyEdge is the outermost handler of the http.Server newHTTPServer makes
 // (DESIGN 9.1, amendment 570), so the edge, gin's answers that run no
-// middleware, the SPA fallback and the ACME plain-HTTP listener all run
-// inside it. It enables full duplex on net/http's writer, so net/http reads
-// nothing of the body at header commit; replaces r.Body by its bodyMeter;
-// and hands the handler meterWriter, whose SetReadDeadline only records a
-// bound. Nothing below it can set or clear the connection's read deadline.
+// middleware and the SPA fallback all run inside it. It enables full duplex
+// on net/http's writer, so net/http reads nothing of the body at header
+// commit; replaces r.Body by its bodyMeter; and hands the handler
+// meterWriter, whose SetReadDeadline only records a bound. Nothing below it
+// can set or clear the connection's read deadline.
 type bodyEdge struct {
 	handler http.Handler
 	clock   clock.Clock
