@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: [main]
+        branches: [main, next]
     pull_request:
 
 permissions:
@@ -12,13 +12,10 @@ concurrency:
     group: ci-${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
-# Ownership boundary: this workflow owns triggers, path filters, runner OS,
-# native packages, credentials, caches, Buildx, and artifacts. Repository
-# commands live in the Taskfiles. Workflows call module targets directly
-# (web:test, server:test:ci, web:e2e:up, …). Root ci:* names exist only for
-# real cross-module orchestration (ci:architecture, ci:site, ci:desktop:*).
+# This workflow owns triggers, path filters, runners, native packages and
+# caches; the commands are Task targets, so a step and a local run are the
+# same command.
 jobs:
-    # Detect which subtrees changed so each gate only runs when relevant.
     changes:
         runs-on: ubuntu-latest
         permissions:
@@ -26,19 +23,8 @@ jobs:
             pull-requests: read
         outputs:
             server: ${{ steps.filter.outputs.server }}
-            web: ${{ steps.filter.outputs.web }}
-            web_job: ${{ steps.filter.outputs.web == 'true' || steps.filter.outputs.browser_smoke == 'true' || steps.filter.outputs.auth_e2e == 'true' || steps.filter.outputs.agent_e2e == 'true' || steps.filter.outputs.video_e2e == 'true' || steps.filter.outputs.people_e2e == 'true' || steps.filter.outputs.recovery_e2e == 'true' || steps.filter.outputs.storage_e2e == 'true' }}
-            e2e: ${{ steps.filter.outputs.browser_smoke == 'true' || steps.filter.outputs.auth_e2e == 'true' || steps.filter.outputs.agent_e2e == 'true' || steps.filter.outputs.video_e2e == 'true' || steps.filter.outputs.people_e2e == 'true' || steps.filter.outputs.recovery_e2e == 'true' || steps.filter.outputs.storage_e2e == 'true' }}
-            browser_smoke: ${{ steps.filter.outputs.browser_smoke }}
-            auth_e2e: ${{ steps.filter.outputs.auth_e2e }}
-            agent_e2e: ${{ steps.filter.outputs.agent_e2e }}
-            video_e2e: ${{ steps.filter.outputs.video_e2e }}
-            people_e2e: ${{ steps.filter.outputs.people_e2e }}
-            recovery_e2e: ${{ steps.filter.outputs.recovery_e2e }}
-            storage_e2e: ${{ steps.filter.outputs.storage_e2e }}
-            desktop: ${{ steps.filter.outputs.desktop }}
+            client: ${{ steps.filter.outputs.client }}
             site: ${{ steps.filter.outputs.site }}
-            frontend: ${{ steps.filter.outputs.frontend }}
         steps:
             - uses: actions/checkout@v7
             - uses: dorny/paths-filter@v4
@@ -49,229 +35,9 @@ jobs:
                           - 'server/**'
                           - 'taskfile.yml'
                           - '.github/workflows/ci.yml'
-                      web:
-                          - 'web/**'
-                          - 'taskfile.yml'
-                          - '.github/workflows/ci.yml'
-                      # Keep the required browser gate compact. This filter
-                      # follows only the low-cost first-party journeys; heavier
-                      # auth, video, and recovery suites have narrower filters
-                      # below and share the same one-time E2E environment.
-                      browser_smoke:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'web/e2e/compose*.yml'
-                          - 'server/Dockerfile'
-                          - 'server/go.mod'
-                          - 'server/go.sum'
-                          - 'server/migrations/**'
-                          - 'server/tools/fakelumen/**'
-                          - 'server/internal/api/assets/**'
-                          - 'server/internal/api/assetbrowse/**'
-                          - 'server/internal/api/assetmedia/**'
-                          - 'server/internal/api/assetquery/**'
-                          - 'server/internal/api/uploads/**'
-                          - 'server/internal/api/sharing/**'
-                          - 'server/internal/api/storage/**'
-                          - 'server/internal/catalog/repo/queries/assets_*.sql'
-                          - 'server/internal/ingest/processors/asset_*.go'
-                          - 'server/internal/ingest/processors/discover_task*.go'
-                          - 'server/internal/ingest/processors/ingest_task*.go'
-                          - 'server/internal/ingest/processors/metadata_task*.go'
-                          - 'server/internal/ingest/processors/photo_helpers*.go'
-                          - 'server/internal/ingest/processors/thumbnail_task*.go'
-                          - 'server/internal/ingest/processors/transcode_task*.go'
-                          - 'server/internal/ingest/queue/ingest_*.go'
-                          - 'server/internal/ingest/queue/media_*.go'
-                          - 'server/internal/ingest/queue/retry_asset_worker.go'
-                          - 'server/internal/ingest/queue/queue_setup*.go'
-                          - 'server/internal/work/jobs/**'
-                          - 'server/internal/assets/album.go'
-                          - 'server/internal/assets/service*.go'
-                          - 'server/internal/sharing/**'
-                          - 'server/internal/ingest/sourcing/**'
-                          - 'server/internal/storage/**'
-                          - 'web/playwright.config.ts'
-                          - 'web/package.json'
-                          - 'web/pnpm-lock.yaml'
-                          - 'web/e2e/fixtures/**'
-                          - 'web/e2e/pages/**'
-                          - 'web/e2e/support/**'
-                          - 'web/e2e/specs/capabilities.spec.ts'
-                          - 'web/e2e/specs/language-switch.spec.ts'
-                          - 'web/e2e/specs/login.spec.ts'
-                          - 'web/e2e/specs/scan.spec.ts'
-                          - 'web/e2e/specs/share-links.spec.ts'
-                          - 'web/e2e/specs/storage-admin.spec.ts'
-                          - 'web/e2e/specs/upload.spec.ts'
-                          - 'web/src/app/**'
-                          - 'web/src/ui/**'
-                          - 'web/src/components/**'
-                          - 'web/src/contexts/WorkerProvider.tsx'
-                          - 'web/src/features/assets/**'
-                          - 'web/src/features/collections/**'
-                          - 'web/src/features/manage/**'
-                          - 'web/src/features/repositories/**'
-                          - 'web/src/features/share/**'
-                          - 'web/src/features/upload/**'
-                          - 'web/src/lib/assets/**'
-                          - 'web/src/lib/http-commons/**'
-                          - 'web/src/lib/i18n.tsx'
-                          - 'web/src/lib/preferences/**'
-                          - 'web/src/locales/**'
-                          - 'web/src/features/settings/flows/appearance/**'
-                      auth_e2e:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'web/e2e/compose*.yml'
-                          - 'server/config/**'
-                          - 'server/internal/api/auth/**'
-                          - 'server/internal/api/ratelimit/**'
-                          - 'server/internal/api/security_test.go'
-                          - 'server/internal/auth/**'
-                          - 'web/e2e/specs/auth-session.spec.ts'
-                          - 'web/e2e/specs/auth-totp-bootstrap.spec.ts'
-                          - 'web/e2e/support/server.e2e.toml'
-                          - 'web/e2e/support/totp.ts'
-                          - 'web/src/features/auth/**'
-                          - 'web/src/lib/http-commons/auth.ts'
-                          - 'web/src/lib/http-commons/client.ts'
-                      agent_e2e:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'web/package.json'
-                          - 'web/pnpm-lock.yaml'
-                          - 'web/playwright.config.ts'
-                          - 'web/e2e/compose*.yml'
-                          - 'web/e2e/fixtures/**'
-                          - 'web/e2e/pages/**'
-                          - 'web/e2e/support/**'
-                          - 'web/e2e/specs/agent-trust.spec.ts'
-                          - 'web/e2e/specs/agent-runtime.spec.ts'
-                          - 'web/e2e/specs/music-agent.spec.ts'
-                          - 'web/src/app/**'
-                          - 'web/src/components/agent/**'
-                          - 'web/src/ui/agent/**'
-                          - 'web/src/features/auth/modules/access/**'
-                          - 'web/src/features/lumilio/**'
-                          - 'web/src/lib/capabilities/**'
-                          - 'web/src/lib/http-commons/**'
-                          - 'web/src/locales/**'
-                          - 'server/internal/agent/**'
-                          - 'server/internal/api/router.go'
-                          - 'server/internal/api/setup_guards.go'
-                          - 'server/internal/api/agent/**'
-                          - 'server/internal/api/system/capabilities*.go'
-                          - 'server/internal/foundation/settings/**'
-                          - 'server/internal/system/settings*.go'
-                          - 'server/internal/llm/**'
-                          - 'server/tools/fakeollama/**'
-                          - 'server/migrations/**'
-
-                      video_e2e:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'web/e2e/compose*.yml'
-                          - 'server/internal/ingest/processors/video*.go'
-                          - 'server/internal/ingest/processors/*transcode*.go'
-                          - 'server/internal/search/**'
-                          - 'server/internal/ingest/queue/ml_config_provider.go'
-                          - 'server/internal/work/jobs/types.go'
-                          - 'web/e2e/specs/video-semantic*.spec.ts'
-                          - 'web/e2e/support/fakelumen.Dockerfile'
-                          - 'server/tools/fakelumen/**'
-                          - 'web/src/features/assets/flows/viewer/media/**'
-                          - 'web/src/features/assets/model/browseItems.ts'
-                          - 'web/src/features/monitor/api/useAssetIndexing.ts'
-                          - 'web/src/features/settings/flows/ai/**'
-                      # Replays recorded Hub face recognition for the demo
-                      # profile portraits; the slice also syncs that profile.
-                      people_e2e:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'assets.lock.json'
-                          - 'server/Dockerfile'
-                          - 'server/go.mod'
-                          - 'server/go.sum'
-                          - 'server/migrations/**'
-                          - 'server/tools/fakelumen/**'
-                          - 'server/internal/api/people/**'
-                          - 'server/internal/catalog/repo/queries/face*.sql'
-                          - 'server/internal/ingest/queue/enrichment_*.go'
-                          - 'server/internal/people/**'
-                          - 'server/internal/lumen/service.go'
-                          - 'web/playwright.config.ts'
-                          - 'web/package.json'
-                          - 'web/pnpm-lock.yaml'
-                          - 'web/scripts/assets-sync.ts'
-                          - 'web/e2e/compose*.yml'
-                          - 'web/e2e/fixtures/**'
-                          - 'web/e2e/pages/**'
-                          - 'web/e2e/support/**'
-                          - 'web/e2e/specs/people-*.spec.ts'
-                          - 'web/src/components/collection/**'
-                          - 'web/src/components/ui/Modal.tsx'
-                          - 'web/src/features/people/**'
-                          - 'web/src/lib/http-commons/**'
-                          - 'web/src/locales/**'
-                      recovery_e2e:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'web/e2e/compose*.yml'
-                          - 'server/Dockerfile'
-                          - 'server/app/**'
-                          - 'server/internal/api/router.go'
-                          - 'server/internal/catalog/backup/**'
-                          - 'server/internal/ingest/queue/db_backup_worker.go'
-                          - 'server/internal/system/backup.go'
-                          - 'server/internal/api/system/backup*.go'
-                          - 'web/e2e/specs/backup-recovery.spec.ts'
-                          - 'web/src/features/settings/api/useBackups.ts'
-                          - 'web/src/features/settings/flows/server/BackupSection.tsx'
-                          - 'web/src/lib/http-commons/**'
-                          - 'web/src/locales/**'
-                      # Storage lifecycle recovery: candidates, reconnect, copy,
-                      # rename, private recovery and held Trash, and a reinstall
-                      # that adopts the retained Primary Repository. The slice
-                      # drives the storage commands, the setup review and the
-                      # Trash through the Web, and it empties the app-state
-                      # volume, so it runs after every other slice.
-                      storage_e2e:
-                          - '.github/workflows/ci.yml'
-                          - 'taskfile.yml'
-                          - 'web/taskfile.yml'
-                          - 'web/e2e/compose*.yml'
-                          - 'server/Dockerfile'
-                          - 'server/docker-entrypoint.go'
-                          - 'server/app/**'
-                          - 'server/internal/api/router.go'
-                          - 'server/internal/api/storage/**'
-                          - 'server/internal/api/system/setup*.go'
-                          - 'server/internal/api/assets/lifecycle.go'
-                          - 'server/internal/storage/**'
-                          - 'server/internal/assets/service.go'
-                          - 'web/e2e/fixtures/**'
-                          - 'web/e2e/pages/**'
-                          - 'web/e2e/support/**'
-                          - 'web/e2e/specs/storage-recovery.spec.ts'
-                          - 'web/src/features/auth/flows/bootstrap/**'
-                          - 'web/src/features/auth/flows/primary-setup/**'
-                          - 'web/src/features/auth/modules/access/**'
-                          - 'web/src/features/assets/flows/lifecycle/**'
-                          - 'web/src/features/repositories/**'
-                          - 'web/src/lib/assets/**'
-                          - 'web/src/lib/http-commons/**'
-                          - 'web/src/locales/**'
-                      desktop:
-                          - '.github/workflows/release.yml'
-                          - 'desktop/**'
-                          - 'server/**'
+                      client:
+                          - 'client/**'
+                          - 'server/internal/httpapi/openapi.json'
                           - 'taskfile.yml'
                           - '.github/workflows/ci.yml'
                       site:
@@ -279,21 +45,31 @@ jobs:
                           - 'deploy/compose/lumi.compose.yml'
                           - 'taskfile.yml'
                           - '.github/workflows/ci.yml'
-                      # The nsh rewrite (docs/exec-plans/active/frontend-nsh-rewrite.md)
-                      # also reads the frozen web/ routes and locales it pins.
-                      frontend:
-                          - 'frontend/**'
-                          - 'web/src/app/router/routes.tsx'
-                          - 'web/src/locales/**'
-                          - 'web/src/lib/http-commons/schema.d.ts'
-                          - 'web/src/lib/http-commons/problemRecovery.ts'
-                          - 'web/src/ui/icon/source/**'
-                          - 'web/src/wasm/blake3/**'
-                          - 'taskfile.yml'
-                          - '.github/workflows/ci.yml'
 
-    architecture:
-        name: terminology, Compose, and catalog gates
+    # Terminology, the tools module, Compose and the two pins: cheap, and
+    # they read every part of the repository, so they always run.
+    repository:
+        name: repository gates
+        needs: changes
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: tools/go.mod
+                  cache-dependency-path: tools/go.sum
+
+            - name: Run the repository gates
+              run: task ci:repository
+
+    generated:
+        name: generated files
         needs: changes
         runs-on: ubuntu-latest
         steps:
@@ -307,67 +83,25 @@ jobs:
             - uses: actions/setup-go@v6
               with:
                   go-version-file: server/go.mod
-                  cache-dependency-path: |
-                      server/go.sum
-                      desktop/go.sum
+                  cache-dependency-path: server/go.sum
 
-            - name: Run terminology, Compose, and catalog gates
-              run: task ci:architecture
-
-    generated:
-        name: generated artifacts
-        needs: changes
-        permissions:
-            contents: read
-            packages: read
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            # The Atlas type-checks Server and Desktop with go/packages: it needs
-            # the newest toolchain any module declares (Desktop's) and the
-            # Server's CGo headers, exactly like a build.
-            - uses: actions/setup-go@v6
-              with:
-                  go-version-file: desktop/go.mod
-                  cache-dependency-path: |
-                      server/go.sum
-                      desktop/go.sum
-
-            - name: Install libvips, libraw, and SQLite headers
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y --no-install-recommends libvips-dev libraw-dev libsqlite3-dev
-
+            # Vite+ provides Node and pnpm for the client and the site; each
+            # installs its own workspace, so skip the action's root install.
             - uses: voidzero-dev/setup-vp@v1
               with:
                   node-version: '24'
-                  # Vite+ workspaces live in web/ and site/,
-                  # never the repo root, so each job's Taskfile target runs the
-                  # workspace-scoped `vp install`. Disable the action's implicit
-                  # root `vp install`: it has no root package.json to install and
-                  # newer vp fails there with an npm ENOENT (root-level caching
-                  # was already a no-op for the same reason).
                   run-install: false
 
-            - name: Install generators
+            - name: Install the generators
               run: |
-                  task web:install:ci
+                  task client:install:ci
                   task site:install:ci
 
-            - name: Verify generated artifacts are fresh
+            - name: Verify the generated files are fresh
               run: task verify:generated
 
-    # Linux is the standalone Server deployment target. macOS and Windows run
-    # the same complete Server suite below as part of their Desktop App gates,
-    # because the App hosts server/app in-process rather than a smaller runtime.
-    server-linux:
-        name: server linux (Task)
+    server:
+        name: server
         needs: changes
         if: needs.changes.outputs.server == 'true'
         runs-on: ubuntu-latest
@@ -384,442 +118,25 @@ jobs:
                   go-version-file: server/go.mod
                   cache-dependency-path: server/go.sum
 
-            # CGO headers for govips, libraw, and the vendored Vec1 source; the
-            # libheif plugins cover AVIF/HEIC export (libvips loads them lazily).
-            - name: Install libvips, libraw, and SQLite headers
+            # cgo headers for govips, libraw and SQLite; the libheif plugins
+            # cover AVIF and HEIC export.
+            - name: Install libvips, libraw and SQLite headers
               run: |
                   sudo apt-get update
                   sudo apt-get install -y --no-install-recommends libvips-dev libraw-dev libsqlite3-dev libheif-plugin-aomenc libheif-plugin-libde265
 
-            - name: Run Server CI gate
+            - name: Run the server gate
               run: task server:test:ci
 
-            - name: Run Server concurrency gate
-              run: task server:test:concurrency:ci
-
-    # Volume semantics (R11): the scan index keys each Repository under the
-    # name rule of the volume that holds it. Both jobs format and mount real
-    # filesystem images, name them in LUMILIO_VOLUME_FIXTURES, and run the
-    # Server tests that measure the rule and reconnect across volumes. The
-    # image list is the supported-volume list; add an image here and its row
-    # in server/internal/storage/testfixture/volumes.go together.
-    server-volumes-linux:
-        name: server volume semantics (Linux filesystem images)
+    # nsh is pinned to one release, its tarball checked against the digest
+    # (the Dockerfile pins the same release). The Rust ext/ and crates/ need
+    # wasm32-unknown-unknown and clang/llvm for the C they compile; an app
+    # with a Rust ext builds nsh's runtime from source into client/target,
+    # which is cached.
+    client:
+        name: client (nsh)
         needs: changes
-        if: needs.changes.outputs.server == 'true'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: actions/setup-go@v6
-              with:
-                  go-version-file: server/go.mod
-                  cache-dependency-path: server/go.sum
-
-            - name: Install libvips, libraw, SQLite headers, and filesystem tools
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y --no-install-recommends libvips-dev libraw-dev libsqlite3-dev libheif-plugin-aomenc libheif-plugin-libde265 dosfstools exfatprogs e2fsprogs
-
-            # Every image is 2 GiB: the Server pauses a Repository for low
-            # space below a 512 MiB margin, so a smaller volume would refuse
-            # the test uploads. FAT32 and exFAT are mounted for the runner
-            # user; ext4 roots are handed over with chown. The case-folding ext4 image carries the
-            # feature flag, and the +F directory inside it is the tree the
-            # tests use, since ext4 folds case per directory.
-            - name: Format and mount filesystem images
-              run: |
-                  set -eu
-                  volumes="$RUNNER_TEMP/volumes"
-                  mkdir -p "$volumes"
-                  user_id="$(id -u)"
-                  group_id="$(id -g)"
-                  truncate -s 2G "$volumes/vfat.img"
-                  mkfs.vfat -F 32 "$volumes/vfat.img" >/dev/null
-                  mkdir -p "$volumes/vfat"
-                  sudo mount -o "loop,uid=$user_id,gid=$group_id" "$volumes/vfat.img" "$volumes/vfat"
-                  truncate -s 2G "$volumes/exfat.img"
-                  mkfs.exfat "$volumes/exfat.img" >/dev/null
-                  mkdir -p "$volumes/exfat"
-                  sudo mount -o "loop,uid=$user_id,gid=$group_id" "$volumes/exfat.img" "$volumes/exfat"
-                  truncate -s 2G "$volumes/ext4.img"
-                  mkfs.ext4 -q "$volumes/ext4.img"
-                  mkdir -p "$volumes/ext4"
-                  sudo mount -o loop "$volumes/ext4.img" "$volumes/ext4"
-                  sudo chown "$user_id:$group_id" "$volumes/ext4"
-                  truncate -s 2G "$volumes/casefold.img"
-                  mkfs.ext4 -q -O casefold -E encoding=utf8 "$volumes/casefold.img"
-                  mkdir -p "$volumes/casefold"
-                  sudo mount -o loop "$volumes/casefold.img" "$volumes/casefold"
-                  sudo mkdir "$volumes/casefold/tree"
-                  sudo chattr +F "$volumes/casefold/tree"
-                  sudo chown "$user_id:$group_id" "$volumes/casefold/tree"
-                  mount | grep "$volumes"
-                  echo "LUMILIO_VOLUME_FIXTURES=vfat=$volumes/vfat;exfat=$volumes/exfat;ext4=$volumes/ext4;casefold=$volumes/casefold/tree" >> "$GITHUB_ENV"
-
-            - name: Run Server volume-semantics gate
-              run: task server:test:volumes
-
-    server-volumes-macos:
-        name: server volume semantics (macOS filesystem images)
-        needs: changes
-        if: needs.changes.outputs.server == 'true'
-        runs-on: macos-15
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: actions/setup-go@v6
-              with:
-                  go-version-file: server/go.mod
-                  cache-dependency-path: server/go.sum
-
-            - name: Install libvips and libraw
-              run: brew install vips libraw
-
-            # vips names libarchive in its pkg-config file, and Homebrew keeps
-            # libarchive keg-only because macOS provides one, so its .pc is
-            # off the default search path.
-            - name: Put keg-only libarchive on the pkg-config path
-              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
-
-            - name: Create and attach filesystem images
-              run: |
-                  set -eu
-                  volumes="$RUNNER_TEMP/volumes"
-                  mkdir -p "$volumes"
-                  attach() {
-                      kind="$1"
-                      filesystem="$2"
-                      layout="$3"
-                      echo "== $kind ($filesystem, $layout)"
-                      hdiutil create -size 2g -fs "$filesystem" -layout "$layout" -volname "lumilio-$kind" "$volumes/$kind.dmg"
-                      mkdir -p "$volumes/$kind"
-                      hdiutil attach -nobrowse -mountpoint "$volumes/$kind" "$volumes/$kind.dmg"
-                      ls -la "$volumes/$kind"
-                  }
-                  attach apfs "APFS" GPTSPUD
-                  attach apfs-sensitive "Case-sensitive APFS" GPTSPUD
-                  attach hfsplus "HFS+" GPTSPUD
-                  # hdiutil refuses to format ExFAT itself on current macOS
-                  # ("create failed - Operation not permitted"), so the image
-                  # is created blank, attached without mounting, formatted
-                  # with newfs_exfat, and mounted at the fixture path.
-                  echo "== exfat-darwin (ExFAT via newfs_exfat)"
-                  hdiutil create -size 2g -layout NONE "$volumes/exfat-darwin.dmg"
-                  device="$(hdiutil attach -nomount "$volumes/exfat-darwin.dmg" | awk 'NR == 1 { print $1 }')"
-                  echo "attached blank image as $device"
-                  sudo newfs_exfat -v LUMILIO "$device"
-                  mkdir -p "$volumes/exfat-darwin"
-                  sudo diskutil mount -mountPoint "$volumes/exfat-darwin" "$device"
-                  ls -la "$volumes/exfat-darwin"
-                  touch "$volumes/exfat-darwin/.writable" && rm "$volumes/exfat-darwin/.writable"
-                  mount | grep "$volumes"
-                  echo "LUMILIO_VOLUME_FIXTURES=apfs=$volumes/apfs;apfs-sensitive=$volumes/apfs-sensitive;hfsplus=$volumes/hfsplus;exfat-darwin=$volumes/exfat-darwin" >> "$GITHUB_ENV"
-
-            - name: Run Server volume-semantics gate
-              run: task server:test:volumes
-
-    web:
-        name: web (Task)
-        needs: changes
-        if: needs.changes.outputs.web_job == 'true'
-        # Pinned like the release workflows: `ubuntu-latest` moved to 26.04 on
-        # 2026-10-21 and the pinned Playwright refuses to install Chromium
-        # there ("does not support chromium on ubuntu26.04-x64").
-        runs-on: ubuntu-24.04
-        permissions:
-            contents: read
-            packages: read
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: voidzero-dev/setup-vp@v1
-              with:
-                  node-version: '24'
-                  # Vite+ workspaces live in web/ and site/,
-                  # never the repo root, so each job's Taskfile target runs the
-                  # workspace-scoped `vp install`. Disable the action's implicit
-                  # root `vp install`: it has no root package.json to install and
-                  # newer vp fails there with an npm ENOENT (root-level caching
-                  # was already a no-op for the same reason).
-                  run-install: false
-
-            - name: Install dependencies
-              run: task web:install:ci
-
-            # Keyed on the lockfile, which changes when the Playwright version
-            # does. A hit still needs `install-deps` for the apt libraries the
-            # browser links against; the commands themselves live in the Web
-            # Taskfile (playwright:install / playwright:install:deps).
-            - name: Cache Playwright browsers
-              id: playwright-cache
-              uses: actions/cache@v4
-              with:
-                  path: ~/.cache/ms-playwright
-                  key: playwright-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
-
-            - name: Install Playwright Chromium
-              if: steps.playwright-cache.outputs.cache-hit != 'true'
-              run: task web:playwright:install
-
-            - name: Install Playwright browser system dependencies
-              if: steps.playwright-cache.outputs.cache-hit == 'true'
-              run: task web:playwright:install:deps
-
-            - name: Run Web checks and unit tests
-              if: needs.changes.outputs.web == 'true'
-              run: task web:test
-
-            # A docker-container builder plus the ACTIONS_* runtime env let the
-            # E2E image builds read and write the GitHub Actions layer cache;
-            # web/e2e/compose.ci.yml wires the cache in per service.
-            - uses: docker/setup-buildx-action@v3
-              if: needs.changes.outputs.e2e == 'true'
-            - uses: crazy-max/ghaction-github-runtime@v3
-              if: needs.changes.outputs.e2e == 'true'
-
-            - name: Start isolated E2E environment
-              if: needs.changes.outputs.e2e == 'true'
-              run: task web:e2e:up
-              env:
-                  LUMILIO_E2E_COMPOSE_EXTRA: web/e2e/compose.ci.yml
-
-            - name: Run first-admin TOTP bootstrap regression
-              if: needs.changes.outputs.auth_e2e == 'true'
-              run: task web:test:auth-totp
-
-            - name: Run Chromium smoke
-              if: needs.changes.outputs.browser_smoke == 'true'
-              run: task web:test:browser
-
-            - name: Run authentication hardening regression
-              if: needs.changes.outputs.auth_e2e == 'true'
-              run: task web:test:auth-hardening
-
-            - name: Run Lumilio Agent trust-contract regression
-              if: needs.changes.outputs.agent_e2e == 'true'
-              run: task web:test:agent-trust
-
-            - name: Run Lumilio Agent runtime regression
-              if: needs.changes.outputs.agent_e2e == 'true'
-              run: task web:test:agent-runtime
-
-            - name: Run video semantic regression
-              if: needs.changes.outputs.video_e2e == 'true'
-              run: task web:test:video-semantic
-
-            - name: Run People merge regression
-              if: needs.changes.outputs.people_e2e == 'true'
-              run: task web:test:people
-
-            - name: Run database backup and recovery regression
-              if: needs.changes.outputs.recovery_e2e == 'true'
-              run: task web:test:backup-recovery
-
-            # Last on purpose: its reinstall scenario empties the app-state
-            # volume and re-bootstraps the instance.
-            - name: Run storage lifecycle recovery regression
-              if: needs.changes.outputs.storage_e2e == 'true'
-              run: task web:test:storage-recovery
-
-            - name: Capture E2E service logs
-              if: ${{ failure() && needs.changes.outputs.e2e == 'true' }}
-              run: |
-                  mkdir -p web/test-results
-                  cd web
-                  vp run e2e:logs > test-results/services.log
-
-            - name: Upload Playwright diagnostics
-              if: ${{ failure() && needs.changes.outputs.e2e == 'true' }}
-              uses: actions/upload-artifact@v7
-              with:
-                  name: playwright-smoke-${{ github.run_id }}
-                  path: |
-                      web/playwright-report/
-                      web/test-results/
-                  if-no-files-found: ignore
-                  retention-days: 7
-
-            - name: Stop isolated E2E environment
-              if: ${{ always() && needs.changes.outputs.e2e == 'true' }}
-              run: task web:e2e:down
-
-    # macOS and Windows intentionally validate the same product surface:
-    # complete embedded Server tests, complete Desktop tests, and a native CGo
-    # build. Only dependency/toolchain setup and platform-specific test files
-    # differ between the two jobs.
-    desktop-macos:
-        name: desktop macos (tests + CGo build)
-        needs: changes
-        if: needs.changes.outputs.desktop == 'true'
-        runs-on: macos-15
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: actions/setup-go@v6
-              with:
-                  go-version-file: desktop/go.mod
-                  cache-dependency-path: |
-                      desktop/go.sum
-                      server/go.sum
-
-            # `desktop:panel:check` runs the MyGo CLI, which evaluates
-            # desktop/mygo.config.ts with Node. The Desktop module has no
-            # JavaScript dependencies to install.
-            - uses: actions/setup-node@v6
-              with:
-                  node-version: '24'
-
-            # CGO deps: both the complete Server suite and the Desktop module
-            # compile govips/libraw. SQLite, FTS5, and Vec1 are linked into the
-            # test binary, so no database service is staged.
-            # ffmpeg/exiftool are required because Desktop hostProjection writes
-            # absolute tools.* paths into the strict runtime manifest; CI has no
-            # app bundle, so LookPath must resolve development installs.
-            - name: Install libvips, libraw, and media tools
-              run: brew install vips libraw ffmpeg exiftool
-
-            # vips names libarchive in its pkg-config file, and Homebrew keeps
-            # libarchive keg-only because macOS provides one, so its .pc is
-            # off the default search path.
-            - name: Put keg-only libarchive on the pkg-config path
-              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
-
-            - name: Run native Desktop CI gate
-              run: task ci:desktop:native
-
-    # Windows uses the same test/build scope as macOS, but runs Go inside the
-    # MSYS2 UCRT64 environment that supplies the release CGo toolchain.
-    #
-    # This job depends on an external toolchain (msys2 package availability), so
-    # if it starts failing for reasons unrelated to a change, fix or pin the
-    # toolchain — do not quietly restore continue-on-error.
-    desktop-windows:
-        name: desktop windows (tests + CGo build)
-        needs: changes
-        if: needs.changes.outputs.desktop == 'true'
-        runs-on: windows-2025
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: msys2/setup-msys2@v2
-              with:
-                  msystem: UCRT64
-                  update: false
-                  # Keep tools installed by Windows actions, especially Task,
-                  # visible inside the MSYS2 shell used by the native gate.
-                  path-type: inherit
-                  install: >-
-                      git
-                      mingw-w64-ucrt-x86_64-go
-                      mingw-w64-ucrt-x86_64-gcc
-                      mingw-w64-ucrt-x86_64-pkgconf
-                      mingw-w64-ucrt-x86_64-sqlite3
-                      mingw-w64-ucrt-x86_64-libvips
-                      mingw-w64-ucrt-x86_64-libraw
-                      mingw-w64-ucrt-x86_64-ffmpeg
-
-            # `desktop:panel:check` runs the MyGo CLI, which evaluates
-            # desktop/mygo.config.ts with Node. `path-type: inherit` makes this
-            # Node visible inside the MSYS2 shell of the native gate.
-            - uses: actions/setup-node@v6
-              with:
-                  node-version: '24'
-
-            # MSYS2 ships ffmpeg/ffprobe but not exiftool. Desktop hostProjection
-            # only needs a resolvable absolute path for strict manifest load in
-            # tests; create a no-op stub so LookPath succeeds. Keep the stub
-            # under the workspace so MSYS2 PATH does not depend on Windows
-            # RUNNER_TEMP orthography.
-            - name: Provide exiftool stub for Desktop tests
-              shell: msys2 {0}
-              run: |
-                  stub_dir="$(pwd)/.cache/lumilio-tool-stubs"
-                  mkdir -p "${stub_dir}"
-                  printf '%s\n' '#!/bin/sh' 'exit 0' > "${stub_dir}/exiftool"
-                  printf '%s\n' '#!/bin/sh' 'exit 0' > "${stub_dir}/exiftool.exe"
-                  chmod +x "${stub_dir}/exiftool" "${stub_dir}/exiftool.exe"
-                  echo "LUMILIO_TOOL_STUBS=${stub_dir}" >> "${GITHUB_ENV}"
-                  export PATH="${stub_dir}:${PATH}"
-                  command -v ffmpeg
-                  command -v ffprobe
-                  command -v exiftool
-
-            - name: Run native Desktop CI gate
-              shell: msys2 {0}
-              run: |
-                  # desktop/go.mod names the Go release MyGo needs. Let the go
-                  # command fetch it when the MSYS2 package is older.
-                  export GOTOOLCHAIN=auto
-                  go version
-                  pkgconf --modversion vips libraw
-                  export PATH="${LUMILIO_TOOL_STUBS}:${PATH}"
-                  task ci:desktop:native
-
-    site:
-        name: site (vitepress build)
-        needs: changes
-        if: needs.changes.outputs.site == 'true'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            # setup-vp provisions the runtime, the package manager pinned by
-            # site/package.json, and install caching, so pnpm needs no separate
-            # corepack or setup-node step.
-            - uses: voidzero-dev/setup-vp@v1
-              with:
-                  node-version: '24'
-                  # Vite+ workspaces live in web/ and site/,
-                  # never the repo root, so each job's Taskfile target runs the
-                  # workspace-scoped `vp install`. Disable the action's implicit
-                  # root `vp install`: it has no root package.json to install and
-                  # newer vp fails there with an npm ENOENT (root-level caching
-                  # was already a no-op for the same reason).
-                  run-install: false
-
-            - name: Install and build docs site
-              run: task ci:site
-
-    # The nsh 0.10 frontend (frontend/). nsh is pinned to one release and its
-    # tarball checked against the digest below (plan contract 4). The Rust
-    # ext/ and crates/ need the wasm32-unknown-unknown target and `clang llvm`
-    # (zstd-sys's C for wasm32 and llvm-ar, plan S14). An app with a Rust ext
-    # builds nsh's runtime from source into frontend/target: cached below.
-    frontend:
-        name: frontend (nsh)
-        needs: changes
-        if: needs.changes.outputs.frontend == 'true'
+        if: needs.changes.outputs.client == 'true'
         runs-on: ubuntu-24.04
         env:
             NSH_VERSION: v0.10.1
@@ -872,104 +189,95 @@ jobs:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
-                      frontend/target
-                      frontend/crates/*/target
-                  key: frontend-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('frontend/nsh.lock', 'frontend/ext/**/Cargo.toml', 'frontend/crates/**/Cargo.toml', 'frontend/ext/**/*.rs', 'frontend/crates/**/*.rs') }}
+                      client/target
+                      client/crates/*/target
+                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', 'client/ext/**/*.rs', 'client/crates/**/*.rs') }}
                   restore-keys: |
-                      frontend-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
+                      client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
 
             - name: Install dependencies
-              run: task frontend:install:ci
+              run: task client:install:ci
 
             - name: Check
-              run: task frontend:check
+              run: task client:check
 
             - name: Headless tests
-              run: task frontend:test
+              run: task client:test
 
             - name: Web-engine tests
-              run: task frontend:test:web CHROME_PATH="$(command -v google-chrome)"
+              run: task client:test:web CHROME_PATH="$(command -v google-chrome)"
 
             - name: Package
-              run: task frontend:package
+              run: task client:package
 
-    # This is the single stable branch-protection check. It always runs, even
-    # when a path-filtered job is skipped, and verifies that every job which was
-    # expected for this change actually succeeded.
+    site:
+        name: site (VitePress build)
+        needs: changes
+        if: needs.changes.outputs.site == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            # setup-vp provides Node and the package manager site/package.json
+            # pins.
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - name: Install, check and build the site
+              run: task ci:site
+
+    # The one branch-protection check. It always runs, even when a
+    # path-filtered job is skipped, and requires every job that applied to
+    # the change to have succeeded.
     ci-required:
         name: CI required
         if: always()
-        needs:
-            - changes
-            - architecture
-            - generated
-            - server-linux
-            - server-volumes-linux
-            - server-volumes-macos
-            - web
-            - desktop-macos
-            - desktop-windows
-            - site
-            - frontend
+        needs: [changes, repository, generated, server, client, site]
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
               env:
                   CHANGES_RESULT: ${{ needs.changes.result }}
-                  ARCHITECTURE_RESULT: ${{ needs.architecture.result }}
+                  REPOSITORY_RESULT: ${{ needs.repository.result }}
                   GENERATED_RESULT: ${{ needs.generated.result }}
                   SERVER_CHANGED: ${{ needs.changes.outputs.server }}
-                  SERVER_RESULT: ${{ needs.server-linux.result }}
-                  SERVER_VOLUMES_LINUX_RESULT: ${{ needs.server-volumes-linux.result }}
-                  SERVER_VOLUMES_MACOS_RESULT: ${{ needs.server-volumes-macos.result }}
-                  WEB_REQUIRED: ${{ needs.changes.outputs.web_job }}
-                  WEB_RESULT: ${{ needs.web.result }}
-                  DESKTOP_CHANGED: ${{ needs.changes.outputs.desktop }}
-                  DESKTOP_MACOS_RESULT: ${{ needs.desktop-macos.result }}
-                  DESKTOP_WINDOWS_RESULT: ${{ needs.desktop-windows.result }}
+                  SERVER_RESULT: ${{ needs.server.result }}
+                  CLIENT_CHANGED: ${{ needs.changes.outputs.client }}
+                  CLIENT_RESULT: ${{ needs.client.result }}
                   SITE_CHANGED: ${{ needs.changes.outputs.site }}
                   SITE_RESULT: ${{ needs.site.result }}
-                  FRONTEND_CHANGED: ${{ needs.changes.outputs.frontend }}
-                  FRONTEND_RESULT: ${{ needs.frontend.result }}
               run: |
                   set -eu
 
-                  if [ "$CHANGES_RESULT" != "success" ]; then
-                      echo "::error::changes job finished with $CHANGES_RESULT"
-                      exit 1
-                  fi
-
-                  if [ "$ARCHITECTURE_RESULT" != "success" ]; then
-                      echo "::error::architecture finished with $ARCHITECTURE_RESULT"
-                      exit 1
-                  fi
-
-                  if [ "$GENERATED_RESULT" != "success" ]; then
-                      echo "::error::generated artifacts finished with $GENERATED_RESULT"
-                      exit 1
-                  fi
+                  require() {
+                      if [ "$2" != "success" ]; then
+                          echo "::error::$1 finished with $2"
+                          return 1
+                      fi
+                  }
 
                   check_job() {
                       label="$1"
                       changed="$2"
                       result="$3"
-
                       if [ "$changed" = "true" ]; then
-                          if [ "$result" != "success" ]; then
-                              echo "::error::$label was required but finished with $result"
-                              return 1
-                          fi
+                          require "$label" "$result"
                       elif [ "$result" != "skipped" ]; then
                           echo "::error::$label was not required but finished with $result"
                           return 1
                       fi
                   }
 
-                  check_job "server linux" "$SERVER_CHANGED" "$SERVER_RESULT"
-                  check_job "server volume semantics (Linux)" "$SERVER_CHANGED" "$SERVER_VOLUMES_LINUX_RESULT"
-                  check_job "server volume semantics (macOS)" "$SERVER_CHANGED" "$SERVER_VOLUMES_MACOS_RESULT"
-                  check_job "web" "$WEB_REQUIRED" "$WEB_RESULT"
-                  check_job "desktop macos" "$DESKTOP_CHANGED" "$DESKTOP_MACOS_RESULT"
-                  check_job "desktop windows" "$DESKTOP_CHANGED" "$DESKTOP_WINDOWS_RESULT"
-                  check_job "site" "$SITE_CHANGED" "$SITE_RESULT"
-                  check_job "frontend" "$FRONTEND_CHANGED" "$FRONTEND_RESULT"
+                  require changes "$CHANGES_RESULT"
+                  require "repository gates" "$REPOSITORY_RESULT"
+                  require "generated files" "$GENERATED_RESULT"
+                  check_job server "$SERVER_CHANGED" "$SERVER_RESULT"
+                  check_job client "$CLIENT_CHANGED" "$CLIENT_RESULT"
+                  check_job site "$SITE_CHANGED" "$SITE_RESULT"

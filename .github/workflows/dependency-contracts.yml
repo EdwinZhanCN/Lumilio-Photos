@@ -8,9 +8,8 @@ on:
       - 'taskfile.yml'
       - 'assets.lock.json'
       - 'lumen.lock.json'
-      - 'server/tools/assetslock/**'
-      - 'server/tools/lumenlock/**'
-      - 'desktop/internal/lumen/release_catalog.go'
+      - 'tools/assetslock/**'
+      - 'tools/lumenlock/**'
       - 'deploy/compose/compose.yml'
       - 'deploy/compose/lumi.compose.yml'
 
@@ -32,7 +31,7 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version-file: server/go.mod
+          go-version-file: tools/go.mod
           cache: false
 
       - name: Verify remote dependency contracts

@@ -1,9 +1,10 @@
 name: Release
 
-# One immutable release identity produces every delivery artifact. Tag pushes
-# publish a GitHub Release only after the Desktop packages and multi-arch Server
-# image have all completed. Manual dispatches build edge artifacts and update
-# the mutable `edge` image tag without creating a GitHub Release.
+# One release identity produces every artifact: the multi-arch Lumilio Photos
+# image (the nsh web client embedded into lumilio-server) and a server bundle
+# that pins it by digest. A tag push publishes a GitHub Release once the image
+# manifest exists; a manual dispatch builds an edge image and moves the
+# mutable `edge` tag without a release.
 
 on:
     push:
@@ -19,7 +20,7 @@ concurrency:
     cancel-in-progress: false
 
 env:
-    IMAGE_BASE: ghcr.io/edwinzhancn
+    IMAGE: ghcr.io/edwinzhancn/lumilio-server
 
 jobs:
     metadata:
@@ -27,15 +28,11 @@ jobs:
         runs-on: ubuntu-24.04
         outputs:
             product_version: ${{ steps.release.outputs.product_version }}
-            platform_version: ${{ steps.release.outputs.platform_version }}
-            build_number: ${{ steps.release.outputs.build_number }}
             artifact_ref: ${{ steps.release.outputs.artifact_ref }}
-            image_tag: ${{ steps.release.outputs.image_tag }}
             tag_name: ${{ steps.release.outputs.tag_name }}
             channel: ${{ steps.release.outputs.channel }}
             is_release: ${{ steps.release.outputs.is_release }}
             is_prerelease: ${{ steps.release.outputs.is_prerelease }}
-            short_sha: ${{ steps.release.outputs.short_sha }}
         steps:
             - uses: actions/checkout@v7
               with:
@@ -53,61 +50,10 @@ jobs:
                       exit 1
                   fi
 
-    spa:
-        name: Web SPA and licenses
-        needs: metadata
-        runs-on: ubuntu-24.04
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: voidzero-dev/setup-vp@v1
-              with:
-                  node-version: '24'
-                  # Vite+ workspaces live in web/ and site/, never the repo
-                  # root, so `task web:install:ci` runs the workspace-scoped
-                  # `vp install`. Disable the action's implicit root
-                  # `vp install`: it has no root package.json to install and
-                  # newer vp fails there with an npm ENOENT.
-                  run-install: false
-
-            - uses: actions/setup-go@v6
-              with:
-                  go-version-file: desktop/go.mod
-                  cache-dependency-path: |
-                      desktop/go.sum
-                      server/go.sum
-
-            - name: Build versioned Web SPA
-              env:
-                  VITE_APP_VERSION: ${{ needs.metadata.outputs.product_version }}
-              run: |
-                  task web:install:ci
-                  task web:build
-
-            - name: Generate third-party notices
-              run: task desktop:licenses
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: web-dist
-                  path: web/dist
-                  if-no-files-found: error
-                  retention-days: 1
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: third-party-notices
-                  path: desktop/licenses/THIRD_PARTY_NOTICES.txt
-                  if-no-files-found: error
-                  retention-days: 1
-
-    docker:
-        name: Server image (${{ matrix.arch }})
+    # Each architecture builds on its own native runner and pushes by digest;
+    # the manifest job joins them.
+    image:
+        name: Image (${{ matrix.arch }})
         needs: metadata
         runs-on: ${{ matrix.runner }}
         permissions:
@@ -137,7 +83,8 @@ jobs:
               uses: docker/build-push-action@v7
               with:
                   context: .
-                  file: server/Dockerfile
+                  file: Dockerfile
+                  target: runtime
                   platforms: linux/${{ matrix.arch }}
                   build-args: |
                       VERSION=${{ needs.metadata.outputs.product_version }}
@@ -145,9 +92,9 @@ jobs:
                       org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
                       org.opencontainers.image.revision=${{ github.sha }}
                       org.opencontainers.image.version=${{ needs.metadata.outputs.product_version }}
-                  outputs: type=image,name=${{ env.IMAGE_BASE }}/lumilio-server,push-by-digest=true,name-canonical=true,push=true
-                  cache-from: type=gha,scope=server-${{ matrix.arch }}
-                  cache-to: type=gha,mode=max,scope=server-${{ matrix.arch }}
+                  outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+                  cache-from: type=gha,scope=image-${{ matrix.arch }}
+                  cache-to: type=gha,mode=max,scope=image-${{ matrix.arch }}
 
             - name: Export digest
               run: |
@@ -157,14 +104,14 @@ jobs:
 
             - uses: actions/upload-artifact@v7
               with:
-                  name: digests-server-${{ matrix.arch }}
+                  name: digests-${{ matrix.arch }}
                   path: /tmp/digests/*
                   if-no-files-found: error
                   retention-days: 1
 
-    docker-manifest:
-        name: Publish Server image manifest
-        needs: [metadata, docker]
+    manifest:
+        name: Publish the image manifest
+        needs: [metadata, image]
         runs-on: ubuntu-24.04
         permissions:
             contents: read
@@ -176,7 +123,7 @@ jobs:
             - name: Download architecture digests
               uses: actions/download-artifact@v8
               with:
-                  pattern: digests-server-*
+                  pattern: digests-*
                   path: /tmp/digests
                   merge-multiple: true
 
@@ -192,7 +139,7 @@ jobs:
               id: meta
               uses: docker/metadata-action@v6
               with:
-                  images: ${{ env.IMAGE_BASE }}/lumilio-server
+                  images: ${{ env.IMAGE }}
                   flavor: latest=false
                   tags: |
                       type=semver,pattern={{version}},value=${{ needs.metadata.outputs.product_version }},enable=${{ needs.metadata.outputs.is_release == 'true' }}
@@ -201,223 +148,23 @@ jobs:
                       type=raw,value=edge,enable=${{ needs.metadata.outputs.is_release != 'true' }}
                       type=sha,prefix=edge-,format=short,enable=${{ needs.metadata.outputs.is_release != 'true' }}
 
-            - name: Create and inspect multi-arch manifest
+            - name: Create and inspect the multi-arch manifest
               id: image
               working-directory: /tmp/digests
               run: |
                   docker buildx imagetools create \
                       $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< '${{ steps.meta.outputs.json }}') \
-                      $(printf '${{ env.IMAGE_BASE }}/lumilio-server@sha256:%s ' *)
-                  image_ref="${{ env.IMAGE_BASE }}/lumilio-server:${{ steps.meta.outputs.version }}"
+                      $(printf '${{ env.IMAGE }}@sha256:%s ' *)
+                  image_ref="${{ env.IMAGE }}:${{ steps.meta.outputs.version }}"
                   descriptor="$(docker buildx imagetools inspect "$image_ref" --format '{{json .Manifest}}')"
                   image_digest="$(jq -er '.digest' <<< "$descriptor")"
                   docker buildx imagetools inspect "$image_ref"
                   echo "image_ref=${image_ref}" >> "$GITHUB_OUTPUT"
                   echo "image_digest=${image_digest}" >> "$GITHUB_OUTPUT"
 
-    dmg:
-        name: macOS DMG (${{ matrix.arch }})
-        needs: [metadata, spa]
-        runs-on: ${{ matrix.runner }}
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - arch: arm64
-                      runner: macos-26
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Select Xcode with Icon Composer support
-              uses: maxim-lobanov/setup-xcode@v1
-              with:
-                  xcode-version: latest-stable
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - name: Install build dependencies
-              run: brew install vips libraw dylibbundler
-
-            # vips names libarchive in its pkg-config file, and Homebrew keeps
-            # libarchive keg-only because macOS provides one, so its .pc is
-            # off the default search path.
-            - name: Put keg-only libarchive on the pkg-config path
-              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
-
-            - name: Record native dependency versions
-              run: |
-                  brew list --versions vips libraw $(brew deps vips libraw) \
-                      | sort > .brew-go-cache-key
-                  cat .brew-go-cache-key
-
-            - uses: actions/setup-go@v6
-              with:
-                  go-version-file: desktop/go.mod
-                  cache-dependency-path: |
-                      desktop/go.sum
-                      server/go.sum
-                      .brew-go-cache-key
-
-            # The MyGo CLI is pinned by desktop/go.mod and runs as `go tool mygo`.
-            # It evaluates desktop/mygo.config.ts with Node.
-            - uses: actions/setup-node@v6
-              with:
-                  node-version: '24'
-
-            - uses: actions/download-artifact@v8
-              with:
-                  name: web-dist
-                  path: web/dist
-
-            - uses: actions/download-artifact@v8
-              with:
-                  name: third-party-notices
-                  path: desktop/licenses
-
-            - name: Stage media tools
-              run: task desktop:resources
-
-            # `mygo build` compiles, bundles, signs, and makes the disk image. With
-            # desktop/build/update.pub committed and the secret key below set,
-            # it also writes the signed update archive and manifest.
-            - name: Package app and disk image
-              env:
-                  LUMILIO_VERSION: ${{ needs.metadata.outputs.product_version }}
-                  LUMILIO_PLATFORM_VERSION: ${{ needs.metadata.outputs.platform_version }}
-                  LUMILIO_BUILD_NUMBER: ${{ needs.metadata.outputs.build_number }}
-                  LUMILIO_WEB_DIST_PREBUILT: "1"
-                  MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-              run: task desktop:package ARCH=${{ matrix.arch }} INSTALLER=true
-
-            - name: Name release artifact
-              run: |
-                  out="desktop/bin/darwin-${{ matrix.arch }}"
-                  mv "${out}"/lumilio-photos-*.dmg \
-                     "desktop/bin/Lumilio-Photos-${{ needs.metadata.outputs.artifact_ref }}-macos-${{ matrix.arch }}.dmg"
-                  mkdir -p desktop/bin/updates
-                  # Update files keep the names their manifest refers to.
-                  find "${out}" -maxdepth 1 -type f \
-                      \( -name 'update-*.json' -o -name '*.tar.gz' -o -name '*.delta' \) \
-                      -exec mv {} desktop/bin/updates/ \;
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: dmg-${{ matrix.arch }}
-                  path: desktop/bin/Lumilio-Photos-*-macos-${{ matrix.arch }}.dmg
-                  if-no-files-found: error
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: desktop-updates-macos-${{ matrix.arch }}
-                  path: desktop/bin/updates/
-                  if-no-files-found: ignore
-
-    windows:
-        name: Windows installer and portable app
-        needs: [metadata, spa]
-        runs-on: windows-2025
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Task
-              uses: go-task/setup-task@v2
-              with:
-                  version: 3.52.0
-
-            - uses: msys2/setup-msys2@v2
-              with:
-                  msystem: UCRT64
-                  update: false
-                  path-type: inherit
-                  install: >-
-                      git
-                      zip
-                      mingw-w64-ucrt-x86_64-go
-                      mingw-w64-ucrt-x86_64-gcc
-                      mingw-w64-ucrt-x86_64-pkgconf
-                      mingw-w64-ucrt-x86_64-sqlite3
-                      mingw-w64-ucrt-x86_64-libvips
-                      mingw-w64-ucrt-x86_64-libraw
-                      mingw-w64-ucrt-x86_64-ntldd
-
-            - uses: actions/download-artifact@v8
-              with:
-                  name: web-dist
-                  path: web/dist
-
-            - uses: actions/download-artifact@v8
-              with:
-                  name: third-party-notices
-                  path: desktop/licenses
-
-            - name: Stage media tools
-              shell: msys2 {0}
-              run: task desktop:resources
-
-            # The MyGo CLI is pinned by desktop/go.mod and runs as `go tool mygo`.
-            # It evaluates desktop/mygo.config.ts with Node, which
-            # `path-type: inherit` makes visible inside the MSYS2 shell.
-            - uses: actions/setup-node@v6
-              with:
-                  node-version: '24'
-
-            # `mygo build` compiles, embeds the icon and version resources, and
-            # makes the per-user NSIS installer (it fetches NSIS when the runner
-            # has none). The installer puts the app where it can update itself.
-            - name: Package app and installer
-              shell: msys2 {0}
-              env:
-                  LUMILIO_VERSION: ${{ needs.metadata.outputs.product_version }}
-                  LUMILIO_PLATFORM_VERSION: ${{ needs.metadata.outputs.platform_version }}
-                  LUMILIO_WEB_DIST_PREBUILT: "1"
-                  MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-              run: |
-                  # desktop/go.mod names the Go release MyGo needs. Let the go
-                  # command fetch it when the MSYS2 package is older.
-                  export GOTOOLCHAIN=auto
-                  task desktop:package ARCH=amd64 INSTALLER=true
-
-            - name: Name release artifacts
-              shell: pwsh
-              run: |
-                  $out = "desktop/bin/windows-amd64"
-                  $ref = "${{ needs.metadata.outputs.artifact_ref }}"
-                  New-Item -ItemType Directory -Force -Path "desktop/bin/updates" | Out-Null
-                  Move-Item "$out/lumilio-photos-setup-*.exe" "desktop/bin/Lumilio-Photos-$ref-windows-amd64-setup.exe"
-                  # Update files keep the names their manifest refers to.
-                  Get-ChildItem $out -File | Where-Object {
-                      $_.Name -like "update-*.json" -or $_.Name -like "*.delta" -or
-                      $_.Name -like "lumilio-photos-*.zip" -or $_.Name -like "lumilio-photos-*.tar.gz" -or
-                      $_.Name -eq "install.ps1"
-                  } | Move-Item -Destination "desktop/bin/updates"
-                  # What is left is the app as installed: the portable copy.
-                  Compress-Archive -Path "$out/*" `
-                      -DestinationPath "desktop/bin/Lumilio-Photos-$ref-windows-amd64.zip"
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: windows-amd64-setup
-                  path: desktop/bin/Lumilio-Photos-*-windows-amd64-setup.exe
-                  if-no-files-found: error
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: windows-amd64
-                  path: desktop/bin/Lumilio-Photos-*-windows-amd64.zip
-                  if-no-files-found: error
-
-            - uses: actions/upload-artifact@v7
-              with:
-                  name: desktop-updates-windows-amd64
-                  path: desktop/bin/updates/
-                  if-no-files-found: ignore
-
     release:
-        name: Publish complete GitHub Release
-        needs: [metadata, docker-manifest, dmg, windows]
+        name: Publish the GitHub Release
+        needs: [metadata, manifest]
         if: needs.metadata.outputs.is_release == 'true'
         runs-on: ubuntu-24.04
         permissions:
@@ -425,63 +172,50 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            - name: Download Desktop artifacts
-              uses: actions/download-artifact@v8
-              with:
-                  pattern: "{dmg-*,windows-amd64,windows-amd64-setup}"
-                  path: dist
-                  merge-multiple: true
-
-            # Present only for a build with an update feed: the signed archives,
-            # deltas, and per-platform manifests the installed apps read.
-            - name: Download signed Desktop updates
-              uses: actions/download-artifact@v8
-              with:
-                  pattern: "desktop-updates-*"
-                  path: dist/updates
-                  merge-multiple: true
-
-            - name: Build digest-pinned Server bundle
+            - name: Build the digest-pinned server bundle
               env:
                   PRODUCT_VERSION: ${{ needs.metadata.outputs.product_version }}
                   ARTIFACT_REF: ${{ needs.metadata.outputs.artifact_ref }}
-                  IMAGE_REF: ${{ needs.docker-manifest.outputs.image_ref }}
-                  IMAGE_DIGEST: ${{ needs.docker-manifest.outputs.image_digest }}
+                  IMAGE_REF: ${{ needs.manifest.outputs.image_ref }}
+                  IMAGE_DIGEST: ${{ needs.manifest.outputs.image_digest }}
               run: |
                   bundle="Lumilio-Photos-${ARTIFACT_REF}-server"
                   mkdir -p "dist/${bundle}"
-                  cp deploy/compose/compose.yml deploy/compose/caddy.compose.yml deploy/compose/acme.compose.yml deploy/compose/lumi.compose.yml "dist/${bundle}/"
+                  cp deploy/compose/compose.yml deploy/compose/lumi.compose.yml "dist/${bundle}/"
                   cat > "dist/${bundle}/.env" <<EOF
-                  LUMILIO_IMAGE=${IMAGE_REF%@*}@${IMAGE_DIGEST}
+                  LUMILIO_IMAGE=${IMAGE_REF%:*}@${IMAGE_DIGEST}
                   LUMILIO_STORAGE=./lumilio/media
                   LUMILIO_STATE=./lumilio/app-state
                   EOF
                   cat > "dist/${bundle}/README.md" <<EOF
-                  # Lumilio Photos Server ${PRODUCT_VERSION}
+                  # Lumilio Photos ${PRODUCT_VERSION}
 
-                  This bundle pins the Server image by OCI digest. Create the two host
-                  directories before starting the default host-network deployment:
+                  This bundle pins the image \`${IMAGE_REF%:*}@${IMAGE_DIGEST}\`. Create the two
+                  host directories, then start it on the host network:
 
                   \`\`\`bash
                   mkdir -p ./lumilio/media ./lumilio/app-state
                   docker compose up -d --wait
                   \`\`\`
 
-                  The image is \`${IMAGE_REF%@*}@${IMAGE_DIGEST}\`.
+                  Lumilio Photos is then at \`http://<host-ip>:6680\`.
 
-                  Lumen Intelligence is optional. \`docker compose --profile ml up -d --wait\`
-                  also starts a Lumi inference node on this host; \`lumi.compose.yml\` runs
-                  one on another machine on the LAN. Lumilio finds either with mDNS.
+                  - \`docker compose --profile ml up -d --wait\` also starts a Lumi inference
+                    node on this host for Lumen Intelligence; \`lumi.compose.yml\` runs one on
+                    another machine on the LAN. Lumilio finds either with mDNS.
+                  - For HTTPS at a domain, set \`LUMILIO_CONFIG=/app/config/docker-caddy.toml\`
+                    and \`LUMILIO_DOMAIN\`, and add \`--profile caddy\`: Caddy takes ports 80 and
+                    443 and Lumilio listens on 127.0.0.1 only.
                   EOF
                   tar -C dist -czf "dist/${bundle}.tar.gz" "${bundle}"
                   rm -rf "dist/${bundle}"
 
-            - name: Write release manifest and checksums
+            - name: Write the release manifest and checksums
               env:
                   PRODUCT_VERSION: ${{ needs.metadata.outputs.product_version }}
                   RELEASE_CHANNEL: ${{ needs.metadata.outputs.channel }}
-                  IMAGE_REF: ${{ needs.docker-manifest.outputs.image_ref }}
-                  IMAGE_DIGEST: ${{ needs.docker-manifest.outputs.image_digest }}
+                  IMAGE_REF: ${{ needs.manifest.outputs.image_ref }}
+                  IMAGE_DIGEST: ${{ needs.manifest.outputs.image_digest }}
               run: |
                   jq -n \
                       --arg version "$PRODUCT_VERSION" \
@@ -497,13 +231,13 @@ jobs:
                       sha256sum Lumilio-Photos-* release-manifest.json > SHA256SUMS.txt
                   )
 
-            - name: Write release introduction
+            - name: Write the release introduction
               env:
                   PRODUCT_VERSION: ${{ needs.metadata.outputs.product_version }}
                   RELEASE_CHANNEL: ${{ needs.metadata.outputs.channel }}
                   IS_PRERELEASE: ${{ needs.metadata.outputs.is_prerelease }}
-                  IMAGE_REF: ${{ needs.docker-manifest.outputs.image_ref }}
-                  IMAGE_DIGEST: ${{ needs.docker-manifest.outputs.image_digest }}
+                  IMAGE_REF: ${{ needs.manifest.outputs.image_ref }}
+                  IMAGE_DIGEST: ${{ needs.manifest.outputs.image_digest }}
               run: |
                   if [[ "$IS_PRERELEASE" == "true" ]]; then
                       release_kind="a ${RELEASE_CHANNEL} pre-release build for production testing"
@@ -513,11 +247,9 @@ jobs:
                   cat > dist/release-notes.md <<EOF
                   This is Lumilio Photos ${PRODUCT_VERSION}, ${release_kind}.
 
-                  Desktop packages and the Linux Server image were built from commit \`${GITHUB_SHA}\`. Verify downloads with \`SHA256SUMS.txt\`.
+                  The Linux image was built from commit \`${GITHUB_SHA}\`. Verify downloads with \`SHA256SUMS.txt\`.
 
-                  For Docker, use the attached Server bundle. It pins \`${IMAGE_REF%@*}@${IMAGE_DIGEST}\` and keeps media and application state in separate host directories.
-
-                  Before upgrading real data, create a Lumilio database snapshot and retain the previous application version or image digest. A database migrated by this build may require its matching pre-upgrade snapshot when rolling back.
+                  For Docker, use the attached server bundle. It pins \`${IMAGE_REF%:*}@${IMAGE_DIGEST}\` and keeps media and application state in separate host directories.
                   EOF
                   for notes in "docs/releases/${GITHUB_REF_NAME}.md" "docs/releases/${GITHUB_REF_NAME}.zh-cn.md"; do
                       if [[ -f "$notes" ]]; then
@@ -537,37 +269,18 @@ jobs:
                   body_path: dist/release-notes.md
                   fail_on_unmatched_files: true
                   files: |
-                      dist/Lumilio-Photos-*.dmg
-                      dist/Lumilio-Photos-*-windows-amd64-setup.exe
-                      dist/Lumilio-Photos-*.zip
                       dist/Lumilio-Photos-*-server.tar.gz
                       dist/release-manifest.json
                       dist/SHA256SUMS.txt
 
-            - name: Verify and publish complete release
+            - name: Verify and publish the complete release
               env:
                   GH_TOKEN: ${{ github.token }}
                   IS_PRERELEASE: ${{ needs.metadata.outputs.is_prerelease }}
               run: |
-                  find dist -maxdepth 1 -type f \
-                      ! -name release-notes.md \
-                      -printf '%f\n' | sort > /tmp/expected-assets
-                  gh release view "$GITHUB_REF_NAME" \
-                      --json assets --jq '.assets[].name' \
-                      | sort > /tmp/published-assets
+                  find dist -maxdepth 1 -type f ! -name release-notes.md -printf '%f\n' | sort > /tmp/expected-assets
+                  gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | sort > /tmp/published-assets
                   diff -u /tmp/expected-assets /tmp/published-assets
-                  # A build with an update feed also publishes what installed
-                  # apps read: the per-platform manifests and the signed
-                  # archives and deltas they name. They are attached while the
-                  # release is still a draft, so no app sees a manifest whose
-                  # files are missing.
-                  shopt -s nullglob
-                  updates=(dist/updates/*)
-                  if (( ${#updates[@]} > 0 )); then
-                      gh release upload "$GITHUB_REF_NAME" "${updates[@]}" --clobber
-                  else
-                      echo "This build has no update feed; no update files to attach."
-                  fi
                   if [[ "$IS_PRERELEASE" == "true" ]]; then
                       gh release edit "$GITHUB_REF_NAME" --draft=false
                   else
