@@ -1,6 +1,7 @@
-# Frontend (nsh 0.10) tasks. Runs in the client/ directory. nsh is the
-# bundler, checker and test runner (D3); scripts/gate.mjs adds the gates nsh
-# does not run: contracts 3, 5 and 6, and warnings as errors (S13).
+# Client tasks (nsh 0.10). Runs in client/. nsh is the bundler, checker and
+# test runner; scripts/gate.mjs adds the source rules nsh does not check
+# (engine-neutral code, feature boundaries, DESIGN.md tokens) and turns nsh's
+# warnings into errors.
 #
 # CHROME_PATH points `test:web` at a Chromium; without it nsh finds one.
 version: "3"
@@ -12,28 +13,34 @@ vars:
 
 tasks:
   install:
-    desc: Install the frontend workspace's npm dependencies
+    desc: Install the client workspace's npm dependencies
     cmds:
       - pnpm install
 
   install:ci:
-    desc: Install the frontend workspace's npm dependencies with a frozen lockfile
+    desc: Install the client workspace's npm dependencies with a frozen lockfile
     cmds:
       - pnpm install --frozen-lockfile
 
   contract:
-    desc: Copy the generated OpenAPI types and Problem recovery table into packages/api (contract 2)
+    desc: Generate packages/api's schema.d.ts and problemRecovery.ts from the server's API contract and Problem registry
     cmds:
-      # One OpenAPI document and one Problem registry, one generator each: the
-      # copies keep both clients on the same contract until the cutover moves
-      # the generators here. `task dto` runs this after generating them.
-      - cp ../web/src/lib/http-commons/schema.d.ts packages/api/src/schema.d.ts
-      - cp ../web/src/lib/http-commons/problemRecovery.ts packages/api/src/problemRecovery.ts
+      - node scripts/gen-schema.mjs
+      - go -C ../server run ./tools/problemcatalog ../site/docs/public/problems ../client/packages/api/src/problemRecovery.ts
 
   host:
-    desc: Build host/host.js (the web host, its worker and BLAKE3 wasm inlined) from host/src
+    desc: Build host/host.js (the web host, its workers and their wasm inlined) from host/src and host/wasm
     cmds:
       - node scripts/build-host.mjs
+
+  wasm:
+    desc: Rebuild host/wasm (BLAKE3 and Studio wasm-bindgen packages) from host/crates, then host/host.js
+    preconditions:
+      - sh: command -v wasm-pack >/dev/null 2>&1
+        msg: Install wasm-pack first (cargo install wasm-pack --locked)
+    cmds:
+      - for c in blake3 studio; do wasm-pack build "host/crates/$c-wasm" --target web --no-pack --out-dir "../../wasm/$c" || exit 1; rm -f "host/wasm/$c/.gitignore"; done
+      - task: host
 
   map:
     desc: Build assets/map/lumilio-map.js (the web host's map, with Leaflet and Supercluster) from host/src/map.js
@@ -41,21 +48,40 @@ tasks:
       - node scripts/gen-map-lib.mjs
 
   icons:
-    desc: Generate packages/ui's bundled icons from web/'s tier-one source and lucide-react
+    desc: Generate packages/ui's bundled icons from packages/ui/icons (tier-one source and the Lucide list)
     cmds:
-      # Imports TypeScript (Node >= 23.6) and needs web/'s dependencies installed.
+      # Imports TypeScript (Node >= 23.6).
       - node scripts/generate-icons.mjs
 
-  locales:
-    desc: Convert web/src/locales into client/locales (_version 2 YAML)
+  shaders:
+    desc: Generate src/features/studio/developWgsl.ts from develop.wgsl
     cmds:
-      - node scripts/convert-locales.mjs
+      - node scripts/gen-develop-wgsl.mjs
+
+  logos:
+    desc: Generate src/features/studio/logoAssets.generated.ts from assets/logos
+    cmds:
+      - node scripts/generate-logos.mjs
+
+  generate:
+    desc: Regenerate every checked-in client artifact (contract, host, map, icons, shaders, logos, feature docs)
+    cmds:
+      - task: contract
+      - task: host
+      - task: map
+      - task: icons
+      - task: shaders
+      - task: logos
+      - node scripts/docs.mjs
 
   check:
-    desc: Run the frontend gates, the locale freshness check, and nsh check
+    desc: Run the client gates, the generated-file freshness checks, and nsh check
     cmds:
       - node scripts/gate.mjs lint
-      - node scripts/convert-locales.mjs --check
+      - node scripts/gen-schema.mjs --check
+      - node scripts/generate-icons.mjs --check
+      - node scripts/gen-develop-wgsl.mjs --check
+      - node scripts/generate-logos.mjs --check
       - node scripts/build-host.mjs --check
       - node scripts/gen-map-lib.mjs --check
       - node scripts/docs.mjs --check

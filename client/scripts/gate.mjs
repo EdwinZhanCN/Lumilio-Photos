@@ -207,20 +207,12 @@ async function lint() {
 
   await copyBudget(problems);
 
-  // Contract 3: every frozen web/ route, nothing else.
-  const routes = await readFile(join(client, "..", "web", "src", "app", "router", "routes.tsx"), "utf8");
-  const frozen = new Set([...routes.matchAll(/path:\s*"([^"]+)"/g)].map(([, p]) => (p.startsWith("/") ? p : "/settings/" + p)));
-  const ours = await readFile(join(client, "app", "router", "paths.ts"), "utf8");
-  const table = new Set([...ours.matchAll(/^\s*"(\/[^"]*)",?\s*$/gm)].map(([, p]) => p));
-  for (const p of frozen) if (!table.has(p)) problems.push(`app/router/paths.ts: missing frozen route ${p} (contract 3)`);
-  for (const p of table) if (!frozen.has(p)) problems.push(`app/router/paths.ts: ${p} is not a web/ route (contract 3)`);
-
   if (problems.length) {
     console.error(problems.join("\n"));
     console.error(`\n${problems.length} gate problem(s)`);
     process.exit(1);
   }
-  console.log(`client gates clean (${frozen.size} routes pinned)`);
+  console.log("client gates clean");
 }
 
 // Warnings strict() lets through. Each entry is an exact pattern for one
@@ -232,7 +224,7 @@ async function lint() {
 // 1815-1844). The hybrid Rust headless runner trips it inside nsh-base
 // 0.10.1's own RadioGroup/Radio (roving.rs) and ToastStack/Toast
 // (status_line.rs). The pin stays unpatched (owner decision 2026-12-16,
-// docs/exec-plans/active/client-nsh-design-parity.md Phase 0.5). The
+// docs/exec-plans/active/frontend-nsh-design-parity.md Phase 0.5). The
 // diagnostic does not name the signal, so a write of our own would be masked
 // too: app code keeps that rule by review (Phase 0.5 audit of effect() calls).
 // TODO: delete this entry once an nsh release stops reporting inside

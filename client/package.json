@@ -14,5 +14,10 @@
     "leaflet": "1.9.4",
     "qrcode-generator": "1.4.4",
     "supercluster": "8.0.1"
+  },
+  "devDependencies": {
+    "lucide": "0.562.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
   }
 }

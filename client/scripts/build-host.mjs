@@ -1,7 +1,8 @@
-// Builds client/host/host.js from host/src/ (plan D10): nsh copies the web
-// host as one module, so the worker (the frozen BLAKE3 wasm-bindgen glue,
-// its wasm inlined as base64, and host/src/worker.js) is inlined as a string
-// the host starts from a Blob URL.
+// Builds client/host/host.js from host/src/: nsh copies the web host as one
+// module, so each worker (the wasm-bindgen glue from host/wasm/, its wasm
+// inlined as base64, and host/src/worker.js or studio-worker.js) is inlined
+// as a string the host starts from a Blob URL. `task client:wasm` rebuilds
+// host/wasm/ from host/crates/blake3-wasm and host/crates/studio-wasm.
 //
 //   node client/scripts/build-host.mjs           # write
 //   node client/scripts/build-host.mjs --check   # fail if out of date
@@ -11,8 +12,8 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const host = join(root, "client", "host");
-const blake3 = join(root, "web", "src", "wasm", "blake3");
-const studio = join(root, "web", "src", "wasm", "studio");
+const blake3 = join(host, "wasm", "blake3");
+const studio = join(host, "wasm", "studio");
 const check = process.argv.includes("--check");
 
 const glue = (await readFile(join(blake3, "blake3_wasm.js"), "utf8"))
@@ -25,7 +26,7 @@ const fill = (text, site, value) => {
   return text.replace(site, site.replace(/__[A-Z0-9_]+__/, () => value));
 };
 const worker = fill(await readFile(join(host, "src", "worker.js"), "utf8"), "atob(__BLAKE3_WASM__)", JSON.stringify(wasm));
-// The Studio export worker: the frozen studio-wasm glue and module, the same way.
+// The Studio export worker: the studio-wasm glue and module, the same way.
 const studioGlue = (await readFile(join(studio, "studio_wasm.js"), "utf8")).replace(/^export \{[^}]*\};?\s*$/m, "").replace(/^export /gm, "");
 const studioWasm = (await readFile(join(studio, "studio_wasm_bg.wasm"))).toString("base64");
 const studioWorker = fill(await readFile(join(host, "src", "studio-worker.js"), "utf8"), "atob(__STUDIO_WASM__)", JSON.stringify(studioWasm));

@@ -1,14 +1,13 @@
-// Generates client/packages/ui/src/icons.generated.ts (plan Phase 1 step 3):
-// the tier-one layered icons from web/src/ui/icon/source/icons.ts and the
-// Lucide icons web/ imports, as SVG strings keyed by name. They are bundled
-// with the app (contract 9) and drawn by lumilio-ui's Icon, tinted with the
-// text colour.
+// Generates client/packages/ui/src/icons.generated.ts: the tier-one layered
+// icons (packages/ui/icons/tier-one.ts) and the Lucide icons listed in
+// packages/ui/icons/lucide.txt, as SVG strings keyed by name. They are bundled
+// with the app and drawn by lumilio-ui's Icon, tinted with the text colour.
 //
 //   node client/scripts/generate-icons.mjs          # write (Node >= 23.6: imports TypeScript)
 //   node client/scripts/generate-icons.mjs --check  # fail if out of date
 //
-// Needs web/'s dependencies installed (lucide-react) until the cutover.
-import { readdir, readFile, writeFile } from "node:fs/promises";
+// Reads Lucide's icon nodes from the client workspace's `lucide` package.
+import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -16,9 +15,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const target = join(root, "client", "packages", "ui", "src", "icons.generated.ts");
 const check = process.argv.includes("--check");
 
-// Tier one: planes are the text colour at fixed opacities (web/src/ui/icon/generate.ts).
+const icons = join(root, "client", "packages", "ui", "icons");
+
+// Tier one: planes are the text colour at fixed opacities.
 const opacity = { body: 0.34, front: 0.62, mark: 1, rim: 0.16 };
-const { iconSource } = await import(pathToFileURL(join(root, "web", "src", "ui", "icon", "source", "icons.ts")).href);
+const { iconSource } = await import(pathToFileURL(join(icons, "tier-one.ts")).href);
 const tierOne = Object.entries(iconSource).map(([name, parts]) => {
   const paths = parts
     .map((part) => `<path d="${part.d}"${opacity[part.plane] === 1 ? "" : ` fill-opacity="${opacity[part.plane]}"`}/>`)
@@ -26,44 +27,21 @@ const tierOne = Object.entries(iconSource).map(([name, parts]) => {
   return [name, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="#000">${paths}</svg>`];
 });
 
-// Lucide: every icon web/src imports, as `lucide/<kebab-case file name>`
-// (tier-one names such as map and music take the bare names).
-async function* sources(dir) {
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) yield* sources(path);
-    else if (/\.(ts|tsx)$/.test(entry.name)) yield path;
-  }
-}
-const used = new Set();
-for await (const path of sources(join(root, "web", "src"))) {
-  for (const [, names] of (await readFile(path, "utf8")).matchAll(/import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*"lucide-react"/g)) {
-    for (const name of names.split(",")) {
-      const local = name.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0];
-      if (local && /^[A-Z]/.test(local) && local !== "LucideIcon" && local !== "LucideProps") used.add(local);
-    }
-  }
-}
-const lucide = join(root, "web", "node_modules", "lucide-react", "dist", "esm");
-const index = await readFile(join(lucide, "lucide-react.js"), "utf8");
-const fileOf = new Map();
-for (const [, names, file] of index.matchAll(/export \{([^}]+)\} from '\.\/icons\/([\w-]+)\.js'/g)) {
-  for (const name of names.split(",")) fileOf.set(name.trim().replace(/^default as /, ""), file);
-}
+// Lucide: each name in lucide.txt is a Lucide file name, drawn as
+// `lucide/<name>` (tier-one names such as map and music take the bare names).
+const lucide = join(root, "client", "node_modules", "lucide", "dist", "esm", "icons");
+const files = [...new Set((await readFile(join(icons, "lucide.txt"), "utf8")).split("\n").map((l) => l.trim()).filter(Boolean))].sort();
 const attrs = (o) =>
   Object.entries(o)
     .filter(([k]) => k !== "key")
     .map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}="${v}"`)
     .join(" ");
-const files = [...new Set([...used].map((name) => {
-  const file = fileOf.get(name);
-  if (!file) throw new Error(`lucide-react has no icon named ${name}`);
-  return file;
-}))].sort();
 const lineIcons = [];
 for (const file of files) {
-  const { __iconNode } = await import(pathToFileURL(join(lucide, "icons", `${file}.js`)).href);
-  const body = __iconNode.map(([tag, a]) => `<${tag} ${attrs(a)}/>`).join("");
+  const module = await import(pathToFileURL(join(lucide, `${file}.js`)).href).catch(() => {
+    throw new Error(`lucide has no icon file ${file}`);
+  });
+  const body = module.default.map(([tag, a]) => `<${tag} ${attrs(a)}/>`).join("");
   lineIcons.push([`lucide/${file}`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`]);
 }
 
@@ -71,7 +49,7 @@ const entries = [...tierOne.map(([n, s]) => [n, s]), ...lineIcons].sort(([a], [b
 const dupes = entries.filter(([n], i) => i && entries[i - 1][0] === n).map(([n]) => n);
 if (dupes.length) throw new Error("icon names collide: " + dupes.join(", "));
 const text = [
-  "// Generated by client/scripts/generate-icons.mjs from web/src/ui/icon/source/icons.ts and lucide-react: do not edit.",
+  "// Generated by client/scripts/generate-icons.mjs from packages/ui/icons: do not edit.",
   `// ${tierOne.length} tier-one icons, ${lineIcons.length} Lucide icons.`,
   "export const ICONS = {",
   ...entries.map(([name, svg]) => `  ${JSON.stringify(name)}: ${JSON.stringify(svg)},`),

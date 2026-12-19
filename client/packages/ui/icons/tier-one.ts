@@ -8,10 +8,11 @@
  *
  * Motion follows the object (DESIGN.md "Icon motion"): parts that belong to
  * one rigid object share a `group`; a real moving part is its own path with a
- * `part` name. Groups must be contiguous in the list. `icons.css` addresses
- * `lm-g-<group>` and `lm-p-<part>`.
+ * `part` name. Groups must be contiguous in the list. The bundled icons
+ * (scripts/generate-icons.mjs) draw the planes; groups and parts are not
+ * animated yet.
  *
- * Regenerate with `node src/ui/icon/generate.ts` (from web/).
+ * Regenerate the bundled icons with `task client:icons`.
  */
 import {
   arcBand,
