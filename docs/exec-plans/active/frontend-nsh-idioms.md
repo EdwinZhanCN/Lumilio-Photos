@@ -6,10 +6,10 @@ Switch/Progress transitions, popup enter/exit, press sink & semantic state
 variants, thumbnail placeholder/fadeDuration, and Slider `onChangeEnd`) are
 done and verified on radxa-x4, headless and in Chromium. Phase 2 is done
 (2026-12-17, the owner's go: "the flagged points are all real, fix them"),
-and so are Phase 3's kept section pages and Phase 4's Agent Markdown and
-upload tray. Open: Phase 3's NavStacks, Settings SplitView and shared
-viewer transition (implementation plan ready for owner review), and Phase
-4's form and data controls. The pin is nsh v0.10.0 (`138a434`). The reference
+and so are Phase 3's links and toaster and Phase 4's Agent Markdown and
+upload tray. Phase 3's approved sequence continues with section stacks
+and Settings, the shared viewer transition, then the Agent panel.
+Phase 4's form and data controls remain open. The pin is nsh v0.10.0 (`138a434`). The reference
 checkout for this plan is a shallow clone of the `v0.10.0` tag (its
 `examples/gallery`, `examples/nsh-gallery-ui` and `website/` docs).
 
@@ -245,29 +245,42 @@ architecture/reactivity. Each finding below is marked:
     `nsh-carousel`, `nsh-audio`, `nsh-menu`, `nsh-overlays`, `nsh-toast`,
     `nsh-crypto`, `lumilio-timeline` and Studio fonts all stay `onDemand`).
 
-### Phase 3: navigation (one PR, owner review first)
+### Phase 3: navigation (owner approved)
 
-- **Sections.** `Shell` keyed a ternary on the route kind, so every section
-  change remounted its page. Done (2026-12-17): the last five pages stay
-  mounted, `visibility: hidden` while another shows (nsh's tabs pattern;
-  `display: none` would lose their size and scroll offset), each on the
-  URL it last showed. `PageActive` (`lib/pageActive.ts`) tells a page
-  whether it shows: breadcrumbs, shortcuts, polls and the Agent selection
-  follow it. Not kept: a page left with a photo open, Studio, one-off
-  flows. Still open below: a stack per section for drill-downs.
-  - Give each sidebar section its own `NavStack`, all mounted and hidden
-    when inactive.
-  - Drill-downs become pushes, with `onChange` → `UrlScheme.setUrl`.
-  - Settings becomes a `SplitView`.
-  - The URL parser stays the source of truth.
+- **Sections and Settings (2026-12-19).** The last five sections stay
+  mounted. Each owns a NavStack. A drill-down keeps the list mounted,
+  and native back restores its saved URL. URL changes update the stack
+  after the reactive pass. A superseded change is cancelled. Hidden
+  sections retain layout and scroll but take no input. PageActive gates
+  breadcrumbs, shortcuts, polls and Agent selection. Studio, one-off
+  flows and sections left with a viewer open are evicted on exit.
+  Settings uses a SplitView with a fixed 224 px rail and one column on
+  phones. Sibling settings share a detail surface.
+  App writes the address after the page push to avoid duplicate entries.
+  Forward to a popped page arrives as a same-origin URL open. The section
+  hides its pages while the stack remains in the browser history depth.
+  List/detail pops finish synchronously so immediate Forward can recreate
+  the detail. The Playwright probe covered two back/forward cycles on an
+  album and a visit to Music followed by Back to that album and its list.
+- **Package boundary.** In the radxa-x4 comparison NavStack alone kept
+  the baseline core size. SplitView added 402,955 B to the core through
+  the page barrel imported by EntryShell. Importing EntryColumn directly
+  keeps the dock module lazy. The package gate checks for that side
+  module. Inter and both byte limits are unchanged. On radxa-x4 slot 0
+  the first screen measured 5,695,564 B and the core measured 4,858,563 B.
+- **Verification.** Check, package and headless tests passed (138 app
+  tests). Playwright covered history, Settings at 1280 and 390 px, Chinese
+  after a reload, Music and the wall. Three additional Settings probes
+  failed at the same assertions on the 3.1 baseline and the candidate
+  (Account Permissions list items, Completed deliveries in Diagnostics,
+  Runtime configuration list items). The full parity suite remains open.
 - **Viewer.** It becomes a `NavPage animation="shared"` over the wall
   (M2), which retires `hero.ts` and the `Lightbox` key juggling.
 - **Links and overlays.**
   - `lumilio-ui` `Link` on nsh `Link` with `href`, `openWith="app"` and
     `current`, so middle/Cmd-click and the browser's link menu work
-    (reported).
-  - The toaster in an `Overlay` (it can paint under the Agent panel), with
-    a role per tone (reported).
+    (done in `11a0faa9`).
+  - The toaster uses an `Overlay` with a role per tone (done in `11a0faa9`).
   - The Agent panel on `ResizablePanel` (wide) or `Sheet` (narrow),
     dropping the app-wide Escape binding (reported).
 

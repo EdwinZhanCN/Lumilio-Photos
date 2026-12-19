@@ -1,8 +1,9 @@
 // The signed-in shell: the sidebar and the routed page. The pages of the
 // last few sections stay mounted, hidden, while another shows (nsh's pattern
 // for tabs), so going back to one finds it as it was left.
-import { computed, cleanup, effect, signal, untracked, View } from "nsh";
+import { computed, cleanup, effect, signal, untracked, View, windowSize } from "nsh";
 import { Avatar } from "lumilio-ui/controls";
+import { createNavStack, NavPage, NavStack } from "lumilio-ui/layout";
 import { Menu, Sheet } from "lumilio-ui/overlays";
 import { t } from "nsh/i18n";
 import { EmptyState } from "../src/components/collection";
@@ -28,8 +29,35 @@ import { LumenPage } from "../src/features/monitor";
 
 type Navigate = (path: string, replace?: boolean) => void;
 
-/** How many pages stay mounted: the one shown and the last ones left. */
-const KEPT_PAGES = 5;
+/** How many sections stay mounted: the one shown and the last ones left. */
+const KEPT_SECTIONS = 5;
+
+const UNKEPT_KINDS = new Set(["studio", "change-password", "mfa", "redirecting", "other"]);
+
+/** Maps a route kind to its owning sidebar section and optional root kind for drill-down stacks. */
+function sectionMeta(kind: string): { section: string; root?: string; keepable: boolean } {
+  if (UNKEPT_KINDS.has(kind)) return { section: kind, keepable: false };
+  if (kind.startsWith("settings:")) return { section: "settings", keepable: true };
+  if (kind === "events" || kind.startsWith("event:")) return { section: "events", root: "events", keepable: true };
+  if (kind === "people" || kind.startsWith("person:")) return { section: "people", root: "people", keepable: true };
+  if (kind === "places" || kind.startsWith("place:")) return { section: "places", root: "places", keepable: true };
+  if (kind === "albums" || kind.startsWith("album:")) return { section: "albums", root: "albums", keepable: true };
+  if (kind === "folders" || kind.startsWith("folder:")) return { section: "folders", root: "folders", keepable: true };
+  if (kind === "tags" || kind.startsWith("tag:")) return { section: "tags", root: "tags", keepable: true };
+  if (kind === "music" || kind.startsWith("music-")) return { section: "music", root: "music", keepable: true };
+  if (
+    kind === "utilities" ||
+    kind === "duplicates" ||
+    kind === "edited" ||
+    kind === "insights" ||
+    kind === "shared-links" ||
+    kind.startsWith("classifier:")
+  ) {
+    return { section: "utilities", root: "utilities", keepable: true };
+  }
+  if (kind.startsWith("trash:")) return { section: "trash", keepable: true };
+  return { section: kind, keepable: true };
+}
 
 /** The page a route shows; sections land phase by phase, the rest name their route. */
 function Page(props: { route: Route | undefined; path: string; navigate: Navigate; narrow: boolean }) {
@@ -86,48 +114,100 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
     if (pattern === "/settings" || pattern === "/storage") return "redirecting";
     return "other";
   });
-  // The pages kept mounted, the one shown last: a section's page stays as it
-  // was left (its scroll, filters and loaded data) while others show, hidden,
-  // as nsh keeps tabs. Each keeps the path and route it last showed, so a
-  // hidden page never acts on another page's URL. Not kept: a page left with
-  // a photo open (its viewer is an overlay), one-off flows, and Studio (its
-  // keys and its canvas).
-  type Kept = { kind: string; path: string; route: Route | undefined };
-  const kept = new Map<string, Kept>();
-  const keepable = (entry: Kept) => !entry.route?.params.assetId && !["studio", "change-password", "mfa", "redirecting", "other"].includes(entry.kind);
-  const pages = computed(() => {
-    const shown = kind();
-    const entry = kept.get(shown) ?? { kind: shown, path: untracked(() => props.path), route: untracked(() => props.route) };
+
+  // Keep only the section identities here. Each mounted section owns its
+  // stack, including the last URL of each page still in that stack.
+  const section = computed(() => sectionMeta(kind()).section);
+  const kept = new Map<string, { section: string; keep: boolean }>();
+  const sections = computed(() => {
+    const shown = section();
+    const keep = sectionMeta(kind()).keepable && !props.route?.params.assetId;
     kept.delete(shown);
-    for (const [key, other] of kept) if (!keepable(other)) kept.delete(key);
-    while (kept.size >= KEPT_PAGES) kept.delete(kept.keys().next().value!);
-    kept.set(shown, entry);
+    for (const [key, other] of kept) if (!other.keep) kept.delete(key);
+    while (kept.size >= KEPT_SECTIONS) kept.delete(kept.keys().next().value!);
+    kept.set(shown, { section: shown, keep });
     return [...kept.values()];
   });
-  const page = (entry: Kept) => {
-    const active = computed(() => kind() === entry.kind);
-    // The page's own URL: the Shell's while it shows, the last it showed while
-    // hidden. Computed, so a page hears of a change only when its URL changes.
-    const path = computed(() => (active() ? (entry.path = props.path) : entry.path));
-    const route = computed(() => (active() ? (entry.route = props.route) : entry.route));
+
+  const renderSection = (name: string) => {
+    const active = computed(() => section() === name);
+    const key = () => name === "settings" ? name : kind();
+    const snapshot = () => ({ key: key(), kind: kind(), path: props.path, route: props.route });
+    type Saved = ReturnType<typeof snapshot>;
+    const initial = untracked(snapshot);
+
+    const page = (saved: Saved) => {
+      const shown = computed(() => active() && saved.key === key());
+      const path = computed(() => (shown() ? (saved.path = props.path) : saved.path));
+      const route = computed(() => (shown() ? (saved.route = props.route) : saved.route));
+      const pageKind = computed(() => (shown() ? (saved.kind = kind()) : saved.kind));
+      return (
+        <PageActive.Provider value={shown}>
+          <RoutedPage kind={pageKind()} path={path()} route={route()} navigate={props.navigate} narrow={props.narrow} />
+        </PageActive.Provider>
+      );
+    };
+
+    // Transient flows own their whole surface (including Studio's canvas).
+    if (!sectionMeta(initial.kind).keepable) return <View class="absolute inset-0">{page(initial)}</View>;
+
+    const stack = createNavStack([initial]);
+    effect(() => {
+      if (!active()) return;
+      const next = key();
+      if (untracked(stack.routes).at(-1)?.key === next) return;
+      // NavStack writes signals. Apply a URL change after this reactive
+      // pass, unless a newer navigation or unmount superseded it.
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (cancelled) return;
+        const routes = stack.routes();
+        const root = routes[0];
+        if (root.key === next) stack.popToRoot();
+        else if (root.key === sectionMeta(next).root && routes.length === 1) stack.push(snapshot());
+        else stack.replace(snapshot());
+      });
+      return () => { cancelled = true; };
+    });
     return (
-      <PageActive.Provider value={active}>
-        <View
-          class="absolute inset-0"
-          accessibilityElementsHidden={!active()}
-          style={{ visibility: active() ? "visible" : "hidden", pointerEvents: active() ? "auto" : "none" }}
+      <View
+        class="absolute inset-0"
+        accessibilityElementsHidden={!active()}
+        style={{ pointerEvents: active() ? "auto" : "none" }}
+      >
+        <NavStack
+          state={stack}
+          class="min-h-0 flex-1"
+          onChange={({ routes }) => {
+            // URL-driven changes already match. Only a native pop needs
+            // to restore the previous page's URL.
+            const top = routes.at(-1);
+            if (active() && top && top === stack.routes().at(-1) && top.key !== key()) props.navigate(top.path, true);
+          }}
         >
-          <RoutedPage kind={entry.kind} path={path()} route={route()} navigate={props.navigate} narrow={props.narrow} />
-        </View>
-      </PageActive.Provider>
+          {(saved) => (
+            // Hide the page, not its stack. Removing a stack from nsh's
+            // history depth replaces its detail URL on section changes.
+            // Synchronous pops also let Forward reopen a page immediately.
+            <NavPage
+              animation="none"
+              contentBackground={false}
+              class="min-h-0 flex-1 bg-bg"
+              style={{ visibility: active() ? "visible" : "hidden" }}
+            >
+              {page(saved)}
+            </NavPage>
+          )}
+        </NavStack>
+      </View>
     );
   };
   // Every page owns its grammar (LedgerPage, TablePage, WorkbenchPage or the
   // Entry column): its gutter and its scroll. The Shell adds neither.
   return (
     <View class="min-h-0 flex-1">
-      <Each of={pages()} key={(entry) => entry.kind}>
-        {(entry) => page(entry())}
+      <Each of={sections()} key={(entry) => entry.section}>
+        {(entry) => renderSection(entry().section)}
       </Each>
     </View>
   );
@@ -219,8 +299,8 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   // The Agent opens pages (a saved playlist) through the Shell's navigation.
   setAgentNavigator(props.navigate);
   cleanup(resetAgentSession);
-  const viewportWidth = signal(1280);
-  const narrow = computed(() => viewportWidth() < 768);
+  // A direct visit to /settings must choose the phone index before layout.
+  const narrow = computed(() => windowSize().width < 768);
   const menuOpen = signal(false);
   const navigateFromDrawer = (to: string) => {
     menuOpen.set(false);
@@ -231,12 +311,7 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   // pages not yet migrated keep the temporary p-4/p-6 shell wrapper below.
   return (
     <LumilioAgentStrings>
-    <View
-      class="flex-1 flex-row bg-bg text-fg"
-      onLayout={(e) => {
-        if (e.bounds.size.width > 0) viewportWidth.set(e.bounds.size.width);
-      }}
-    >
+    <View class="flex-1 flex-row bg-bg text-fg">
       <If when={!narrow()}>
         <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
       </If>

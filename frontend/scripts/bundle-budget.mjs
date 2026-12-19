@@ -27,6 +27,7 @@ const SPLIT = [/^Shell\.[0-9a-f]+\.js$/, /^AssetViewer\.[0-9a-f]+\.js$/];
 /** Side modules the first screen must not fetch. */
 const LATER = [
   /^nsh-shader\./,
+  /^nsh-dock\./,
   /^nsh-menu\./,
   /^nsh-overlays\./,
   /^nsh-toast\./,
@@ -61,6 +62,11 @@ for (const path of first) {
 }
 if (total > BUDGET.firstScreen) problems.push(`the first screen is ${total} B, over its ${BUDGET.firstScreen} B budget`);
 const files = await readdir(out);
+// The page barrel can pull the dock code into the core even when login
+// only renders EntryColumn. In that case there is no preload to catch.
+if (!files.some((name) => /^nsh-dock\.[0-9a-f]+\.wasm$/.test(name))) {
+  problems.push("Settings SplitView must stay in the nsh-dock side module");
+}
 for (const pattern of SPLIT) if (!files.some((name) => pattern.test(name))) problems.push(`no chunk matches ${pattern}: a lazy screen was linked into another chunk`);
 
 console.log(`first screen (${first.size} files, ${total} B of ${BUDGET.firstScreen} B):\n${rows.join("\n")}`);

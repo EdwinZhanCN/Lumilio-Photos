@@ -8,7 +8,8 @@ import { resource, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Alert, Field, type ControlSize } from "lumilio-ui";
-import { EntryColumn } from "../../components/page";
+// The page barrel also exports Settings’ SplitView. Keep its dock runtime out of login.
+import { EntryColumn } from "../../components/page/EntryColumn";
 import { browserCapabilities } from "./state";
 
 export interface EntryShellProps {

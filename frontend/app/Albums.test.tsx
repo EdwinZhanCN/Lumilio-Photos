@@ -130,3 +130,24 @@ test("Remove from this album asks first, then each selected asset leaves the alb
   expect(removed.sort()).toEqual([assetId(1), assetId(2)]);
   await app.waitFor("text:Removed 2 assets from this album.");
 });
+
+test("Native back restores the album index and lets the same album open again", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      ...signedIn,
+      [`POST ${base}/api/v1/assets/list`]: { body: { items: [photo(1), photo(2)], limit: 50, offset: 0, total_visible: 2 } },
+      [`GET ${base}/api/v1/albums*`]: (request: { url: string }) =>
+        /\/albums\/\d+/.test(request.url) ? { body: album(1, "Summer") } : { body: { albums: [album(1, "Summer")], total: 1 } },
+    },
+  });
+  await app.press("label:Albums");
+  await app.press("label:Summer");
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  await app.back();
+  await app.waitFor("label:New album");
+  await app.press("label:Summer");
+  await app.waitFor("label:Photo: IMG_2.jpg");
+});

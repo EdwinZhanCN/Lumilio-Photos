@@ -1,11 +1,11 @@
-// An area with its own left sub-navigation (mirrors web/src/components/page/AreaNav.tsx).
-// Wide screens: 224 px (w-56) rail with a full-height vertical hairline border-r.
-// Narrow screens (< 768 px): a drill-down, as iOS Settings is. The area's root
-// (`atIndex`) is the list of sections, full width; a section fills the area
-// and the top bar's breadcrumb leads back.
-import { computed, Scroll, signal, Text, View } from "nsh";
+// An area with its own left sub-navigation (mirrors web/src/components/page/AreaNav.tsx),
+// built on nsh/base's SplitView with two NavStacks (sidebar and detail).
+// Wide screens: sidebar locked to 224 px (w-56) with a full-height hairline border-r.
+// Narrow screens (< 768 px): single-column drill-down controlled by columnVisibility.
+import { computed, Scroll, Text, View, windowSize } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Icon, LabelText, Link, type IconName } from "lumilio-ui";
+import { createNavStack, NavPage, NavStack, SplitView, type ColumnVisibility } from "lumilio-ui/layout";
 import { motion } from "lumilio-ui/motion";
 
 export interface AreaNavItem {
@@ -33,114 +33,126 @@ export interface AreaNavLayoutProps {
    */
   atIndex?: boolean;
   onNavigate: (to: string) => void;
-  /** The active section. */
   children?: JSX.Element;
 }
 
+const RAIL_WIDTH = { ideal: 224, min: 224, max: 224 } as const;
+
 export function AreaNavLayout(props: AreaNavLayoutProps) {
-  const areaWidth = signal(1024);
-  const compact = computed(() => areaWidth() < 768);
+  const compact = computed(() => windowSize().width < 768);
+  const sidebarStack = createNavStack<string>(["rail"]);
+  // Settings sections are siblings. Changing the URL replaces the detail
+  // content without adding a history entry to either column's stack.
+  const detailStack = createNavStack(["detail"]);
+
+  const columnVisibility = computed<ColumnVisibility>(() =>
+    compact() ? (props.atIndex ? "automatic" : "detailOnly") : "doubleColumn",
+  );
+
+  const renderRail = () => (
+    <View
+      web={{ element: "nav" }}
+      testID={compact() ? undefined : "area-nav-rail"}
+      accessibilityLabel={props.label}
+      class={compact() ? "min-h-0 flex-1 bg-bg" : "min-h-0 flex-1 border-r border-border bg-bg"}
+    >
+      <Scroll class="min-h-0 flex-1">
+        <View class={compact() ? "gap-px px-4 py-4" : "gap-px px-3 py-4"}>
+          <Each of={props.groups} key={(group) => group.label}>
+            {(group, groupIndex) => (
+              <View class="gap-px">
+                <LabelText class={`px-2 pb-1 ${groupIndex() === 0 ? "pt-0" : "pt-4"}`}>{group().label}</LabelText>
+                <Each of={group().items} key={(item) => item.id}>
+                  {(item) => {
+                    const active = () => props.activeId === item().id;
+                    return (
+                      <Link
+                        href={item().to}
+                        label={item().label}
+                        current={active()}
+                        onPress={() => props.onNavigate(item().to)}
+                        feedback={compact() ? "wash" : "none"}
+                        class={
+                          compact()
+                            ? "min-h-11 flex-row items-center gap-2.5 rounded-md px-2 py-1.5"
+                            : `group min-h-8 flex-row items-center gap-2.5 rounded-md px-2 py-1.5 ${motion.colors} ${
+                                active() ? "bg-accent-soft" : "hover:bg-hover active:bg-active"
+                              }`
+                        }
+                      >
+                        <If when={Boolean(item().icon)}>
+                          <View
+                            class={`shrink-0 ${
+                              compact()
+                                ? "text-fg-muted"
+                                : active()
+                                  ? "text-accent-text"
+                                  : "text-fg-muted group-hover:text-fg"
+                            }`}
+                          >
+                            <Icon name={item().icon!} size={16} />
+                          </View>
+                        </If>
+                        <Text
+                          class={
+                            compact()
+                              ? "min-w-0 flex-1 text-sm text-fg"
+                              : `min-w-0 flex-1 truncate text-sm ${
+                                  active() ? "font-medium text-fg" : "text-fg-muted group-hover:text-fg"
+                                }`
+                          }
+                        >
+                          {item().label}
+                        </Text>
+                        <If when={compact()}>
+                          <View class="shrink-0 text-fg-subtle">
+                            <Icon name="lucide/chevron-right" size={14} />
+                          </View>
+                        </If>
+                      </Link>
+                    );
+                  }}
+                </Each>
+              </View>
+            )}
+          </Each>
+        </View>
+      </Scroll>
+    </View>
+  );
 
   return (
-    <View
-      class={compact() ? "min-h-0 min-w-0 flex-1 bg-bg" : "min-h-0 min-w-0 flex-1 flex-row bg-bg"}
-      onLayout={(e) => {
-        if (e.bounds.size.width > 0) areaWidth.set(e.bounds.size.width);
-      }}
-    >
-      <If
-        when={compact()}
-        else={
-          <View
-            web={{ element: "nav" }}
-            testID="area-nav-rail"
-            accessibilityLabel={props.label}
-            class="w-56 shrink-0 border-r border-border bg-bg"
-          >
-            <Scroll class="min-h-0 flex-1">
-              <View class="gap-px px-3 py-4">
-                <Each of={props.groups} key={(group) => group.label}>
-                  {(group, groupIndex) => (
-                    <View class="gap-px">
-                      <LabelText class={`px-2 pb-1 ${groupIndex() === 0 ? "pt-0" : "pt-4"}`}>{group().label}</LabelText>
-                      <Each of={group().items} key={(item) => item.id}>
-                        {(item) => {
-                          const active = () => props.activeId === item().id;
-                          return (
-                            <Link
-                              href={item().to}
-                              label={item().label}
-                              current={active()}
-                              onPress={() => props.onNavigate(item().to)}
-                              feedback="none"
-                              class={`group min-h-8 flex-row items-center gap-2.5 rounded-md px-2 py-1.5 ${motion.colors} ${
-                                active()
-                                  ? "bg-accent-soft"
-                                  : "hover:bg-hover active:bg-active"
-                              }`}
-                            >
-                              <If when={Boolean(item().icon)}>
-                                <View class={`shrink-0 ${active() ? "text-accent-text" : "text-fg-muted group-hover:text-fg"}`}>
-                                  <Icon name={item().icon!} size={16} />
-                                </View>
-                              </If>
-                              <Text
-                                class={`min-w-0 flex-1 truncate text-sm ${active() ? "font-medium text-fg" : "text-fg-muted group-hover:text-fg"}`}
-                              >
-                                {item().label}
-                              </Text>
-                            </Link>
-                          );
-                        }}
-                      </Each>
-                    </View>
-                  )}
-                </Each>
-              </View>
-            </Scroll>
-          </View>
+    <View class="min-h-0 min-w-0 flex-1 bg-bg">
+      <SplitView
+        class="min-h-0 min-w-0 flex-1"
+        columnVisibility={columnVisibility()}
+        sidebarWidth={RAIL_WIDTH}
+        onColumnVisibilityChange={({ columnVisibility: next }) => {
+          if (compact() && !props.atIndex && next === "automatic") {
+            props.onNavigate("/settings");
+          }
+        }}
+        sidebar={
+          <NavStack state={sidebarStack} class="min-h-0 flex-1">
+            {() => (
+              <NavPage contentBackground={false} class="min-h-0 flex-1 bg-bg">
+                {renderRail()}
+              </NavPage>
+            )}
+          </NavStack>
         }
-      >
-        <If when={props.atIndex}>
-          <View web={{ element: "nav" }} accessibilityLabel={props.label} class="min-h-0 flex-1 bg-bg">
-            <Scroll class="min-h-0 flex-1">
-              <View class="gap-px px-4 py-4">
-                <Each of={props.groups} key={(group) => group.label}>
-                  {(group, groupIndex) => (
-                    <View class="gap-px">
-                      <LabelText class={`px-2 pb-1 ${groupIndex() === 0 ? "pt-0" : "pt-4"}`}>{group().label}</LabelText>
-                      <Each of={group().items} key={(item) => item.id}>
-                        {(item) => (
-                          <Link
-                            href={item().to}
-                            label={item().label}
-                            current={props.activeId === item().id}
-                            onPress={() => props.onNavigate(item().to)}
-                            class="min-h-11 flex-row items-center gap-2.5 rounded-md px-2 py-1.5"
-                          >
-                            <If when={Boolean(item().icon)}>
-                              <View class="shrink-0 text-fg-muted">
-                                <Icon name={item().icon!} size={16} />
-                              </View>
-                            </If>
-                            <Text class="min-w-0 flex-1 text-sm text-fg">{item().label}</Text>
-                            <View class="shrink-0 text-fg-subtle">
-                              <Icon name="lucide/chevron-right" size={14} />
-                            </View>
-                          </Link>
-                        )}
-                      </Each>
-                    </View>
-                  )}
-                </Each>
-              </View>
-            </Scroll>
-          </View>
-        </If>
-      </If>
-      <If when={!(compact() && props.atIndex)}>
-        <View class="min-h-0 min-w-0 flex-1">{props.children}</View>
-      </If>
+        detail={
+          <NavStack state={detailStack} class="min-h-0 flex-1">
+            {() => (
+              <NavPage contentBackground={false} class="min-h-0 flex-1 bg-bg">
+                <If when={!props.atIndex}>
+                  {props.children}
+                </If>
+              </NavPage>
+            )}
+          </NavStack>
+        }
+      />
     </View>
   );
 }

@@ -135,16 +135,18 @@ bundles inline `import()`, so nothing depends on the split.
 - `task frontend:package` ends with `scripts/bundle-budget.mjs`: the first
   screen (what `index.html` preloads and nsh fetches at start) stays under
   5.9 MB, `app.js` under 560 KB and the core runtime under 5.0 MB; `Shell`
-  and `AssetViewer` stay their own chunks; the shader, menu, overlay and
-  toast side modules and those chunks stay off the first screen.
+  and `AssetViewer` stay their own chunks. The dock, shader, menu, overlay
+  and toast side modules and those chunks stay off the first screen.
+  Auth imports `EntryColumn` directly because the page index also exports
+  `AreaNavLayout`, which pulls in the Settings dock.
 
 ## UI (`lumilio-ui`)
 
 - nsh links an `nsh/base` part into a chunk when the chunk imports any
   name from it, whether or not the name is used. The controls beyond
   `Input` and `Button` share one part of 540 KB of runtime wasm. The public entries are `lumilio-ui` (plain views, `Input`), `lumilio-ui/controls`,
-  `lumilio-ui/overlays`, `lumilio-ui/toast` and `lumilio-ui/agent`. A screen that imports only
-  the index, such as the signed-out login, stays at the 4.1 MB floor.
+  `lumilio-ui/layout`, `lumilio-ui/overlays`, `lumilio-ui/toast`, `lumilio-ui/agent`,
+  `lumilio-ui/carousel` and `lumilio-ui/motion`.
 
 - Product strings arrive as props: the package has no `locales/`.
 - Every interactive control has a role and an accessible name, required

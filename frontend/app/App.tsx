@@ -63,6 +63,17 @@ function App() {
     toLogin();
   });
   UrlScheme.on("change", () => path.set(location()));
+  // Forward to a popped NavPage arrives as an open, not a same-depth
+  // change. Restore the route without pushing another history entry.
+  UrlScheme.on("open", ({ url }) => {
+    let next: URL;
+    try {
+      next = new URL(url);
+    } catch {
+      return;
+    }
+    if (next.origin === session.origin) path.set(next.pathname + next.search + next.hash);
+  });
 
   // web/'s ProtectedRoute sends a signed-out visit to /login with the page in
   // history state and returns there after sign-in. nsh's setUrl carries no
@@ -79,8 +90,12 @@ function App() {
   }
 
   function navigate(to: string, replace = false) {
-    UrlScheme.setUrl(new URL(to, session.origin).href, replace ? undefined : { history: "push" });
     path.set(to);
+    // Let the stack push its page first so nsh can put the address on
+    // that entry instead of adding a second one for the same navigation.
+    queueMicrotask(() => {
+      if (path() === to) UrlScheme.setUrl(new URL(to, session.origin).href, replace ? undefined : { history: "push" });
+    });
   }
 
   // A share link opens its public page whether or not anyone is signed in on
