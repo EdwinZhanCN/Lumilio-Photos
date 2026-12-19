@@ -289,7 +289,7 @@ test("@backup-recovery admin UI proves backup, download, restore, and rollback",
   test.setTimeout(240_000);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/settings?tab=server");
+  await page.goto("/settings/server");
   await expect(
     page.getByText(t("settings.serverSettings.backup.title"), { exact: true }),
   ).toBeVisible();
@@ -369,7 +369,7 @@ test("@backup-recovery admin UI proves backup, download, restore, and rollback",
   );
   expect(await repositoryExists(workspace.token, rollbackProof.id)).toBe(true);
 
-  await page.goto("/settings?tab=server");
+  await page.goto("/settings/server");
   await page
     .getByRole("button", {
       name: t("settings.serverSettings.backup.refresh"),

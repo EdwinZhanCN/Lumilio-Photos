@@ -65,33 +65,17 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
   },
 ];
 
-/** web/'s settingsTabToSection: `/settings?tab=` values and the section they became. */
-const TAB_TO_SECTION: Record<string, SettingsSection> = {
-  account: "account",
-  appearance: "appearance",
-  ai: "ai",
-  cloud: "cloud-import",
-  server: "server",
-  users: "users",
-  about: "about",
-};
-
 /**
- * web/'s Settings redirects: `/settings` and the retired `/settings?tab=<tab>`
- * open a section (Account by default), `/storage` is `/settings/storage`.
- * Null when the path is already where it belongs.
+ * `/settings` opens the Account section (on a phone it is the list of
+ * sections), and `/storage`, which the server's Problem recovery entries name,
+ * is `/settings/storage`. Null when the path is already where it belongs.
  */
 export function settingsRedirect(path: string, phone = false): string | null {
   const [pathname, query = ""] = path.split("#")[0].split("?");
-  const params = new URLSearchParams(query);
   if (pathname === "/storage") return `/settings/storage${query ? `?${query}` : ""}`;
   if (pathname !== "/settings" && pathname !== "/settings/") return null;
-  // On a phone the Settings root is the list of sections (AreaNavLayout).
-  if (phone && !params.get("tab")) return null;
-  const section = TAB_TO_SECTION[params.get("tab") ?? ""] ?? "account";
-  params.delete("tab");
-  const rest = params.toString();
-  return `/settings/${section}${rest ? `?${rest}` : ""}`;
+  if (phone) return null;
+  return `/settings/account${query ? `?${query}` : ""}`;
 }
 
 /** `section` null: the area's root, the list of sections on a phone. */

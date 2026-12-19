@@ -1,4 +1,4 @@
-// Frozen public paths from web/src/app/router/routes.tsx, including retired URLs.
+// Every path the client routes; parse() prefers more literal segments.
 export const paths = [
   "/login",
   "/register",
@@ -6,7 +6,6 @@ export const paths = [
   "/s/:token",
   "/s/:token/:assetId",
   "/bootstrap",
-  "/bootstrap/register",
   "/mfa",
   "/change-password",
   "/storage/:repositoryId/missing",
@@ -25,7 +24,6 @@ export const paths = [
   "/settings/users",
   "/settings/server",
   "/settings/about",
-  "/collections",
   "/collections/utilities/insights",
   "/collections/utilities/edited",
   "/music",
@@ -64,9 +62,6 @@ export const paths = [
   "/people/:personId/:assetId",
   "/assets",
   "/assets/:assetId",
-  "/upload",
   "/studio",
-  "/server-monitor",
   "/storage",
-  "/lumilio",
 ] as const;

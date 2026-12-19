@@ -201,7 +201,7 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   });
 
   // Backup from Settings, then restore it through the same page.
-  await page.goto("/settings?tab=server");
+  await page.goto("/settings/server");
   await expect(
     page.getByText(t("settings.serverSettings.backup.title"), { exact: true }),
   ).toBeVisible();

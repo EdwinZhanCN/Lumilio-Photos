@@ -23,8 +23,7 @@ import type { Route } from "./router/router";
 import { labels, SideBar } from "./shell/SideBar";
 import { TopBar } from "./shell/TopBar";
 import { Toaster } from "../src/lib/toast";
-import { listenForDrops, UploadDialog, UploadTray, uploadDialogOpen } from "../src/features/upload";
-import { legacyRedirect } from "./router/legacy";
+import { listenForDrops, UploadDialog, UploadTray } from "../src/features/upload";
 import { LumenPage } from "../src/features/monitor";
 
 type Navigate = (path: string, replace?: boolean) => void;
@@ -59,13 +58,23 @@ function sectionMeta(kind: string): { section: string; root?: string; keepable: 
   return { section: kind, keepable: true };
 }
 
+/**
+ * Where a signed-in visit to a signed-out page goes: home. The Shell runs only
+ * once signed in after setup, so the bootstrap screen, registration and the
+ * password-change step of signing in have nothing to do here. Null for every
+ * other path.
+ */
+function signedInRedirect(path: string): string | null {
+  const pathname = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  return pathname === "/bootstrap" || pathname === "/register" || pathname === "/password-change-required" ? "/" : null;
+}
+
 /** The page a route shows; sections land phase by phase, the rest name their route. */
 function Page(props: { route: Route | undefined; path: string; navigate: Navigate; narrow: boolean }) {
-  // web/'s Settings redirects: /settings, ?tab= and /storage open a section.
+  // /settings and /storage open a Settings section; the signed-out pages
+  // send a signed-in visitor home.
   effect(() => {
-    const to = settingsRedirect(props.path, props.narrow) ?? legacyRedirect(props.path);
-    // web/'s Manage: a visit to the old Upload page opens the upload dialog.
-    if (props.path.split("?")[0] === "/upload") untracked(() => uploadDialogOpen.set(true));
+    const to = settingsRedirect(props.path, props.narrow) ?? signedInRedirect(props.path);
     if (to) untracked(() => props.navigate(to, true));
   });
   // The kind of page changes only when the section does, so moving within a

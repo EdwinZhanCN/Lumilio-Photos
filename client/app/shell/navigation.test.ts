@@ -19,7 +19,6 @@ describe("activeNavKey", () => {
     ["/collections/albums", "albums"],
     ["/collections/some-album-id", "albums"],
     ["/collections/some-album-id/asset", "albums"],
-    ["/collections", "albums"],
     ["/collections/folders/key", "folders"],
     ["/collections/tags/key/asset", "tags"],
     ["/collections/liked", "favourites"],
@@ -34,9 +33,7 @@ describe("activeNavKey", () => {
     ["/settings", "settings"],
     ["/settings/account", "settings"],
     ["/storage/9/trash", "settings"],
-    ["/upload", null],
     ["/studio", null],
-    ["/lumilio", null],
   ];
 
   // nsh/test has no it.each: one test per case.

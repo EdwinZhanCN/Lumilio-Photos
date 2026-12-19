@@ -47,7 +47,7 @@ test("@smoke the interface switches to 中文 with the registry terms and back t
 }) => {
   test.setTimeout(120_000);
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/settings?tab=appearance");
+  await page.goto("/settings/appearance");
   expect(await documentLanguage(page)).toBe("en");
 
   await chooseLanguage(page, t("settings.language"), "中文");
@@ -84,7 +84,7 @@ test("@smoke the interface switches to 中文 with the registry terms and back t
   await expectNoRawKeys(page);
 
   // Back to English from the translated settings page.
-  await page.goto("/settings?tab=appearance");
+  await page.goto("/settings/appearance");
   await chooseLanguage(page, tz("settings.language"), "English");
   await expect.poll(() => documentLanguage(page)).toBe("en");
   await page.goto("/storage");
