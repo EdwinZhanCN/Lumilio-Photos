@@ -5,9 +5,6 @@ import { loadEnv } from 'vite'
 // @ts-ignore
 import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-icons'
 import { withMermaid } from "vitepress-plugin-mermaid";
-import { atlasData } from '../atlas/plugin'
-
-const atlasEnabled = process.env.LUMILIO_ATLAS === '1'
 import mediaManifest from '../media-manifest.json'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -46,9 +43,7 @@ export const sharedConfig = withMermaid(defineConfig({
     // Internal engineering docs are written for repository readers and may
     // contain Markdown that Vue's compiler treats as template syntax. Keep the
     // whole internal tree out of the public build, deployment, and search.
-    // The Atlas (atlas/**) is an internal, local-only code map: it is built
-    // only by `task atlas` (LUMILIO_ATLAS=1) and never deployed.
-    srcExclude: ['internal/**', ...(atlasEnabled ? [] : ['atlas/**'])],
+    srcExclude: ['internal/**'],
     lang: 'en',
     title: "Lumilio Photos",
     description: "Next-Gen Lightweight High-performance Media Manage Web App",
@@ -56,9 +51,7 @@ export const sharedConfig = withMermaid(defineConfig({
     base: VITE_BASE_URL,
     lastUpdated: true, // 上次更新
     vite: {
-        // Compile-time switch: the public build tree-shakes the Atlas away.
         define: {
-            __LUMILIO_ATLAS__: JSON.stringify(atlasEnabled),
             __LUMI_IMAGE__: JSON.stringify(lumiImage),
         },
         build: {
@@ -77,13 +70,9 @@ export const sharedConfig = withMermaid(defineConfig({
                 },
             },
             groupIconVitePlugin(),
-            // Always registered so the public build resolves the Atlas's
-            // virtual modules (to empty data) even though it never ships them.
-            atlasData(process.cwd(), atlasEnabled),
         ],
         server: {
-            // The Atlas runs on its own port so it can sit beside the docs.
-            port: atlasEnabled ? 6690 : 18089
+            port: 18089
         }
     },
     markdown: { // markdown 配置
