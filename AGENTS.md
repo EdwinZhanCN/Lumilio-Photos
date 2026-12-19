@@ -32,7 +32,8 @@ updating it; GitHub's default branch is not a signal.
 - `tools/`: the repository tools module (`lumilio.dev/tools`): pins,
   terminology, development state, the dev proxy and the E2E fake services.
   Tools that read server internals live in `server/tools/`.
-- `e2e/`: the Playwright suite against the Compose stack (`e2e/compose.yml`).
+- `e2e/`: the Playwright suite against the Compose stack (`e2e/compose.yml`);
+  [e2e/README.md](e2e/README.md) has its slices and locator rules.
 - `deploy/`: the Linux Compose deployment and the image's entrypoint;
   `Dockerfile` at the root builds the image.
 - `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`).
@@ -63,6 +64,7 @@ Use the root Task targets (`task --list`).
 | server | `task server:test`; `task server:test:contract` when an operation or DTO changes |
 | client | `task client:check` and `task client:test` (nsh; see `client/ARCHITECTURE.md`) |
 | tools | `task tools:test` |
+| browser behaviour | the matching `task e2e:test:<slice>` on `task e2e:up` (see `e2e/README.md`) |
 | Compose, Dockerfile | `task compose:test`; `task image:build` |
 | generated files | `task verify:generated` |
 | everything local | `task test` |
