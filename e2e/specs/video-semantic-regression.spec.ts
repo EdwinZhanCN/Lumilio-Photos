@@ -105,7 +105,9 @@ async function removeRepository(token: string, repository: Repository) {
       },
       {
         message: `${repository.name} should become removable`,
-        timeout: 30_000,
+        // A detach waits up to 30 s for the Repository's open handles (a video
+        // still being processed) before it answers busy, so allow several.
+        timeout: 150_000,
         intervals: [500, 1_000, 2_000],
       },
     )
