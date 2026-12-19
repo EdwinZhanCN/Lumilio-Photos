@@ -1,0 +1,1205 @@
+{
+ "catalog": {
+  "comment": "",
+  "default_schema": "main",
+  "name": "",
+  "schemas": [
+   {
+    "comment": "",
+    "composite_types": [],
+    "enums": [],
+    "name": "main",
+    "tables": [
+     {
+      "columns": [
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "note_id",
+        "not_null": true,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "TEXT",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "owner_id",
+        "not_null": true,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "INTEGER",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "body",
+        "not_null": false,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "TEXT",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "tags",
+        "not_null": true,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "TEXT",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "payload",
+        "not_null": false,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "TEXT",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "score",
+        "not_null": true,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "REAL",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "pinned",
+        "not_null": true,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "INTEGER",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "created_at",
+        "not_null": true,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "INTEGER",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "seen_at",
+        "not_null": false,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "INTEGER",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "expires_after",
+        "not_null": false,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "INTEGER",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "retry_at",
+        "not_null": false,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "INTEGER",
+         "schema": ""
+        },
+        "unsigned": false
+       },
+       {
+        "array_dims": 0,
+        "comment": "",
+        "embed_table": null,
+        "is_array": false,
+        "is_func_call": false,
+        "is_named_param": false,
+        "is_sqlc_slice": false,
+        "length": -1,
+        "name": "thumb",
+        "not_null": false,
+        "original_name": "",
+        "scope": "",
+        "table": {
+         "catalog": "",
+         "name": "notes",
+         "schema": ""
+        },
+        "table_alias": "",
+        "type": {
+         "catalog": "",
+         "name": "BLOB",
+         "schema": ""
+        },
+        "unsigned": false
+       }
+      ],
+      "comment": "",
+      "rel": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "global_options": "",
+ "plugin_options": "",
+ "queries": [
+  {
+   "cmd": ":one",
+   "columns": [
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "note_id",
+     "not_null": true,
+     "original_name": "note_id",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "TEXT",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "body",
+     "not_null": false,
+     "original_name": "body",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "TEXT",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "tags",
+     "not_null": true,
+     "original_name": "tags",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "TEXT",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "payload",
+     "not_null": false,
+     "original_name": "payload",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "TEXT",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "score",
+     "not_null": true,
+     "original_name": "score",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "REAL",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "created_at",
+     "not_null": true,
+     "original_name": "created_at",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "INTEGER",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "seen_at",
+     "not_null": false,
+     "original_name": "seen_at",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "INTEGER",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "retry_at",
+     "not_null": false,
+     "original_name": "retry_at",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "INTEGER",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "thumb",
+     "not_null": false,
+     "original_name": "thumb",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "BLOB",
+      "schema": ""
+     },
+     "unsigned": false
+    }
+   ],
+   "comments": [
+    " One note by its identifier."
+   ],
+   "filename": "queries.sql",
+   "insert_into_table": null,
+   "name": "GetNote",
+   "params": [
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "note_id",
+      "not_null": true,
+      "original_name": "note_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 1
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "owner_id",
+      "not_null": true,
+      "original_name": "owner_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "INTEGER",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 2
+    }
+   ],
+   "text": "SELECT note_id, body, tags, payload, score, created_at, seen_at, retry_at, thumb\nFROM notes WHERE note_id = ? AND owner_id = ?"
+  },
+  {
+   "cmd": ":many",
+   "columns": [
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "note_id",
+     "not_null": true,
+     "original_name": "note_id",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "TEXT",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": true,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "newest_at",
+     "not_null": false,
+     "original_name": "",
+     "scope": "",
+     "table": null,
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "any",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": true,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "n",
+     "not_null": true,
+     "original_name": "",
+     "scope": "",
+     "table": null,
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "integer",
+      "schema": ""
+     },
+     "unsigned": false
+    }
+   ],
+   "comments": [
+    " column newest_at: db.Time"
+   ],
+   "filename": "queries.sql",
+   "insert_into_table": null,
+   "name": "ListNotes",
+   "params": [
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": true,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "owner",
+      "not_null": true,
+      "original_name": "owner_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "INTEGER",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 1
+    }
+   ],
+   "text": "SELECT note_id, MAX(created_at) AS newest_at, COUNT(*) AS n\nFROM notes WHERE owner_id = ?1 AND (?1 > 0)\nGROUP BY note_id ORDER BY note_id"
+  },
+  {
+   "cmd": ":exec",
+   "columns": [],
+   "comments": [],
+   "filename": "queries.sql",
+   "insert_into_table": {
+    "catalog": "",
+    "name": "notes",
+    "schema": ""
+   },
+   "name": "InsertNote",
+   "params": [
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "note_id",
+      "not_null": true,
+      "original_name": "note_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 1
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "owner_id",
+      "not_null": true,
+      "original_name": "owner_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "INTEGER",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 2
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "body",
+      "not_null": false,
+      "original_name": "body",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 3
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "tags",
+      "not_null": true,
+      "original_name": "tags",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 4
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "payload",
+      "not_null": false,
+      "original_name": "payload",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 5
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "score",
+      "not_null": true,
+      "original_name": "score",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "REAL",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 6
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "created_at",
+      "not_null": true,
+      "original_name": "created_at",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "INTEGER",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 7
+    }
+   ],
+   "text": "INSERT INTO notes (note_id, owner_id, body, tags, payload, score, created_at)\nVALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+  },
+  {
+   "cmd": ":execrows",
+   "columns": [],
+   "comments": [
+    " param cutoff: db.Time"
+   ],
+   "filename": "queries.sql",
+   "insert_into_table": null,
+   "name": "ExpireNotes",
+   "params": [
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": true,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "cutoff",
+      "not_null": false,
+      "original_name": "seen_at",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "INTEGER",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 1
+    }
+   ],
+   "text": "DELETE FROM notes WHERE seen_at IS NOT NULL AND seen_at < ?1 AND expires_after IS NULL"
+  },
+  {
+   "cmd": ":one",
+   "columns": [
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "note_id",
+     "not_null": true,
+     "original_name": "note_id",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "TEXT",
+      "schema": ""
+     },
+     "unsigned": false
+    },
+    {
+     "array_dims": 0,
+     "comment": "",
+     "embed_table": null,
+     "is_array": false,
+     "is_func_call": false,
+     "is_named_param": false,
+     "is_sqlc_slice": false,
+     "length": -1,
+     "name": "pinned",
+     "not_null": true,
+     "original_name": "pinned",
+     "scope": "",
+     "table": {
+      "catalog": "",
+      "name": "notes",
+      "schema": ""
+     },
+     "table_alias": "",
+     "type": {
+      "catalog": "",
+      "name": "INTEGER",
+      "schema": ""
+     },
+     "unsigned": false
+    }
+   ],
+   "comments": [],
+   "filename": "queries.sql",
+   "insert_into_table": null,
+   "name": "PinNote",
+   "params": [
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "note_id",
+      "not_null": true,
+      "original_name": "note_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 1
+    }
+   ],
+   "text": "UPDATE notes SET pinned = 1 WHERE note_id = ? RETURNING note_id, pinned"
+  },
+  {
+   "cmd": ":execresult",
+   "columns": [],
+   "comments": [],
+   "filename": "queries.sql",
+   "insert_into_table": null,
+   "name": "TouchNote",
+   "params": [
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "seen_at",
+      "not_null": false,
+      "original_name": "seen_at",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": "main"
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "INTEGER",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 1
+    },
+    {
+     "column": {
+      "array_dims": 0,
+      "comment": "",
+      "embed_table": null,
+      "is_array": false,
+      "is_func_call": false,
+      "is_named_param": false,
+      "is_sqlc_slice": false,
+      "length": -1,
+      "name": "note_id",
+      "not_null": true,
+      "original_name": "note_id",
+      "scope": "",
+      "table": {
+       "catalog": "",
+       "name": "notes",
+       "schema": ""
+      },
+      "table_alias": "",
+      "type": {
+       "catalog": "",
+       "name": "TEXT",
+       "schema": ""
+      },
+      "unsigned": false
+     },
+     "number": 2
+    }
+   ],
+   "text": "UPDATE notes SET seen_at = ?1 WHERE note_id = ?2"
+  }
+ ],
+ "settings": {
+  "codegen": {
+   "env": [],
+   "options": "",
+   "out": "store",
+   "plugin": "dump",
+   "process": {
+    "cmd": "./dump.sh"
+   },
+   "wasm": null
+  },
+  "engine": "sqlite",
+  "queries": [
+   "queries.sql"
+  ],
+  "schema": [
+   "schema.sql"
+  ],
+  "version": "2"
+ },
+ "sqlc_version": "v1.30.0"
+}

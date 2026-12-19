@@ -1,1 +1,0 @@
-fx/app.Trash -> fx/storage.ParsePrivateRepositoryPath

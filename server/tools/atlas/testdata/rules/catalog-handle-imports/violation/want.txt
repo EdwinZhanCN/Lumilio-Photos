@@ -1,2 +1,0 @@
-fx/scan imports fx/db
-fx/sourcing/materializer.go imports fx/db

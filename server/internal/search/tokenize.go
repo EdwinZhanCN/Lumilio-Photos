@@ -6,16 +6,14 @@ import (
 	"unicode/utf8"
 )
 
-// TokenizeForSearch converts raw text into a search-optimized string using CJK
-// bigram tokenization. CJK character runs are split into overlapping 2-character
-// pairs; non-CJK runs are kept as whole words. This is retained for the SQLite
-// FTS query paths such as Place search; OCR owns its analyzer in bleveocr.
+// TokenizeForSearch converts text into a search-optimised string using CJK
+// bigram tokenization: a run of CJK characters is split into overlapping pairs
+// and other runs are kept as whole words (legacy: search/tokenize.go). It is
+// kept for the SQLite full-text paths such as place search; OCR has its own
+// analyzer (SplitText).
 //
-// Example: "听说你还在找白样 hello" → "听说 说你 你还 还在 在找 找白 白样 hello"
-func TokenizeForSearch(text string) string {
-	tokens := tokenize(text)
-	return strings.Join(tokens, " ")
-}
+//	"听说你还在找白样 hello" -> "听说 说你 你还 还在 在找 找白 白样 hello"
+func TokenizeForSearch(text string) string { return strings.Join(tokenize(text), " ") }
 
 func tokenize(text string) []string {
 	var tokens []string
@@ -27,27 +25,26 @@ func tokenize(text string) []string {
 			i++
 			continue
 		}
-
 		if isCJK(r) {
 			start := i
 			for i < len(runes) && isCJK(runes[i]) {
 				i++
 			}
-			cjkRun := runes[start:i]
-			if len(cjkRun) == 1 {
-				tokens = append(tokens, string(cjkRun))
+			run := runes[start:i]
+			if len(run) == 1 {
+				tokens = append(tokens, string(run))
 			} else {
-				for k := 0; k < len(cjkRun)-1; k++ {
-					tokens = append(tokens, string(cjkRun[k:k+2]))
+				for k := 0; k < len(run)-1; k++ {
+					tokens = append(tokens, string(run[k:k+2]))
 				}
 			}
-		} else {
-			start := i
-			for i < len(runes) && runes[i] > 32 && !unicode.IsSpace(runes[i]) && !isCJK(runes[i]) {
-				i++
-			}
-			tokens = append(tokens, string(runes[start:i]))
+			continue
 		}
+		start := i
+		for i < len(runes) && runes[i] > 32 && !unicode.IsSpace(runes[i]) && !isCJK(runes[i]) {
+			i++
+		}
+		tokens = append(tokens, string(runes[start:i]))
 	}
 	return tokens
 }
@@ -60,8 +57,8 @@ func isCJK(r rune) bool {
 		(r >= 0x3400 && r <= 0x4DBF) // CJK Unified Ideographs Extension A
 }
 
-// TokenizeQuery tokenizes a user query for trigram search. Same logic as
-// TokenizeForSearch — kept as a separate entry point for clarity at call sites.
+// TokenizeQuery tokenizes a user query: trimmed, and bigrammed only when it
+// holds a CJK character.
 func TokenizeQuery(query string) string {
 	q := strings.TrimSpace(query)
 	if q == "" {
@@ -82,4 +79,19 @@ func containsCJK(s string) bool {
 		i += size
 	}
 	return false
+}
+
+// FTSMatchQuery is the MATCH expression of a text query: every token quoted,
+// joined by AND; empty for a query with none (legacy: retrievers.go
+// ftsMatchQuery).
+func FTSMatchQuery(raw string) string {
+	fields := strings.Fields(TokenizeQuery(raw))
+	if len(fields) == 0 {
+		return ""
+	}
+	quoted := make([]string, 0, len(fields))
+	for _, f := range fields {
+		quoted = append(quoted, `"`+strings.ReplaceAll(f, `"`, `""`)+`"`)
+	}
+	return strings.Join(quoted, " AND ")
 }

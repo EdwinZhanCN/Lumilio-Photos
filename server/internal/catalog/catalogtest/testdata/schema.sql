@@ -1,0 +1,1 @@
+CREATE TABLE catalogtest_probe (id TEXT PRIMARY KEY, at INTEGER NOT NULL);

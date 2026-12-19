@@ -1,0 +1,1055 @@
+{
+  "version": "2",
+  "plugins": [
+    {
+      "name": "lumilio",
+      "process": {
+        "cmd": "bin/sqlc-gen-lumilio",
+        "format": "json"
+      }
+    }
+  ],
+  "sql": [
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/auth/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/auth/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/storage/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/storage/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/receipt/store/queries.sql"
+      ],
+      "schema": [
+        "internal/receipt/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/receipt/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/settings/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/settings/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/species/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/species/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/asset/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/asset/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/cloud/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/cloud/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/event/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/event/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/music/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/music/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/music/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/people/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/people/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/people/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/place/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/place/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/place/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/search/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/search/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/search/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/sidecar/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/sidecar/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/sidecar/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/share/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/share/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/share/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/pipeline/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/pipeline/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/pipeline/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/pipeline/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/pipeline/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/sidecar/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/sidecar/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/sidecar/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/trash/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/trash/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/upload/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/upload/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/upload/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/stack/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/stack/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/stack/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/event/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/stack/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/event/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/event/relations/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql",
+        "internal/backup/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/event/relations"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/scan/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/scan/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/scan/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/storage/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/storage/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/setup/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/setup/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/album/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/album/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/browse/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/browse/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/processing/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/processing/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/asset/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/asset/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/upload/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/upload/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/agent/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/agent/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/duplicate/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/duplicate/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/duplicate/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/media/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/media/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/scan/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/scan/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/backup/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql",
+        "internal/backup/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/backup/store"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/music/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/music/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/search/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/search/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/agent/compose/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/agent/compose"
+        }
+      ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/classifier/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql",
+        "internal/backup/store/schema.sql",
+        "internal/classifier/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/classifier/store"
+        }
+      ]
+    }
+  ]
+}

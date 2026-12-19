@@ -1,0 +1,10 @@
+method	path	why
+POST	/api/v1/agent/pins/{id}/assets/list	legacy server/internal/api/agent/pins.go:246
+POST	/api/v1/agent/pins/{id}/assets/search	legacy server/internal/api/agent/pins.go:303
+POST	/api/v1/assets/list	legacy server/internal/api/assetbrowse/browse.go:114
+POST	/api/v1/assets/search	legacy server/internal/api/assetbrowse/search.go:79
+POST	/api/v1/assets/timeline	legacy server/internal/api/assetbrowse/browse.go:152
+PUT	/api/v1/assets/{id}	legacy server/internal/api/assets/assets.go:288
+POST	/api/v1/assets/{id}/reprocess	legacy server/internal/api/assets/assets.go:404
+PUT	/api/v1/assets/{id}/sidecar	legacy server/internal/api/assets/assets.go:505
+POST	/api/v1/people/{id}/assets/list	legacy server/internal/api/people/people.go:316

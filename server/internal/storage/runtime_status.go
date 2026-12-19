@@ -1,49 +1,27 @@
 package storage
 
-import (
-	"context"
-	"database/sql"
-	"errors"
-	"fmt"
-)
+// RuntimeReasonRecoveryRequired is the reason a degraded runtime reports.
+const RuntimeReasonRecoveryRequired = "storage_recovery_required"
 
-const (
-	StorageRuntimeStateActive   = "active"
-	StorageRuntimeStateDegraded = "degraded"
+// RuntimeFacts are the two anchors of the storage runtime.
+type RuntimeFacts struct {
+	HasDefaultLocation bool
+	HasPrimary         bool
+}
 
-	StorageRuntimeReasonRecoveryRequired = "storage_recovery_required"
-)
-
-// StorageRuntimeStatus is a live availability fact. It is deliberately
-// separate from bootstrap_phase, which becomes durable after setup completes.
-type StorageRuntimeStatus struct {
-	State  string
+// RuntimeStatusValue is a live availability fact, separate from the bootstrap
+// phase that becomes durable once setup completes.
+type RuntimeStatusValue struct {
+	State  RuntimeState
 	Reason string
 }
 
-// StorageRuntimeStatus reports whether bootstrap anchors exist in the catalog.
-// After setup completes, individual Repository reachability and Storage Location
-// health projections do not degrade the whole instance; those facts stay local
-// to each Repository and Location summary.
-func (rm *DefaultRepositoryManager) StorageRuntimeStatus(ctx context.Context) (StorageRuntimeStatus, error) {
-	if _, err := rm.readerQueries.GetDefaultStorageLocation(ctx); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return degradedStorageRuntimeStatus(), nil
-		}
-		return StorageRuntimeStatus{}, fmt.Errorf("load default storage location: %w", err)
+// RuntimeStatus is the machine storage-runtime-status: active when both the
+// Default Storage Location row and the primary Repository row exist. After
+// setup, one Repository's reachability does not degrade the instance.
+func RuntimeStatus(f RuntimeFacts) RuntimeStatusValue {
+	if f.HasDefaultLocation && f.HasPrimary {
+		return RuntimeStatusValue{State: RuntimeActive}
 	}
-	if _, err := rm.readerQueries.GetPrimaryRepositoryRecord(ctx); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return degradedStorageRuntimeStatus(), nil
-		}
-		return StorageRuntimeStatus{}, fmt.Errorf("load primary repository: %w", err)
-	}
-	return StorageRuntimeStatus{State: StorageRuntimeStateActive}, nil
-}
-
-func degradedStorageRuntimeStatus() StorageRuntimeStatus {
-	return StorageRuntimeStatus{
-		State:  StorageRuntimeStateDegraded,
-		Reason: StorageRuntimeReasonRecoveryRequired,
-	}
+	return RuntimeStatusValue{State: RuntimeDegraded, Reason: RuntimeReasonRecoveryRequired}
 }

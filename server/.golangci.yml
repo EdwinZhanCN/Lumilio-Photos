@@ -1,0 +1,96 @@
+# Lint configuration. The structural rules of the design (dependency direction,
+# transaction bodies, waits, table ownership) are not here: tools/check/arch
+# holds them, because they depend on the layout file. This file holds what a
+# general linter does well.
+version: "2"
+
+run:
+  build-tags:
+    - sqlite_fts5
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - bodyclose        # every HTTP response body is closed
+    - copyloopvar
+    - durationcheck
+    - errcheck
+    - errorlint        # errors are compared with errors.Is / errors.As
+    - exhaustive       # a switch over a state or an event names every value
+    - forbidigo
+    - gocheckcompilerdirectives
+    - govet
+    - ineffassign
+    - makezero
+    - misspell
+    - nilerr
+    - nolintlint       # a nolint names its linter and gives a reason
+    - predeclared
+    - reassign
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - unconvert
+    - unused
+    - usestdlibvars
+    - wastedassign
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: false
+    exhaustive:
+      default-signifies-exhaustive: false
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+        - shadow
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+    forbidigo:
+      # Match by the imported package, not by the name a file gives it, so
+      # `import o "os"; o.Getenv` is refused too (amendment 256).
+      analyze-types: true
+      forbid:
+        - pattern: ^(fmt\.Print(f|ln)?|print|println)$
+          msg: write through internal/logging; a pure package returns values
+        - pattern: ^(os\.(Exit|Getenv|LookupEnv|Setenv|Unsetenv|Clearenv|Environ|ExpandEnv)|syscall\.(Getenv|Setenv|Unsetenv|Clearenv|Environ))$
+          msg: the process ends in cmd/, and configuration comes from the manifest only (invariants.md INV-04, INV-65)
+        - pattern: ^log\.(Print|Fatal|Panic)(f|ln)?$
+          msg: write through internal/logging
+        - pattern: ^http\.(Get|Post|Head|PostForm|DefaultClient)$
+          msg: build an http.Client with a timeout from a wait.Deadline
+        - pattern: ^(panic)$
+          msg: return an error; a panic is for a broken invariant of the kernel only
+  exclusions:
+    generated: strict
+    rules:
+      # The process entry point and the checks are the places that print and exit.
+      - path: ^(cmd|tools)/
+        linters:
+          - forbidigo
+      # A table that is missing a cell must not start: table.New panics at init.
+      - path: ^internal/kernel/
+        text: panic
+        linters:
+          - forbidigo
+      - path: _test\.go$
+        linters:
+          - errcheck
+          - bodyclose
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - lumilio.dev/server
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
