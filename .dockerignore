@@ -1,17 +1,23 @@
+# The image build reads client/, server/, deploy/docker/ and e2e/support/.
 .git
 .agents
 .cache
-.codex
-.devcontainer
+.claude
+.cursor
 .github
 .local
-desktop
+.task
+.zed
 site
+docs
 
+# Local build output and dependencies; the image builds its own.
 **/node_modules
-**/build
-**/dist
-**/.cache
+**/target
+client/.nsh
+server/bin
+server/internal/webui/dist/*
+!server/internal/webui/dist/.gitkeep
 
-web/.env
-web/.env.*
+*.env
+*.env.*
