@@ -1,0 +1,8 @@
+{
+  "name": "Upload",
+  "id": "photos.lumilio.upload",
+  "version": "0.1.0",
+  "build": 1,
+  "capabilities": { "host": ["upload.pick"], "network": { "hosts": ["*"] } },
+  "web": { "host": "host.js" }
+}

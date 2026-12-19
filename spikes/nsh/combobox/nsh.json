@@ -1,0 +1,8 @@
+{
+  "name": "ComboboxProbe",
+  "id": "photos.lumilio.comboboxprobe",
+  "version": "0.0.0",
+  "build": 1,
+  "theme": "../../../frontend/theme.json",
+  "dependencies": { "lumilio-ui": { "path": "../../../frontend/packages/ui" } }
+}

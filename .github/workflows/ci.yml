@@ -38,6 +38,7 @@ jobs:
             storage_e2e: ${{ steps.filter.outputs.storage_e2e }}
             desktop: ${{ steps.filter.outputs.desktop }}
             site: ${{ steps.filter.outputs.site }}
+            frontend: ${{ steps.filter.outputs.frontend }}
         steps:
             - uses: actions/checkout@v7
             - uses: dorny/paths-filter@v4
@@ -276,6 +277,18 @@ jobs:
                       site:
                           - 'site/**'
                           - 'deploy/compose/lumi.compose.yml'
+                          - 'taskfile.yml'
+                          - '.github/workflows/ci.yml'
+                      # The nsh rewrite (docs/exec-plans/active/frontend-nsh-rewrite.md)
+                      # also reads the frozen web/ routes and locales it pins.
+                      frontend:
+                          - 'frontend/**'
+                          - 'web/src/app/router/routes.tsx'
+                          - 'web/src/locales/**'
+                          - 'web/src/lib/http-commons/schema.d.ts'
+                          - 'web/src/lib/http-commons/problemRecovery.ts'
+                          - 'web/src/ui/icon/source/**'
+                          - 'web/src/wasm/blake3/**'
                           - 'taskfile.yml'
                           - '.github/workflows/ci.yml'
 
@@ -798,6 +811,88 @@ jobs:
             - name: Install and build docs site
               run: task ci:site
 
+    # The nsh 0.10 frontend (frontend/). nsh is pinned to one release and its
+    # tarball checked against the digest below (plan contract 4). The Rust
+    # ext/ and crates/ need the wasm32-unknown-unknown target and `clang llvm`
+    # (zstd-sys's C for wasm32 and llvm-ar, plan S14). An app with a Rust ext
+    # builds nsh's runtime from source into frontend/target: cached below.
+    frontend:
+        name: frontend (nsh)
+        needs: changes
+        if: needs.changes.outputs.frontend == 'true'
+        runs-on: ubuntu-24.04
+        env:
+            NSH_VERSION: v0.10.1
+            NSH_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - name: Cache nsh
+              id: nsh-cache
+              uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/.local/share/nsh-cli
+                      ~/.cache/nsh
+                  key: nsh-${{ runner.os }}-${{ env.NSH_VERSION }}
+
+            - name: Install nsh
+              if: steps.nsh-cache.outputs.cache-hit != 'true'
+              run: |
+                  curl -fsSL -o nsh.tar.gz "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/nsh-linux-x86_64.tar.gz"
+                  echo "${NSH_SHA256}  nsh.tar.gz" | sha256sum -c -
+                  mkdir -p ~/.local/share/nsh-cli
+                  tar -xzf nsh.tar.gz -C ~/.local/share/nsh-cli
+                  rm nsh.tar.gz
+                  ~/.local/share/nsh-cli/nsh/bin/nsh component add web
+
+            - name: Put nsh on PATH
+              run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
+
+            - name: Install Rust for wasm32 and the C toolchain
+              run: |
+                  rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+                  rustup default stable
+                  sudo apt-get update -qq
+                  sudo apt-get install -y -qq --no-install-recommends clang llvm
+
+            - name: Cache Rust builds
+              uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      frontend/target
+                      frontend/crates/*/target
+                  key: frontend-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('frontend/nsh.lock', 'frontend/ext/**/Cargo.toml', 'frontend/crates/**/Cargo.toml', 'frontend/ext/**/*.rs', 'frontend/crates/**/*.rs') }}
+                  restore-keys: |
+                      frontend-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
+
+            - name: Install dependencies
+              run: task frontend:install:ci
+
+            - name: Check
+              run: task frontend:check
+
+            - name: Headless tests
+              run: task frontend:test
+
+            - name: Web-engine tests
+              run: task frontend:test:web CHROME_PATH="$(command -v google-chrome)"
+
+            - name: Package
+              run: task frontend:package
+
     # This is the single stable branch-protection check. It always runs, even
     # when a path-filtered job is skipped, and verifies that every job which was
     # expected for this change actually succeeded.
@@ -815,6 +910,7 @@ jobs:
             - desktop-macos
             - desktop-windows
             - site
+            - frontend
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
@@ -833,6 +929,8 @@ jobs:
                   DESKTOP_WINDOWS_RESULT: ${{ needs.desktop-windows.result }}
                   SITE_CHANGED: ${{ needs.changes.outputs.site }}
                   SITE_RESULT: ${{ needs.site.result }}
+                  FRONTEND_CHANGED: ${{ needs.changes.outputs.frontend }}
+                  FRONTEND_RESULT: ${{ needs.frontend.result }}
               run: |
                   set -eu
 
@@ -874,3 +972,4 @@ jobs:
                   check_job "desktop macos" "$DESKTOP_CHANGED" "$DESKTOP_MACOS_RESULT"
                   check_job "desktop windows" "$DESKTOP_CHANGED" "$DESKTOP_WINDOWS_RESULT"
                   check_job "site" "$SITE_CHANGED" "$SITE_RESULT"
+                  check_job "frontend" "$FRONTEND_CHANGED" "$FRONTEND_RESULT"

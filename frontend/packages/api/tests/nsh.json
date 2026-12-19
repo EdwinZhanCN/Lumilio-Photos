@@ -1,0 +1,7 @@
+{
+  "name": "lumilio-api tests",
+  "id": "photos.lumilio.api.tests",
+  "version": "0.0.0",
+  "build": 1,
+  "dependencies": { "lumilio-api": { "path": ".." } }
+}

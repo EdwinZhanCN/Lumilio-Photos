@@ -1,0 +1,87 @@
+# Frontend (nsh 0.10) tasks. Runs in the frontend/ directory. nsh is the
+# bundler, checker and test runner (D3); scripts/gate.mjs adds the gates nsh
+# does not run: contracts 3, 5 and 6, and warnings as errors (S13).
+#
+# CHROME_PATH points `test:web` at a Chromium; without it nsh finds one.
+version: "3"
+
+vars:
+  STRICT: node {{.TASKFILE_DIR}}/scripts/gate.mjs strict --
+  API_TESTS: packages/api/tests
+  UI_GALLERY: packages/ui/gallery
+
+tasks:
+  install:
+    desc: Install the frontend workspace's npm dependencies
+    cmds:
+      - pnpm install
+
+  install:ci:
+    desc: Install the frontend workspace's npm dependencies with a frozen lockfile
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  contract:
+    desc: Copy the generated OpenAPI types and Problem recovery table into packages/api (contract 2)
+    cmds:
+      # One OpenAPI document and one Problem registry, one generator each: the
+      # copies keep both clients on the same contract until the cutover moves
+      # the generators here. `task dto` runs this after generating them.
+      - cp ../web/src/lib/http-commons/schema.d.ts packages/api/src/schema.d.ts
+      - cp ../web/src/lib/http-commons/problemRecovery.ts packages/api/src/problemRecovery.ts
+
+  host:
+    desc: Build host/host.js (the web host, its worker and BLAKE3 wasm inlined) from host/src
+    cmds:
+      - node scripts/build-host.mjs
+
+  map:
+    desc: Build assets/map/lumilio-map.js (the web host's map, with Leaflet and Supercluster) from host/src/map.js
+    cmds:
+      - node scripts/gen-map-lib.mjs
+
+  icons:
+    desc: Generate packages/ui's bundled icons from web/'s tier-one source and lucide-react
+    cmds:
+      # Imports TypeScript (Node >= 23.6) and needs web/'s dependencies installed.
+      - node scripts/generate-icons.mjs
+
+  locales:
+    desc: Convert web/src/locales into frontend/locales (_version 2 YAML)
+    cmds:
+      - node scripts/convert-locales.mjs
+
+  check:
+    desc: Run the frontend gates, the locale freshness check, and nsh check
+    cmds:
+      - node scripts/gate.mjs lint
+      - node scripts/convert-locales.mjs --check
+      - node scripts/build-host.mjs --check
+      - node scripts/gen-map-lib.mjs --check
+      - node scripts/docs.mjs --check
+      - '{{.STRICT}} nsh check'
+      - cd {{.API_TESTS}} && {{.STRICT}} nsh check
+      - cd {{.UI_GALLERY}} && {{.STRICT}} nsh check
+
+  test:
+    desc: Run the headless (QuickJS) tests of the app and its packages, and the Rust cores' tests
+    cmds:
+      - for m in crates/*/Cargo.toml; do cargo test --release --quiet --manifest-path "$m" || exit 1; done
+      # nsh test finds tests under the entry's directory (app/); tests kept
+      # beside their code in src/ run one file per invocation.
+      - '{{.STRICT}} nsh test'
+      - for f in $(find src -name "*.test.ts" -o -name "*.test.tsx" | sort); do {{.STRICT}} nsh test "$f" || exit 1; done
+      - cd {{.API_TESTS}} && {{.STRICT}} nsh test
+      - cd {{.UI_GALLERY}} && {{.STRICT}} nsh test
+
+  test:web:
+    desc: Run the app's tests in headless Chromium (nsh test --target web)
+    cmds:
+      - '{{.STRICT}} nsh test --target web {{if .CHROME_PATH}}--browser "{{.CHROME_PATH}}"{{end}}'
+      - for f in $(find src -name "*.test.ts" -o -name "*.test.tsx" | sort); do {{.STRICT}} nsh test "$f" --target web {{if .CHROME_PATH}}--browser "{{.CHROME_PATH}}"{{end}} || exit 1; done
+
+  package:
+    desc: Package the static web build into .nsh/out/ and hold its first-screen budget and split
+    cmds:
+      - '{{.STRICT}} nsh package --target web'
+      - node scripts/bundle-budget.mjs

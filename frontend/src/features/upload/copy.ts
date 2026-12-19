@@ -1,0 +1,40 @@
+// The upload sentences built from a model value (web/'s blockedCopy and
+// trayCopy): each case calls `t` with a literal key, so `nsh check` sees it.
+import { t } from "nsh/i18n";
+import { tn } from "../../lib/i18n";
+import type { BlockedReason } from "./model/blocked";
+import type { Duration } from "./model/format";
+import type { TimeLeft } from "./model/transfer-meter";
+
+/** One sentence per reason an upload cannot start. */
+export const blockedSentence: Record<BlockedReason, () => string> = {
+  offline: () => t("upload.blocked.offline"),
+  low_space: () => t("upload.blocked.lowSpace"),
+  unavailable: () => t("upload.blocked.unavailable"),
+};
+
+/** A rounded time left as words: "About 40 seconds", never a ticking countdown. */
+export function timeLeftText(left: TimeLeft): string {
+  switch (left.unit) {
+    case "moment":
+      return t("upload.tray.timeLeft.moment");
+    case "seconds":
+      return tn("upload.tray.timeLeft.seconds", left.value);
+    case "minutes":
+      return tn("upload.tray.timeLeft.minutes", left.value);
+    case "hours":
+      return tn("upload.tray.timeLeft.hours", left.value);
+  }
+}
+
+/** How long a finished transfer took, as words. */
+export function durationText(duration: Duration): string {
+  switch (duration.unit) {
+    case "seconds":
+      return tn("upload.tray.duration.seconds", duration.value);
+    case "minutes":
+      return tn("upload.tray.duration.minutes", duration.value);
+    case "hours":
+      return tn("upload.tray.duration.hours", duration.value);
+  }
+}

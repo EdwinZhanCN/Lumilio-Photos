@@ -1,0 +1,9 @@
+{
+  "name": "lumilio-api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tanstack/query-core": "5.100.9",
+    "openapi-fetch": "0.17.0"
+  }
+}

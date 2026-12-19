@@ -1,0 +1,6 @@
+{
+  "name": "lumilio-api",
+  "version": "0.0.0",
+  "nsh": ">=0.10.1",
+  "exports": { "lumilio-api": "src/index.ts" }
+}

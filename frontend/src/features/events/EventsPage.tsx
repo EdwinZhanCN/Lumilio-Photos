@@ -1,0 +1,121 @@
+// web/'s Events index (first slice): Events by date, each opening its page,
+// the next page loading as the end nears, with Visible / All and Rebuild
+// Events when there are none. Not yet here: the contact-sheet covers.
+import { signal, untracked } from "nsh";
+import { t } from "nsh/i18n";
+import { Button } from "lumilio-ui";
+import { PageHeader, TablePage } from "../../components/page";
+import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../components/collection";
+import { SegmentedControl } from "lumilio-ui/controls";
+import { assetUrls } from "../../lib/assets";
+import { tn } from "../../lib/i18n";
+import { effectiveLanguage } from "../../lib/preferences";
+import { localizeAPIProblem } from "../../lib/problem";
+import { toast } from "../../lib/toast";
+import { listEvents, rebuildEvents } from "./api";
+import { eventTitle, type EventSummary } from "./model";
+
+export function EventsPage(props: { navigate: (path: string) => void }) {
+  const events = signal<EventSummary[] | null>(null);
+  const cursor = signal<string | undefined>(undefined);
+  const failure = signal("");
+  const showAll = signal(false);
+  const rebuilding = signal(false);
+  const loadingMore = signal(false);
+  const moreFailed = signal(false);
+  // Only the latest list counts: Visible / All supersedes a page in flight.
+  let generation = 0;
+  async function load(more = false) {
+    const mine = more ? generation : ++generation;
+    if (more) loadingMore.set(true);
+    try {
+      const page = await listEvents(showAll(), more ? cursor() : "");
+      if (mine !== generation) return;
+      events.set(more ? [...(events() ?? []), ...page.events] : page.events);
+      cursor.set(page.nextCursor);
+      failure.set("");
+      moreFailed.set(false);
+    } catch (error) {
+      if (mine !== generation) return;
+      // A next page that failed waits for Retry at the end of the list; the Events loaded stay.
+      if (more) moreFailed.set(true);
+      else failure.set(localizeAPIProblem(error, t("events.loadError")));
+    } finally {
+      if (mine === generation) loadingMore.set(false);
+    }
+  }
+  // Untracked: the body runs once, and `load` reads Visible / All.
+  untracked(() => void load());
+  async function rebuild() {
+    rebuilding.set(true);
+    try {
+      await rebuildEvents();
+    } catch (error) {
+      toast(localizeAPIProblem(error, t("events.rebuildError")), { tone: "danger" });
+    } finally {
+      rebuilding.set(false);
+    }
+  }
+  const undated = () => t("events.undated");
+  const status = (): CollectionStatus => (failure() ? "error" : events() === null ? "loading" : events()!.length === 0 ? "empty" : "ready");
+  return (
+    <TablePage
+      header={
+        <PageHeader
+          title={t("events.title")}
+          actions={
+            <SegmentedControl
+              size="sm"
+              label={t("events.hiddenFilter")}
+              value={showAll() ? "all" : "visible"}
+              onChange={(value) => {
+                showAll.set(value === "all");
+                void load();
+              }}
+              options={[
+                { value: "visible", title: t("events.visibleTab") },
+                { value: "all", title: t("events.allTab") },
+              ]}
+            />
+          }
+        />
+      }
+    >
+      <CollectionState
+        status={status()}
+        empty={
+          <EmptyState
+            icon="events"
+            title={t("events.emptyTitle")}
+            sentence={rebuilding() ? t("events.rebuildingSentence") : t("events.emptyDescription")}
+            action={<Button label={t("events.rebuild")} pending={rebuilding()} onPress={() => void rebuild()} />}
+          />
+        }
+        error={{ message: failure(), onRetry: () => void load() }}
+      >
+        <TileList
+          label={t("events.title")}
+          testID="events-grid"
+          minTile={240}
+          itemHeight={(width) => (width * 3) / 4 + 44}
+          each={events() ?? []}
+          keyOf={(event) => event.event_id}
+          hasMore={Boolean(cursor())}
+          moreStatus={loadingMore() ? "pending" : moreFailed() ? "error" : "idle"}
+          onLoadMore={() => void load(true)}
+        >
+          {(event) => (
+            <CoverTile
+              aspect="4/3"
+              onPress={() => props.navigate(`/collections/events/${event().event_id}`)}
+              cover={event().cover_asset_id ? assetUrls.thumbnail(event().cover_asset_id!, "medium") : null}
+              title={eventTitle(event(), effectiveLanguage(), undated())}
+              caption={event().is_hidden ? t("events.hiddenBadge") : undefined}
+              countLabel={tn("events.assetCount", event().displayable_count ?? event().media_count ?? 0)}
+            />
+          )}
+        </TileList>
+      </CollectionState>
+    </TablePage>
+  );
+}

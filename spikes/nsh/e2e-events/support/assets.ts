@@ -1,0 +1,1 @@
+../../e2e-share/support/assets.ts

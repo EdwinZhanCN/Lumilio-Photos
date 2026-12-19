@@ -1,0 +1,13 @@
+{
+  "name": "Styling",
+  "id": "photos.lumilio.styling",
+  "version": "0.1.0",
+  "build": 1,
+  "theme": {
+    "cssVars": {
+      "theme": { "motion-fast": 120, "gap-tile": "2px" },
+      "light": { "media": "#000000", "on-media": "#ffffff", "primary": "#2255cc" },
+      "dark": { "media": "#000000", "on-media": "#ffffff", "primary": "#88aaff" }
+    }
+  }
+}
