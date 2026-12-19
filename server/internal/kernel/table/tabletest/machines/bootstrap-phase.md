@@ -1,0 +1,64 @@
+# bootstrap-phase
+
+| | |
+|---|---|
+| Behaviour source | `migration/inputs/machines/bootstrap-phase.md` (old server at `44d47d07`): its Guards, Writers and Open sections stay the reference for what each transition checks and writes |
+| Owner | `internal/setup` (the table is declared there with `table.New("bootstrap-phase", ...)`) |
+| Kind | persisted |
+| State lives in | system_state.bootstrap_phase |
+| Only writer | `setup/store.SystemState` |
+| Serialized by | the catalog writer: every transition is one write transaction (DESIGN 6.1) |
+
+## States
+
+| State | Meaning | Initial? | Terminal? | Cite |
+| --- | --- | --- | --- | --- |
+| fresh | Column value of a brand-new catalog before the first `Reconcile`. `Phase()` never returns it: a non-`ready` stored value is re-derived (bootstrap.go:59-62), so a request sees the phase the gates derive. Stays `fresh` if the boot `Reconcile` failed (only a warning, app.go:443-444). A catalog with no `system_state` row is `fresh` (the old seeded row's default, MIG:1417-1418, :2740-2741; as amendment 440 reads absent singleton rows): the first write of the column, by `StartupReconcile` or `PrimaryCreated`, inserts the row with a new `library_id`. No `(none)` row (amendments 443, 506). | yes | no | server/migrations/000001_storage_baseline.up.sql:2740; server/internal/system/bootstrap.go:14 |
+| catalog_ready | No active admin user: "owner registration pending". Catalog already opened and migrated. | no | no | server/internal/system/bootstrap.go:11-12,102-104 |
+| admin_created | At least one active admin exists but the count of repositories with `role='primary'` is not exactly 1. | no | no | server/internal/system/bootstrap.go:106-112 |
+| ready | At least one active admin and exactly one primary repository. Sticky: once the stored value is `ready` nothing moves it back, even if repositories later go offline or the primary is removed. | no | yes | server/internal/system/bootstrap.go:59-61,81-83,114 |
+
+Initial: `fresh`.
+
+## Events
+
+| Event | Trigger (who/what raises it) | Cite |
+| --- | --- | --- |
+| AdminRegistered | First account created by `POST /api/v1/auth/register/start` (the first account always gets role admin; later ones role user), active admin count 0 -> 1, primary count != 1 | server/internal/auth/passkeys.go:110-166, 519-534 |
+| AdminRegisteredWithPrimaryPresent | Same, but a primary repository already exists in the catalog (count == 1) | server/internal/system/bootstrap.go:102-114 |
+| AdminLost | Active admin count drops to 0 (admin disabled or demoted). The only HTTP path refuses removing the last active admin, but the check is outside a transaction | server/internal/auth/users.go:263-270 |
+| PrimaryCreated | The create (`POST /api/v1/setup/primary-repository`) or adoption (`/adopt`) of the Primary: its write transaction, which inserts the Primary's row (amendment 506) | server/internal/api/storage/setup.go:39-92, 94-130 |
+| PrimaryCountNotOne | Primary repository removed (`RemoveRepository`) or an extra primary registered before `ready` | server/internal/storage/repo_manager.go:929 (owned by repository machines) |
+| StartupReconcile | Process start: `bootstrapService.Reconcile` persists the derived phase | server/app/app.go:441-447, server/internal/system/bootstrap.go:73-93 |
+| CrashBetweenPhases | Process dies after one setup step committed and before the next (e.g. admin row committed, no primary yet). No dedicated recovery: the next start's `Reconcile` re-derives from the committed rows | server/app/app.go:442; server/internal/system/bootstrap.go:97-115 |
+| StorageRuntimeDegraded | Repository/Storage Location offline, error, or recovery-required after setup. Explicitly must not change the phase | server/internal/system/bootstrap.go:78-80; server/internal/storage/runtime_status.go:15-19 |
+| BusinessRequest | Any request to an operation guarded by `httpx.Initialized` | server/internal/api/setup_guards.go:37-53; server/app/app.go:876 |
+| BreakGlassReset | Boot-time host control `LUMILIO_BREAK_GLASS=1`; changes a password only, never role/active flag | server/cmd/main.go:45-46; server/app/breakglass.go:16-48 |
+
+## Table
+
+Cell grammar: DESIGN.md section 5. Every cell is one or more outcomes (`-> state`, `refused(...)`) and a note after ` — `.
+
+Rows and outcomes are the stored column `system_state.bootstrap_phase` (amendment 506). Two events write it: `StartupReconcile` (the phase the gates derive, a stored `ready` left alone, BS:73-93) and `PrimaryCreated` (`ready`, in the transaction that inserts the Primary's row; QUESTIONS E63). Every other event writes no row of `system_state`. The phase a request sees is not a state of this table: it is the stored `ready`, else the phase the gates derive at that read (`setup.Effective`; BS:50-63, :97-115; E64).
+
+| State | AdminRegistered | AdminRegisteredWithPrimaryPresent | AdminLost | PrimaryCreated | PrimaryCountNotOne |
+| --- | --- | --- | --- | --- | --- |
+| fresh | -> fresh — no write: the registration writes `users` only; a request derives the phase from the gates server/internal/auth/passkeys.go:130-166,519-534; server/internal/system/bootstrap.go:62,102-112 | -> fresh — no write: the registration writes `users` only; the gates derive ready for a request and the next StartupReconcile writes it. Not reached in a running process: a Primary needs an active administrator (E59) and no user row is deleted server/internal/system/bootstrap.go:62,114 | -> fresh — no write: the user update writes `users` only (E62 refuses the last active administrator's); a request derives catalog_ready server/internal/auth/users.go:263-273; server/internal/system/bootstrap.go:102-104 | -> ready ; refused(ErrPrimaryRepositoryExists: a Primary row is registered; nothing written) ; refused(ErrAdminRequired: no active administrator; nothing written; E59, E60) — the transaction that inserts the Primary's row (create or adopt) takes this step before the insert, refusals decided in this order from the gates read in it, and writes ready after the insert (QUESTIONS E63; amendment 506) server/internal/api/storage/setup.go:48-56; server/internal/storage/repo_provisioning.go:207-213; server/internal/storage/setup_primary.go:352-357; server/migrations/000001_storage_baseline.up.sql:2002 | -> fresh — no write: the Repository's row change writes `repositories` only; a request derives admin_created or catalog_ready server/internal/system/bootstrap.go:102-112 |
+| catalog_ready | -> catalog_ready — no write: the registration writes `users` only; a request derives the phase from the gates server/internal/auth/passkeys.go:130-166,519-534; server/internal/system/bootstrap.go:62,102-112 | -> catalog_ready — no write: the registration writes `users` only; the gates derive ready for a request and the next StartupReconcile writes it. Not reached in a running process: a Primary needs an active administrator (E59) and no user row is deleted server/internal/system/bootstrap.go:62,114 | -> catalog_ready — no write: the user update writes `users` only (E62 refuses the last active administrator's); a request derives catalog_ready server/internal/auth/users.go:263-273; server/internal/system/bootstrap.go:102-104 | -> ready ; refused(ErrPrimaryRepositoryExists: a Primary row is registered; nothing written) ; refused(ErrAdminRequired: no active administrator; nothing written; E59, E60) — the transaction that inserts the Primary's row (create or adopt) takes this step before the insert, refusals decided in this order from the gates read in it, and writes ready after the insert (QUESTIONS E63; amendment 506) server/internal/api/storage/setup.go:48-56; server/internal/storage/repo_provisioning.go:207-213; server/internal/storage/setup_primary.go:352-357; server/migrations/000001_storage_baseline.up.sql:2002 | -> catalog_ready — no write: the Repository's row change writes `repositories` only; a request derives admin_created or catalog_ready server/internal/system/bootstrap.go:102-112 |
+| admin_created | -> admin_created — no write: the registration writes `users` only; a request derives the phase from the gates server/internal/auth/passkeys.go:130-166,519-534; server/internal/system/bootstrap.go:62,102-112 | -> admin_created — no write: the registration writes `users` only; the gates derive ready for a request and the next StartupReconcile writes it. Not reached in a running process: a Primary needs an active administrator (E59) and no user row is deleted server/internal/system/bootstrap.go:62,114 | -> admin_created — no write: the user update writes `users` only (E62 refuses the last active administrator's); a request derives catalog_ready server/internal/auth/users.go:263-273; server/internal/system/bootstrap.go:102-104 | -> ready ; refused(ErrPrimaryRepositoryExists: a Primary row is registered; nothing written) ; refused(ErrAdminRequired: no active administrator; nothing written; E59, E60) — the transaction that inserts the Primary's row (create or adopt) takes this step before the insert, refusals decided in this order from the gates read in it, and writes ready after the insert (QUESTIONS E63; amendment 506) server/internal/api/storage/setup.go:48-56; server/internal/storage/repo_provisioning.go:207-213; server/internal/storage/setup_primary.go:352-357; server/migrations/000001_storage_baseline.up.sql:2002 | -> admin_created — no write: the Repository's row change writes `repositories` only; a request derives admin_created or catalog_ready server/internal/system/bootstrap.go:102-112 |
+| ready | -> ready — no write; a stored ready is trusted server/internal/system/bootstrap.go:59-61 | -> ready — no write server/internal/system/bootstrap.go:59-61 | -> ready — no write; a stored ready is trusted (E61) server/internal/system/bootstrap.go:59-61 | refused(`409 ErrPrimaryRepositoryExists`, storage/setup.go:53-60) | -> ready — no write; a stored ready is trusted (E61); the Primary is not removable server/internal/system/bootstrap.go:59-61; server/internal/storage/repo_manager.go:41 |
+
+| State | StartupReconcile | CrashBetweenPhases | StorageRuntimeDegraded | BusinessRequest | BreakGlassReset |
+| --- | --- | --- | --- | --- | --- |
+| fresh | -> catalog_ready ; -> admin_created ; -> ready — -> catalog_ready, admin_created, or ready per gates (writes column, bootstrap.go:89) (inserts the row when it is absent; amendment 506) | -> (recomputed) — -> (same as StartupReconcile on next start, bootstrap.go:89) | -> fresh — no write: the gates read only users and repositories; runtime storage is reported apart server/internal/system/bootstrap.go:78-80,97-115 | -> fresh ; refused(409 `app_not_initialized`) — nothing written; the guard passes when the gates derive ready (a Primary this process did not create, rolled forward by step 4 when the start's reconcile then failed, E64) and refuses otherwise server/internal/api/setup_guards.go:45-52; server/internal/system/bootstrap.go:59-63 | -> fresh — (no phase effect; no statement touches system_state, app/breakglass.go:16-48) |
+| catalog_ready | -> catalog_ready ; -> admin_created ; -> ready — -> catalog_ready, admin_created, or ready per gates (bootstrap.go:89) | -> (recomputed) — -> (same as StartupReconcile, bootstrap.go:89) | -> catalog_ready — no write: the gates read only users and repositories; runtime storage is reported apart server/internal/system/bootstrap.go:78-80,97-115 | -> catalog_ready ; refused(409 `app_not_initialized`) — nothing written; the guard passes when the gates derive ready (a Primary this process did not create, rolled forward by step 4 when the start's reconcile then failed, E64) and refuses otherwise server/internal/api/setup_guards.go:45-52; server/internal/system/bootstrap.go:59-63 | -> catalog_ready — (no phase effect, app/breakglass.go:16-48) |
+| admin_created | -> catalog_ready ; -> admin_created ; -> ready — -> catalog_ready, admin_created, or ready per gates (bootstrap.go:89) | -> (recomputed) — -> (same as StartupReconcile, bootstrap.go:89) | -> admin_created — no write: the gates read only users and repositories; runtime storage is reported apart server/internal/system/bootstrap.go:78-80,97-115 | -> admin_created ; refused(409 `app_not_initialized`) — nothing written; the guard passes when the gates derive ready (a Primary this process did not create, rolled forward by step 4 when the start's reconcile then failed, E64) and refuses otherwise server/internal/api/setup_guards.go:45-52; server/internal/system/bootstrap.go:59-63 | -> admin_created — (no phase effect) |
+| ready | -> ready — (no write, bootstrap.go:81-83) | -> ready — (bootstrap.go:81-83) | -> ready — no write: the gates read only users and repositories; runtime storage is reported apart server/internal/system/bootstrap.go:78-80,97-115 | -> ready — (guard passes, setup_guards.go:45-52) | -> ready — (no phase effect) |
+
+## Unreachable states
+
+None.
+
+## Resolved cells
+
+None: the input matrix had no undecided cell.

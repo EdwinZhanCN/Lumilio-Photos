@@ -1,0 +1,4 @@
+method	path	writes	why
+GET	/api/v1/public/shares/{token}	view_count and last_viewed_at of the share link	the old server counts a view on this read and on no other (migration/inputs/machines/share-link.md, state active, event PublicAccess)
+GET	/api/v1/agent/pins/{id}	last_successful_refresh_at (and updated_at) of the user's live pin whose replay answered	the old hydration touched the pin after a live replay that worked and ignored the touch's error (server/internal/agent/pins/pins.go:238-245; agent-pin-mode event HO); recordings agent-pins-live-frozen and agent-confirm-restart show the instant on the board only after such a read (amendment 551)
+GET	/api/v1/agent/pins/{id}/assets	last_successful_refresh_at (and updated_at) of the user's live pin whose replay answered	the same hydration (server/internal/api/agent/pins.go:211, pins.go:238-245; agent-pin-mode event HO) (amendment 551)

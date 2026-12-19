@@ -1,3 +1,0 @@
-fx/big
-fx/grown
-fx/mixed

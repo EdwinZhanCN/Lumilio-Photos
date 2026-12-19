@@ -1,2 +1,0 @@
-fx/assetsidecar.Write -> (*fx/storage.RepositoryFS).LocalPrivatePath
-fx/assetsidecar.Write -> os.WriteFile

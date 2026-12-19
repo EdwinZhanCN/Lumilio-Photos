@@ -1,0 +1,215 @@
+package auth
+
+import (
+	"errors"
+	"net/netip"
+	"net/url"
+	"strings"
+	"testing"
+)
+
+// normalize is a stand-in for config.NormalizeOrigin: scheme and host
+// lower-cased, default port dropped, nothing else allowed.
+func normalize(raw string) (string, *url.URL, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.Path != "" || u.User != nil {
+		return "", nil, errors.New("bad origin")
+	}
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if (u.Scheme == "http" && port == "80") || (u.Scheme == "https" && port == "443") {
+		port = ""
+	}
+	out := strings.ToLower(u.Scheme) + "://" + host
+	if strings.Contains(host, ":") {
+		out = strings.ToLower(u.Scheme) + "://[" + host + "]"
+	}
+	if port != "" {
+		out += ":" + port
+	}
+	nu, _ := url.Parse(out)
+	return out, nu, nil
+}
+
+func originCfg() OriginConfig {
+	return OriginConfig{
+		PasskeyEnabled: true,
+		TrustedProxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")},
+		CORSAllowed:    []string{"https://app.example.com"},
+		Normalize:      normalize,
+	}
+}
+
+func TestOriginResolvesTargetAndClient(t *testing.T) {
+	c := originCfg()
+	got, err := Origin(RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "Photos.Local:8080"}, c)
+	if err != nil || got.TargetOrigin != "http://photos.local:8080" || got.BrowserOrigin != got.TargetOrigin || got.ClientIP != netip.MustParseAddr("192.168.1.5") {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if got.IsSecureContext || got.IsSecureForPasskey {
+		t.Fatal("http on a non-localhost host is not a secure context")
+	}
+	got, err = Origin(RequestFacts{RemoteAddr: "127.0.0.1:1", Host: "localhost:8080", Origin: []string{"http://localhost:8080"}}, c)
+	if err != nil || !got.IsSecureContext || !got.IsSecureForPasskey {
+		t.Fatalf("localhost is secure: %+v %v", got, err)
+	}
+	got, err = Origin(RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "x", TLS: true}, c)
+	if err != nil || got.TargetOrigin != "https://x" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+// BUG(port) B21: the forwarded host and scheme are believed from any peer.
+func TestOriginBelievesForwardedHeadersFromAnyPeer(t *testing.T) {
+	c := originCfg()
+	r := RequestFacts{RemoteAddr: "203.0.113.9:1", Host: "internal:8080",
+		XForwardedProto: []string{"https"}, XForwardedHost: []string{"photos.example.com"}}
+	got, err := Origin(r, c)
+	if err != nil || got.TargetOrigin != "https://photos.example.com" {
+		t.Fatalf("an untrusted peer's X-Forwarded-* is read (B21): %+v %v", got, err)
+	}
+	r.Forwarded = []string{`for=1.2.3.4;proto=http;host="forwarded.example.com"`}
+	got, _ = Origin(r, c)
+	if got.TargetOrigin != "http://forwarded.example.com" {
+		t.Fatalf("Forwarded wins over X-Forwarded-*: %+v", got)
+	}
+	r.XForwardedHost = []string{"bad host!, good.example.com"}
+	r.Forwarded = nil
+	got, _ = Origin(r, c)
+	if got.TargetOrigin != "https://good.example.com" {
+		t.Fatalf("the first valid candidate is taken: %+v", got)
+	}
+}
+
+func TestOriginClientIPOnlyFromTrustedProxies(t *testing.T) {
+	c := originCfg()
+	r := RequestFacts{RemoteAddr: "10.1.1.1:1", Host: "h", XForwardedFor: "198.51.100.7, 10.2.2.2"}
+	got, err := Origin(r, c)
+	if err != nil || got.ClientIP != netip.MustParseAddr("198.51.100.7") || got.PeerIP != netip.MustParseAddr("10.1.1.1") {
+		t.Fatalf("%+v %v", got, err)
+	}
+	r.RemoteAddr = "203.0.113.9:1"
+	if got, _ = Origin(r, c); got.ClientIP != netip.MustParseAddr("203.0.113.9") {
+		t.Fatalf("an untrusted peer's X-Forwarded-For is ignored: %+v", got)
+	}
+	r.RemoteAddr, r.XForwardedFor = "10.1.1.1:1", "not-an-ip"
+	if got, _ = Origin(r, c); got.ClientIP != netip.MustParseAddr("10.1.1.1") {
+		t.Fatalf("an unparseable chain is not believed: %+v", got)
+	}
+	for form, want := range map[string]string{
+		"198.51.100.7:":      "198.51.100.7",
+		"198.51.100.7:abc":   "198.51.100.7",
+		"198.51.100.7:70000": "198.51.100.7",
+		"[198.51.100.7]:80":  "198.51.100.7",
+		"[2001:db8::1]:443":  "2001:db8::1",
+	} {
+		r.XForwardedFor = form
+		if got, _ = Origin(r, c); got.ClientIP != netip.MustParseAddr(want) {
+			t.Fatalf("%q: %+v", form, got)
+		}
+	}
+	r.RemoteAddr, r.XForwardedFor = "10.1.1.1:", "198.51.100.7"
+	if got, err = Origin(r, c); err != nil || got.PeerIP != netip.MustParseAddr("10.1.1.1") {
+		t.Fatalf("a peer with an empty port: %+v %v", got, err)
+	}
+	r.RemoteAddr = "10.1.1.1:1"
+	r.XForwardedFor = "::ffff:198.51.100.7"
+	if got, _ = Origin(r, c); got.ClientIP != netip.MustParseAddr("198.51.100.7") {
+		t.Fatalf("v4-mapped addresses are unmapped: %+v", got)
+	}
+}
+
+func TestOriginRefusals(t *testing.T) {
+	c := originCfg()
+	if _, err := Origin(RequestFacts{RemoteAddr: "nonsense", Host: "h"}, c); !errors.Is(err, ErrInvalidPeerAddress) {
+		t.Errorf("peer: %v", err)
+	}
+	if _, err := Origin(RequestFacts{RemoteAddr: "1.2.3.4:1", Host: ""}, c); !errors.Is(err, ErrInvalidTargetOrigin) {
+		t.Errorf("target: %v", err)
+	}
+	for _, origin := range [][]string{{""}, {"null"}, {"https://a.example, https://b.example"}, {"a", "b"}, {"ftp://x"}} {
+		if _, err := Origin(RequestFacts{RemoteAddr: "1.2.3.4:1", Host: "h", Origin: origin}, c); !errors.Is(err, ErrInvalidBrowserOrigin) {
+			t.Errorf("origin %q: %v", origin, err)
+		}
+	}
+}
+
+func TestPasskeyAvailability(t *testing.T) {
+	c := originCfg()
+	cases := []struct {
+		origin string
+		ok     bool
+		why    PasskeyUnavailableReason
+	}{
+		{"https://photos.example.com", true, ""},
+		{"http://localhost:8080", true, ""},
+		{"http://photos.example.com", false, PasskeyUnavailableSecureOriginRequired},
+		{"http://192.168.1.2", false, PasskeyUnavailableSecureOriginRequired},
+		{"https://192.168.1.2", false, PasskeyUnavailableDomainRequired},
+		{"https://[::1]", false, PasskeyUnavailableDomainRequired},
+		{"nonsense", false, PasskeyUnavailableInvalidOrigin},
+	}
+	for _, tc := range cases {
+		ok, why := PasskeyAvailability(tc.origin, c)
+		if ok != tc.ok || why != tc.why {
+			t.Errorf("%s: %v %q", tc.origin, ok, why)
+		}
+	}
+	c.PasskeyEnabled = false
+	if ok, why := PasskeyAvailability("https://photos.example.com", c); ok || why != PasskeyUnavailableDisabled {
+		t.Errorf("disabled: %v %q", ok, why)
+	}
+}
+
+func TestCookiePolicy(t *testing.T) {
+	cases := []struct {
+		name            string
+		target, browser string
+		mode            SameSiteMode
+		secure          bool
+		err             error
+	}{
+		{"same site over http", "http://h:8080", "http://h:8080", SameSiteLax, false, nil},
+		{"same site over https", "https://h", "https://h", SameSiteLax, true, nil},
+		{"cross site over https", "https://api.example.com", "https://app.example.com", SameSiteNone, true, nil},
+		{"cross site over http", "http://api.example.com", "https://app.example.com", SameSiteNone, true, ErrCrossSiteNeedsHTTPS},
+		{"scheme differs", "https://h", "http://h", SameSiteNone, true, nil},
+	}
+	for _, c := range cases {
+		mode, secure, err := CookiePolicy(OriginContext{TargetOrigin: c.target, BrowserOrigin: c.browser})
+		if mode != c.mode || secure != c.secure || !errors.Is(err, c.err) {
+			t.Errorf("%s: %v %v %v", c.name, mode, secure, err)
+		}
+	}
+	if _, _, err := CookiePolicy(OriginContext{}); err == nil {
+		t.Error("an unresolved target is an error")
+	}
+}
+
+func TestTrustedSessionOrigin(t *testing.T) {
+	c := originCfg()
+	res := &OriginContext{TargetOrigin: "https://photos.example.com"}
+	cases := []struct {
+		name string
+		r    RequestFacts
+		res  *OriginContext
+		ok   bool
+	}{
+		{"no origin, no referer", RequestFacts{}, res, true},
+		{"cross-site fetch with nothing to verify", RequestFacts{SecFetchSite: "Cross-Site"}, res, false},
+		{"same-site fetch with nothing to verify", RequestFacts{SecFetchSite: "same-site"}, res, true},
+		{"origin is the target", RequestFacts{Origin: []string{"https://photos.example.com"}}, res, true},
+		{"origin is on the credentialed list", RequestFacts{Origin: []string{"https://app.example.com"}}, res, true},
+		{"origin is a stranger", RequestFacts{Origin: []string{"https://evil.example"}}, res, false},
+		{"origin cannot be read", RequestFacts{Origin: []string{"nonsense"}}, res, false},
+		{"unresolved request", RequestFacts{Origin: []string{"https://photos.example.com"}}, nil, false},
+		{"referer stands in for origin", RequestFacts{Referer: "https://photos.example.com/page?x=1"}, res, true},
+		{"referer of a stranger", RequestFacts{Referer: "https://evil.example/page"}, res, false},
+		{"referer that is not a URL", RequestFacts{Referer: "/relative"}, res, false},
+	}
+	for _, tc := range cases {
+		if err := TrustedSessionOrigin(tc.r, tc.res, c); (err == nil) != tc.ok || (err != nil && !errors.Is(err, ErrUntrustedOrigin)) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+}
