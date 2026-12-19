@@ -1,5 +1,5 @@
 # Repository tasks (Taskfile v3). Module taskfiles hold each module's own
-# commands (server/, client/, site/); this file includes them and owns what
+# commands (server/, client/, site/, e2e/); this file includes them and owns what
 # spans modules: development, the image, generated files, the repository
 # tools and the cross-repository pins.
 #
@@ -23,6 +23,9 @@ includes:
   site:
     taskfile: ./site/taskfile.yml
     dir: ./site
+  e2e:
+    taskfile: ./e2e/taskfile.yml
+    dir: ./e2e
 
 output: prefixed
 set: [errexit, nounset, pipefail]
@@ -280,6 +283,13 @@ tasks:
     desc: Verify the Lumi pin against its release tag and published image
     cmds:
       - go -C tools run ./lumenlock verify "{{.ROOT_DIR}}"
+
+  lumen:record:
+    desc: Start the E2E stack with tools/fakelumen recording against a real Home Native node (LUMILIO_LUMEN_RECORD_UPSTREAM)
+    cmds:
+      - task: e2e:up
+        vars:
+          LUMILIO_E2E_COMPOSE_EXTRA: e2e/compose.record.yml
 
   lumen:sync:
     desc: Rewrite lumen.lock.json and the compose images from the pinned Lumi release (or RELEASE)

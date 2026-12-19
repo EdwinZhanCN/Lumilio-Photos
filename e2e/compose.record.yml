@@ -1,13 +1,10 @@
 # Recording overlay: point the Lumen boundary at a real Home Native node (Lumi)
-# and persist every inference exchange into the committed fixture tree. Usage
-# (from the repository root):
-#
-#   docker compose -f e2e/compose.yml -f e2e/compose.record.yml -p lumilio-photos-e2e up -d --build
-#
-# then seed and run the slices whose fixtures you want to refresh, tear the
-# stack down, and review the diff under tools/fakelumen/fixtures/ before
-# committing it. The upstream defaults to a node on the Docker host; override
-# it with LUMILIO_LUMEN_RECORD_UPSTREAM.
+# and persist every inference exchange into the committed fixture tree.
+# `task lumen:record` starts the E2E stack with it; then seed and run the
+# slices whose fixtures you want to refresh, tear the stack down
+# (`task e2e:down`), and review the diff under tools/fakelumen/fixtures/
+# before committing it. The upstream defaults to a node on the Docker host;
+# override it with LUMILIO_LUMEN_RECORD_UPSTREAM.
 services:
   lumen-fixture:
     command:

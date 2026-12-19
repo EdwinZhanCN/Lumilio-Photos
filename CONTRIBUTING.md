@@ -104,8 +104,14 @@ The client's test layers, file names and runners are in
 Browser E2E runs the Playwright suite in `e2e/` against an isolated Compose
 stack: the image built from this checkout, a fake Lumi node
 (`tools/fakelumen`) and a fake Ollama endpoint (`tools/fakeollama`), so no
-GPU or API key is needed. The commands are the `e2e:*` tasks
-(`task --list`).
+GPU or API key is needed. Install it once with `task e2e:install` and
+`task e2e:playwright:install`. `task e2e:test` runs every slice in order on
+a fresh stack; `task e2e:down` removes it. To run one slice, start the stack
+with `task e2e:up` and run `task e2e:test:<slice>` (`smoke`, `account`,
+`settings`, `library`, `agent-runtime`, …; `task --list` has them all).
+`test:auth-totp` needs a fresh stack, `test:storage-recovery` and
+`test:passkey` change the instance for good, and `task e2e:logs` prints the
+services' logs. The seed fetches the pinned media with git-lfs.
 
 Demo and E2E media comes from the
 [Lumilio-Assets](https://github.com/EdwinZhanCN/Lumilio-Assets) repository at

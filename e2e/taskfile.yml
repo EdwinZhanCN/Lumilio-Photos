@@ -1,0 +1,190 @@
+# Browser E2E tasks. Runs in e2e/. The suite drives the isolated Compose
+# stack (compose.yml: the image built from this checkout, tools/fakelumen and
+# tools/fakeollama) through Playwright; `up` starts it from empty volumes.
+#
+# A slice is one tag. Their order on one stack matters: `test:auth-totp`
+# needs a fresh stack and runs before the seed, because the browser owns the
+# first-admin ceremony; `test:storage-recovery` re-bootstraps the instance and
+# `test:passkey` reinstalls it from empty volumes, so they run last. `test`
+# runs the whole suite in that order on a fresh stack.
+#
+# LUMILIO_E2E_COMPOSE_EXTRA names one more Compose file for `up`, `down` and
+# `logs` (compose.ci.yml in CI, compose.record.yml for `task lumen:record`).
+version: "3"
+
+vars:
+  # Every slice runs as CI does: one worker, retries, and a retry-assisted
+  # pass fails the run (playwright.config.ts).
+  PLAYWRIGHT: CI=1 pnpm exec playwright test --workers=1
+  # The People slice needs portraits of two different people; only the demo
+  # profile has them, so it fetches just those five.
+  PEOPLE_ASSETS: >-
+    --asset landing-07-portrait-a --asset landing-19-portrait-a-close
+    --asset landing-20-portrait-a-warm --asset landing-08-portrait-b
+    --asset landing-21-portrait-b-close
+
+tasks:
+  install:
+    desc: Install the E2E suite's npm dependencies
+    cmds:
+      - pnpm install
+
+  install:ci:
+    desc: Install the E2E suite's npm dependencies with a frozen lockfile
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  playwright:install:
+    desc: Install Playwright's Chromium with its system dependencies
+    cmds:
+      - pnpm exec playwright install --with-deps chromium
+
+  playwright:install:deps:
+    desc: Install only the system dependencies of Playwright's Chromium
+    cmds:
+      - pnpm exec playwright install-deps chromium
+
+  check:
+    desc: Type-check the suite and test the asset sync
+    cmds:
+      - pnpm exec tsc -p .
+      - node --test scripts/assets-sync.test.ts
+
+  up:
+    desc: Start the isolated E2E stack from empty volumes, building its images from this checkout
+    cmds:
+      - node support/environment.ts up
+    env:
+      LUMILIO_E2E_COMPOSE_EXTRA: '{{.LUMILIO_E2E_COMPOSE_EXTRA}}'
+
+  down:
+    desc: Stop the E2E stack and remove its volumes
+    cmds:
+      - node support/environment.ts down
+    env:
+      LUMILIO_E2E_COMPOSE_EXTRA: '{{.LUMILIO_E2E_COMPOSE_EXTRA}}'
+
+  logs:
+    desc: Print the E2E stack's service logs
+    cmds:
+      - node support/environment.ts logs
+    env:
+      LUMILIO_E2E_COMPOSE_EXTRA: '{{.LUMILIO_E2E_COMPOSE_EXTRA}}'
+
+  assets:sync:
+    desc: Fetch the pinned test media into .cache/lumilio-assets (default profile; pass a profile or assets after --)
+    cmds:
+      - node scripts/assets-sync.ts {{.CLI_ARGS}}
+
+  seed:
+    desc: Sync the test media and seed the stack (bootstrap admin, Primary Repository, Agent and ML settings)
+    cmds:
+      - node scripts/assets-sync.ts
+      - node support/seed.ts
+
+  seed:video-semantic:
+    desc: Seed the stack with the e2e media profile the video semantic regression uploads
+    cmds:
+      - node scripts/assets-sync.ts
+      - node scripts/assets-sync.ts --profile e2e
+      - node support/seed.ts
+
+  test:
+    desc: Run every slice in order on a fresh stack (leaves it running; task e2e:down removes it)
+    cmds:
+      - task: up
+      - task: test:auth-totp
+      - task: test:smoke
+      - task: test:auth-hardening
+      - task: test:account
+      - task: test:settings
+      - task: test:library
+      - task: test:agent-trust
+      - task: test:agent-runtime
+      - task: test:video-semantic
+      - task: test:people
+      - task: test:backup-recovery
+      - task: test:storage-recovery
+      - task: test:passkey
+
+  test:auth-totp:
+    desc: Run the first-admin TOTP bootstrap regression (a fresh stack, before the seed)
+    cmds:
+      - '{{.PLAYWRIGHT}} --grep @auth-totp'
+
+  test:smoke:
+    desc: Run the smoke slice (sign-in, upload, scan, Storage, Trash, sharing, Events, Music, language)
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @smoke'
+
+  test:auth-hardening:
+    desc: Run the session and credential hardening regression
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @auth-hardening'
+
+  test:account:
+    desc: Run the account slice (registration, two-factor, passkeys in Settings, profile)
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @account'
+
+  test:settings:
+    desc: Run the Settings slice (AI, Processing, Cloud import, Server)
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @settings'
+
+  test:library:
+    desc: Run the library slice (the wall, the map, Similar, Studio, music artists, redirects)
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @library'
+
+  test:agent-trust:
+    desc: Run the deterministic Lumilio Agent trust-contract regression
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @agent-trust'
+
+  test:agent-runtime:
+    desc: Run the keyless Lumilio Agent runtime regression
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @agent-runtime'
+
+  test:video-semantic:
+    desc: Run the video semantic regression
+    cmds:
+      - task: seed:video-semantic
+      - '{{.PLAYWRIGHT}} --grep @video-regression'
+
+  test:people:
+    desc: Run the People merge regression on recorded face recognition
+    cmds:
+      - task: seed
+      - node scripts/assets-sync.ts --profile demo {{.PEOPLE_ASSETS}}
+      - '{{.PLAYWRIGHT}} --grep @people'
+
+  test:backup-recovery:
+    desc: Run the database backup and recovery regression
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @backup-recovery'
+
+  test:storage-recovery:
+    desc: Run the storage lifecycle recovery regression (re-bootstraps the instance; runs after the other seeded slices)
+    cmds:
+      - task: seed
+      - '{{.PLAYWRIGHT}} --grep @storage-recovery'
+
+  test:passkey:
+    desc: Run the first-run passkey round trip (reinstalls the instance from empty volumes; runs last)
+    cmds:
+      - '{{.PLAYWRIGHT}} --grep @passkey'
+
+  test:release-smoke:
+    desc: Run the published-image smoke journey against LUMILIO_E2E_BASE_URL (a fresh release-bundle install, no seed)
+    cmds:
+      - '{{.PLAYWRIGHT}} --grep @release-smoke'
