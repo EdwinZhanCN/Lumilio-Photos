@@ -17,9 +17,10 @@ import { formatAssetGroupLabel } from "./model/assetGroups";
 import { getBrowseItemAsset } from "./model/browseItems";
 import { formatDuration, getAssetAriaLabel, isVideo } from "./model/mediaTypes";
 import { formatMonth } from "./TimeJumpControl";
-import { HERO_MOTION, hero, heroKey } from "./hero";
+import { PageActive } from "../../lib/pageActive";
 
 function Tile(props: { browse: Browse; tile: number; width: number; height: number; onOpen: (tile: number) => void; onOpenStack?: (tile: number) => void }) {
+  const shown = PageActive();
   const item = () => props.browse.item(props.tile);
   const asset = () => (item() ? getBrowseItemAsset(item()!) : undefined);
   // The asset whose thumbnail failed: the tile view is kept for other photos
@@ -44,32 +45,15 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
       style={{ width: props.width, height: props.height }}
     >
       <If when={Boolean(asset() && !failed())}>
-        {/* The tile's picture carries the shared key of "into an asset and
-            back" only while the element is at this tile (hero.ts). */}
-        <If
-          when={hero()?.id === asset()!.asset_id && hero()!.at === "wall"}
-          else={
-            <Image
-              src={assetUrls.thumbnail(asset()!.asset_id, "small")}
-              fadeDuration={tileFadeDuration()}
-              accessibilityElementsHidden
-              onError={fail}
-              class={selected() ? "m-1.5 flex-1" : "flex-1"}
-              style={{ objectFit: "cover" }}
-            />
-          }
-        >
-          <Image
-            src={assetUrls.thumbnail(asset()!.asset_id, "small")}
-            fadeDuration={tileFadeDuration()}
-            sharedElement={heroKey(asset()!.asset_id)}
-            sharedTransition={HERO_MOTION}
-            accessibilityElementsHidden
-            onError={fail}
-            class={selected() ? "m-1.5 flex-1" : "flex-1"}
-            style={{ objectFit: "cover" }}
-          />
-        </If>
+        <Image
+          src={assetUrls.thumbnail(asset()!.asset_id, "small")}
+          fadeDuration={tileFadeDuration()}
+          sharedElement={shown() ? `asset:${asset()!.asset_id}` : undefined}
+          accessibilityElementsHidden
+          onError={fail}
+          class={selected() ? "m-1.5 flex-1" : "flex-1"}
+          style={{ objectFit: "cover" }}
+        />
       </If>
       <If when={failed()}>
         <View class="absolute inset-0 items-center justify-center text-warning">

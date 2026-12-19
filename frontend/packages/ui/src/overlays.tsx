@@ -1,7 +1,7 @@
 // lumilio-ui/overlays: menus, popovers and dialogs on nsh/base parts, in an
 // entry of their own (Phase 1 rule). Names are required (contract 7).
 import { ContextMenu as BaseContextMenu, Dialog as BaseDialog, Menu as BaseMenu, MenuItem, MenuSeparator, Popover as BasePopover, Sheet as BaseSheet, Submenu, Tooltip as BaseTooltip } from "nsh/base";
-import { createAnimatedValue, Easing, effect, Overlay, platform, reduceMotion, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
+import { createAnimatedValue, Easing, Overlay, platform, reduceMotion, Scroll, signal, Text, View, windowSize } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Alert, Button, Icon, IconButton, LabelText, UIStringsContext, type IconName } from "./index";
 import { motion, motionDuration } from "./motion";
@@ -344,54 +344,25 @@ export function Sheet(props: {
   );
 }
 
-/**
- * A layer over the whole window on the always-dark media surround (web/'s
- * viewer and Studio workbench): Escape and back close it. Its name is what
- * screen readers announce as the focus enters it.
- */
-/**
- * A full-window surface in an nsh `Overlay`. An overlay is a layout root of
- * its own, so views in it do not pair shared elements with views under it
- * (nsh-core `shared_root`; animation.md); the viewer's shared move needs a
- * `NavPage animation="shared"` (docs/exec-plans/active/frontend-nsh-idioms.md
- * M2, Phase 3). It fades in;
- * while `closing` it fades out, takes no presses, Escape or back (nsh 0.10
- * `Overlay.closing`) and leaves the accessibility tree, so the page under it
- * is usable at once; `onExited` reports the fade's end. Escape calls
- * `onClose`. The surface takes every press that lands on it.
- */
+/** Full-window media overlay for public shares and locating an asset.
+ * The signed-in viewer shares its layout root with the wall via NavStack. */
 export function Lightbox(props: {
   label: string;
   onClose: () => void;
-  closing?: boolean;
-  /** Once it covers the app: its fade in is over (at once with reduced motion). */
-  onEntered?: () => void;
-  onExited?: () => void;
   children?: JSX.Element;
   testID?: string;
 }) {
   const fade = createAnimatedValue(reduceMotion() ? 1 : 0);
-  const entered = () => props.onEntered?.();
-  if (!reduceMotion()) void fade.timing(1, { duration: motionDuration.base(), easing: Easing.out(Easing.cubic) }).then(entered, entered);
-  else queueMicrotask(entered);
-  effect(() => {
-    if (!props.closing) return;
-    const done = () => props.onExited?.();
-    if (untracked(reduceMotion)) return void queueMicrotask(done);
-    void fade.timing(0, { duration: motionDuration.baseExit(), easing: Easing.in(Easing.cubic) }).then(done, done);
-  });
+  if (!reduceMotion()) void fade.timing(1, { duration: motionDuration.base(), easing: Easing.out(Easing.cubic) });
   return (
-    // `closing` hands Escape, back and outside presses on; the overlay's own
-    // box lets presses through too, so the wall under the fade takes them.
-    <Overlay closing={props.closing} onCancel={props.onClose} style={{ pointerEvents: props.closing ? "none" : "auto" }}>
+    <Overlay onCancel={props.onClose}>
       <View
         role="dialog"
         accessibilityLabel={props.label}
-        accessibilityElementsHidden={props.closing}
-        testID={props.closing ? undefined : props.testID}
-        onStartShouldSetResponder={() => !props.closing}
+        testID={props.testID}
+        onStartShouldSetResponder={() => true}
         class="bg-media-black text-on-media"
-        style={{ width: windowSize().width, height: windowSize().height, opacity: fade, pointerEvents: props.closing ? "none" : "auto" }}
+        style={{ width: windowSize().width, height: windowSize().height, opacity: fade }}
       >
         {props.children}
       </View>

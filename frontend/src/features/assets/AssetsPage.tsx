@@ -45,7 +45,7 @@ import { ShareDialog } from "../share";
 import { formatMonth, TimeJumpControl } from "./TimeJumpControl";
 import { loadTimelineHistogram, type TimelineBucket } from "./timeline";
 import { parseAssetBrowseParams, serializeAssetBrowseParams } from "./model/browseRouteState";
-import { hero, moveHero } from "./hero";
+import { ViewerRoute } from "./ViewerStack";
 
 /** web/'s DEFAULT_ASSET_TYPES: the wall lists photos and videos; audio stays in Music. */
 const DEFAULT_TYPES = ["PHOTO", "VIDEO"];
@@ -238,9 +238,6 @@ export function AssetsPage(props: {
   // The branch follows only open / closed: paging within the viewer replaces
   // the URL and must not remount it.
   const viewerOpen = computed(() => openTile() >= 0 && viewerModule() !== null);
-  // The viewer stays mounted through its exit fade after its route is gone.
-  const exiting = signal(false);
-  const viewerShown = computed(() => viewerOpen() || (exiting() && viewerModule() !== null && browse() !== null));
   // web/'s locating: a photo opened from elsewhere (the map, a link) that the
   // loaded pages lack is looked for page by page, over a black layer; one the
   // wall does not hold at all closes the viewer.
@@ -629,14 +626,9 @@ export function AssetsPage(props: {
         query={query()}
         onBrowse={(next) => browse.set(next)}
         onOpenStack={(wall, tile) => void openStack(wall, tile)}
-        onOpen={(wall, tile) => {
+        onOpen={(_, tile) => {
           const path = assetPath(tile);
           if (!path) return;
-          // A viewer still fading out goes now: the next one opens fresh.
-          exiting.set(false);
-          // "Into an asset and back": the tile holds the element until the viewer takes it (hero.ts).
-          const item = wall.item(tile);
-          if (item) moveHero({ id: getBrowseItemAsset(item).asset_id, at: "wall" });
           void loadViewer().then(() => props.navigate(path));
         }}
       />
@@ -725,11 +717,13 @@ export function AssetsPage(props: {
       {stackView() && viewerModule() ? (
         (() => {
           const { AssetViewer } = viewerModule()!;
-          return <AssetViewer browse={stackView()!.browse} tile={stackView()!.tile} stack navigate={props.navigate} onShow={() => undefined} onClose={() => stackView.set(null)} />;
+          const current = stackView()!;
+          const close = () => stackView.set(null);
+          return <ViewerRoute dismiss={close} render={() => <AssetViewer browse={current.browse} tile={current.tile} stack navigate={props.navigate} onShow={() => undefined} onClose={close} />} />;
         })()
       ) : null}
       {/* web/'s viewer before it knows its slide: black, with what it waits for. */}
-      <If when={Boolean(props.assetId) && !viewerShown()}>
+      <If when={Boolean(props.assetId) && !viewerOpen()}>
         <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(`${base}${searchWithout()}`)}>
           <View testID="viewer-locating" class="flex-1 items-center justify-center p-6">
             <View class="items-start gap-2">
@@ -746,32 +740,27 @@ export function AssetsPage(props: {
           </View>
         </Lightbox>
       </If>
-      {viewerShown() ? (
+      {viewerOpen() ? (
         (() => {
           const { AssetViewer } = viewerModule()!;
+          const current = browse()!;
+          const close = () => props.navigate(`${base}${searchWithout()}`, true);
           return (
-            <AssetViewer
-              browse={browse()!}
-              tile={openTile()}
-              onShow={(tile) => {
-                const path = assetPath(tile);
-                if (path) props.navigate(path, true);
-              }}
-              onClose={() => {
-                // Kept while it fades (Lightbox `closing`); the wall is usable at once.
-                exiting.set(true);
-                props.navigate(`${base}${searchWithout()}`);
-              }}
-              closing={!viewerOpen()}
-              onExited={() => {
-                exiting.set(false);
-                hero.set(null);
-              }}
-              startMs={Number(params().get("t_ms")) || undefined}
-              navigate={props.navigate}
-              onEdit={(assetId) => props.navigate(`/studio?assetId=${encodeURIComponent(assetId)}`)}
-              onSimilar={(queryId, hitId) => props.navigate(`/assets${hitId ? `/${hitId}` : ""}?similar=${encodeURIComponent(queryId)}`)}
-            />
+            <ViewerRoute dismiss={close} render={() => (
+              <AssetViewer
+                browse={current}
+                tile={openTile()}
+                onShow={(tile) => {
+                  const path = assetPath(tile);
+                  if (path) props.navigate(path, true);
+                }}
+                onClose={close}
+                startMs={Number(params().get("t_ms")) || undefined}
+                navigate={props.navigate}
+                onEdit={(assetId) => props.navigate(`/studio?assetId=${encodeURIComponent(assetId)}`)}
+                onSimilar={(queryId, hitId) => props.navigate(`/assets${hitId ? `/${hitId}` : ""}?similar=${encodeURIComponent(queryId)}`)}
+              />
+            )} />
           );
         })()
       ) : null}

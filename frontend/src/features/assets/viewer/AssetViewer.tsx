@@ -30,10 +30,9 @@ import { contribute } from "../../../lib/agent/contextStore";
 import { AgentPanel, askAbout, resizingPanel, viewerHostsPanel } from "../../agent";
 import { IconButton, Icon } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
-import { Lightbox } from "lumilio-ui/overlays";
-import { HERO_MOTION, hero, heroKey, moveHero } from "../hero";
 import { assetUrls, refreshMediaToken, type Asset } from "../../../lib/assets";
-import { effectiveLanguage, holdDarkScheme } from "../../../lib/preferences";
+import { effectiveLanguage } from "../../../lib/preferences";
+import { ViewerEntering } from "../ViewerStack";
 import type { Browse } from "../browse";
 import { getBrowseItemAsset } from "../model/browseItems";
 import { isPhoto, isVideo } from "../model/mediaTypes";
@@ -51,42 +50,27 @@ function Keys(props: { bindings: Record<string, () => void> }) {
   return null;
 }
 
-function Page(props: { browse: Browse; tile: number; width: number; height: number; active: boolean; closing?: boolean; onZoom: (zoom: number) => void; startMs?: number }) {
+// Leave a 24 px margin and never enlarge a small original.
+function fittedImage(asset: Asset | undefined, stageWidth: number, stageHeight: number) {
+  const width = Math.max(1, stageWidth - 48);
+  const height = Math.max(1, stageHeight - 48);
+  if (!asset?.width || !asset.height) return { width, height };
+  const scale = Math.min(width / asset.width, height / asset.height, 1);
+  return { width: asset.width * scale, height: asset.height * scale };
+}
+
+function Page(props: { browse: Browse; tile: number; width: number; height: number; active: boolean; opening: boolean; onZoom: (zoom: number) => void; startMs?: number }) {
+  const entering = ViewerEntering();
   let video: VideoRef | null = null;
   const asset = () => {
     const item = props.browse.item(props.tile);
     return item ? getBrowseItemAsset(item) : undefined;
   };
-  // Fit the picture to the stage, keeping its true aspect ratio via objectFit: "contain".
-  // web/'s stage keeps a 24 px margin of black around the fitted photo.
-  const INSET = 24;
-  const fit = () => {
-    const w = asset()?.width;
-    const h = asset()?.height;
-    const boxW = Math.max(1, props.width - INSET * 2);
-    const boxH = Math.max(1, props.height - INSET * 2);
-    if (!w || !h) return { width: boxW, height: boxH };
-    const ratio = w / h;
-    // Contained in the stage, never larger than the original (web/'s max size).
-    const width = Math.min(boxW, boxH * ratio, w);
-    return { width, height: width / ratio };
-  };
+  const fit = () => fittedImage(asset(), props.width, props.height);
   const isVid = computed(() => Boolean(asset() && isVideo(asset()!)));
   const isImg = computed(() => Boolean(asset() && !isVideo(asset()!)));
-  // "Into an asset and back" (hero.ts): the picture carries the shared key
-  // while the element is here; its unkeyed copy hides while the element is
-  // this asset's anywhere, so the moving picture is the only one shown.
-  const keyed = computed(() => isImg() && hero()?.id === asset()?.asset_id && hero()!.at === "viewer");
-  const held = computed(() => hero()?.id === asset()?.asset_id);
   return (
-    <View
-      style={{ width: props.width, height: props.height }}
-      onLayout={() => {
-        // Laid out on the tile the element waits at: take it from the wall.
-        const current = hero();
-        if (props.active && !props.closing && isImg() && current?.at === "wall" && current.id === asset()?.asset_id) moveHero({ id: current.id, at: "viewer" });
-      }}
-    >
+    <View style={{ width: props.width, height: props.height }}>
       <If when={isVid()}>
         <View class="flex-1 items-center justify-center">
           <If
@@ -125,27 +109,14 @@ function Page(props: { browse: Browse; tile: number; width: number; height: numb
           style={{ width: props.width, height: props.height }}
         >
           <View class="items-center justify-center" style={{ width: props.width, height: props.height }}>
-            <If
-              when={keyed()}
-              else={
-                <Image
-                  src={assetUrls.thumbnail(asset()!.asset_id, "large")}
-                  placeholder={assetUrls.thumbnail(asset()!.asset_id, "small")}
-                  accessibilityLabel={asset()!.original_filename}
-                  style={{ ...fit(), objectFit: "contain", opacity: held() ? 0 : 1 }}
-                />
-              }
-            >
-              <Image
-                src={assetUrls.thumbnail(asset()!.asset_id, "large")}
-                placeholder={assetUrls.thumbnail(asset()!.asset_id, "small")}
-                testID="viewer-hero"
-                sharedElement={heroKey(asset()!.asset_id)}
-                sharedTransition={HERO_MOTION}
-                accessibilityLabel={asset()!.original_filename}
-                style={{ ...fit(), objectFit: "contain" }}
-              />
-            </If>
+            <Image
+              src={assetUrls.thumbnail(asset()!.asset_id, "large")}
+              placeholder={assetUrls.thumbnail(asset()!.asset_id, "small")}
+              accessibilityLabel={asset()!.original_filename}
+              sharedElement={props.opening && !entering() ? `asset:${asset()!.asset_id}` : undefined}
+              testID={props.opening && !entering() ? "viewer-hero" : undefined}
+              style={{ ...fit(), objectFit: "contain", opacity: props.opening && entering() ? 0 : 1 }}
+            />
           </View>
         </Scroll>
       </If>
@@ -169,10 +140,6 @@ export function AssetViewer(props: {
   stack?: boolean;
   /** web/'s Similar: opens a hit (with the similar query kept), or the similar wall. */
   onSimilar?: (queryId: string, hitId?: string) => void;
-  /** On its way out: it fades, takes no input, and the wall under it is usable (Lightbox). */
-  closing?: boolean;
-  /** The exit fade ended: the page may unmount it. */
-  onExited?: () => void;
   /** Goes to an app path (the info panel's Open Processing). */
   navigate?: (path: string) => void;
 }) {
@@ -186,14 +153,13 @@ export function AssetViewer(props: {
   });
   // While open, this modal shows the Agent panel (outside it would be inert).
   untracked(() => viewerHostsPanel.set(true));
-  cleanup(() => {
-    viewerHostsPanel.set(false);
-    hero.set(null);
-  });
+  cleanup(() => viewerHostsPanel.set(false));
   // The zoom the page shown reports (a page paged away from, or made again
   // on a resize, is back at fit).
   const zoomed = signal({ tile: -1, zoom: 1, build: 0 });
   const zoom = () => (zoomed().tile === index() && zoomed().build === build ? zoomed().zoom : 1);
+  const openingTile = untracked(index);
+  const entering = ViewerEntering();
   const stage = signal({ width: 0, height: 0 });
   const stageReady = computed(() => stage().width > 0 && stage().height > 0);
   /** The stage's width alone: the pager is made again when it changes, not its height. */
@@ -218,17 +184,10 @@ export function AssetViewer(props: {
   function settle(i: number) {
     if (i === index()) return;
     index.set(i);
-    // Paged away from the photo the wall opened: the element stays put.
-    if (hero()) hero.set(null);
     props.onShow(i);
     prefetch(i);
   }
-  /** Closes; on the photo the wall opened, the picture shrinks back into its tile. */
-  function close() {
-    const current = hero();
-    if (current?.at === "viewer" && current.id === asset()?.asset_id) moveHero({ id: current.id, at: "wall" });
-    props.onClose();
-  }
+  const close = () => props.onClose();
   // nsh Carousel's rule for scrolls the viewer sends: the page it is on its
   // way to, and the offsets of those it replaced before they arrived (←
   // then → at once), whose rests change nothing. Any other rest (the
@@ -276,7 +235,7 @@ export function AssetViewer(props: {
     return item ? getBrowseItemAsset(item) : undefined;
   };
   contribute("carousel-viewing", () => {
-    const id = !props.closing && asset()?.asset_id;
+    const id = asset()?.asset_id;
     return id ? { type: "viewing", assetIds: [id], label: t("lumilio.context.viewing") } : null;
   });
   const title = () =>
@@ -310,23 +269,6 @@ export function AssetViewer(props: {
     await downloadAuthenticated(url, {}, photoExportFilename(settings));
     toast(t("photoExport.completed"));
   }
-  // web/'s ThemeScope "dark": the viewer and what it opens (menus, popovers,
-  // dialogs, the info map) are dark whatever the theme. The app's appearance
-  // is held dark from the end of the viewer's fade in, when it covers the
-  // app, to the start of its fade out, so the page under it never changes
-  // while it shows through.
-  let releaseDark: (() => void) | null = null;
-  const holdDark = () => {
-    if (!releaseDark && !untracked(() => props.closing)) releaseDark = holdDarkScheme();
-  };
-  const letDarkGo = () => {
-    releaseDark?.();
-    releaseDark = null;
-  };
-  effect(() => {
-    if (props.closing) untracked(letDarkGo);
-  });
-  cleanup(letDarkGo);
   const moreDialog = signal<"share" | "album" | "retry" | null>(null);
   const confirmDelete = signal(false);
   // Liked, shown at once and reverted when the Server refuses (web/'s optimistic like).
@@ -368,16 +310,15 @@ export function AssetViewer(props: {
     );
 
   return (
-    <Lightbox label={asset()?.original_filename ?? t("assets.mediaThumbnail.asset_alt_text")} onClose={close} closing={props.closing} onEntered={holdDark} onExited={props.onExited}>
+    <View role="dialog" accessibilityLabel={asset()?.original_filename ?? t("assets.mediaThumbnail.asset_alt_text")} class="flex-1 bg-media-black text-on-media">
       {/* A stack's carousel is the viewer's region itself. */}
       <View role={props.stack ? undefined : "region"} accessibilityLabel={props.stack ? undefined : t("assets.viewer.label")} class="flex-1">
-        <If when={!props.closing && !resizingPanel()}>
+        <If when={!resizingPanel()}>
           <Keys bindings={{ left: () => go(index() - 1), right: () => go(index() + 1), home: () => go(0), end: () => go(props.browse.loadedCount - 1) }} />
         </If>
         <Frame>
         <WorkbenchPage
           surround="black"
-          bare={props.closing}
           bar={
             <View class="h-12 flex-row items-center gap-1 px-3">
               <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={close} />
@@ -494,19 +435,6 @@ export function AssetViewer(props: {
             </>
           }
         >
-            {/* On its way out the viewer shows a picture and nothing that takes
-                touches (the pager and zoom would hold them over the wall); none
-                when the picture already moved back into its tile (hero.ts). */}
-            <If
-              when={!props.closing}
-              else={
-                <View class="flex-1 items-center justify-center" style={{ pointerEvents: "none" }}>
-                  <If when={asset() && hero()?.id !== asset()!.asset_id && !isVideo(asset()!)}>
-                    <Image src={assetUrls.thumbnail(asset()!.asset_id, "large")} accessibilityElementsHidden style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-                  </If>
-                </View>
-              }
-            >
               <View
                 testID="viewer"
                 class="flex-1"
@@ -518,6 +446,20 @@ export function AssetViewer(props: {
                   if (y > 120 && Math.abs(x) < 80) close();
                 }}
               >
+                {/* The virtual list binds its first cell after layout. The
+                    shared image must exist in the push commit itself. */}
+                <If when={entering() && index() === openingTile && asset() && !isVideo(asset()!)}>
+                  <View class="absolute inset-0 items-center justify-center" style={{ pointerEvents: "none" }}>
+                    <Image
+                      src={assetUrls.thumbnail(asset()!.asset_id, "large")}
+                      placeholder={assetUrls.thumbnail(asset()!.asset_id, "small")}
+                      sharedElement={`asset:${asset()!.asset_id}`}
+                      testID="viewer-hero"
+                      accessibilityElementsHidden
+                      style={{ ...fittedImage(asset(), windowSize().width, windowSize().height - 48), objectFit: "contain" }}
+                    />
+                  </View>
+                </If>
                 <If when={stageReady() && props.stack}>
                   <MediaCarouselTrack width={stage().width} height={stage().height}>
                     <Each of={tiles()}>
@@ -533,7 +475,7 @@ export function AssetViewer(props: {
                             width={stage().width}
                             height={stage().height}
                             active={tile() === index()}
-                            closing={props.closing}
+                            opening={index() === openingTile && tile() === index()}
                             onZoom={(value) => zoomed.set({ tile: tile(), zoom: value, build })}
                           />
                         </MediaCarouselSlide>
@@ -590,7 +532,7 @@ export function AssetViewer(props: {
                             width={width}
                             height={stage().height}
                             active={tile() === index()}
-                            closing={props.closing}
+                            opening={index() === openingTile && tile() === index()}
                             onZoom={(value) => zoomed.set({ tile: tile(), zoom: value, build: made })}
                             startMs={tile() === props.tile ? props.startMs : undefined}
                           />
@@ -625,7 +567,6 @@ export function AssetViewer(props: {
                     ))
                   : null}
               </View>
-            </If>
         </WorkbenchPage>
         </Frame>
         <AgentPanel inViewer />
@@ -683,6 +624,6 @@ export function AssetViewer(props: {
           )}
         </If>
       </View>
-    </Lightbox>
+    </View>
   );
 }

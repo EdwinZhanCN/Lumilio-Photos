@@ -271,8 +271,7 @@ test("a closing viewer fades over the wall without holding it: the next tile ope
     throw error;
   }
   await app.press("label:Close");
-  // Mid-fade the closing viewer is still drawn over the wall, but it is no
-  // longer the viewer, and (nsh 0.10 Overlay `closing`) the wall takes presses.
+  // The popped page can still be fading while the wall takes presses.
   expect(app.count("id:viewer")).toBe(0);
   await app.press("label:Photo: IMG_3.jpg");
   await app.waitFor("text:3 of 3");

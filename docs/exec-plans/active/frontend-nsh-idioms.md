@@ -7,8 +7,8 @@ variants, thumbnail placeholder/fadeDuration, and Slider `onChangeEnd`) are
 done and verified on radxa-x4, headless and in Chromium. Phase 2 is done
 (2026-12-17, the owner's go: "the flagged points are all real, fix them"),
 and so are Phase 3's links and toaster and Phase 4's Agent Markdown and
-upload tray. Phase 3's approved sequence continues with section stacks
-and Settings, the shared viewer transition, then the Agent panel.
+upload tray. Phase 3's section stacks and Settings shipped in `0f2d6f4e`.
+The viewer uses a shared transition. The Agent panel follows.
 Phase 4's form and data controls remain open. The pin is nsh v0.10.0 (`138a434`). The reference
 checkout for this plan is a shallow clone of the `v0.10.0` tag (its
 `examples/gallery`, `examples/nsh-gallery-ui` and `website/` docs).
@@ -79,11 +79,9 @@ architecture/reactivity. Each finding below is marked:
   - `Overlay` is a root (`nsh-core/src/core/mod.rs` `is_root`; `shared.rs`
     `shared_root`; `animation.md`: "views pair within a Dialog or an
     overlay, but not across one").
-  - The viewer is a `Lightbox` (an `Overlay`), so the wall-to-viewer hero
-    (`hero.ts`) never moves. The `Lightbox` comment claiming otherwise is
-    wrong.
-  - The supported route is a `NavStack` whose viewer page has
-    `animation="shared"` (Phase 3).
+  - Phase 3 moved the signed-in viewer out of the overlay into the same
+    layout root as the wall. Public shares and the locating indicator
+    still use `Lightbox` and have no shared transition.
 
 ## Execution phases
 
@@ -273,9 +271,25 @@ architecture/reactivity. Each finding below is marked:
   after a reload, Music and the wall. Three additional Settings probes
   failed at the same assertions on the 3.1 baseline and the candidate
   (Account Permissions list items, Completed deliveries in Diagnostics,
-  Runtime configuration list items). The full parity suite remains open.
-- **Viewer.** It becomes a `NavPage animation="shared"` over the wall
-  (M2), which retires `hero.ts` and the `Lightbox` key juggling.
+  Runtime configuration list items). Chromium passed 137/138 app tests.
+  The Studio slider still fails (longbridge/nsh#6420). The full parity
+  suite remains open.
+- **Viewer (2026-12-19).** A NavStack covers the whole signed-in shell.
+  The wall supplies its browse and callbacks to the viewer page. Native
+  Back restores the wall URL at the start of the pop so a subsequent
+  Forward can reopen the photo. The wall and the viewer share an asset
+  key. The virtual pager binds after layout, so a fitted image participates
+  in the push itself and hands off to the pager when the transition ends.
+  Paging away immediately removes that image. Reduced motion skips it.
+  The viewer holds the dark scheme from push until route disposal so the
+  info map can open during entry. The map regression and all 138 headless
+  app tests pass. Check and package passed with unchanged first-screen
+  and core sizes. Chromium recorded changes to both position and size
+  between the tile and the fitted image. Playwright verified rating,
+  paging, Escape, immediate reopening, Back and Forward under both
+  motion preferences. With reduced motion no animation was recorded.
+  A second dismissal callback could reopen the viewer during a pop.
+  Only the start of a native pop updates the URL.
 - **Links and overlays.**
   - `lumilio-ui` `Link` on nsh `Link` with `href`, `openWith="app"` and
     `current`, so middle/Cmd-click and the browser's link menu work

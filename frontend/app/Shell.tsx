@@ -8,7 +8,7 @@ import { Menu, Sheet } from "lumilio-ui/overlays";
 import { t } from "nsh/i18n";
 import { EmptyState } from "../src/components/collection";
 import { PageActive } from "../src/components/page";
-import { AssetsPage } from "../src/features/assets";
+import { AssetsPage, ViewerStack } from "../src/features/assets";
 import { SharedLinksPage } from "../src/features/share";
 import { MusicAlbumPage, MusicArtistPage, MusicPage, MusicTrackPage, MusicPlaylistPage, PlayerDock } from "../src/features/music";
 import { AgentPanel, LumilioAgentStrings, PinboardPage, resetAgentSession, setAgentNavigator } from "../src/features/agent";
@@ -311,6 +311,7 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   // pages not yet migrated keep the temporary p-4/p-6 shell wrapper below.
   return (
     <LumilioAgentStrings>
+    <ViewerStack>
     <View class="flex-1 flex-row bg-bg text-fg">
       <If when={!narrow()}>
         <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
@@ -348,6 +349,7 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
       {/* Last, so the toasts paint over the page. */}
       <Toaster />
     </View>
+    </ViewerStack>
     </LumilioAgentStrings>
   );
 }
