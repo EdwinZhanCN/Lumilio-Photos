@@ -41,7 +41,7 @@ func TestEveryProfileBuildsAndLoads(t *testing.T) {
 
 func TestProfileNames(t *testing.T) {
 	got := strings.Join(ProfileNames(true), ",")
-	if got != "dev-vite,docker-http" {
+	if got != "dev,docker-http" {
 		t.Fatalf("operator profiles = %s", got)
 	}
 	if len(ProfileNames(false)) != 5 {
@@ -58,8 +58,8 @@ func TestOperatorInputRules(t *testing.T) {
 		{ProfileDockerHTTP, ProfileInputs{}, true},
 		{ProfileDockerHTTP, ProfileInputs{Listen: "127.0.0.1:7000", TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, true},
 		{ProfileDockerHTTP, ProfileInputs{Listen: "7000"}, false},
-		{ProfileDevVite, ProfileInputs{}, true},
-		{ProfileDevVite, ProfileInputs{Listen: ":1"}, false},
+		{ProfileDev, ProfileInputs{}, true},
+		{ProfileDev, ProfileInputs{Listen: ":1"}, false},
 		{ProfileDesktopLocal, ProfileInputs{}, false}, // not an operator profile
 		{"nope", ProfileInputs{}, false},
 	}

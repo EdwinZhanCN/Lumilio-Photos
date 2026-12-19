@@ -29,7 +29,7 @@ init|validate|upgrade|healthcheck` write, check, upgrade and probe a manifest.
 - **One strict manifest.** The TOML manifest is complete and
   schema-versioned: a missing or unknown key is an error, there are no
   defaults, no environment overrides and no file search. `config init
-  --profile` writes one for a deployment: `dev-vite`, `desktop-local`,
+  --profile` writes one for a deployment: `dev`, `desktop-local`,
   `desktop-lan-http`, `docker-http`, `docker-caddy`. The server never writes
   its manifest. Secret values live in files the manifest names.
 - **Three owners of state, no overlap.** Runtime-immutable configuration is

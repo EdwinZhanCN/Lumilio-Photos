@@ -48,7 +48,7 @@ repository hook.
   server, the way the server serves its embedded client in production.
 - `http://127.0.0.1:8790`: nsh's web development server (`task client:dev`),
   with hot updates.
-- `http://127.0.0.1:6680`: the server (`task server:dev`), on the `dev-vite`
+- `http://127.0.0.1:6680`: the server (`task server:dev`), on the `dev`
   profile.
 
 SQLite runs inside the server process. Everything `task dev` owns lives under

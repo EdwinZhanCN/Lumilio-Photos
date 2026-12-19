@@ -32,7 +32,7 @@ vars:
   DEV_ROOT: '{{joinPath .ROOT_DIR ".local" "dev"}}'
   DEV_CONFIG: '{{joinPath .DEV_ROOT "config" "server.toml"}}'
   # task dev: the browser opens the proxy, which serves the nsh dev server
-  # and forwards /api to the development server (dev-vite profile, :6680).
+  # and forwards /api to the development server (dev profile, :6680).
   DEV_PORT: '{{.DEV_PORT | default "6657"}}'
   CLIENT_DEV_PORT: '{{.CLIENT_DEV_PORT | default "8790"}}'
   IMAGE: '{{.IMAGE | default "lumilio-photos:dev"}}'

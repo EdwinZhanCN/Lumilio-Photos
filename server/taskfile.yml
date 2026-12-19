@@ -68,13 +68,13 @@ tasks:
       - go run -tags {{.TAGS}} ./cmd/lumilio-server --config '{{.DEV_CONFIG}}'
 
   config:init:
-    desc: Write the development manifest (dev-vite profile, state and storage under .local/dev)
+    desc: Write the development manifest (dev profile, state and storage under .local/dev)
     internal: true
     preconditions:
       - sh: 'test -n "{{.DEV_CONFIG}}"'
         msg: 'DEV_CONFIG is empty; run from the repository root (task dev:config)'
     cmds:
-      - go run -tags {{.TAGS}} ./cmd/lumilio-server config init --profile dev-vite --state-dir ../state --storage-dir ../storage --output '{{.DEV_CONFIG}}' --force
+      - go run -tags {{.TAGS}} ./cmd/lumilio-server config init --profile dev --state-dir ../state --storage-dir ../storage --output '{{.DEV_CONFIG}}' --force
 
   sqlc:
     desc: Regenerate each store's queries.sql.go from its schema.sql and queries.sql

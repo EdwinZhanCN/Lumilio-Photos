@@ -38,14 +38,15 @@ needs `exiftool`, `ffmpeg` and `ffprobe` (paths set in the manifest's `[tools]`)
 The server reads one TOML manifest and nothing else: no environment variables, no defaults, no file search.
 
 ```sh
-# write a manifest from a profile: dev-vite or docker-http
-bin/lumilio-server config init --profile dev-vite --state-dir ../state --storage-dir ../storage --output server.toml
+# write a manifest from a profile: dev or docker-http
+bin/lumilio-server config init --profile dev --state-dir ../state --storage-dir ../storage --output server.toml
 
 bin/lumilio-server config validate --config server.toml
 bin/lumilio-server --config server.toml
 ```
 
-`dev-vite` listens on `127.0.0.1:6680` for the Vite development server, which proxies `/api` to it. On first start the
+`dev` listens on `127.0.0.1:6680`; `task dev` puts the client's development server and this API on one origin
+(`tools/devproxy`, `http://localhost:6657`). On first start the
 setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the primary Repository.
 `config healthcheck` probes a running server; `config upgrade` rewrites an older manifest.
 
@@ -55,7 +56,7 @@ forwarded client address the server believes.
 
 | Profile | `config init` | Shape |
 | --- | --- | --- |
-| `dev-vite` | yes | development behind the Vite proxy, API on `127.0.0.1:6680` |
+| `dev` | yes | development behind `tools/devproxy`, API on `127.0.0.1:6680` |
 | `docker-http` | yes | container, HTTP on `:6680` (`--listen` and `--trusted-proxy` adjust it) |
 | `docker-caddy` | no | container behind a same-host Caddy that terminates HTTPS; the server listens on loopback |
 | `desktop-local` | no | a desktop host, loopback only |

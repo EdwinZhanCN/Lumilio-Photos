@@ -12,7 +12,7 @@ import (
 type ProfileName string
 
 const (
-	ProfileDevVite        ProfileName = "dev-vite"
+	ProfileDev            ProfileName = "dev"
 	ProfileDesktopLocal   ProfileName = "desktop-local"
 	ProfileDesktopLANHTTP ProfileName = "desktop-lan-http"
 	ProfileDockerHTTP     ProfileName = "docker-http"
@@ -254,14 +254,15 @@ func dockerBase(inputs ProfileInputs) manifest {
 
 var profileTable = []Profile{
 	{
-		Name:     ProfileDevVite,
-		Path:     "dev/vite.toml",
-		Summary:  "Local development behind the Vite development proxy.",
+		Name:     ProfileDev,
+		Path:     "dev/server.toml",
+		Summary:  "Local development behind the development proxy.",
 		Scenario: "dynamic request origin development",
 		Operator: true,
 		Notes: []string{
-			"`make dev` publishes Vite on 0.0.0.0:6657 and keeps the API on",
-			"127.0.0.1:6680. Browser origin and passkey identity come from each request.",
+			"`task dev` serves the client and the API on one origin, http://localhost:6657,",
+			"and keeps the API on 127.0.0.1:6680. Browser origin and passkey identity come",
+			"from each request.",
 		},
 		Defaults: ProfileInputs{StateDir: "../state", StorageDir: "../storage"},
 		build: func(inputs ProfileInputs) manifest {
@@ -341,9 +342,9 @@ var profileTable = []Profile{
 // profile has no place to put, which is friendlier than silently ignoring it.
 func validateOperatorInputs(name ProfileName, inputs ProfileInputs) error {
 	switch name {
-	case ProfileDevVite:
+	case ProfileDev:
 		if strings.TrimSpace(inputs.Listen) != "" {
-			return errors.New("dev-vite owns its loopback listener and does not accept --listen")
+			return errors.New("dev owns its loopback listener and does not accept --listen")
 		}
 	case ProfileDockerHTTP:
 		// Every operator input has a place in docker-http.
