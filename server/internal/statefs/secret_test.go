@@ -24,9 +24,10 @@ func TestSecretKeyDanglingSymlinkTerminates(t *testing.T) {
 // t.Parallel tests only after every serial test has finished, and the umask is
 // restored before this one returns, so no other test sees it.
 func TestSecretKeyCreatedMode0600UnderRestrictiveUmask(t *testing.T) {
+	// TempDir first: under umask 0277 its own directory would not be writable.
+	path := filepath.Join(t.TempDir(), "state", "secret.key")
 	old := syscall.Umask(0o277)
 	defer syscall.Umask(old)
-	path := filepath.Join(t.TempDir(), "state", "secret.key")
 	if _, err := statefs.LoadOrCreateSecretKey(path); err != nil {
 		t.Fatal(err)
 	}
