@@ -76,7 +76,7 @@ test("menus, dialogs and the confirm dialog", async () => {
   await app.press("label:Done");
   await app.waitFor("text:Dialog body", { state: "gone" });
   await app.press("label:Delete album");
-  await app.waitFor("text:Photos stay in the library.");
+  await app.waitFor("text:Photos stay in their Repository.");
   await app.press("label:Delete");
   await app.waitFor("text:Last deleted");
 });
