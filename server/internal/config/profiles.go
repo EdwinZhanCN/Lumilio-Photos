@@ -118,10 +118,11 @@ type layout struct {
 	cloudState string
 	backups    string
 	secretKey  string
-	webRoot    string
 }
 
-func containerLayout(stateDir, storageDir string) layout {
+// dirLayout keeps the state under stateDir and the media in storageDir; an
+// empty one is the container's volume (/data/app-state, /data/storage).
+func dirLayout(stateDir, storageDir string) layout {
 	stateDir = strings.TrimRight(strings.TrimSpace(stateDir), "/")
 	if stateDir == "" {
 		stateDir = "/data/app-state"
@@ -138,14 +139,7 @@ func containerLayout(stateDir, storageDir string) layout {
 		cloudState: stateDir + "/cloud",
 		backups:    stateDir + "/backups",
 		secretKey:  stateDir + "/secrets/lumilio_secret_key",
-		webRoot:    "/app/web",
 	}
-}
-
-func developmentLayout(stateDir, storageDir string) layout {
-	l := containerLayout(stateDir, storageDir)
-	l.webRoot = ""
-	return l
 }
 
 func desktopLayout() layout {
@@ -158,7 +152,6 @@ func desktopLayout() layout {
 		cloudState: state + "/app-state/cloud",
 		backups:    state + "/app-state/backups",
 		secretKey:  state + "/app-state/secrets/lumilio_secret_key",
-		webRoot:    "/Applications/Lumilio.app/Contents/Resources/web",
 	}
 }
 
@@ -174,7 +167,6 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 		Server: &serverManifest{
 			Listen:             ptr("127.0.0.1:6680"),
 			CORSAllowedOrigins: ptr([]string{}),
-			WebRoot:            ptr(l.webRoot),
 			Proxy: &proxyManifest{
 				TrustedCIDRs: ptr([]string{}),
 			},
@@ -257,7 +249,7 @@ func desktopBase() manifest {
 }
 
 func dockerBase(inputs ProfileInputs) manifest {
-	return baseManifest("production", "container", "info", containerLayout(inputs.StateDir, inputs.StorageDir))
+	return baseManifest("production", "container", "info", dirLayout(inputs.StateDir, inputs.StorageDir))
 }
 
 var profileTable = []Profile{
@@ -273,7 +265,7 @@ var profileTable = []Profile{
 		},
 		Defaults: ProfileInputs{StateDir: "../state", StorageDir: "../storage"},
 		build: func(inputs ProfileInputs) manifest {
-			m := baseManifest("development", "local", "debug", developmentLayout(inputs.StateDir, inputs.StorageDir))
+			m := baseManifest("development", "local", "debug", dirLayout(inputs.StateDir, inputs.StorageDir))
 			m.Server.Proxy.TrustedCIDRs = ptr([]string{"127.0.0.1/32", "::1/128"})
 			return m
 		},

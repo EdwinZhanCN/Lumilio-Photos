@@ -23,6 +23,7 @@ import (
 	"lumilio.dev/server/internal/native/proc"
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
+	"lumilio.dev/server/internal/webui"
 	"lumilio.dev/server/internal/work"
 	"lumilio.dev/server/internal/work/states"
 )
@@ -259,7 +260,7 @@ func (g *Gen) serve(opts Options) error {
 		Registrations: handlers,
 		Deps:          g.gate, Origin: g.origin,
 		Reader: g.Catalog.Reader, Reads: g.Reads, Clock: g.Clock, IDs: g.IDs,
-		Log: g.Logs.Named("http"), Stop: g.stopCtx, WebRoot: g.Config.Server.WebRoot,
+		Log: g.Logs.Named("http"), Stop: g.stopCtx, Web: webui.FS(),
 	})
 	if err != nil {
 		return err

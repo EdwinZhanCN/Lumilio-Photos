@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -161,21 +161,11 @@ func TestRequestLogLinesOfFailuresOnly(t *testing.T) {
 }
 
 func TestNoRouteAndSPA(t *testing.T) {
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "index.html"), []byte("<html>index</html>"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(root, "assets"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "assets", "app.js"), []byte("js"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(filepath.Dir(root), "secret.txt"), []byte("secret"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	cfg := baseConfig(newWorld())
-	cfg.WebRoot = root
+	cfg.Web = fstest.MapFS{
+		"index.html":    {Data: []byte("<html>index</html>")},
+		"assets/app.js": {Data: []byte("js")},
+	}
 	spa := mustBind(t, cfg)
 	api := mustBind(t, baseConfig(newWorld()))
 
@@ -195,12 +185,16 @@ func TestNoRouteAndSPA(t *testing.T) {
 		{"spa fallback", spa, "GET", "/library/albums", 200, "<html>index</html>", ""},
 		{"spa file", spa, "GET", "/assets/app.js", 200, "js", ""},
 		{"spa root", spa, "GET", "/", 200, "<html>index</html>", ""},
+		{"spa head", spa, "HEAD", "/library/albums", 200, "", ""},
+		// A directory of the bundle is a client-side route, never a listing.
+		{"spa directory", spa, "GET", "/assets", 200, "<html>index</html>", ""},
+		{"spa directory slash", spa, "GET", "/assets/", 200, "<html>index</html>", ""},
 		// net/http refuses a path with a ".." element before it opens anything.
 		{"traversal", spa, "GET", "/../secret.txt", 400, "", ""},
 		{"encoded traversal", spa, "GET", "/%2e%2e/secret.txt", 400, "", ""},
-		{"no web root", api, "GET", "/library", 404, "404 page not found", ""},
-		{"no web root head", api, "HEAD", "/library", 404, "", ""},
-		{"no web root api", api, "GET", "/api/v1/missing", 404, "", "about:blank"},
+		{"no bundle", api, "GET", "/library", 404, "404 page not found", ""},
+		{"no bundle head", api, "HEAD", "/library", 404, "", ""},
+		{"no bundle api", api, "GET", "/api/v1/missing", 404, "", "about:blank"},
 	}
 	for _, c := range cases {
 		rec := do(c.h, c.method, c.path, nil, "")
@@ -236,6 +230,17 @@ func TestNoRouteAndSPA(t *testing.T) {
 	rec = do(spa, "GET", "/library", nil, "")
 	if rec.Header().Get("Cross-Origin-Opener-Policy") != "same-origin" || rec.Header().Get("Cross-Origin-Embedder-Policy") != "credentialless" {
 		t.Fatalf("%v", rec.Header())
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Fatalf("index.html served as %q", ct)
+	}
+	if ct := do(spa, "GET", "/assets/app.js", nil, "").Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/javascript") {
+		t.Fatalf("app.js served as %q", ct)
+	}
+	// index.html itself redirects to its directory, as net/http's file
+	// server does, and the directory answers it.
+	if rec := do(spa, "GET", "/index.html", nil, ""); rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "./" {
+		t.Fatalf("%d %v", rec.Code, rec.Header())
 	}
 }
 

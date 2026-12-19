@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -37,9 +38,9 @@ type Config struct {
 	// Stop is the generation's stop context. Every event-stream operation's
 	// request context ends with it (DESIGN 9.5); nil joins nothing.
 	Stop context.Context
-	// WebRoot is the single-page-app bundle served for any request no route
-	// claims; empty serves none (API only).
-	WebRoot string
+	// Web is the single-page-app bundle served for any GET or HEAD no route
+	// claims, rooted at its index.html; nil serves none (API only).
+	Web fs.FS
 }
 
 // edge is the HTTP edge of one generation: the old router's gin engine with
@@ -113,7 +114,7 @@ func Bind(cfg Config) (http.Handler, error) {
 func newEdge(cfg Config) *edge {
 	e := &edge{cfg: cfg, deps: cfg.Deps, origin: cfg.Origin, engine: gin.New()}
 	e.engine.Use(e.observe, e.resolveOrigin, e.corsHandler)
-	e.engine.NoRoute(func(gc *gin.Context) { serveSPA(e.cfg.WebRoot, gc.Writer, gc.Request) })
+	e.engine.NoRoute(func(gc *gin.Context) { serveSPA(e.cfg.Web, gc.Writer, gc.Request) })
 	return e
 }
 

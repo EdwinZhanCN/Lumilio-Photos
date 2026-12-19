@@ -37,7 +37,6 @@ type DatabaseConfig struct {
 type ServerConfig struct {
 	Listen             string
 	CORSAllowedOrigins []string
-	WebRoot            string
 	Proxy              ProxyConfig
 }
 

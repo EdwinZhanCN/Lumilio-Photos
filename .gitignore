@@ -6,6 +6,9 @@ package-lock.json
 yarn.lock
 
 # Build, test, and log outputs
+# The web client bundle a server build embeds; only its placeholder is kept.
+/server/internal/webui/dist/*
+!/server/internal/webui/dist/.gitkeep
 *.exe
 *.exe~
 *.dll

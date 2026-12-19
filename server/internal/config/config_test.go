@@ -22,7 +22,6 @@ queue_path = "/state/river.sqlite3"
 [server]
 listen = "127.0.0.1:6680"
 cors_allowed_origins = []
-web_root = ""
 
 [server.proxy]
 trusted_cidrs = []
@@ -160,8 +159,8 @@ func TestValidManifestLoads(t *testing.T) {
 // INV-04: one case per key, missing.
 func TestEveryKeyIsRequired(t *testing.T) {
 	keys := manifestKeys()
-	if len(keys) != 54 {
-		t.Fatalf("manifest has %d keys; want 54", len(keys))
+	if len(keys) != 53 {
+		t.Fatalf("manifest has %d keys; want 53", len(keys))
 	}
 	for _, key := range keys {
 		t.Run(key, func(t *testing.T) {

@@ -42,10 +42,7 @@ func resolveManifest(m manifest, base string) (Config, []string) {
 		p = append(p, "database.queue_path must differ from database.path")
 	}
 
-	server := ServerConfig{
-		Listen:  strings.TrimSpace(*m.Server.Listen),
-		WebRoot: resolveOptionalPath(base, *m.Server.WebRoot),
-	}
+	server := ServerConfig{Listen: strings.TrimSpace(*m.Server.Listen)}
 	validateListenAddress(&p, "server.listen", server.Listen)
 	server.CORSAllowedOrigins = normalizeOriginList(&p, "server.cors_allowed_origins", *m.Server.CORSAllowedOrigins)
 	server.Proxy.TrustedCIDRs = parseTrustedCIDRs(&p, *m.Server.Proxy.TrustedCIDRs)
@@ -420,12 +417,6 @@ func resolvePath(base, value string) string {
 		return filepath.Clean(value)
 	}
 	return filepath.Clean(filepath.Join(base, value))
-}
-func resolveOptionalPath(base, value string) string {
-	if strings.TrimSpace(value) == "" {
-		return ""
-	}
-	return resolvePath(base, value)
 }
 func resolveCommand(base, value string) string {
 	value = strings.TrimSpace(value)

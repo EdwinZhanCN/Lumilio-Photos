@@ -46,7 +46,6 @@ type databaseManifest struct {
 type serverManifest struct {
 	Listen             *string        `toml:"listen"`
 	CORSAllowedOrigins *[]string      `toml:"cors_allowed_origins"`
-	WebRoot            *string        `toml:"web_root"`
 	Proxy              *proxyManifest `toml:"proxy"`
 }
 

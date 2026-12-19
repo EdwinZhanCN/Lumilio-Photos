@@ -1,9 +1,10 @@
 package httpapi
 
 import (
+	"io/fs"
 	"net/http"
 	"os"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"lumilio.dev/server/internal/kernel/problem"
@@ -11,11 +12,11 @@ import (
 
 // serveSPA answers a request no route claims. A path under /api never falls
 // back to the single-page app: it is about/not-found, as is any method other
-// than GET and HEAD. With no web root a GET or HEAD is gin's plain-text 404; with
-// one, a file of the bundle or its index.html is served so client-side
-// routes resolve (legacy: server/internal/api/spa.go).
-func serveSPA(webRoot string, w http.ResponseWriter, r *http.Request) {
-	webRoot = strings.TrimSpace(webRoot)
+// than GET and HEAD. With no bundle a GET or HEAD is gin's plain-text 404;
+// with one, a file of the bundle or its index.html is served so client-side
+// routes resolve. A directory of the bundle is never listed: it answers
+// index.html like any other client-side route.
+func serveSPA(web fs.FS, w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	if p == "/api" || strings.HasPrefix(p, "/api/") {
 		WriteProblem(w, r, problem.Refuse(problem.AboutNotFound, os.ErrNotExist))
@@ -25,35 +26,34 @@ func serveSPA(webRoot string, w http.ResponseWriter, r *http.Request) {
 		WriteProblem(w, r, problem.Refuse(problem.AboutNotFound, os.ErrNotExist))
 		return
 	}
-	if webRoot == "" {
+	if web == nil {
 		// The status alone: gin's serveError then writes its plain-text
 		// body (gin.go:764-776), which net/http drops from a HEAD answer.
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	// SharedArrayBuffer and other isolated browser primitives for the
-	// desktop-hosted production bundle.
+	// SharedArrayBuffer and the other cross-origin-isolated browser
+	// primitives the client uses.
 	w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 	w.Header().Set("Cross-Origin-Embedder-Policy", "credentialless")
-	if file, ok := resolveStaticFile(webRoot, p); ok {
-		http.ServeFile(w, r, file)
+	if name, ok := staticFile(web, p); ok {
+		http.ServeFileFS(w, r, web, name)
 		return
 	}
-	http.ServeFile(w, r, filepath.Join(webRoot, "index.html"))
+	http.ServeFileFS(w, r, web, "index.html")
 }
 
-// resolveStaticFile maps a request path to an existing regular file inside
-// webRoot, refusing any path that would leave it.
-func resolveStaticFile(webRoot, reqPath string) (string, bool) {
-	clean := filepath.Clean("/" + strings.TrimPrefix(reqPath, "/"))
-	full := filepath.Join(webRoot, clean)
-	rel, err := filepath.Rel(webRoot, full)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+// staticFile maps a request path to the name of a regular file of the
+// bundle. The name is cleaned from the root, so no path leaves the bundle,
+// and fs.FS refuses any name that would.
+func staticFile(web fs.FS, reqPath string) (string, bool) {
+	name := strings.TrimPrefix(path.Clean("/"+reqPath), "/")
+	if name == "" {
 		return "", false
 	}
-	info, err := os.Stat(full)
-	if err != nil || info.IsDir() {
+	info, err := fs.Stat(web, name)
+	if err != nil || !info.Mode().IsRegular() {
 		return "", false
 	}
-	return full, true
+	return name, true
 }

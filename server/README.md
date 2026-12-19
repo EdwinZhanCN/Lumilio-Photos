@@ -17,12 +17,21 @@ its catalog in SQLite, and serves the API and the web client.
 
 Requires Go 1.25, a C toolchain, and the development packages of libvips, libraw and SQLite.
 
+The binary embeds the web client (`internal/webui`, `go:embed`). Copy the client's static web bundle into
+`internal/webui/dist/` before building; a build without one serves the API only, and every other GET answers 404.
+
 ```sh
+# from the repository root
+(cd client && nsh package --target web)
+cp -R "client/.nsh/out/Lumilio Photos/." server/internal/webui/dist/
+
+cd server
 CGO_ENABLED=1 go build -tags "sqlite_fts5 release" -o bin/lumilio-server ./cmd/lumilio-server
 ```
 
-The `release` tag makes startup fail if any API operation has no handler; leave it out only while developing a new
-route. At run time the server also needs `exiftool`, `ffmpeg` and `ffprobe` (paths set in the manifest's `[tools]`).
+The repository keeps only `internal/webui/dist/.gitkeep`; the copied bundle is ignored. The `release` tag makes startup
+fail if any API operation has no handler; leave it out only while developing a new route. At run time the server also
+needs `exiftool`, `ffmpeg` and `ffprobe` (paths set in the manifest's `[tools]`).
 
 ## Run
 
@@ -58,7 +67,8 @@ forwarded client address the server believes.
 | --- | --- |
 | `cmd/lumilio-server` | the entry point and the `config` subcommands |
 | `internal/app` | startup, shutdown and the wiring of every service |
-| `internal/httpapi` | the router, the API contract, authentication gates, request limits |
+| `internal/httpapi` | the router, the API contract, authentication gates, request limits, the single-page-app fallback |
+| `internal/webui` | the embedded web client bundle (`dist/`, filled at build time) |
 | `internal/<domain>` | one package per domain (asset, upload, scan, storage, trash, album, people, event, search, music, share, agent, ...), each with its `store` (SQLite), `ops` (behaviour) and `http` (handlers) |
 | `internal/repofs`, `internal/statefs` | the only code that touches Repositories and the state directory |
 | `internal/work` | in-process background work: derivation, scheduling, retries |

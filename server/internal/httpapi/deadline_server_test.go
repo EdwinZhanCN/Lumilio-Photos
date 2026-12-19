@@ -8,11 +8,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"lumilio.dev/server/internal/kernel/cell"
@@ -128,10 +127,6 @@ func TestBodyDeadlineThroughARealServer(t *testing.T) {
 	login := byKey["POST /api/v1/auth/login/options"]
 	seen := cell.New[[]ownRead](nil)
 	var jsonCalls atomic.Int32
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "index.html"), []byte(strings.Repeat("x", 8<<10)), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	cfg := baseConfig(w,
 		uploadOp(assets, -1, seen),
 		func(api *API) {
@@ -140,7 +135,7 @@ func TestBodyDeadlineThroughARealServer(t *testing.T) {
 			Register(api, Operation{Method: login.Method, Path: login.Path, Access: accessOf(login), Status: http.StatusNoContent, BodyReadTimeout: time.Nanosecond},
 				func(*Call, *bodyInput) (*none, error) { jsonCalls.Add(1); return nil, nil })
 		})
-	cfg.WebRoot = root
+	cfg.Web = fstest.MapFS{"index.html": {Data: []byte(strings.Repeat("x", 8<<10))}}
 	h := mustBind(t, cfg)
 	const declared = 512 << 10
 	behind := serveReal(t, h, clock.NewFake(clock.System().Now().Add(-2*BodyStallWindow)))

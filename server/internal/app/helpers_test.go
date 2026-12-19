@@ -26,7 +26,6 @@ queue_path = "%[1]s/state/river.sqlite3"
 [server]
 listen = "127.0.0.1:%[2]d"
 cors_allowed_origins = []
-web_root = ""
 
 [server.proxy]
 trusted_cidrs = []
