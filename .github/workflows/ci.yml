@@ -25,6 +25,7 @@ jobs:
             server: ${{ steps.filter.outputs.server }}
             client: ${{ steps.filter.outputs.client }}
             site: ${{ steps.filter.outputs.site }}
+            e2e: ${{ steps.filter.outputs.e2e }}
         steps:
             - uses: actions/checkout@v7
             - uses: dorny/paths-filter@v4
@@ -43,6 +44,18 @@ jobs:
                       site:
                           - 'site/**'
                           - 'deploy/compose/lumi.compose.yml'
+                          - 'taskfile.yml'
+                          - '.github/workflows/ci.yml'
+                      # The stack is built from the client, the server, the
+                      # tools' fake services and the image's files.
+                      e2e:
+                          - 'e2e/**'
+                          - 'client/**'
+                          - 'server/**'
+                          - 'tools/**'
+                          - 'Dockerfile'
+                          - 'deploy/docker/**'
+                          - 'assets.lock.json'
                           - 'taskfile.yml'
                           - '.github/workflows/ci.yml'
 
@@ -233,13 +246,134 @@ jobs:
             - name: Install, check and build the site
               run: task ci:site
 
+    # Browser E2E against the isolated Compose stack built from this commit.
+    # The slices share one stack, in order: the first-admin TOTP bootstrap
+    # needs it fresh, storage recovery re-bootstraps it, and the passkey
+    # round trip reinstalls it from empty volumes.
+    e2e:
+        name: e2e (Playwright, Compose)
+        needs: changes
+        if: needs.changes.outputs.e2e == 'true'
+        # Pinned: the pinned Playwright installs no Chromium on Ubuntu 26.04.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 120
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - name: Install dependencies
+              run: task e2e:install:ci
+
+            # Keyed on the lockfile, which changes when the Playwright version
+            # does. A hit still needs the apt libraries the browser links
+            # against.
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ hashFiles('e2e/pnpm-lock.yaml') }}
+
+            - name: Install Playwright Chromium
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: task e2e:playwright:install
+
+            - name: Install Playwright browser system dependencies
+              if: steps.playwright-cache.outputs.cache-hit == 'true'
+              run: task e2e:playwright:install:deps
+
+            - name: Type-check the suite
+              run: task e2e:check
+
+            # A docker-container builder plus the ACTIONS_* runtime env let the
+            # image builds read and write the GitHub Actions layer cache;
+            # e2e/compose.ci.yml wires the cache in per service.
+            - uses: docker/setup-buildx-action@v4
+            - uses: crazy-max/ghaction-github-runtime@v3
+
+            - name: Start the E2E stack
+              run: task e2e:up
+              env:
+                  LUMILIO_E2E_COMPOSE_EXTRA: e2e/compose.ci.yml
+
+            - name: First-admin TOTP bootstrap
+              run: task e2e:test:auth-totp
+
+            - name: Smoke
+              run: task e2e:test:smoke
+
+            - name: Session and credential hardening
+              run: task e2e:test:auth-hardening
+
+            - name: Account
+              run: task e2e:test:account
+
+            - name: Settings
+              run: task e2e:test:settings
+
+            - name: Library
+              run: task e2e:test:library
+
+            - name: Lumilio Agent trust contract
+              run: task e2e:test:agent-trust
+
+            - name: Lumilio Agent runtime
+              run: task e2e:test:agent-runtime
+
+            - name: Video semantic regression
+              run: task e2e:test:video-semantic
+
+            - name: People merge
+              run: task e2e:test:people
+
+            - name: Database backup and recovery
+              run: task e2e:test:backup-recovery
+
+            # Re-bootstraps the instance, so it follows every seeded slice.
+            - name: Storage lifecycle recovery
+              run: task e2e:test:storage-recovery
+
+            # Reinstalls the instance from empty volumes, so it runs last.
+            - name: First-run passkey
+              run: task e2e:test:passkey
+
+            - name: Capture the E2E service logs
+              if: failure()
+              run: |
+                  mkdir -p e2e/test-results
+                  task e2e:logs > e2e/test-results/services.log 2>&1 || true
+
+            - name: Upload the Playwright diagnostics
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: playwright-e2e-${{ github.run_id }}
+                  path: |
+                      e2e/playwright-report/
+                      e2e/test-results/
+                  if-no-files-found: ignore
+                  retention-days: 7
+
+            - name: Stop the E2E stack
+              if: always()
+              run: task e2e:down
+
     # The one branch-protection check. It always runs, even when a
     # path-filtered job is skipped, and requires every job that applied to
     # the change to have succeeded.
     ci-required:
         name: CI required
         if: always()
-        needs: [changes, repository, generated, server, client, site]
+        needs: [changes, repository, generated, server, client, site, e2e]
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
@@ -253,6 +387,8 @@ jobs:
                   CLIENT_RESULT: ${{ needs.client.result }}
                   SITE_CHANGED: ${{ needs.changes.outputs.site }}
                   SITE_RESULT: ${{ needs.site.result }}
+                  E2E_CHANGED: ${{ needs.changes.outputs.e2e }}
+                  E2E_RESULT: ${{ needs.e2e.result }}
               run: |
                   set -eu
 
@@ -281,3 +417,4 @@ jobs:
                   check_job server "$SERVER_CHANGED" "$SERVER_RESULT"
                   check_job client "$CLIENT_CHANGED" "$CLIENT_RESULT"
                   check_job site "$SITE_CHANGED" "$SITE_RESULT"
+                  check_job e2e "$E2E_CHANGED" "$E2E_RESULT"
