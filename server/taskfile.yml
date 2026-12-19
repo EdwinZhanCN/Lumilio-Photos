@@ -82,6 +82,24 @@ tasks:
       - go build -o bin/sqlc-gen-lumilio ./tools/sqlcgen
       - go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0 generate
 
+  tlc:
+    desc: Model-check the TLA+ specifications in specs/ with TLC (Java 11+; MODELS="a b" narrows to some models)
+    vars:
+      TLA_VERSION: v1.8.0
+      TLA_SHA256: b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7
+      TLA_JAR: '{{.ROOT_DIR}}/.cache/tla/tla2tools-{{.TLA_VERSION}}.jar'
+    preconditions:
+      - sh: command -v java >/dev/null 2>&1
+        msg: TLC needs Java 11 or newer on PATH
+    cmds:
+      - >-
+        test -f '{{.TLA_JAR}}' || {
+        mkdir -p "$(dirname '{{.TLA_JAR}}')" &&
+        curl -fsSL -o '{{.TLA_JAR}}.part' https://github.com/tlaplus/tlaplus/releases/download/{{.TLA_VERSION}}/tla2tools.jar &&
+        echo '{{.TLA_SHA256}}  {{.TLA_JAR}}.part' | sha256sum -c - &&
+        mv '{{.TLA_JAR}}.part' '{{.TLA_JAR}}'; }
+      - TLC_JAR='{{.TLA_JAR}}' sh specs/check.sh {{.MODELS | default ""}}
+
   problems:
     desc: Render the Problem registry into the site's /problems pages and the client's recovery table
     cmds:

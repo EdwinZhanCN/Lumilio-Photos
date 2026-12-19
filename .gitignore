@@ -41,6 +41,7 @@ lerna-debug.log*
 # Local runtime and test state
 /.local/
 /.cache/lumilio-assets/
+/.cache/tla/
 /.cache/e2e/
 /.cache/lumilio-tool-stubs/
 /server/benchruns/
