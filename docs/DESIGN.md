@@ -1,15 +1,11 @@
 # Design
 
-Adopted 2026-11-30 and closed the same day: from here a change to this
-document goes through a decision record. It describes the product as built:
-the web app was rebuilt to it on 2026-11-30. The evidence, the alternatives
-that lost, and the audit of the app it replaced are in
-[the product-tone decision](../.agents/decisions/2026-11-30-product-tone-light-table.md).
-How it is built and enforced, and the few places the build departs from this
-text, are in
-[the UI system decision](../.agents/decisions/2026-11-30-ui-system.md). Where
-a target shows a fact the Server does not expose yet, the page keeps its
-designed form and shows the fact as unavailable; that work is sequenced in
+It describes the product as built: the client (`client/`) is built to it. A
+change to this document is a product decision and lands with the change that
+makes the client follow it. How the client builds and enforces it is in
+[client/ARCHITECTURE.md](../client/ARCHITECTURE.md). Where a target shows a
+fact the server does not expose yet, the page keeps its designed form and
+shows the fact as unavailable; that work is sequenced in
 [Server data for the light table](exec-plans/active/light-table-server-data.md).
 
 ## 1. Tone: the light table
@@ -140,8 +136,7 @@ Intelligence.
   the object. Closing all panels leaves only the object and one thin bar.
 - The surround is achromatic so that colour judgement is not biased: black
   in the viewer in both themes; the neutral `canvas` grey in Studio and the
-  map of meaning, which follow the app theme (amended 2026-11-30, see
-  [the UI system hardening decision](../.agents/decisions/2026-12-01-ui-system-hardening.md)).
+  map of meaning, which follow the app theme.
 - Tools are icons with tooltips in one bar; properties are a spec strip and a definition list
   in a 360 px side panel.
 
@@ -276,8 +271,8 @@ Two tiers, split by what the icon stands for.
   inherits its state from the text around it. It is `fg-muted` at rest and
   `accent-text` when it marks where you are. This is what lets it add
   material to the surface without breaking rule 3: its depth is light
-  passing through layers, not a palette. The layered-svg-icons skill is the
-  drawing procedure; its paired colour palette is not used.
+  passing through layers, not a palette. The drawing rules are in the header
+  of `client/packages/ui/icons/tier-one.ts`.
 - **The tier follows the meaning, not the place.** A noun is never used as a
   button's action icon and a verb is never drawn in the layered style. A
   favourite toggle is a verb (a Lucide heart that fills); the Favourites
@@ -287,7 +282,8 @@ Two tiers, split by what the icon stands for.
   is a word.
 - **An empty state may carry one tier-one icon** at 32 px in `fg-faint`, above
   its title. This replaces illustration; it is never boxed.
-- Tier-one icons are generated from editable source into `@lumilio/ui`. Each
+- Tier-one icons are generated from editable source
+  (`client/packages/ui/icons`) into `lumilio-ui`. Each
   rigid object in an icon is one group and each real moving part is its own
   path, so that motion can follow the object. The generated files are not
   edited by hand.
@@ -520,15 +516,16 @@ the product's nouns, and with nothing otherwise.
 
 ## 8. Building it
 
-- Controls come from `@lumilio/ui` and nowhere else. Which primitive serves
-  which job, and the states every surface must handle, are in the
-  `lumilio-ui` skill.
+- Controls come from `lumilio-ui` (`client/packages/ui`) and nowhere else;
+  it is the only importer of `nsh/base` controls. Its `gallery/` sub-app
+  shows which primitive serves which job and the states every surface must
+  handle.
 - A page is assembled from the three grammars' patterns (`TablePage`,
   `LedgerPage` with `Section`, `Group`, `Row`, and `WorkbenchPage`). A page
   does not lay itself out.
-- Keep pages thin, keep domain behaviour in feature hooks, use TanStack
-  Query lifecycle states, keep copy in i18n, and take product terms from the
-  terminology registry.
+- Keep pages thin, keep domain behaviour in the feature, use the query
+  lifecycle states of `lumilio-api`, keep copy in `client/locales`, and take
+  product terms from [AGENTS.md](../AGENTS.md#rules).
 
 ## 9. Before calling a screen done
 

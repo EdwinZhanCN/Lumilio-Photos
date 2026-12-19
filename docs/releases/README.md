@@ -1,8 +1,8 @@
 # Release notes
 
 One file per published tag, written for users (grouped New / Fixed / Known
-issues / Upgrading, product terms from the terminology registry in
-`.agents/skills/lumilio-frontend-i18n/SKILL.md`, no internal names):
+issues / Upgrading, the product terms of [AGENTS.md](../../AGENTS.md#rules),
+no internal names):
 
 - `<tag>.md` — English
 - `<tag>.zh-cn.md` — Simplified Chinese

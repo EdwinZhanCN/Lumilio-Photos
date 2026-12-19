@@ -6,7 +6,7 @@ Visual inspection was partial. The source audit below tracks further
 fixes and open work. The owner authorized sync, verification and the
 upgrade to pinned v0.10.0 on 2026-12-16 and v0.10.1 on 2026-12-19.
 
-Goal: bring `frontend/` (nsh v0.9.0 → v0.10.0) into strict visual, structural, and
+Goal: bring `client/` (nsh v0.9.0 → v0.10.0) into strict visual, structural, and
 interaction parity with [`docs/DESIGN.md`](../../DESIGN.md) and the frozen
 React reference `web/` — specifically by (1) upgrading to nsh `v0.10.0` to
 unlock shared-element transitions, swiper/carousel gesture fixes, lazy-chunk
@@ -18,7 +18,7 @@ hand-rolled per-feature `<View>` stacks.
 
 ## Why this plan exists
 
-Phases 1–8 of [`frontend-nsh-rewrite.md`](./frontend-nsh-rewrite.md) achieved
+Phases 1–8 of the frontend rewrite plan (deleted; in git history) achieved
 functional and E2E parity (all 21 ported specs passing), and the 2026-12-16 UI
 hardening pass fixed tokens, dark-mode contrast, control sizes, and 390 px
 overflows. However, comparing the live nsh build (`:6681`) side by side against
@@ -26,13 +26,13 @@ the frozen React `web/` build (`:6682`) revealed two structural gaps:
 
 1. **Missing Page Grammar & Ledger layer (`DESIGN.md` §3 & §8).** `web/` builds
    pages exclusively from `web/src/components/page/` and
-   `web/src/components/ledger/`. `frontend/` lacked this layer, and
-   `frontend/app/Shell.tsx` wrapped every route in a blanket `p-6`, so
+   `web/src/components/ledger/`. `client/` lacked this layer, and
+   `client/app/Shell.tsx` wrapped every route in a blanket `p-6`, so
    `SettingsArea` had no full-height `border-r` divider and Settings/Ledger
    pages rendered as ungrouped single-column `<View class="gap-6">` stacks
    instead of 240 px two-column `Section`s with 10 px-radius hairline `Group`
    containers and `Row`s.
-2. **Missing "The island" moment (`DESIGN.md` §3 Moments).** `frontend/src/features/agent/Island.tsx`
+2. **Missing "The island" moment (`DESIGN.md` §3 Moments).** `client/src/features/agent/Island.tsx`
    rendered a bare `Field` + `IconButton` + in-flow `IslandTrace` instead of the
    unified spring-morphed Search/Agent pill with perimeter `RimLight`,
    `TraceStage`, `ApprovalCard`, `AgentSteps`, and `AgentComposer`.
@@ -40,7 +40,7 @@ the frozen React `web/` build (`:6682`) revealed two structural gaps:
 ## Non-goals
 
 - **No changes to frozen `server/`, `web/`, or `deploy/`.**
-- **No unpinned nsh upgrades.** Per Contract 4 (`frontend-nsh-rewrite.md` R1),
+- **No unpinned nsh upgrades.** Per the rewrite plan's Contract 4 (R1),
   keep the CLI, web component and Rust dependencies on the same release.
   The current pin is `v0.10.1`.
 - **No product redesign beyond `docs/DESIGN.md`.** `web/` at `:6682` is the
@@ -58,7 +58,7 @@ the frozen React `web/` build (`:6682`) revealed two structural gaps:
 - **Live side-by-side comparison containers on `radxa-x4`:**
   - Shared backend: `lumilio-demo-nsh-server:6680` (`localhost/lumilio-photos-demo:44d47d07`)
   - Frozen React `web/` reference: `http://192.168.68.87:6682` (container `lumilio-demo-react-web`, Caddy reverse proxy to `lumilio-demo-nsh-server:6680`)
-  - nsh `frontend/` live build: `http://192.168.68.87:6681`
+  - nsh `client/` live build: `http://192.168.68.87:6681`
 - **nsh v0.9.0 layout & reactivity constraints (frozen):**
   - No responsive Tailwind prefixes (`sm:`, `md:`, `lg:`). nsh 0.10 does lay
     out CSS grid (`display: "grid"`, `gridTemplateColumns` with `auto-fill`;
@@ -98,7 +98,7 @@ and enforce the following constraints as Phases 0.5–6 land:
      `TablePage`, `WorkbenchPage`, `AreaNavLayout`, or the centred 360 px Entry
      template. No feature-local `function Row(...)` helpers or ad-hoc
      `<Heading level={1}>` + `<View class="gap-6">` page layouts.
-   - Add `frontend/src/components/collection/` (`CoverTile`, `PersonTile`,
+   - Add `client/src/components/collection/` (`CoverTile`, `PersonTile`,
      `EmptyState`, `CollectionState`) mirroring `web/src/components/collection/`,
      using a discriminated status union (`loading | empty | filtered-empty | error | ready`)
      so missing states fail type-checking.
@@ -107,14 +107,14 @@ and enforce the following constraints as Phases 0.5–6 land:
    - `AreaNavLayout` on narrow viewports (`< 768 px`) should upgrade from the
      temporary wrapped chip strip to `web/`'s iOS-Settings-style root drill-down
      (section list at index, full-bleed section once chosen, breadcrumb back).
-2. **DESIGN.md static gates in `frontend/scripts/gate.mjs` (ported from `web/scripts/ui-gates.ts`):**
+2. **DESIGN.md static gates in `client/scripts/gate.mjs` (ported from `web/scripts/ui-gates.ts`):**
    - Reject arbitrary/off-token font sizes and radii (once v0.10.0 `#5823`/`#5885`
      wires `theme.json` `radius-*` and `text-*` into Tailwind steps, allow only
      `rounded-sm|md|lg|full|none` and the 7 DESIGN.md type steps).
    - Reject page-flow shadows (`shadow-*` allowed only inside floating overlay
      primitives: `Menu`, `Popover`, `Dialog`, expanded `AgentIsland`).
    - Reject fact-joining separators (`·`, `•`, `|`) in feature TSX text and
-     `frontend/locales/**/*.yml` — force `SpecStrip`, `DefinitionList`, tabular
+     `client/locales/**/*.yml` — force `SpecStrip`, `DefinitionList`, tabular
      `Row` cells, or two-line name/caption.
    - Reject direct imports into `packages/ui/src/*` internals outside `packages/ui`.
    - Enforce `copy-budget` on human-facing strings (description/hint ≤ 100 EN /
@@ -159,41 +159,41 @@ and enforce the following constraints as Phases 0.5–6 land:
      packaged split-chunk navigation probe automatically.
 5. **Living gallery & updated `lumilio-ui` skill:**
    - Every new or changed primitive/pattern gets a Light+Dark specimen in
-     `frontend/packages/ui/gallery` with a headless test; rewrite
-     `.claude/skills/lumilio-ui/SKILL.md` for `frontend/` at cutover.
+     `client/packages/ui/gallery` with a headless test; rewrite
+     `.claude/skills/lumilio-ui/SKILL.md` for `client/` at cutover.
 
 ## Execution phases
 
 ### Phase 0 — Foundation: `lumilio-ui/agent` primitives & Page Grammar / Ledger layer (verified on `radxa-x4`)
 
-Completed locally (`node frontend/scripts/gate.mjs lint` exits 0):
+Completed locally (`node client/scripts/gate.mjs lint` exits 0):
 
-- **`lumilio-ui/agent` (`frontend/packages/ui/src/agent/` + `frontend/packages/ui/nsh.json`):**
+- **`lumilio-ui/agent` (`client/packages/ui/src/agent/` + `client/packages/ui/nsh.json`):**
   - `model.tsx`, `strings.tsx` (`AgentStringsProvider`), `RimLight.tsx` (native
     `<Canvas>` animated perimeter comet & amber wait breath), `FoldChips.tsx`,
     `AgentPicker.tsx`, `TraceStage.tsx`, `ApprovalCard.tsx`, `AgentSteps.tsx`,
     `AgentComposer.tsx`, `AgentIsland.tsx`, `index.tsx`.
-  - Gallery specimen & headless tests: `frontend/packages/ui/gallery/AgentGallery.tsx`,
-    `frontend/packages/ui/gallery/Agent.test.tsx`, mounted in `gallery/App.tsx`.
-- **Page Grammar layer (`frontend/src/components/page/`):**
+  - Gallery specimen & headless tests: `client/packages/ui/gallery/AgentGallery.tsx`,
+    `client/packages/ui/gallery/Agent.test.tsx`, mounted in `gallery/App.tsx`.
+- **Page Grammar layer (`client/src/components/page/`):**
   - `PageHeader.tsx`, `LedgerPage.tsx` (with `LedgerWidthContext`),
     `Section.tsx` (240 px left column ≥ 840 px), `AreaNav.tsx`
     (`AreaNavLayout` with full-height `w-56 border-r border-border`),
     `TablePage.tsx`, `WorkbenchPage.tsx`, `SidePanel.tsx`, `index.ts`.
-- **Ledger & Facts layer (`frontend/src/components/ledger/`):**
+- **Ledger & Facts layer (`client/src/components/ledger/`):**
   - `Group.tsx` (`Group` + `Row` with optional `lead`, tabular `columns`,
     `state`, `action`, overflow `Menu`, `onPress`), `AttentionGroup.tsx`,
     `facts.tsx` (`SpecStrip`, `DefinitionList`, `CapacityBar`, `StatusSentence`),
     `relativeTime.ts`, `Timestamp.tsx`, `index.ts`.
 - **First Settings proof (`Shell.tsx` + `SettingsArea.tsx` + 2 sections):**
-  - `frontend/app/Shell.tsx`: added `ownsLayout` for `/settings/:section`.
-  - `frontend/app/shell/SettingsArea.tsx`: rebuilt on `AreaNavLayout` with
+  - `client/app/Shell.tsx`: added `ownsLayout` for `/settings/:section`.
+  - `client/app/shell/SettingsArea.tsx`: rebuilt on `AreaNavLayout` with
     `LEDGER_SECTIONS` (`appearance`, `about`).
-  - `frontend/src/features/settings/AppearanceSection.tsx`: rebuilt on
+  - `client/src/features/settings/AppearanceSection.tsx`: rebuilt on
     `LedgerPage` + `PageHeader` + `Section` + `Group` + `Row`.
-  - `frontend/src/features/settings/about/AboutSection.tsx`: rebuilt on
+  - `client/src/features/settings/about/AboutSection.tsx`: rebuilt on
     `LedgerPage` + `PageHeader` + `Section` + `DefinitionList` + `Group` + `Row`.
-  - `frontend/ARCHITECTURE.md`: documented `src/components/` in layout & import flow.
+  - `client/ARCHITECTURE.md`: documented `src/components/` in layout & import flow.
 
 - [x] Local lint and remote v0.9.0 checks passed. Gallery passed 13/13 and app passed 110/110.
 - [x] Phase 0.5 CLI and web component installed, CI archive digest verified,
@@ -237,11 +237,11 @@ Upgrade early so Phases 1–5 build directly on v0.10.0's fixes and primitives
 ([release notes](https://github.com/longbridge/nsh/releases/tag/v0.10.0)):
 
 - **Toolchain & pins:**
-  - Upgrade `nsh` CLI on `radxa-x4` to `v0.10.0`; update `frontend/ext/lumilio-timeline/Cargo.toml`
-    (`nsh-core = "=0.10.0"`), `frontend/packages/{ui,api}/nsh.json` (`"nsh": ">=0.10.0"`),
-    `frontend/ARCHITECTURE.md`, and `docs/exec-plans/active/frontend-nsh-rewrite.md` (Contract 4 pin).
-  - Delete obsolete v0.9.0 workaround files: `frontend/.cargo/config.toml` and
-    `frontend/scripts/patch-nsh-testing.sh` (fixed upstream by `#5115`), plus any
+  - Upgrade `nsh` CLI on `radxa-x4` to `v0.10.0`; update `client/ext/lumilio-timeline/Cargo.toml`
+    (`nsh-core = "=0.10.0"`), `client/packages/{ui,api}/nsh.json` (`"nsh": ">=0.10.0"`),
+    and `client/ARCHITECTURE.md`.
+  - Delete obsolete v0.9.0 workaround files: `client/.cargo/config.toml` and
+    `client/scripts/patch-nsh-testing.sh` (fixed upstream by `#5115`), plus any
     Taskfile step invoking `patch-nsh-testing.sh`.
 - **Breaking-change sweep:**
   - Verify `theme.json` `radius-*` (`4px` / `6px` / `10px`) now drives Tailwind
@@ -258,14 +258,14 @@ Upgrade early so Phases 1–5 build directly on v0.10.0's fixes and primitives
 - **Warning gate allowlist (owner decision 2026-12-16):** nsh v0.10.0 stays
   pinned and unpatched (no `[patch.crates-io]`, no vendored crates).
   `gate.mjs strict` still fails on every warning except one exact pattern,
-  `allowedWarnings` in `frontend/scripts/gate.mjs`:
+  `allowedWarnings` in `client/scripts/gate.mjs`:
   `/^warn a signal was written in (?:a component body|an effect): .*\(reported in debug builds only\)$/`.
   It is nsh-core 0.10.0's debug-only `warn_write`
   (`nsh-core-0.10.0/src/reactive.rs:1815-1844`), which the hybrid Rust headless
   runner trips inside nsh-base 0.10.0's own `RadioGroup`/`Radio` (`roving.rs`)
   and `ToastStack`/`Toast` (`status_line.rs`). `strict` prints how many it let
   through. The message does not name the signal, so it would also hide a write
-  of ours: the Phase 0.5 audit of every `effect()` in `frontend/` found two in
+  of ours: the Phase 0.5 audit of every `effect()` in `client/` found two in
   `packages/ui/src/agent/RimLight.tsx` (`drawn.set` inside an effect and
   `measuredPerimeter.set` inside the tracked Canvas `draw`), now a
   `linkedSignal` and an `onLayout`-fed `computed`. The other effects write only
@@ -322,15 +322,15 @@ Reference files in `web/`:
 - `web/src/features/agent/components/TopBarIsland.tsx` (or island wrapper)
 - `web/src/features/agent/components/AgentPanel.tsx` / `TurnView`
 
-Targets in `frontend/`:
+Targets in `client/`:
 - Wrap signed-in `Shell` (or `App`) in `AgentStringsProvider` populated from
   `nsh/i18n` (`t("lumilio.*")` keys) so product copy stays i18n-driven.
-- `frontend/app/shell/TopBar.tsx` + `frontend/src/features/agent/Island.tsx`:
+- `client/app/shell/TopBar.tsx` + `client/src/features/agent/Island.tsx`:
   replace the separate `SearchField` + `IslandToggle` + `IslandTrace` with
   `AgentIsland` (one unified 36 px pill that expands to 256 px for `/`, `@`,
   trace, and approval; search-only when Agent is disabled; `⌘K`/`Ctrl K` focuses
   search via `islandRef`).
-- `frontend/src/features/agent/Panel.tsx` + `TurnView.tsx`:
+- `client/src/features/agent/Panel.tsx` + `TurnView.tsx`:
   - Replace `PromptField` with `AgentComposer` (shared `/` mode & `@` mention
     candidates + `RimLight` while running/awaiting).
   - Render tool/thinking steps via `AgentSteps` and pending/resolved actions via
@@ -354,9 +354,9 @@ Migrate each section to `LedgerPage` + `PageHeader` + two-column `Section` +
 `Group` + `Row`, adding each section id to `LEDGER_SECTIONS` in
 `SettingsArea.tsx` (and deleting `LEDGER_SECTIONS` + the fallback `<Scroll>`
 once all 9 are migrated). Also extract a shared `SaveBar` component in
-`frontend/src/features/settings/SaveBar.tsx` matching `web/src/features/settings/components/SaveBar.tsx`.
+`client/src/features/settings/SaveBar.tsx` matching `web/src/features/settings/components/SaveBar.tsx`.
 
-| # | `frontend/` target | `web/` reference | Key DESIGN.md elements |
+| # | `client/` target | `web/` reference | Key DESIGN.md elements |
 |---|---|---|---|
 | 2.1 | `src/features/settings/account/AccountSection.tsx` | `web/src/features/settings/flows/account/{AccountSection,ProfileSection,SecuritySection}.tsx` | Two-column Profile `Section` (`Group` with Display name, Username, Avatar photo, Role) + Security `Section` (`Group` with Password, Authenticator app, Passkeys rows). |
 | 2.2 | `src/features/settings/ai/AISection.tsx` | `web/src/features/settings/flows/ai/AISection.tsx` | Two-column Lumilio Agent `Section` (`Group` of `Row`s for enable switch, provider, model, base URL, API key + Validate button) + Lumen Intelligence `Section` (`Group` of capability `Row`s with tier-1 icons `semantic`/`video`/`species`/`ocr`/`person`) + `SaveBar`. |
@@ -495,7 +495,7 @@ screens, then delete `ownsLayout` and the legacy `p-4`/`p-6` wrapper from
 - Entry screens (`LoginScreen`, `RegisterScreen`, `MFAPage`,
   `ChangePasswordPage`, `BootstrapScreen`): centred 360 px column on `bg`, no
   card/shadow, `Alert` with `fg` text.
-- Remove `ownsLayout` from `frontend/app/Shell.tsx` once every route owns its
+- Remove `ownsLayout` from `client/app/Shell.tsx` once every route owns its
   grammar.
 
 ### Phase 6 — Side-by-Side Verification & Demo Redeploy
@@ -576,7 +576,7 @@ in progress.
   `Shell` and `AssetViewer` split, side modules off the first screen.
 
 1. Run full frontend gates on `radxa-x4`:
-   - `node frontend/scripts/gate.mjs lint`
+   - `node client/scripts/gate.mjs lint`
    - `task frontend:check`
    - `task frontend:test`
    - `task frontend:test:web`
@@ -591,12 +591,12 @@ in progress.
 
 This plan is done when every check below passes:
 
-- **Grammar coverage:** Every signed-in page in `frontend/` renders through
+- **Grammar coverage:** Every signed-in page in `client/` renders through
   `LedgerPage`, `TablePage`, or `WorkbenchPage` (and `SettingsArea` through
   `AreaNavLayout`), and collection screens use `src/components/collection/`
   (`CollectionState`, `CoverTile`, `PersonTile`, `EmptyState`); `Shell.tsx` has
   no blanket `p-6` page wrapper.
-- **Automated guardrails:** `frontend/scripts/gate.mjs` enforces the ported
+- **Automated guardrails:** `client/scripts/gate.mjs` enforces the ported
   DESIGN.md static rules (page grammar, off-token radius/font/shadow,
   fact-separator, `packages/ui` internal-import boundary, copy budget), headless
   `app.layoutTree()` / `app.viewStyle` structural tests lock key geometry at

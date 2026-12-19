@@ -26,7 +26,7 @@ The first screen was 5,791,044 B of 5,900,000 B, including 4,953,311 B
 of core WASM against a 5,000,000 B limit. The split held. Playwright
 verified viewer history and Agent panel resizing on the packaged app.
 
-Goal: `frontend/` uses what nsh 0.10 already provides instead of
+Goal: `client/` uses what nsh 0.10 already provides instead of
 hand-built equivalents that are slower, lose state, or do not work. These
 are native motion, `List`/`Carousel`/`NavStack`, async `computed` and
 `linkedSignal`, `Plot`, `TextView`, and native components through the web
@@ -45,7 +45,7 @@ the look. This plan owns the means. It is not a redesign.
 ## How the survey was done
 
 Four read-only passes compared the v0.10.0 gallery, gallery-ui and element
-docs with `frontend/`. The slices were lists/media/gestures/motion,
+docs with `client/`. The slices were lists/media/gestures/motion,
 overlays/navigation/keyboard, controls/data/text, and ui-library
 architecture/reactivity. Each finding below is marked:
 

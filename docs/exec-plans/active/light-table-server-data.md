@@ -1,25 +1,16 @@
 # Server data for the light table
 
-Status: active but **blocked since 2026-12-13**; no session works on it.
-Every item needs new Server API, and the Server is being rewritten in
-`EdwinZhanCN/lumilio-server-next` against a frozen HTTP contract, with
-`server/` frozen as its reference
-([decision](../../../.agents/decisions/2026-12-13-rc1-deferred-for-the-rewrites.md)).
-It resumes when the new Server has replaced `server/`. At that point, the
-adapters it names live in `frontend/` (the
-[frontend rewrite](frontend-nsh-rewrite.md) keeps them as typed
-"unavailable" adapters), so the paths below are re-read before Phase 1
-resumes.
+Status: active; no phase is complete. Phase 1 has started: per-month asset
+counts landed (the toolbar time jump). The paths below name the `web/`
+adapters this plan was written against; their successors are the typed
+"unavailable" adapters of `client/src/features`, so re-read each one in
+`client/` before its item starts.
 
-History before the block: created 2026-11-30 when the UI system plan closed.
-Phase 1 had started: per-month asset counts landed 2026-12-02 (the toolbar
-time jump); no phase is complete. The web app was rebuilt to [DESIGN.md](../../DESIGN.md) with
-every designed flow in place; where a design target needs a fact the API does
-not expose, the page reads it through a typed adapter that reports the fact
-as unavailable and renders the designed "unavailable" state. This plan is the
-Server work that turns those adapters on. The decisions behind the frontend
-are in
-[the UI system decision](../../../.agents/decisions/2026-11-30-ui-system.md).
+The client is built to [DESIGN.md](../../DESIGN.md) with every designed flow in
+place. Where a design target needs a fact the API does not expose, the page
+reads it through a typed adapter that reports the fact as unavailable and
+renders the designed "unavailable" state. This plan is the server work that
+turns those adapters on.
 
 Goal: every adapter listed below returns real data, and its page shows the
 state `DESIGN.md` draws. Nothing here changes a page's structure: each item
@@ -39,9 +30,9 @@ unavailable, plus the flow spec that proves the populated state.
   provides a fact, its slot is a dash, its control is absent, or its sentence
   is written without it. No item below may be closed by computing a
   plausible value in the browser.
-- **OpenAPI first.** Each item extends a DTO or adds an endpoint through
-  [lumilio-api-contract-change](../../../.agents/skills/lumilio-api-contract-change/SKILL.md),
-  then replaces the adapter body. The adapter's types are the contract the
+- **The contract first.** Each item extends a DTO or adds an operation in
+  `server/internal/httpapi/openapi.json` with its handler (AGENTS.md, "The API
+  contract"), then replaces the adapter body. The adapter's types are the contract the
   page was built and tested against; change them only together with the page.
 - **The map of meaning adapter.** `web/src/features/monitor/model/lumenMap.ts`
   defines `LumenMapState`, `LumenMapData`, `LumenMapAsset`,
@@ -253,9 +244,7 @@ summary readable by every signed-in person.
 A compact colour placeholder and an average colour per asset, delivered with
 the asset list before a thumbnail exists (Arriving, the waiting points of the
 map). The wall lists an asset once its metadata is read, before its
-thumbnail exists (landed:
-[decision](../../../.agents/decisions/2026-12-01-assets-arrive-once-read.md)),
-so the colour must be computed no later than analyze to reach the wall in
+thumbnail exists, so the colour must be computed no later than analyze to reach the wall in
 time.
 
 ### Phase 3 — Events and Places
