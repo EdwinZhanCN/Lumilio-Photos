@@ -1,0 +1,238 @@
+name: E2E
+
+# Tier 2: verification after merge, never a merge gate. A push to main or
+# next runs it when the product changed; a run can be started by hand, or for
+# a pull request by adding the `run-e2e` label.
+on:
+    push:
+        branches: [main, next]
+        paths:
+            - 'e2e/**'
+            - 'client/**'
+            - 'server/**'
+            - 'tools/**'
+            - 'Dockerfile'
+            - 'deploy/docker/**'
+            - 'assets.lock.json'
+            - 'taskfile.yml'
+            - '.github/workflows/e2e.yml'
+    workflow_dispatch:
+    pull_request:
+        types: [labeled]
+
+permissions:
+    contents: read
+
+# A newer push supersedes a run still in progress.
+concurrency:
+    group: e2e-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    changes:
+        if: github.event_name != 'pull_request' || github.event.label.name == 'run-e2e'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: read
+        outputs:
+            client: ${{ steps.filter.outputs.client }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dorny/paths-filter@v4
+              id: filter
+              with:
+                  filters: |
+                      client:
+                          - 'client/**'
+
+    # The client's slow layers: its tests in Chromium and the web package with
+    # its first-screen budget. On a push they run when the client changed.
+    client-heavy:
+        name: client (web engine, package)
+        needs: changes
+        if: github.event_name != 'push' || needs.changes.outputs.client == 'true'
+        runs-on: ubuntu-24.04
+        env:
+            NSH_VERSION: v0.10.1
+            NSH_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - name: Cache nsh
+              id: nsh-cache
+              uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/.local/share/nsh-cli
+                      ~/.cache/nsh
+                  key: nsh-${{ runner.os }}-${{ env.NSH_VERSION }}
+
+            - name: Install nsh
+              if: steps.nsh-cache.outputs.cache-hit != 'true'
+              run: |
+                  curl -fsSL -o nsh.tar.gz "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/nsh-linux-x86_64.tar.gz"
+                  echo "${NSH_SHA256}  nsh.tar.gz" | sha256sum -c -
+                  mkdir -p ~/.local/share/nsh-cli
+                  tar -xzf nsh.tar.gz -C ~/.local/share/nsh-cli
+                  rm nsh.tar.gz
+                  ~/.local/share/nsh-cli/nsh/bin/nsh component add web
+
+            - name: Put nsh on PATH
+              run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
+
+            - name: Install Rust for wasm32 and the C toolchain
+              run: |
+                  rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+                  rustup default stable
+                  sudo apt-get update -qq
+                  sudo apt-get install -y -qq --no-install-recommends clang llvm
+
+            - name: Cache Rust builds
+              uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      client/target
+                      client/crates/*/target
+                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                  restore-keys: |
+                      client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
+
+            - name: Install dependencies
+              run: task client:install:ci
+
+            - name: Web-engine tests
+              run: task client:test:web CHROME_PATH="$(command -v google-chrome)"
+
+            - name: Package
+              run: task client:package
+
+    # The full Playwright suite on one Compose stack built from this commit,
+    # slice by slice in the order their state needs.
+    e2e:
+        name: e2e (Playwright, Compose)
+        needs: changes
+        # Pinned: the pinned Playwright installs no Chromium on Ubuntu 26.04.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 120
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - name: Install dependencies
+              run: task e2e:install:ci
+
+            # Keyed on the lockfile, which changes when the Playwright version
+            # does. A hit still needs the apt libraries the browser links
+            # against.
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ hashFiles('e2e/pnpm-lock.yaml') }}
+
+            - name: Install Playwright Chromium
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: task e2e:playwright:install
+
+            - name: Install Playwright browser system dependencies
+              if: steps.playwright-cache.outputs.cache-hit == 'true'
+              run: task e2e:playwright:install:deps
+
+            - name: Type-check the suite
+              run: task e2e:check
+
+            # A docker-container builder plus the ACTIONS_* runtime env let the
+            # image builds read and write the GitHub Actions layer cache;
+            # e2e/compose.ci.yml wires the cache in per service.
+            - uses: docker/setup-buildx-action@v4
+            - uses: crazy-max/ghaction-github-runtime@v3
+
+            - name: Start the E2E stack
+              run: task e2e:up
+              env:
+                  LUMILIO_E2E_COMPOSE_EXTRA: e2e/compose.ci.yml
+
+            - name: First-admin TOTP bootstrap
+              run: task e2e:test:auth-totp
+
+            - name: Smoke
+              run: task e2e:test:smoke
+
+            - name: Session and credential hardening
+              run: task e2e:test:auth-hardening
+
+            - name: Account
+              run: task e2e:test:account
+
+            - name: Settings
+              run: task e2e:test:settings
+
+            - name: Library
+              run: task e2e:test:library
+
+            - name: Lumilio Agent trust contract
+              run: task e2e:test:agent-trust
+
+            - name: Lumilio Agent runtime
+              run: task e2e:test:agent-runtime
+
+            - name: Video semantic regression
+              run: task e2e:test:video-semantic
+
+            - name: People merge
+              run: task e2e:test:people
+
+            - name: Database backup and recovery
+              run: task e2e:test:backup-recovery
+
+            # Re-bootstraps the instance, so it follows every seeded slice.
+            - name: Storage lifecycle recovery
+              run: task e2e:test:storage-recovery
+
+            # Reinstalls the instance from empty volumes, so it runs last.
+            - name: First-run passkey
+              run: task e2e:test:passkey
+
+            - name: Capture the E2E service logs
+              if: failure()
+              run: |
+                  mkdir -p e2e/test-results
+                  task e2e:logs > e2e/test-results/services.log 2>&1 || true
+
+            - name: Upload the Playwright diagnostics
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: playwright-e2e-${{ github.run_id }}
+                  path: |
+                      e2e/playwright-report/
+                      e2e/test-results/
+                  if-no-files-found: ignore
+                  retention-days: 7
+
+            - name: Stop the E2E stack
+              if: always()
+              run: task e2e:down

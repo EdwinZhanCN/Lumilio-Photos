@@ -31,13 +31,13 @@ var canonicalLifecycleTerms = []struct{ key, en, zh string }{
 	{"assets.lifecycle.removeMissing", "Remove missing items", "移除缺失项"},
 }
 
-// scannedPaths are every place a person reads product vocabulary: the
-// READMEs, the client (code and translation catalogs), the user manual, and
-// the API contract's descriptions.
+// scannedPaths are the places a person reads product vocabulary that are
+// maintained: the READMEs, the client (code and translation catalogs) and the
+// API contract's descriptions. The user manual in site/ is frozen and not
+// scanned.
 var scannedPaths = []string{
 	"README.md", "README.en.md",
 	"client/app", "client/src", "client/packages", "client/locales",
-	"site/docs/en", "site/docs/zh-cn",
 	"server/internal/httpapi/openapi.json",
 }
 

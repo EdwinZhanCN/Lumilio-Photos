@@ -94,9 +94,20 @@ the `.local/dev/.lumilio-dev-root` marker and refuse symlinked roots.
 
 Run the gates that match your change (the table in [AGENTS.md](AGENTS.md#commands)
 maps a change to its narrowest gate). CI runs the same Task targets, so a
-failure reproduces with the name the workflow uses: `task ci:repository`,
-`task verify:generated`, `task server:test:ci`, `task client:check`,
-`task client:test`, `task ci:site`.
+failure reproduces with the name the workflow uses.
+
+- **Tier 1, `ci.yml`, blocks a merge** (a few minutes): `task ci:repository`,
+  `task verify:generated` when a generator's inputs change,
+  golangci-lint and `task server:test:ci` when the server changes,
+  `task client:check` and `task client:test` when the client changes.
+- **Tier 2, `e2e.yml`, runs after a merge** to `main` or `next`, by hand, or
+  for a pull request labelled `run-e2e`: `task client:test:web`,
+  `task client:package` and every E2E slice on one fresh stack.
+- **Tier 3, `release.yml`**, on a `v*` tag.
+
+Run `task dependencies:verify` (both cross-repository pins against their
+producers) before cutting a release; no workflow runs it. The user manual in
+`site/` is frozen: no gate builds or checks it.
 
 The client's test layers, file names and runners are in
 [client/ARCHITECTURE.md](client/ARCHITECTURE.md).

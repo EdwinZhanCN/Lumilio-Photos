@@ -12,11 +12,10 @@ and diagnoses cleanly. [Core beliefs](docs/core-beliefs.md) has the rest.
 
 ## Branches
 
-`next` holds the current product: the server in `server/` and the nsh client
-in `client/`. Branch work from the latest `next` and open pull requests
-against `next`. `dev` and `main` hold the previous server and web client;
-nothing new lands there. Check a pull request's base before creating or
-updating it; GitHub's default branch is not a signal.
+`next` holds the current product (the server in `server/` and the nsh client
+in `client/`) and is the repository's default branch. Branch work from the
+latest `next` and open pull requests against `next`. `dev` and `main` hold the
+previous server and web client; nothing new lands there.
 
 ## Repository map
 
@@ -36,7 +35,8 @@ updating it; GitHub's default branch is not a signal.
   [e2e/README.md](e2e/README.md) has its slices and locator rules.
 - `deploy/`: the Linux Compose deployment and the image's entrypoint;
   `Dockerfile` at the root builds the image.
-- `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`).
+- `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`). It
+  is frozen: no gate builds or checks it, and a change leaves it alone.
 - `docs/`: engineering notes (not part of the site build).
 
 ## Before a change
@@ -61,7 +61,7 @@ Use the root Task targets (`task --list`).
 
 | Change | Narrowest gate |
 | --- | --- |
-| server | `task server:test`; `task server:test:contract` when an operation or DTO changes |
+| server | `task server:test` and `task server:lint`; `task server:test:contract` when an operation or DTO changes; `task server:tlc MODELS=…` when a modelled machine changes (`server/specs/README.md`) |
 | client | `task client:check` and `task client:test` (nsh; see `client/ARCHITECTURE.md`) |
 | tools | `task tools:test` |
 | browser behaviour | the matching `task e2e:test:<slice>` on `task e2e:up` (see `e2e/README.md`) |
@@ -101,8 +101,10 @@ Use the root Task targets (`task --list`).
   workflow calls a module's task directly; a root `ci:*` task exists only to
   orchestrate several modules. Changing a CI-relevant task updates the
   workflow's path filters in the same change.
-- **Documentation is current state.** Code comments and docs describe what
-  the code does now. History lives in git, not in comments.
+- **Documentation is current state.** New and edited comments and docs
+  describe what the code does now; history lives in git. Many existing
+  comments still cite the design and history the code was written from: clean
+  one only when you edit that code for real work, never in bulk.
 
 ## Execution plans
 

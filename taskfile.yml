@@ -175,11 +175,12 @@ tasks:
 
   # Generated files
 
+  # site/ is frozen: its API reference page (task site:openapi-docs) is not
+  # regenerated here; its /problems pages are, by client:contract.
   generate:
-    desc: Regenerate every checked-in generated file (client contract and assets, the site's API reference)
+    desc: Regenerate every checked-in generated file (the client's contract and assets, the site's /problems pages)
     cmds:
       - task: client:generate
-      - task: site:openapi-docs
 
   verify:generated:
     desc: Regenerate the checked-in generated files and fail if any of them drifted
@@ -191,7 +192,7 @@ tasks:
         client/packages/ui/src/icons.generated.ts client/host/host.js client/assets/map
         client/src/features/studio/developWgsl.ts client/src/features/studio/logoAssets.generated.ts
         client/src/features client/packages/ui/src
-        site/docs/public/problems site/docs/public/redoc-static.html
+        site/docs/public/problems
 
   # The image
 

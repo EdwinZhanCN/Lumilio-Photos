@@ -32,8 +32,9 @@ A slice is a tag (`@smoke`, `@account`, `@settings`, `@library`,
 order `task e2e:test` runs them: `@auth-totp` owns the first-admin ceremony
 on a fresh stack, `@storage-recovery` re-bootstraps the instance and
 `@passkey` reinstalls it from empty volumes, so those two run last.
-`@release-smoke` runs against a release-bundle install instead
-(`.github/workflows/release-smoke.yml`).
+`@release-smoke` runs against a release-bundle install instead, by hand:
+`task image:build`, `task release:smoke:up PULL=false`,
+`task e2e:test:release-smoke`, `task release:smoke:down`.
 
 ## Locators
 

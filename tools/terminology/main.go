@@ -1,8 +1,8 @@
 // Command terminology checks the product vocabulary everywhere a person
 // reads it: the canonical Repository, Storage Location, AI and Lumen
-// capability terms in the client, the user manual, the READMEs and the API
-// contract, and literal en/zh copy for every closed code set the contract
-// exposes that the client renders. Run it with task terminology:check.
+// capability terms in the client, the READMEs and the API contract, and
+// literal en/zh copy for every closed code set the contract exposes that the
+// client renders. Run it with task terminology:check.
 package main
 
 import (

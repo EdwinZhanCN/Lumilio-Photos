@@ -39,5 +39,6 @@ The gates are Task targets, the same locally and in CI:
 - The pre-commit hook (`task hooks:install`): gofmt on staged Go files and the
   client's source gate.
 
-The CI workflow runs them by path (`.github/workflows/ci.yml`), and the
-`CI required` job is the one branch-protection check.
+`.github/workflows/ci.yml` runs them by path as the fast merge gate, whose
+`CI required` job aggregates the rest; `e2e.yml` runs the browser suite and
+the client's slow layers after a merge, and `release.yml` runs on a tag.

@@ -9,7 +9,7 @@ import { nextTOTPCode, totpCode } from "../support/totp";
 import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 /**
- * The published-artifact smoke (`release-smoke.yml`): one fresh install of a
+ * The published-artifact smoke (run by hand, see e2e/README.md): one fresh install of a
  * Server image, driven only through the browser and the public API, the way a
  * first user meets it. It is not part of the `@smoke` CI slice: the instance
  * is a release bundle installation, not the E2E image, and it has no seed.
