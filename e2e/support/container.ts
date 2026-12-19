@@ -86,3 +86,28 @@ export async function reinstallKeepingStorage(): Promise<void> {
   composeControl("start", "lumilio");
   await waitForServerReady();
 }
+
+/**
+ * Models a first install: the Server stops, both volumes (media and app state)
+ * are emptied through a one-off container of the same image, and the Server
+ * starts again uninitialized. Everything earlier specs made is gone, so a spec
+ * that calls this runs after every other slice.
+ */
+export async function freshInstall(): Promise<void> {
+  composeControl("stop", "lumilio");
+  composeControl(
+    "run",
+    "--rm",
+    "-T",
+    "--no-deps",
+    "--user",
+    "root",
+    "--entrypoint",
+    "sh",
+    "lumilio",
+    "-c",
+    "find /data/app-state /data/storage -mindepth 1 -delete",
+  );
+  composeControl("start", "lumilio");
+  await waitForServerReady();
+}

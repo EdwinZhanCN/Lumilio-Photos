@@ -1,6 +1,6 @@
 import type { Route } from "playwright/test";
 import { test, expect } from "../fixtures/test";
-import { AgentIsland } from "../pages/agent.page";
+import { AgentIsland, statusRegion } from "../pages/agent.page";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
 
@@ -181,7 +181,7 @@ test("@agent-trust Lumilio Agent exposes scope and waits for an effect receipt",
   releaseResume?.();
   const panel = await island.openInPanel();
   await expect(
-    panel.root.getByRole("status").getByText("Added 2 photos to Trust Review.", { exact: true }),
+    statusRegion(panel).getByText("Added 2 photos to Trust Review.", { exact: true }),
   ).toBeVisible();
   // The panel keeps the exact scope that turn was sent with.
   const scope = panel.root.getByRole("group", { name: t("lumilio.turnScope.label"), exact: true });

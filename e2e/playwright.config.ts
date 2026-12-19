@@ -1,7 +1,7 @@
 import { defineConfig } from "playwright/test";
 
 export default defineConfig({
-  testDir: "./e2e/specs",
+  testDir: "./specs",
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   // Keep retry artifacts while flakes are being eliminated, but never let a
@@ -17,8 +17,8 @@ export default defineConfig({
     baseURL: process.env.LUMILIO_E2E_BASE_URL ?? "http://localhost:16657",
     browserName: "chromium",
     headless: true,
-    // Pins the language i18next detects from `navigator`, so accessible names
-    // resolve from the `en` bundle that `e2e/support/i18n.ts` reads.
+    // Pins the language the client picks from `navigator`, so accessible
+    // names resolve from the `en` strings that `support/i18n.ts` reads.
     locale: "en-US",
     testIdAttribute: "data-testid",
     trace: "on-first-retry",

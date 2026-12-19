@@ -6,7 +6,7 @@ import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
 import { compose, docker, repositoryRoot } from "../support/docker";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type BackupEntry = {
   name: string;

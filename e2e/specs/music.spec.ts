@@ -1,3 +1,8 @@
+// nsh's AudioPlayer plays through an Audio element it keeps out of the
+// document, so an init script records every Audio the page makes and the
+// playback checks read the newest one (`newestAudio`): playing without error,
+// the src kept across navigation, a new src after Next, and paused with no src
+// after Close.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "../fixtures/test";
@@ -5,7 +10,8 @@ import { LoginPage } from "../pages/login.page";
 import { api, baseURL } from "../support/api";
 import { PLAYBACK_START_TIMEOUT, smokeAsset } from "../support/assets";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { Page } from "playwright/test";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type TrackPage = components["schemas"]["MusicTrackPageDTO"];
 type Album = components["schemas"]["MusicAlbumDTO"];
@@ -18,6 +24,20 @@ const sources = [
   "bandcamp-khoidauminh-remastered-02",
   "bandcamp-khoidauminh-chamber-01",
 ] as const;
+
+/** The newest Audio element the page created, as the spec reads `<audio>`. */
+function newestAudio(page: Page) {
+  return {
+    evaluate: <T>(read: (element: HTMLAudioElement) => T) =>
+      page.evaluate((source) => {
+        const element = (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1);
+        if (!element) throw new Error("no Audio yet");
+        return new Function("element", `return (${source})(element)`)(element) as T;
+      }, read.toString()),
+    getAttribute: (name: string) =>
+      page.evaluate((attribute) => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)?.getAttribute(attribute) ?? null, name),
+  };
+}
 
 test("@smoke music imports tags, separates editions, and preserves album playback across navigation", async ({
   page,
@@ -107,13 +127,22 @@ test("@smoke music imports tags, separates editions, and preserves album playbac
   });
   expect(album.tracks?.map((track) => track.track_id)).toEqual([first.track_id, second.track_id]);
 
+  await page.addInitScript(() => {
+    const Native = window.Audio;
+    const made: HTMLAudioElement[] = ((window as unknown as { __audios: HTMLAudioElement[] }).__audios = []);
+    window.Audio = function (src?: string) {
+      const element = new Native(src);
+      made.push(element);
+      return element;
+    } as unknown as typeof Audio;
+  });
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto(`/music/albums/${first.album_id}`);
   await expect(page.getByRole("heading", { name: album.title!, exact: true })).toBeVisible();
   await page.getByRole("button", { name: t("music.actions.playAlbum"), exact: true }).click();
   const dock = page.getByRole("region", { name: t("music.player.label"), exact: true });
   await expect(dock.getByText(first.title!, { exact: true })).toBeVisible();
-  const audio = page.locator("audio");
+  const audio = newestAudio(page);
   await expect
     .poll(
       () =>
@@ -132,13 +161,13 @@ test("@smoke music imports tags, separates editions, and preserves album playbac
     .getByRole("link", { name: t("music.title"), exact: true })
     .click();
   await expect(page).toHaveURL(/\/music$/);
-  await expect(audio).toHaveAttribute("src", source!);
+  await expect.poll(() => audio.getAttribute("src")).toBe(source!);
   await expect
     .poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime))
     .toBeGreaterThan(position);
   await dock.getByRole("button", { name: t("music.player.next"), exact: true }).click();
   await expect(dock.getByText(second.title!, { exact: true })).toBeVisible();
-  await expect(audio).not.toHaveAttribute("src", source!);
+  await expect.poll(() => audio.getAttribute("src")).not.toBe(source!);
   await expect
     .poll(
       () =>

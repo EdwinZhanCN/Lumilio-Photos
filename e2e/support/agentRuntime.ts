@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 import { api, baseURL } from "./api";
 import { compose, docker, repositoryRoot } from "./docker.ts";
 import type { Workspace } from "./workspace";

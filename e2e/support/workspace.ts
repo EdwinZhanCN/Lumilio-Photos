@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 import { api } from "./api";
 import { compose, docker, repositoryRoot } from "./docker.ts";
 import { isMFAInvalidError, loadBootstrapTOTP, nextTOTPCode, totpCode } from "./totp";

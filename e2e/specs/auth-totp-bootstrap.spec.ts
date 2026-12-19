@@ -43,9 +43,9 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
 
   await page.goto("/bootstrap");
 
-  await page.getByLabel(t("auth.register.username"), { exact: true }).fill(username);
-  await page.getByLabel(t("auth.register.password"), { exact: true }).fill(password);
-  await page.getByLabel(t("auth.register.confirmPassword"), { exact: true }).fill(password);
+  await page.getByRole("textbox", { name: t("auth.register.username"), exact: true }).fill(username);
+  await page.getByRole("textbox", { name: t("auth.register.password"), exact: true }).fill(password);
+  await page.getByRole("textbox", { name: t("auth.register.confirmPassword"), exact: true }).fill(password);
 
   const setupResponsePromise = page.waitForResponse(
     (response) =>
@@ -84,9 +84,9 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   await page.getByRole("menuitem", { name: t("shell.account.signOut"), exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 
-  await page.getByLabel(t("auth.login.username"), { exact: true }).fill(username);
+  await page.getByRole("textbox", { name: t("auth.login.username"), exact: true }).fill(username);
   await page.getByRole("button", { name: t("auth.login.continue") }).click();
-  await page.getByLabel(t("auth.login.password"), { exact: true }).fill(password);
+  await page.getByRole("textbox", { name: t("auth.login.password"), exact: true }).fill(password);
 
   const loginResponsePromise = page.waitForResponse(
     (response) =>
@@ -110,5 +110,7 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   // Do not click the button a second time while the authenticated route is
   // replacing the verification view.
   await expect(page).toHaveURL(/\/$/);
-  expect(await page.evaluate(() => window.localStorage.getItem("auth_token"))).toBeTruthy();
+  // The client keeps the access token in memory, never in storage: the signed-in
+  // shell is the evidence of a session.
+  await expect(page.getByRole("navigation", { name: t("shell.nav.label") })).toBeVisible();
 });

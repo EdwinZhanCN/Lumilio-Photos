@@ -5,7 +5,7 @@ import { LoginPage } from "../pages/login.page";
 import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type Asset = components["schemas"]["AssetDTO"];
 

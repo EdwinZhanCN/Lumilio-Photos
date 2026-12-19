@@ -2,7 +2,7 @@ import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type StorageView = components["schemas"]["StorageViewResponseDTO"];
 type ScanAccepted = components["schemas"]["RepositoryScanQueuedDTO"];

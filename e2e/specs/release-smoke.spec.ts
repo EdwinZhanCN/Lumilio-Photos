@@ -5,8 +5,8 @@ import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 import { sampleJPEG } from "../support/sample-image";
-import { totpCode } from "../support/totp";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import { nextTOTPCode, totpCode } from "../support/totp";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 /**
  * The published-artifact smoke (`release-smoke.yml`): one fresh install of a
@@ -35,11 +35,11 @@ async function fillOTP(page: Page, code: string) {
 }
 
 /** The first-run wizard: admin account, Primary Repository, TOTP, recovery codes, first photographs. */
-async function completeSetup(page: Page): Promise<void> {
+async function completeSetup(page: Page): Promise<string> {
   await page.goto("/bootstrap");
-  await page.getByLabel(t("auth.register.username"), { exact: true }).fill(username);
-  await page.getByLabel(t("auth.register.password"), { exact: true }).fill(password);
-  await page.getByLabel(t("auth.register.confirmPassword"), { exact: true }).fill(password);
+  await page.getByRole("textbox", { name: t("auth.register.username"), exact: true }).fill(username);
+  await page.getByRole("textbox", { name: t("auth.register.password"), exact: true }).fill(password);
+  await page.getByRole("textbox", { name: t("auth.register.confirmPassword"), exact: true }).fill(password);
   const setupResponsePromise = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
@@ -67,12 +67,31 @@ async function completeSetup(page: Page): Promise<void> {
   await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
   await page.getByRole("button", { name: t("auth.bootstrap.photos.open") }).click();
   await expect(page).toHaveURL(/\/$/);
+  return setup.secret as string;
 }
 
-async function sessionToken(page: Page): Promise<string> {
-  const token = await page.evaluate(() => window.localStorage.getItem("auth_token"));
-  if (!token) throw new Error("the setup wizard did not leave a signed-in session");
-  return token;
+async function sessionToken(secret: string): Promise<string> {
+  // The enrolment spent the current code: on a replay rejection, the next one.
+  let previous = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const login = await api<{ token?: string; requires_mfa?: boolean; mfa_token?: string }>("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+    if (login.token && !login.requires_mfa) return login.token;
+    const code = previous ? await nextTOTPCode(secret, previous) : totpCode(secret);
+    previous = code;
+    try {
+      const verified = await api<{ token?: string }>("/api/v1/auth/mfa/verify", {
+        method: "POST",
+        body: JSON.stringify({ mfa_token: login.mfa_token, code, method: "totp" }),
+      });
+      if (verified.token) return verified.token;
+    } catch (error) {
+      if (!String(error).includes("mfa-invalid")) throw error;
+    }
+  }
+  throw new Error("the setup wizard's admin could not sign in");
 }
 
 async function findAsset(token: string, name: string) {
@@ -118,8 +137,8 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
 }) => {
   test.setTimeout(600_000);
 
-  await completeSetup(page);
-  const token = await sessionToken(page);
+  const secret = await completeSetup(page);
+  const token = await sessionToken(secret);
   const { targets } = await api<StorageTargets>("/api/v1/storage/targets", { token });
   const primary = targets?.find((target) => target.role === "primary") ?? targets?.[0];
   if (!primary?.id || !primary.name) throw new Error("setup did not create a Primary Repository");

@@ -6,7 +6,7 @@ import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
 import { api, baseURL } from "../support/api";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 import {
   profileAsset,
   VIDEO_REGRESSION_ASSETS,
@@ -460,7 +460,7 @@ test("@video-regression pinned videos cover semantic indexing lifecycle", async 
         { timeout: 30_000 },
       );
       // Search is the top bar's one field; submitting opens Assets with the query in the URL.
-      const searchField = page.getByRole("searchbox", { name: t("shell.search.assets") });
+      const searchField = page.getByRole("textbox", { name: t("shell.search.assets") });
       await searchField.fill("ocean waves");
       await searchField.press("Enter");
       await uiSearchCompleted;

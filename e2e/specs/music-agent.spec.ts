@@ -1,3 +1,6 @@
+// nsh's AudioPlayer plays through Audio elements it keeps out of the
+// document, so an init script records every Audio the page makes and the
+// playback checks read those (`recordedAudios`).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "../fixtures/test";
@@ -7,7 +10,19 @@ import { api, baseURL } from "../support/api";
 import { PLAYBACK_START_TIMEOUT, smokeAsset } from "../support/assets";
 import { t } from "../support/i18n";
 import { agentScenarioPrompt } from "../support/agentRuntime";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { Page } from "playwright/test";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
+
+/** Every Audio element the page made, as the spec reads `<audio>` elements. */
+function recordedAudios(page: Page) {
+  return {
+    evaluateAll: <T>(read: (nodes: HTMLAudioElement[]) => T) =>
+      page.evaluate(
+        (source) => new Function("nodes", `return (${source})(nodes)`)((window as unknown as { __audios?: HTMLAudioElement[] }).__audios ?? []) as T,
+        read.toString(),
+      ),
+  };
+}
 type TrackPage = components["schemas"]["MusicTrackPageDTO"];
 type Upload = components["schemas"]["UploadResponseDTO"];
 type Operations = components["schemas"]["UploadOperationStatusResponseDTO"];
@@ -69,6 +84,15 @@ test("@agent-runtime music selection auditions, refines and saves after confirma
     expect(tracks.find((track) => track.album_title === "Chamber")).toBeTruthy();
   }).toPass({ timeout: 90_000 });
 
+  await page.addInitScript(() => {
+    const Native = window.Audio;
+    const made: HTMLAudioElement[] = ((window as unknown as { __audios: HTMLAudioElement[] }).__audios = []);
+    window.Audio = function (src?: string) {
+      const element = new Native(src);
+      made.push(element);
+      return element;
+    } as unknown as typeof Audio;
+  });
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   let hydrationURL = "";
   page.on("response", (response) => {
@@ -99,8 +123,7 @@ test("@agent-runtime music selection auditions, refines and saves after confirma
   expect(denied.status()).toBe(404);
   await expect
     .poll(() =>
-      page
-        .locator("audio")
+      recordedAudios(page)
         .evaluateAll((nodes) =>
           nodes.every((node) => node instanceof HTMLAudioElement && node.paused),
         ),
@@ -110,8 +133,7 @@ test("@agent-runtime music selection auditions, refines and saves after confirma
   await expect
     .poll(
       () =>
-        page
-          .locator("audio")
+        recordedAudios(page)
           .evaluateAll((nodes) =>
             nodes.some(
               (node) => node instanceof HTMLAudioElement && !node.paused && node.currentTime > 0,
@@ -167,8 +189,7 @@ test("@agent-runtime music selection auditions, refines and saves after confirma
   await expect
     .poll(
       () =>
-        page
-          .locator("audio")
+        recordedAudios(page)
           .evaluateAll((nodes) =>
             nodes.some(
               (node) => node instanceof HTMLAudioElement && !node.paused && node.currentTime > 0,

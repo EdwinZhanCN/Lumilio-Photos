@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 export const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../..",
+  "../..",
 );
 
 const extraFile = process.env.LUMILIO_E2E_COMPOSE_EXTRA;
@@ -20,7 +20,7 @@ export const docker = process.env.LUMILIO_E2E_DOCKER_HOST
 export const compose = [
   "compose",
   "-f",
-  path.join(repositoryRoot, "web/e2e/compose.yml"),
+  path.join(repositoryRoot, "e2e/compose.yml"),
   ...(extraPath ? ["-f", extraPath] : []),
   "-p",
   "lumilio-photos-e2e",

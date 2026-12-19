@@ -1,3 +1,5 @@
+// The island's prompt and follow-up are textboxes. A receipt is announced in
+// the panel's polite live region (`statusRegion`): nsh has no status role.
 import type { Locator, Page, Response } from "playwright/test";
 import { expect } from "playwright/test";
 import { t } from "../support/i18n";
@@ -59,11 +61,11 @@ export class AgentIsland {
 
   /** The first prompt; after a turn settles the expanded field is a follow-up. */
   get prompt(): Locator {
-    return this.root.getByRole("combobox", named("lumilio.input.prompt"));
+    return this.root.getByRole("textbox", named("lumilio.input.prompt"));
   }
 
   get followUp(): Locator {
-    return this.root.getByRole("combobox", named("lumilio.island.followUp"));
+    return this.root.getByRole("textbox", named("lumilio.island.followUp"));
   }
 
   button(key: string, vars?: Record<string, string | number>): Locator {
@@ -111,4 +113,9 @@ export class AgentIsland {
     await expect(panel.root).toBeVisible();
     return panel;
   }
+}
+
+/** The panel's polite live region, where a receipt is announced. */
+export function statusRegion(panel: AgentPanel): Locator {
+  return panel.root.locator('[aria-live="polite"]');
 }

@@ -1,5 +1,5 @@
 import process from "node:process";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 import { isMFAInvalidError, loadBootstrapTOTP, nextTOTPCode, totpCode } from "./totp.ts";
 
 const baseURL = process.env.LUMILIO_E2E_BASE_URL ?? "http://localhost:16657";

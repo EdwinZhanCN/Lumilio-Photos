@@ -1,9 +1,7 @@
 import { createHmac } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+import { repositoryRoot } from "./docker.ts";
 
 /** Temporary, ignored hand-off between the fresh bootstrap browser and E2E seed. */
 export const bootstrapTOTPPath = path.join(repositoryRoot, ".cache/e2e/bootstrap-totp.json");

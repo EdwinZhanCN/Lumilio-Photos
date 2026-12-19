@@ -1,7 +1,7 @@
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { expect, test as base } from "../fixtures/test";
-import { agentPost, AgentIsland, AgentPanel } from "../pages/agent.page";
+import { agentPost, AgentIsland, AgentPanel, statusRegion } from "../pages/agent.page";
 import { LoginPage } from "../pages/login.page";
 import {
   AGENT_COMMITTED_RECEIPT,
@@ -200,7 +200,7 @@ test("@agent-runtime approved album mutation commits exactly once through resume
   // The run approved in the island continues in the panel, which keeps the receipt.
   const panel = await island.openInPanel();
   await expect(
-    panel.root.getByRole("status").getByText(AGENT_COMMITTED_RECEIPT, { exact: true }),
+    statusRegion(panel).getByText(AGENT_COMMITTED_RECEIPT, { exact: true }),
   ).toBeVisible();
   await expect(panel.root.getByText(AGENT_CONFIRMATION_RESPONSE, { exact: true })).toBeVisible();
 
@@ -257,7 +257,7 @@ test("@agent-runtime rejected album mutation records one receipt and changes not
   expect(resumed.status()).toBe(200);
   const panel = await island.openInPanel();
   await expect(
-    panel.root.getByRole("status").getByText(AGENT_REJECTED_RECEIPT, { exact: true }),
+    statusRegion(panel).getByText(AGENT_REJECTED_RECEIPT, { exact: true }),
   ).toBeVisible();
   await expect(panel.root.getByText(AGENT_REJECTION_RESPONSE, { exact: true })).toBeVisible();
 

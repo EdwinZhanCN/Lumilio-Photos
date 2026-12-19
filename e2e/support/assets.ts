@@ -1,14 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+import { repositoryRoot } from "./docker.ts";
 
 const lock: { revision: string; profile: string } = JSON.parse(
   readFileSync(path.join(repositoryRoot, "assets.lock.json"), "utf8"),
 );
 
-// `assets.json` catalogues the whole asset repository, but `assets:sync` only
+// `assets.json` catalogues the whole asset repository, but `e2e:assets:sync` only
 // materialises the ids the profile references. Resolving through the profile
 // keeps this to files that are actually on disk.
 export function profileAsset(profileName: string, id: string): string {
@@ -17,7 +15,7 @@ export function profileAsset(profileName: string, id: string): string {
 
 /**
  * Absolute path of one asset synced by an explicit selection
- * (`assets:sync -- --profile <name> --asset <id> …`). The selection lives in
+ * (`scripts/assets-sync.ts --profile <name> --asset <id> …`). The selection lives in
  * its own `<profile>+selection` cache directory, and the id must be one the
  * sync actually materialised, so a partial copy never stands in for the full
  * profile that other slices resolve through `profileAsset`.
@@ -88,7 +86,7 @@ export const VIDEO_REGRESSION_ASSETS = [
  * Portraits of two different people for the People merge regression. Only the
  * `demo` profile carries more than one of them, so the `@people` slice syncs
  * just these ids from it (`--asset`). Face recognition answers for these exact pixels are recorded
- * under `server/tools/fakelumen/fixtures/records/hn.face.recognize@1/`.
+ * under `tools/fakelumen/fixtures/records/hn.face.recognize@1/`.
  */
 export const PEOPLE_PROFILE = "demo";
 export const PEOPLE_PERSON_A_ASSETS = [

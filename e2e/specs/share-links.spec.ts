@@ -5,7 +5,7 @@ import { uploadThroughDialog } from "../pages/upload.page";
 import { api, baseURL } from "../support/api";
 import { uniqueJpeg } from "../support/assets";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
 type CreatedShare = components["schemas"]["CreateShareLinkResponseDTO"];

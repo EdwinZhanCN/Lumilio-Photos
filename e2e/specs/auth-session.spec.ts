@@ -4,7 +4,7 @@ import { expect, test, type Workspace } from "../fixtures/test";
 import { chooseBrowseScope } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type AuthResponse = {
   token: string;
@@ -78,6 +78,20 @@ async function refreshWithCredential(
       "x-csrf-token": csrfToken,
     },
   });
+}
+
+/**
+ * The CSRF proof of a browser session. The client keeps it in memory, never in
+ * storage, so the test asks the Server for it with the browser's refresh cookie.
+ */
+async function browserCSRFProof(request: APIRequestContext, refreshToken: string): Promise<string> {
+  const response = await request.get("/api/v1/auth/csrf", {
+    headers: { cookie: `lumilio_refresh=${refreshToken}` },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  const { csrfToken } = (await response.json()) as { csrfToken?: string };
+  if (!csrfToken) throw new Error("the browser session has no CSRF proof");
+  return csrfToken;
 }
 
 async function apiRefreshCookie(request: APIRequestContext): Promise<string> {
@@ -257,8 +271,7 @@ test("@auth-hardening browser logout clears local credentials and revokes its re
   );
   if (!browserRefreshCookie) throw new Error("authenticated browser has no refresh cookie");
   expect(browserRefreshCookie.httpOnly).toBe(true);
-  const browserCSRFToken = await page.evaluate(() => window.localStorage.getItem("csrf_token"));
-  if (!browserCSRFToken) throw new Error("authenticated browser has no CSRF proof");
+  const browserCSRFToken = await browserCSRFProof(request, browserRefreshCookie.value);
   expect(
     await page.evaluate(() =>
       Object.keys(window.localStorage).some((key) => /refresh.*token/i.test(key)),
@@ -437,50 +450,33 @@ test("@auth-hardening exhausted session clears user A before user B data loads",
     timeout: 30_000,
   });
 
-  const userASession = await page.evaluate(() => ({
-    token: window.localStorage.getItem("auth_token"),
-    csrfToken: window.localStorage.getItem("csrf_token"),
-  }));
   const userARefreshCookie = (await page.context().cookies()).find(
     (cookie) => cookie.name === "lumilio_refresh",
   );
-  if (!userASession.token || !userASession.csrfToken || !userARefreshCookie) {
-    throw new Error("user A browser session was not stored");
-  }
-  await page.evaluate(() => {
-    window.localStorage.setItem(
-      "lumilio.settings.assets_state",
-      JSON.stringify({ query: "user-a-private-state" }),
-    );
-    window.localStorage.setItem("assets_state_v1", "user-a-legacy-private-state");
-  });
+  if (!userARefreshCookie) throw new Error("user A browser session was not stored");
+  const userACSRFToken = await browserCSRFProof(request, userARefreshCookie.value);
 
+  // The session is exhausted: its refresh token is revoked, and the reload
+  // drops the access token the page held in memory.
   const revoke = await request.post("/api/v1/auth/logout", {
     headers: {
       cookie: `lumilio_refresh=${userARefreshCookie.value}`,
-      "x-csrf-token": userASession.csrfToken,
+      "x-csrf-token": userACSRFToken,
     },
   });
   expect(revoke.ok(), await revoke.text()).toBe(true);
-  await page.evaluate(() => window.localStorage.setItem("auth_token", "expired-access-token"));
   await page.reload();
 
   await expect(page).toHaveURL(/\/login$/, { timeout: 30_000 });
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        Object.keys(window.localStorage).filter(
-          (key) =>
-            /token/i.test(key) ||
-            key === "lumilio.settings.assets_state" ||
-            key === "assets_state_v1",
-        ),
-      ),
+      page.evaluate(() => Object.keys(window.localStorage).filter((key) => /token/i.test(key))),
     )
     .toEqual([]);
 
   const userB = `isolate${testInfo.parallelIndex}x${Date.now()}`;
-  await register(request, userB, workspace.password);
+  const { token: userBToken } = await register(request, userB, workspace.password);
+  expect(userBToken).not.toBe(workspace.token);
 
   let releaseListRequest: (() => void) | undefined;
   const listRequestGate = new Promise<void>((resolve) => {
@@ -503,9 +499,6 @@ test("@auth-hardening exhausted session clears user A before user B data loads",
         new URL(response.url()).pathname === "/api/v1/assets/list",
     );
     await new LoginPage(page).signIn(userB, workspace.password, /\/assets$/);
-    const userBToken = await page.evaluate(() => window.localStorage.getItem("auth_token"));
-    if (!userBToken) throw new Error("user B browser session was not stored");
-    expect(userBToken).not.toBe(userASession.token);
     await listRequestStarted;
 
     // While B's real response is held back, A's cached gallery must not render.

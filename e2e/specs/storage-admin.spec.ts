@@ -7,7 +7,7 @@ import { SMOKE_SCAN_ASSET, smokeAsset } from "../support/assets";
 import { compose, docker, repositoryRoot } from "../support/docker";
 import { t } from "../support/i18n";
 import { placeScanFixture } from "../support/workspace";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type StorageView = components["schemas"]["StorageViewResponseDTO"];
 type StorageRepositoryView = components["schemas"]["StorageRepositoryViewDTO"];
@@ -54,9 +54,7 @@ function containerDirectoryExists(path: string): boolean {
 
 /** A Repository's row in its Storage Location's table, found by id. */
 function repositoryRow(page: Page, repositoryId: string): Locator {
-  return page
-    .getByTestId("repository-row")
-    .and(page.locator(`[data-repository-id=${JSON.stringify(repositoryId)}]`));
+  return page.getByTestId(`repository-row-${repositoryId}`);
 }
 
 /** The row cell under the column whose header is `headerKey`. */
@@ -94,7 +92,7 @@ test("@smoke administrator adds a Repository and scans it from Storage", async (
     .getByRole("button", { name: t("storagePanel.action.addRepository"), exact: true })
     .click();
   await page
-    .getByLabel(t("manage.repositories.createNameLabel"), { exact: true })
+    .getByRole("textbox", { name: t("manage.repositories.createNameLabel"), exact: true })
     .fill(repositoryName);
   const next = page.getByRole("button", { name: t("common.next"), exact: true });
   await next.click();

@@ -1,8 +1,8 @@
 /**
- * Canonical bilingual product terms from the terminology registry in
- * `.agents/skills/lumilio-frontend-i18n/SKILL.md`. They are frozen product
- * vocabulary guarded by the terminology gates, not UI copy, so a spec may
- * assert that a translated page uses them.
+ * Canonical bilingual product terms (AGENTS.md, "Client copy is
+ * extract-then-fill"). They are fixed product vocabulary that
+ * `task terminology:check` enforces, not UI copy, so a spec may assert that a
+ * translated page uses them.
  */
 export const TERMS = {
   storageLocation: { en: "Storage Location", zh: "存储位置" },

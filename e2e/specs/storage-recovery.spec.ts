@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright/test";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
@@ -252,9 +252,7 @@ async function pickMenuItem(
  * its name alone: a separate copy of a Repository carries the same display name.
  */
 function rowMenu(page: Page, repositoryId: string, repositoryName: string, actionKey: string) {
-  const row = page
-    .getByTestId("repository-row")
-    .and(page.locator(`[data-repository-id=${JSON.stringify(repositoryId)}]`));
+  const row = page.getByTestId(`repository-row-${repositoryId}`);
   return pickMenuItem(
     page,
     t("storagePanel.actionsFor", { name: repositoryName }),
@@ -275,9 +273,7 @@ async function openCandidates(page: Page) {
 }
 
 function candidateCard(page: Page, directoryName: string): Locator {
-  return page
-    .getByTestId("repository-candidate")
-    .and(page.locator(`[data-directory=${JSON.stringify(directoryName)}]`));
+  return page.getByTestId(`repository-candidate-${directoryName}`);
 }
 
 /**
@@ -387,7 +383,8 @@ test("@storage-recovery a found folder is opened through the shared review, reco
   ).toBeVisible();
   await rowMenu(page, repositoryId, repositoryName, "storagePanel.action.remove");
   await page
-    .getByLabel(t("manage.repositories.removeConfirmationLabel", { name: repositoryName }), {
+    .getByRole("textbox", {
+      name: t("manage.repositories.removeConfirmationLabel", { name: repositoryName }),
       exact: true,
     })
     .fill(repositoryName);
@@ -488,7 +485,9 @@ test("@storage-recovery a found folder is opened through the shared review, reco
   const renamed = `${repositoryName} renamed`;
   await page.goto("/storage");
   await rowMenu(page, identity, repositoryName, "storagePanel.action.rename");
-  await page.getByLabel(t("manage.repositories.renameLabel"), { exact: true }).fill(renamed);
+  await page
+    .getByRole("textbox", { name: t("manage.repositories.renameLabel"), exact: true })
+    .fill(renamed);
   const renameResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
@@ -615,10 +614,14 @@ test.describe("reinstall", () => {
 
     // First-admin ceremony on the fresh instance.
     await page.goto("/bootstrap");
-    await page.getByLabel(t("auth.register.username"), { exact: true }).fill(bootstrap.username);
-    await page.getByLabel(t("auth.register.password"), { exact: true }).fill(bootstrap.password);
     await page
-      .getByLabel(t("auth.register.confirmPassword"), { exact: true })
+      .getByRole("textbox", { name: t("auth.register.username"), exact: true })
+      .fill(bootstrap.username);
+    await page
+      .getByRole("textbox", { name: t("auth.register.password"), exact: true })
+      .fill(bootstrap.password);
+    await page
+      .getByRole("textbox", { name: t("auth.register.confirmPassword"), exact: true })
       .fill(bootstrap.password);
     const setupResponsePromise = page.waitForResponse(
       (response) =>

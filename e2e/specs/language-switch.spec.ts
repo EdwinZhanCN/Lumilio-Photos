@@ -66,14 +66,19 @@ test("@smoke the interface switches to 中文 with the registry terms and back t
   const addRepository = tz("storagePanel.action.addRepository");
   expect(addRepository).toContain(TERMS.repository.zh);
   await expect(page.getByRole("button", { name: addRepository, exact: true })).toBeVisible();
-  await expect(page.getByText(TERMS.storageLocation.zh).first()).toBeVisible();
+  await expect(
+    page.getByText(TERMS.storageLocation.zh).filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(currentSidebarLink(page, tz("shell.nav.settings"))).toBeVisible();
   await expectNoRawKeys(page);
 
   // Photos.
   await page.goto("/assets");
   await expect(
-    page.getByLabel(tz("assets.assetsPageHeader.scope.title")).filter({ visible: true }).first(),
+    page
+      .getByRole("combobox", { name: tz("assets.assetsPageHeader.scope.title") })
+      .filter({ visible: true })
+      .first(),
   ).toBeVisible();
   await expect(sidebarLink(page, tz("shell.nav.assets"))).toBeVisible();
   await expectNoRawKeys(page);

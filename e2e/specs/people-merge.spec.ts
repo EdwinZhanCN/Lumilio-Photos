@@ -10,7 +10,7 @@ import {
   uniqueJpeg,
 } from "../support/assets";
 import { t } from "../support/i18n";
-import type { components } from "../../src/lib/http-commons/schema.d.ts";
+import type { components } from "../../client/packages/api/src/schema.d.ts";
 
 type Upload = components["schemas"]["UploadResponseDTO"];
 type Operations = components["schemas"]["UploadOperationStatusResponseDTO"];
@@ -189,7 +189,7 @@ test("@people two recognised people merge into one through the edit dialog", asy
     const dialog = page.getByRole("dialog", { name: t("people.merge.title") });
     await expect(dialog).toBeVisible();
     await dialog
-      .getByRole("searchbox", { name: t("people.picker.searchPlaceholder") })
+      .getByRole("textbox", { name: t("people.picker.searchPlaceholder") })
       .fill(sourceName);
     // The option is named by the avatar and the name; the name is unique per attempt.
     await dialog.getByRole("checkbox", { name: sourceName }).check();
