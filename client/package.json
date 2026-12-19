@@ -2,7 +2,7 @@
   "name": "lumilio-client",
   "private": true,
   "type": "module",
-  "description": "Lumilio Photos on nsh 0.10 (docs/exec-plans/active/frontend-nsh-rewrite.md). Commands: client/taskfile.yml.",
+  "description": "The Lumilio Photos client, an nsh app. Commands: client/taskfile.yml; architecture: client/ARCHITECTURE.md.",
   "dependencies": {
     "@fontsource/caveat": "5.3.0",
     "@fontsource/inter": "5.3.0",
