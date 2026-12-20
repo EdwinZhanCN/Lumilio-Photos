@@ -100,12 +100,16 @@ test("@library located photos show as clustered photo markers that open the phot
   await more.click();
   await page.getByRole("menuitem", { name: t("exportModal.addToAlbum"), exact: true }).click();
   // Each album is a row named by the album, with its own Add.
-  await page
-    .getByRole("dialog", { name: t("assets.assetsPageHeader.addToAlbumModal.title") })
+  const addToAlbum = page.getByRole("dialog", { name: t("assets.assetsPageHeader.addToAlbumModal.title") });
+  await addToAlbum
     .getByRole("listitem")
     .filter({ hasText: `Map ${stamp}` })
     .getByRole("button", { name: t("assets.viewer.addToAlbum"), exact: true })
     .click();
+  // Added, the dialog closes. It leaves the page (and the browser history it
+  // came in with) before the next full navigation, which it would otherwise
+  // abort.
+  await expect(addToAlbum).toHaveCount(0);
   await expect
     .poll(async () => {
       const listed = (await (await request.post("/api/v1/assets/list", { headers: auth, data: { filter: { album_id: album.album_id }, pagination: { limit: 10, offset: 0 } } })).json()) as { items?: { media_item?: { primary_asset?: { asset_id: string } } }[] };
