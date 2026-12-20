@@ -58,9 +58,10 @@ const (
 	// BootstrapNotImplemented: a route the bootstrap router has no handler for
 	// (DESIGN 9.1). 501.
 	BootstrapNotImplemented Code = "bootstrap/not-implemented"
-	// AssetForbidden: another user's asset answers 403 where an unknown id
-	// answers 404 (B8). BUG(port): the id's existence is disclosed.
-	AssetForbidden Code = "asset/forbidden"
+	// OutOfScope: a resource of another user the caller may not use (an
+	// Asset, its media, an album). 404, as an unknown id answers, so the
+	// answer does not say that the id exists.
+	OutOfScope Code = "auth/out-of-scope"
 	// CloudCredentialNotFound: a cloud operation naming a credential, an
 	// import run or a Repository that does not exist. 404.
 	CloudCredentialNotFound Code = "cloud/credential-not-found"
@@ -319,7 +320,7 @@ func allRows() []Row {
 
 		untyped(CatalogBusy, s503, RetryAfter{Kind: RetryFixed, Seconds: 5}),
 		untyped(BootstrapNotImplemented, 501, RetryAfter{}),
-		untyped(AssetForbidden, 403, RetryAfter{}),
+		untyped(OutOfScope, 404, RetryAfter{}),
 		untyped(CloudCredentialNotFound, 404, RetryAfter{}),
 		untyped(AuthPasskeyNotFound, 404, RetryAfter{}),
 		untyped(UserAvatarInvalid, 400, RetryAfter{}),

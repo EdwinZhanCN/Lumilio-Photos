@@ -31,7 +31,7 @@ func TestImpactCountsPresentFilesOnceEachAssetAndAuthorizesFirst(t *testing.T) {
 	}
 	_, err = r.svc.Impact(r.dl(), r.bobCaller(), []id.ID{a.Asset})
 	var refusal problem.Refusal
-	if !errors.As(err, &refusal) || refusal.Code != problem.AuthPermissionDenied {
+	if !errors.As(err, &refusal) || refusal.Code != problem.OutOfScope {
 		t.Fatalf("another user's: %v", err)
 	}
 	got, err = r.svc.Impact(r.dl(), r.admin(), nil)

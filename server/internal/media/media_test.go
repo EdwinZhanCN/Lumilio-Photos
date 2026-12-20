@@ -235,9 +235,9 @@ func TestAccessCells(t *testing.T) {
 	}
 	cells := map[string]want{
 		"owner session":       {true, true, "", ""},
-		"other session":       {true, true, "", problem.AboutForbidden},
+		"other session":       {true, true, "", problem.OutOfScope},
 		"admin session":       {true, true, "", ""},
-		"session beats token": {true, true, "", problem.AboutForbidden},
+		"session beats token": {true, true, "", problem.OutOfScope},
 		"token only":          {true, false, "tok", ""},
 		"padded token":        {true, false, "tok", ""},
 		"blank token":         {false, false, "", ""},
@@ -271,7 +271,7 @@ func TestAccessCells(t *testing.T) {
 	for _, c := range []struct {
 		s    Subject
 		want problem.Code
-	}{{Subject{User: owned}, ""}, {Subject{User: other}, problem.AboutForbidden}, {Subject{User: other, Admin: true}, ""}} {
+	}{{Subject{User: owned}, ""}, {Subject{User: other}, problem.OutOfScope}, {Subject{User: other, Admin: true}, ""}} {
 		err := Permit(owned, c.s)
 		if c.want == "" && err != nil || c.want != "" && (err == nil || code(t, err) != c.want) {
 			t.Errorf("Permit(%+v) = %v", c.s, err)
