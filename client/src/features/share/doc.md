@@ -23,4 +23,5 @@ flowchart LR
 [createShareLink](./api.ts), [shareEvent](./api.ts), [listShareLinks](./api.ts),
 [extendShareLink](./api.ts), [revokeShareLink](./api.ts), [deleteShareLink](./api.ts),
 [loadPublicShare](./api.ts) and [loadPublicAssets](./api.ts). The public page lays its
-assets out in [justifiedRows](./justifiedRows.ts); its Download posts for the archive.
+assets out in [justifiedRows](./justifiedRows.ts); its Download, offered when the link
+allows downloads and originals, posts for the archive of originals.

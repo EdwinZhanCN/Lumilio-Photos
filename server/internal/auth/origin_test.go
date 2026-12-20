@@ -59,14 +59,15 @@ func TestOriginResolvesTargetAndClient(t *testing.T) {
 	}
 }
 
-// BUG(port) B21: the forwarded host and scheme are believed from any peer.
-func TestOriginBelievesForwardedHeadersFromAnyPeer(t *testing.T) {
+// A trusted proxy's forwarded host and scheme name the target origin:
+// Forwarded first, then X-Forwarded-*, the first valid candidate of each.
+func TestOriginBelievesForwardedHeadersFromATrustedProxy(t *testing.T) {
 	c := originCfg()
-	r := RequestFacts{RemoteAddr: "203.0.113.9:1", Host: "internal:8080",
+	r := RequestFacts{RemoteAddr: "10.1.1.1:1", Host: "internal:8080",
 		XForwardedProto: []string{"https"}, XForwardedHost: []string{"photos.example.com"}}
 	got, err := Origin(r, c)
 	if err != nil || got.TargetOrigin != "https://photos.example.com" {
-		t.Fatalf("an untrusted peer's X-Forwarded-* is read (B21): %+v %v", got, err)
+		t.Fatalf("a trusted proxy's X-Forwarded-* is read: %+v %v", got, err)
 	}
 	r.Forwarded = []string{`for=1.2.3.4;proto=http;host="forwarded.example.com"`}
 	got, _ = Origin(r, c)
@@ -78,6 +79,59 @@ func TestOriginBelievesForwardedHeadersFromAnyPeer(t *testing.T) {
 	got, _ = Origin(r, c)
 	if got.TargetOrigin != "https://good.example.com" {
 		t.Fatalf("the first valid candidate is taken: %+v", got)
+	}
+}
+
+// A peer outside the trusted proxies cannot name the scheme or the host of the
+// request (ADR 6.4): its Forwarded, X-Forwarded-Proto and X-Forwarded-Host are
+// ignored, and the target origin is the connection's own scheme and Host.
+func TestOriginIgnoresForwardedHeadersFromAnUntrustedPeer(t *testing.T) {
+	c := originCfg()
+	spoof := func(r RequestFacts) RequestFacts {
+		r.Forwarded = []string{`for=1.2.3.4;proto=https;host="evil.example"`}
+		r.XForwardedProto = []string{"https"}
+		r.XForwardedHost = []string{"evil.example"}
+		r.XForwardedFor = "1.2.3.4"
+		return r
+	}
+	for _, tc := range []struct {
+		name string
+		r    RequestFacts
+		want string
+	}{
+		{"LAN peer over http", spoof(RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "192.168.1.2:6680"}), "http://192.168.1.2:6680"},
+		{"LAN peer with only X-Forwarded-*", RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "192.168.1.2:6680",
+			XForwardedProto: []string{"https"}, XForwardedHost: []string{"evil.example"}}, "http://192.168.1.2:6680"},
+		{"LAN peer with only Forwarded", RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "192.168.1.2:6680",
+			Forwarded: []string{`proto=https;host=evil.example`}}, "http://192.168.1.2:6680"},
+		{"public peer over TLS", spoof(RequestFacts{RemoteAddr: "203.0.113.9:1", Host: "photos.example.com", TLS: true}), "https://photos.example.com"},
+	} {
+		got, err := Origin(tc.r, c)
+		if err != nil || got.TargetOrigin != tc.want || got.ClientIP != got.PeerIP {
+			t.Errorf("%s: %+v %v, want target %s and the peer as client", tc.name, got, err, tc.want)
+		}
+	}
+
+	// On plain HTTP the same-origin refresh cookie stays Lax and not Secure
+	// (ADR 6.5), whatever scheme an untrusted peer claims.
+	lan := spoof(RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "192.168.1.2:6680", Origin: []string{"http://192.168.1.2:6680"}})
+	got, err := Origin(lan, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode, secure, err := CookiePolicy(got); mode != SameSiteLax || secure || err != nil {
+		t.Errorf("cookie on LAN http: %v secure=%v %v", mode, secure, err)
+	}
+	if got.IsSecureContext || got.IsSecureForPasskey {
+		t.Errorf("a claimed https does not make LAN http a secure context: %+v", got)
+	}
+
+	// A page of another site cannot pass the session-origin gate by naming its
+	// own host and scheme in forwarded headers.
+	evil := spoof(RequestFacts{RemoteAddr: "192.168.1.5:5000", Host: "192.168.1.2:6680", Origin: []string{"https://evil.example"}})
+	got, _ = Origin(evil, c)
+	if err := TrustedSessionOrigin(evil, &got, c); !errors.Is(err, ErrUntrustedOrigin) {
+		t.Errorf("a spoofed target origin passed the session-origin gate: %+v %v", got, err)
 	}
 }
 

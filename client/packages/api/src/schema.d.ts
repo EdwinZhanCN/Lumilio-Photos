@@ -12986,7 +12986,7 @@ export interface paths {
         put?: never;
         /**
          * Download public share
-         * @description Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download to be enabled.
+         * @description Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download and include_originals to both be enabled.
          */
         post: {
             parameters: {
@@ -13013,7 +13013,7 @@ export interface paths {
                         "application/zip": string;
                     };
                 };
-                /** @description Downloads are not enabled for this share */
+                /** @description Original downloads are not enabled for this share */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -20446,7 +20446,7 @@ export interface components {
             description?: string;
             /** Format: date-time */
             expires_at: string;
-            /** @description Whether per-asset original downloads are available; the original operation requires both this and allow_download. A policy flag, not sensitive. */
+            /** @description Whether original downloads are available; the original and download operations require both this and allow_download. A policy flag, not sensitive. */
             include_originals: boolean;
             title: string;
         };
