@@ -45,7 +45,13 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
       return element;
     } as unknown as typeof Audio;
   });
-  const newest = <T>(read: string) => page.evaluate((source) => new Function("element", `return ${source}`)((window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)) as T, read);
+  // undefined until the page has made an Audio element (a reload starts the
+  // list again), so a poll waits for one instead of failing on it.
+  const newest = <T>(read: string) =>
+    page.evaluate((source) => {
+      const element = (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1);
+      return element ? (new Function("element", `return ${source}`)(element) as T) : undefined;
+    }, read);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   // A track row's actions are in its More menu.
@@ -57,6 +63,8 @@ test("@library the artist page plays the artist, the dock sets volume and repeat
       .getByRole("button", { name: t("music.actions.more"), exact: true })
       .click();
     await page.getByRole("menuitem", { name: item, exact: true }).click();
+    // The menu leaves with a transition; the next menu opens after it is gone.
+    await expect(page.getByRole("menuitem", { name: item, exact: true })).toHaveCount(0);
   };
   await page.goto("/music");
   await page.getByRole("tab", { name: t("music.views.artists"), exact: true }).click();
