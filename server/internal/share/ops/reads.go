@@ -342,24 +342,20 @@ type Download struct {
 }
 
 // ArchiveTargets is POST /public/shares/{token}/download up to its loop: the
-// grant read by the token, a share without downloads refused (403), and the
-// Assets it names: without a subset the whole snapshot in its own order; with
-// one, the ids of it that name an Asset of the share, in the order asked, each
-// at most maxTargetRepeats times (Targets; a malformed id or an id outside the
-// share is skipped) (legacy: public.go:342-366; amendment 569). dl bounds the grant's read only.
+// grant read by the token, a share that does not allow originals refused
+// (403, originalsAllowed: the zip holds originals), and the Assets it names:
+// without a subset the whole snapshot in its own order; with one, the ids of
+// it that name an Asset of the share, in the order asked, each at most
+// maxTargetRepeats times (Targets; a malformed id or an id outside the share
+// is skipped) (amendment 569). dl bounds the grant's read only.
 func (s *Reads) ArchiveTargets(r *catalog.Reader, dl wait.Deadline, token string, subset []string) (Download, error) {
 	g, err := s.grant(r, dl, token)
 	if err != nil {
 		return Download{}, err
 	}
-	if !g.Link().AllowDownload {
-		return Download{}, problem.Refuse(problem.AboutForbidden, errors.New("downloads are not enabled for this share"))
+	if !originalsAllowed(g.Link()) {
+		return Download{}, problem.Refuse(problem.AboutForbidden, errors.New("original downloads are not enabled for this share"))
 	}
-	// BUG(port): B-566e. A link with allow_download and without
-	// include_originals still zips the originals, as the old download did
-	// (legacy: public.go:346-348); refusing it changes the recorded 200 of
-	// share-public-refusals "download-only: download". The owner's (DESIGN
-	// 9.5, 15, amendment 566).
 	return Download{grant: g, Targets: Targets(g.Link(), subset)}, nil
 }
 

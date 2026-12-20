@@ -12,8 +12,8 @@ import (
 // The origin policy (DESIGN 9.2): which origin passkeys are offered for,
 // whether the refresh cookie is Secure and which site it is for, which
 // forwarded headers are believed, and whether a session-changing request
-// comes from a trusted origin. One pure function reads every one of them, so
-// that B21 can be tightened in one place.
+// comes from a trusted origin. One pure function reads every one of them.
+// Forwarded headers are believed only from a peer inside the trusted proxies.
 
 var (
 	ErrInvalidPeerAddress   = errors.New("invalid immediate peer address")
@@ -29,7 +29,9 @@ type OriginNormalizer func(raw string) (string, *url.URL, error)
 // OriginConfig is what the policy reads of the manifest.
 type OriginConfig struct {
 	PasskeyEnabled bool
-	// TrustedProxies are the prefixes whose peers' X-Forwarded-For is read.
+	// TrustedProxies are the prefixes whose peers' forwarded headers are read:
+	// Forwarded, X-Forwarded-Proto and X-Forwarded-Host for the target origin,
+	// X-Forwarded-For for the client address. Any other peer's are ignored.
 	TrustedProxies []netip.Prefix
 	// CORSAllowed are the normalized origins credentialed requests may come from.
 	CORSAllowed []string
@@ -72,25 +74,23 @@ const (
 )
 
 // Origin resolves the facts of one request: the peer and client address, the
-// origin the request was made to (from the forwarded headers when present),
-// the browser's origin, and whether passkeys are offered for it.
-//
-// BUG(port): X-Forwarded-Host, X-Forwarded-Proto and Forwarded are believed
-// from any peer, not only from a trusted proxy (B21, `legacy:
-// server/internal/api/httporigin/policy.go:requestTargetOrigin`); only
-// X-Forwarded-For is gated on the proxy list. The recording the scenario
-// `auth-origin-policy` pins this.
+// origin the request was made to, the browser's origin, and whether passkeys
+// are offered for it. When the peer is a trusted proxy, the target origin
+// comes from its forwarded headers and the client address from its
+// X-Forwarded-For; from any other peer they are ignored, and the target
+// origin is the connection's own scheme and Host.
 func Origin(r RequestFacts, c OriginConfig) (OriginContext, error) {
 	peer, err := parseAddr(r.RemoteAddr)
 	if err != nil {
 		return OriginContext{}, fmt.Errorf("%w: %w", ErrInvalidPeerAddress, err)
 	}
-	target, err := targetOrigin(r, c)
+	proxied := c.trusted(peer)
+	target, err := targetOrigin(r, proxied, c)
 	if err != nil {
 		return OriginContext{PeerIP: peer, ClientIP: peer}, err
 	}
 	ctx := OriginContext{PeerIP: peer, ClientIP: peer, TargetOrigin: target}
-	if c.trusted(peer) {
+	if proxied {
 		ctx.ClientIP = forwardedClientIP(r.XForwardedFor, peer, c)
 	}
 	ctx.BrowserOrigin = ctx.TargetOrigin
@@ -256,22 +256,27 @@ func parseAddr(value string) (netip.Addr, error) {
 	return a.Unmap(), nil
 }
 
-func targetOrigin(r RequestFacts, c OriginConfig) (string, error) {
-	direct := "http"
-	if r.TLS {
-		direct = "https"
+// targetOrigin is the origin the request was made to: the connection's scheme
+// and Host, or, when proxied (the peer is a trusted proxy), the scheme and host
+// its Forwarded or X-Forwarded-* headers name, Forwarded first.
+func targetOrigin(r RequestFacts, proxied bool, c OriginConfig) (string, error) {
+	scheme, host := "", ""
+	if proxied {
+		valid := func(v string) bool { _, _, err := c.Normalize("http://" + strings.TrimSpace(v)); return err == nil }
+		scheme = forwardedParameter(r.Forwarded, "proto", validScheme)
+		if scheme == "" {
+			scheme = firstCandidate(r.XForwardedProto, validScheme)
+		}
+		host = forwardedParameter(r.Forwarded, "host", valid)
+		if host == "" {
+			host = firstCandidate(r.XForwardedHost, valid)
+		}
 	}
-	valid := func(v string) bool { _, _, err := c.Normalize("http://" + strings.TrimSpace(v)); return err == nil }
-	scheme := forwardedParameter(r.Forwarded, "proto", validScheme)
 	if scheme == "" {
-		scheme = firstCandidate(r.XForwardedProto, validScheme)
-	}
-	if scheme == "" {
-		scheme = direct
-	}
-	host := forwardedParameter(r.Forwarded, "host", valid)
-	if host == "" {
-		host = firstCandidate(r.XForwardedHost, valid)
+		scheme = "http"
+		if r.TLS {
+			scheme = "https"
+		}
 	}
 	if host == "" {
 		host = strings.TrimSpace(r.Host)

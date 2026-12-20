@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/netip"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	authops "lumilio.dev/server/internal/auth/ops"
 	authstore "lumilio.dev/server/internal/auth/store"
 	"lumilio.dev/server/internal/catalog"
+	"lumilio.dev/server/internal/config"
 	"lumilio.dev/server/internal/httpapi"
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/id"
@@ -111,5 +113,24 @@ func TestExpiredSessionOnARequirePrincipalRouteIsAuthenticationRequired(t *testi
 	rec := serveAs(h, "GET", path, sess.AccessToken, "")
 	if rec.Code != 401 || !strings.Contains(rec.Body.String(), `"type":"https://lumilio.org/problems/auth/authentication-required"`) {
 		t.Errorf("after expiry: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// The wired origin policy takes its trusted proxies from
+// server.proxy.trusted_cidrs: a LAN peer's forwarded scheme and host are
+// ignored, a trusted proxy's name the target origin (ADR 6.4).
+func TestTheWiredOriginPolicyBelievesForwardedHeadersOnlyFromTrustedCIDRs(t *testing.T) {
+	var cfg config.Config
+	cfg.Server.Proxy.TrustedCIDRs = []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
+	pol := originPolicy(originConfig(cfg))
+	f := httpapi.Facts{RemoteAddr: "192.168.1.5:5000", Host: "192.168.1.2:6680",
+		Forwarded: []string{"proto=https;host=photos.example.com"}, XForwardedProto: []string{"https"},
+		XForwardedHost: []string{"photos.example.com"}, XForwardedFor: "203.0.113.7"}
+	if o, err := pol.Resolve(f); err != nil || o.TargetOrigin != "http://192.168.1.2:6680" || o.ClientIP.String() != "192.168.1.5" {
+		t.Errorf("LAN peer: %+v %v", o, err)
+	}
+	f.RemoteAddr = "127.0.0.1:5000"
+	if o, err := pol.Resolve(f); err != nil || o.TargetOrigin != "https://photos.example.com" || o.ClientIP.String() != "203.0.113.7" {
+		t.Errorf("trusted proxy: %+v %v", o, err)
 	}
 }

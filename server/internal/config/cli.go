@@ -51,7 +51,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	stateDir := flags.String("state-dir", "", "application state path (uses the profile default when empty)")
 	storageDir := flags.String("storage-dir", "", "media storage path (uses the profile default when empty)")
 	var trusted repeatedStrings
-	flags.Var(&trusted, "trusted-proxy", "proxy CIDR trusted for client-IP recovery (repeatable)")
+	flags.Var(&trusted, "trusted-proxy", "proxy CIDR whose forwarded host, scheme and client IP are believed (repeatable)")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -167,7 +167,7 @@ func writeReport(out io.Writer, cfg Config) {
 	outln(out, "passkey RP ID: derived from each secure browser origin")
 	outf(out, "application listener: %s\n", cfg.Server.Listen)
 	if len(cfg.Server.Proxy.TrustedCIDRs) != 0 {
-		outf(out, "trusted client-IP proxy CIDRs: %s\n", prefixesString(cfg.Server.Proxy.TrustedCIDRs))
+		outf(out, "trusted proxy CIDRs (forwarded host, scheme and client IP): %s\n", prefixesString(cfg.Server.Proxy.TrustedCIDRs))
 	}
 	outln(out, "security warning: the listener speaks plaintext HTTP; outside local development or an accepted LAN, put an HTTPS reverse proxy in front of it")
 }
