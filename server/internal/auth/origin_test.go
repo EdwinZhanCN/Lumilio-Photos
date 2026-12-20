@@ -135,6 +135,66 @@ func TestOriginIgnoresForwardedHeadersFromAnUntrustedPeer(t *testing.T) {
 	}
 }
 
+// The context says when forwarded headers were ignored: any of the four,
+// from a peer outside the trusted proxies. A trusted proxy's, a blank
+// header and a request without one are not ignored ones.
+func TestOriginSaysWhenForwardedHeadersWereIgnored(t *testing.T) {
+	c := originCfg()
+	for _, tc := range []struct {
+		name    string
+		r       RequestFacts
+		ignored bool
+		headers []string
+	}{
+		{"untrusted, none", RequestFacts{RemoteAddr: "192.168.1.5:1", Host: "h"}, false, nil},
+		{"untrusted, blank", RequestFacts{RemoteAddr: "192.168.1.5:1", Host: "h", Forwarded: []string{" "}, XForwardedFor: " "}, false, nil},
+		{"untrusted, X-Forwarded-For only", RequestFacts{RemoteAddr: "192.168.1.5:1", Host: "h", XForwardedFor: "1.2.3.4"}, true, []string{"X-Forwarded-For"}},
+		{"untrusted, Forwarded and X-Forwarded-Host", RequestFacts{RemoteAddr: "192.168.1.5:1", Host: "h",
+			Forwarded: []string{"proto=https"}, XForwardedHost: []string{"x"}}, true, []string{"Forwarded", "X-Forwarded-Host"}},
+		{"trusted proxy", RequestFacts{RemoteAddr: "10.1.1.1:1", Host: "h", XForwardedProto: []string{"https"}}, false, []string{"X-Forwarded-Proto"}},
+	} {
+		got, err := Origin(tc.r, c)
+		if err != nil || got.ForwardedIgnored != tc.ignored {
+			t.Errorf("%s: %+v %v, want ignored=%v", tc.name, got, err, tc.ignored)
+		}
+		if h := ForwardedHeaders(tc.r); strings.Join(h, ",") != strings.Join(tc.headers, ",") {
+			t.Errorf("%s: headers %q, want %q", tc.name, h, tc.headers)
+		}
+	}
+}
+
+// When a session-changing request's origin is not the target and its
+// forwarded headers were ignored, the refusal names both origins, the peer
+// and the fix; otherwise it is the bare refusal. Either way it is refused.
+func TestTrustedSessionOriginNamesTheProxyFix(t *testing.T) {
+	c := originCfg()
+	behind := RequestFacts{RemoteAddr: "172.18.0.5:41000", Host: "photos.example.com",
+		Origin: []string{"https://photos.example.com"}, XForwardedProto: []string{"https"}}
+	got, err := Origin(behind, c)
+	if err != nil || got.TargetOrigin != "http://photos.example.com" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	err = TrustedSessionOrigin(behind, &got, c)
+	want := "request origin is not trusted: origin https://photos.example.com is not the target origin http://photos.example.com; " +
+		"the X-Forwarded-Proto headers from 172.18.0.5 were ignored because it is not a trusted proxy; " +
+		"if it is your reverse proxy, add its address to server.proxy.trusted_cidrs (lumilio-server config init --trusted-proxy <cidr>)"
+	if !errors.Is(err, ErrUntrustedOrigin) || err.Error() != want {
+		t.Errorf("behind an untrusted proxy:\n got %v\nwant %s", err, want)
+	}
+
+	plain := RequestFacts{RemoteAddr: "192.168.1.5:1", Host: "photos.example.com", Origin: []string{"https://evil.example"}}
+	got, _ = Origin(plain, c)
+	if err := TrustedSessionOrigin(plain, &got, c); !errors.Is(err, ErrUntrustedOrigin) || err.Error() != ErrUntrustedOrigin.Error() {
+		t.Errorf("a stranger without forwarded headers gets the bare refusal: %v", err)
+	}
+
+	same := RequestFacts{RemoteAddr: "192.168.1.5:1", Host: "photos.example.com", Origin: []string{"http://photos.example.com"}, XForwardedFor: "1.2.3.4"}
+	got, _ = Origin(same, c)
+	if err := TrustedSessionOrigin(same, &got, c); err != nil {
+		t.Errorf("an ignored header does not refuse a same-origin request: %v", err)
+	}
+}
+
 func TestOriginClientIPOnlyFromTrustedProxies(t *testing.T) {
 	c := originCfg()
 	r := RequestFacts{RemoteAddr: "10.1.1.1:1", Host: "h", XForwardedFor: "198.51.100.7, 10.2.2.2"}

@@ -81,6 +81,17 @@ deleted; its history is in git.
   offline or air-gapped server, or behind a strict CSP, `/api/docs` is blank;
   `/api/openapi.json` is unaffected.
 
+## Documentation
+
+- **The user manual does not explain trusted proxies.** Owner: `site/docs`
+  (frozen; change it when the freeze ends). The server believes `Forwarded`
+  and `X-Forwarded-*` only from `server.proxy.trusted_cidrs`, so a
+  `docker-http` install behind its own HTTPS reverse proxy must list that
+  proxy (`lumilio-server config init --trusted-proxy <cidr>`) or sign-in is
+  refused. The installation pages and the HTTPS / reverse-proxy pages, in
+  `en` and `zh-cn`, must say so; until then only `server/README.md` and the
+  release notes (`docs/releases/unreleased*.md`) do.
+
 ## Browser E2E
 
 - **Video semantic E2E does not prove reprocess completion or persisted
