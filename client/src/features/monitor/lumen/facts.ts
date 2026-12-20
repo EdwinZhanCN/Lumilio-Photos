@@ -4,7 +4,7 @@
 // whether it is loading, failed or ready, and a failure keeps the last facts.
 import type { components } from "lumilio-api";
 import { api } from "../../../lib/session";
-import type { LumenCapability, LumenCoverage, LumenFactStatus, LumenNodeFact } from "./types";
+import type { LumenCapability, LumenCoverage, LumenNodeFact } from "./types";
 
 type Schemas = components["schemas"];
 type NodeRuntime = Schemas["LumenNodeRuntimeDTO"];

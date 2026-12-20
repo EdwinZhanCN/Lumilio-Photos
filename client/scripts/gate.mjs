@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 const client = join(fileURLToPath(import.meta.url), "..", "..");
 
@@ -239,7 +240,7 @@ function strict(command) {
   let warnings = 0;
   let allowed = 0;
   const inspect = (line) => {
-    const plain = line.replace(/\x1b\[[0-9;]*m/g, "").trim();
+    const plain = stripVTControlCharacters(line).trim();
     if (!/^warn(?:ing)?\b/i.test(plain)) return;
     if (allowedWarnings.some((pattern) => pattern.test(plain))) allowed++;
     else warnings++;

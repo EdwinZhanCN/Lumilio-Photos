@@ -212,10 +212,6 @@ export function AssetsPage(props: {
     }
     jumped.set(bucket.offset > 0 ? bucket : null);
   }
-  const search = () => {
-    const value = params().toString();
-    return value ? `?${value}` : "";
-  };
   // The page's query without a viewer's semantic match time (web/'s t_ms).
   const searchWithout = () => {
     const next = new URLSearchParams(params());

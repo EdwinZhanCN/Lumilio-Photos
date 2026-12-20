@@ -477,7 +477,7 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
             value={shownDescription()}
             onCommit={(next) =>
               void edit(next, description, () => updateDescription(props.asset.asset_id, next), {
-                specific_metadata: { ...(props.asset.specific_metadata ?? {}), description: next } as Asset["specific_metadata"],
+                specific_metadata: { ...props.asset.specific_metadata, description: next } as Asset["specific_metadata"],
               })
             }
           />

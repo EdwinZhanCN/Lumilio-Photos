@@ -98,9 +98,9 @@ test("the map shows the photographs where it looks, and a marker selects them", 
   });
   // The map reports where it looks: the photographs there become its markers.
   await app.nativeEvent("id:places-map", "viewport", { west: 135, south: 34.5, east: 136.5, north: 35.5, lat: 35, lng: 135.75, zoom: 10 });
-  await app.waitUntil(() => (app.nativeProps("id:places-map")?.props as { photos: unknown[] }).photos.length === 2);
+  await app.waitUntil(() => (app.nativeProps("id:places-map")!.props as { photos: unknown[] }).photos.length === 2);
   expect(boxes).toEqual(["135,34.5,136.5,35.5"]);
-  expect((app.nativeProps("id:places-map")?.props as { photos: { id: string; title: string }[] }).photos.map((p) => p.title)).toEqual(["temple.jpg", "garden.jpg"]);
+  expect((app.nativeProps("id:places-map")!.props as { photos: { id: string; title: string }[] }).photos.map((p) => p.title)).toEqual(["temple.jpg", "garden.jpg"]);
   await app.waitFor("label:temple.jpg");
   // A marker selects its photographs: the panel lists only those, named by
   // the place within 0.02° of them.

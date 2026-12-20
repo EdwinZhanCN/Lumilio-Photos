@@ -1,7 +1,7 @@
 // web/'s RemoveRepositoryModal and RenameRepositoryModal. Remove shows what it
 // touches (the Server's removal impact) and needs the name typed; the files
 // stay on disk. Rename changes the display name only.
-import { signal, Text, View } from "nsh";
+import { signal, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Field, Skeleton } from "lumilio-ui";
 import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";

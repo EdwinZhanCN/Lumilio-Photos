@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "features");
 const check = process.argv.includes("--check");
 const problems = [];
-let stale = 0;
 
 const resolve = (dir, specifier) => {
   for (const candidate of [specifier, `${specifier}.ts`, `${specifier}.tsx`, `${specifier}/index.ts`]) if (existsSync(join(dir, candidate))) return candidate;
@@ -74,10 +73,8 @@ for (const name of (await readdir(root, { withFileTypes: true })).filter((entry)
   const out = join(dir, "doc.md");
   const current = existsSync(out) ? await readFile(out, "utf8") : null;
   if (current !== rendered) {
-    if (check) {
-      stale++;
-      problems.push(`${relative(join(root, "..", ".."), out)}: stale (run node scripts/docs.mjs)`);
-    } else await writeFile(out, rendered);
+    if (check) problems.push(`${relative(join(root, "..", ".."), out)}: stale (run node scripts/docs.mjs)`);
+    else await writeFile(out, rendered);
   }
 }
 
