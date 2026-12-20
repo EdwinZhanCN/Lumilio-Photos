@@ -38,6 +38,31 @@ deleted; its history is in git.
   offline or air-gapped server, or behind a strict CSP, `/api/docs` is blank;
   `/api/openapi.json` is unaffected.
 
+## Client
+
+- **Hashing and Studio's CPU develop run only in the web host, so a native
+  build cannot upload or export from Studio.** Owner:
+  `client/host/crates/blake3-wasm` and `client/host/crates/studio-wasm`,
+  behind the host calls `files.hash`, `studio.sample` and `studio.export`
+  (`client/src/platform/hash.ts`, `client/src/platform/download.ts`). Both are
+  wasm-bindgen crates that only the web host's workers load
+  (`client/host/src/host.js`); `hashFile` throws on any platform but web, and
+  no native host implements the two Studio calls. The fix follows
+  `client/crates/timeline-core` and `client/ext/lumilio-timeline`: move both
+  into `client/crates/` as core crates with no nsh or wasm-bindgen types, keep
+  thin wasm builds for the web host, and add `ext/` crates that answer the
+  same calls natively (hashing streams the file in Rust). The CPU develop has
+  no tests and nothing compares it with the preview shader
+  (`client/src/features/studio/develop.wgsl`); add a parity test when it
+  moves. The BLAKE3 build is also scalar: `blake3` lacks its `wasm32_simd`
+  feature and `task client:wasm` builds without `+simd128`, so hashing runs
+  at about 560 MiB/s where SIMD reaches about 1250 MiB/s (one thread, 1 GiB,
+  2.1 GHz Xeon under node). Enable both when it moves; a SIMD-only module
+  will not load in Safari before 16.4, so either accept that or ship two
+  builds chosen with `WebAssembly.validate`. Cost: the desktop app cannot
+  ship upload or Studio export until this lands, and every web upload hashes
+  at about half the speed it could.
+
 ## Documentation
 
 - **The user manual does not explain trusted proxies.** Owner: `site/docs`
