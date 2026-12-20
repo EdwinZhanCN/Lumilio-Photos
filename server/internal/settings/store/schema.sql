@@ -8,12 +8,8 @@
 CREATE TABLE settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     llm_agent_enabled INTEGER NOT NULL DEFAULT 0 CHECK (llm_agent_enabled IN (0, 1)),
-    -- BUG(port): the old column accepted four of the eight providers; a PATCH
-    -- that passed validation with claude, gemini, qwen or openrouter failed this
-    -- CHECK and answered 500, state unchanged (judge scenario
-    -- settings-llm-key-lifecycle, step "switch provider and new key together";
-    -- legacy: server/migrations/000001_storage_baseline.up.sql:1300).
-    llm_provider TEXT NOT NULL DEFAULT '' CHECK (llm_provider IN ('', 'ark', 'openai', 'deepseek', 'ollama')),
+    -- The eight providers of llm.Providers (INV-65), or none.
+    llm_provider TEXT NOT NULL DEFAULT '' CHECK (llm_provider IN ('', 'ark', 'openai', 'deepseek', 'ollama', 'claude', 'gemini', 'qwen', 'openrouter')),
     llm_model_name TEXT NOT NULL DEFAULT '',
     llm_base_url TEXT NOT NULL DEFAULT '',
     llm_api_key_sealed BLOB,

@@ -132,12 +132,6 @@ func (Settings) Update(sc owner.Scope, by owner.UserID, p settings.Patch, sealed
 }
 
 func write(tx db.Tx, s settings.Settings, sealed []byte) error {
-	// BUG(port): four of the eight providers pass the domain and fail the
-	// column's CHECK in the old server (a 500, nothing written); the refusal is
-	// named before the INSERT (amendment 457).
-	if err := settings.CheckStoredProvider(s.LLM.Provider); err != nil {
-		return err
-	}
 	var by *int64
 	if s.UpdatedBy != nil {
 		v := int64(*s.UpdatedBy)

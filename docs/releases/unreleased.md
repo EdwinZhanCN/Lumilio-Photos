@@ -27,6 +27,9 @@ Nothing yet.
   its file or an album that belongs to someone else answers "not found", as
   for one that does not exist, instead of "permission denied", which told
   that it existed.
+- **Every LLM provider can be chosen.** Claude, Gemini, Qwen and OpenRouter
+  were offered in AI settings but saving them failed; all eight providers
+  are now saved.
 - **A track's release date precision is saved in any letter case.** Editing
   a track with a precision such as "DAY", or a blank one, saves it as "day"
   or "unknown" instead of failing.

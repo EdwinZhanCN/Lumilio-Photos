@@ -113,10 +113,10 @@ func (s *Service) System(r *catalog.Reader, dl wait.Deadline) (View, error) {
 	return View{Settings: st.Settings, Geocoding: st.Geocoding}, nil
 }
 
-// Update is PATCH /settings/system. A refusal is settings.ErrInvalid (400),
-// settings.ErrUnsupportedProvider or settings.ErrAgentIncomplete (the old
-// server answered both 500), settings.ErrProviderNotStored, or the storage's
-// own error. The scope of the geocoding change is the administrator's.
+// Update is PATCH /settings/system. A refusal is settings.ErrInvalid,
+// settings.ErrUnsupportedProvider or settings.ErrAgentIncomplete (each a
+// 400), or the storage's own error. The scope of the geocoding change is the
+// administrator's.
 //
 // A new API key is sealed here, before the transaction begins: the secret key
 // file is read or created and the box's lock taken outside the catalog's write

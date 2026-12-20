@@ -15,12 +15,6 @@ deleted; its history is in git.
   sidecars (none is left); medium is a wrong result or API answer; low is
   cosmetic, unreachable or internal.
   - B7, a client error the server does not answer with its 4xx:
-    - medium: claude, gemini, qwen and openrouter pass validation but the
-      settings column cannot store them, so four of the eight providers
-      cannot be chosen and the PATCH answers 500 (INV-65)
-      (`kernel/problem/rows.go:106`, `settings/http/http.go:211`,
-      `settings/settings.go:26`, `settings/store/schema.sql:11`,
-      `settings/store/settings.go:135`, `settings/store/settings_test.go:163`).
     - low: a face result for an Asset with no active occurrence is a plain
       delivery error, retried until terminal (`people/people.go:77`).
     - low: a rebuild that names no known task is a plain error the handler
@@ -30,10 +24,6 @@ deleted; its history is in git.
   - medium: duplicate detection's 16-bit chunk filter misses photos at
     Hamming distance 4 to 6 whose differing bits fall in all four chunks:
     fewer groups, never a wrong one (`duplicate/detect.go:96`).
-  - medium: search's place channel fails whenever a matching place holds an
-    Asset the filter lets through (SQLite flattens the CTE and refuses
-    `bm25`), so search answers without places; `AS MATERIALIZED` would fix
-    it (`search/compose/search.go:477`, `search/compose/compose_test.go:327`).
   - low (B14): cancelling a finished scan sets its cancel flag
     (`scan/ops/service.go:272`,
     `server/specs/repository-scan/RepositoryScan.tla:223`).

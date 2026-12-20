@@ -208,8 +208,6 @@ func patchSystem(writes Writes, c *httpapi.Call, in *UpdateSystemSettingsInput) 
 		return nil, problem.Refuse(problem.AboutUnauthorized, errors.New("user id not found in context"))
 	}
 	v, err := writes.Update(c.Deadline(wait.WriteForeground), c.Principal.User, in.Body.patch())
-	// BUG(port): a provider the column cannot store answers 500 (row
-	// settings/llm-provider-not-stored).
 	switch {
 	case err == nil:
 	case errors.Is(err, settings.ErrInvalid):
@@ -218,8 +216,6 @@ func patchSystem(writes Writes, c *httpapi.Call, in *UpdateSystemSettingsInput) 
 		return nil, problem.Refuse(problem.SettingsLLMProviderUnsupported, err)
 	case errors.Is(err, settings.ErrAgentIncomplete):
 		return nil, problem.Refuse(problem.SettingsLLMAgentIncomplete, err)
-	case errors.Is(err, settings.ErrProviderNotStored):
-		return nil, problem.Refuse(problem.SettingsLLMProviderNotStored, err)
 	default:
 		return nil, err
 	}
