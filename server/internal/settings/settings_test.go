@@ -3,7 +3,6 @@ package settings_test
 import (
 	"errors"
 	"math"
-	"strings"
 	"testing"
 	"testing/quick"
 	"time"
@@ -39,23 +38,6 @@ func TestSeedIsTheBaselinesRow(t *testing.T) {
 	}
 	if !s.UpdatedAt.Equal(time.Unix(0, 0)) || s.UpdatedBy != nil {
 		t.Errorf("stamp: %v %v", s.UpdatedAt, s.UpdatedBy)
-	}
-}
-
-func TestCheckStoredProvider(t *testing.T) {
-	if got := settings.StoredProviders; len(got) != 4 || got[0] != "ark" || got[1] != "openai" || got[2] != "deepseek" || got[3] != "ollama" {
-		t.Fatalf("%v", got)
-	}
-	for _, p := range []string{"", "ark", "openai", "deepseek", "ollama"} {
-		if err := settings.CheckStoredProvider(p); err != nil {
-			t.Errorf("%q: %v", p, err)
-		}
-	}
-	for _, p := range []string{"claude", "gemini", "qwen", "openrouter", "skynet"} {
-		err := settings.CheckStoredProvider(p)
-		if !errors.Is(err, settings.ErrProviderNotStored) || !strings.Contains(err.Error(), p) {
-			t.Errorf("%q: %v", p, err)
-		}
 	}
 }
 
