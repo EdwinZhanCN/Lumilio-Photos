@@ -6,12 +6,12 @@
 // enabling or disabling it, Passkeys lists and changes them. The photo is
 // chosen on the Assets wall, as an album cover is; the role's View
 // permissions opens PermissionsDialog.
-import { signal, Text, View } from "nsh";
+import { effect, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Field } from "lumilio-ui";
 import { Avatar } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
-import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { LedgerPage, PageActive, PageHeader, Section } from "../../../components/page";
 import { DefinitionList, Group, Row } from "../../../components/ledger";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
@@ -164,7 +164,13 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
       },
       () => mfaFailed.set(true),
     );
-  loadMFA();
+  // The Shell keeps this page mounted, hidden, while the two-factor page
+  // (/mfa) changes the status: read it whenever the page shows, the first
+  // time included. The last answer stays on screen until the next arrives.
+  const shown = PageActive();
+  effect(() => {
+    if (shown()) untracked(loadMFA);
+  });
   void passkeySupportReason().then(support.set, () => null);
   const loading = () => !mfa() && !mfaFailed();
   const totpEnabled = () => Boolean(mfa()?.totp_enabled);
