@@ -10213,6 +10213,14 @@
                             "type": "string"
                         },
                         "type": "array"
+                    },
+                    "version": {
+                        "description": "What the archive holds: the originals or the web versions. Omitted: the originals when the share includes them, else the web versions.",
+                        "enum": [
+                            "original",
+                            "web"
+                        ],
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -10239,7 +10247,7 @@
                         "type": "string"
                     },
                     "include_originals": {
-                        "description": "Whether original downloads are available; the original and download operations require both this and allow_download. A policy flag, not sensitive.",
+                        "description": "Whether original downloads are available; the original operation and a download of originals require both this and allow_download. With allow_download alone, downloads hold web versions. A policy flag, not sensitive.",
                         "type": "boolean"
                     },
                     "title": {
@@ -31529,6 +31537,85 @@
                 ]
             }
         },
+        "/api/v1/public/shares/{token}/assets/{assetId}/web-version": {
+            "get": {
+                "description": "Serve the web version of an asset that belongs to this share as a download: a photo's large WebP, a video's web MP4, an audio's web MP3. Requires allow_download; include_originals is not needed. An asset whose web version has not been produced answers 404: the original is never served in its place.",
+                "parameters": [
+                    {
+                        "description": "Share token",
+                        "in": "path",
+                        "name": "token",
+                        "required": true,
+                        "schema": {
+                            "description": "Share token",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Asset ID",
+                        "in": "path",
+                        "name": "assetId",
+                        "required": true,
+                        "schema": {
+                            "description": "Asset ID",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "audio/mpeg": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            },
+                            "image/webp": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            },
+                            "video/mp4": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "Web version file"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Downloads are not enabled for this share"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Not found, or the asset has no web version yet"
+                    }
+                },
+                "summary": "Download public share asset web version",
+                "tags": [
+                    "public-shares"
+                ]
+            }
+        },
         "/api/v1/public/shares/{token}/assets/{assetId}/web-video": {
             "get": {
                 "description": "Serve the web-optimized video for an asset that belongs to this share.",
@@ -31613,7 +31700,7 @@
         },
         "/api/v1/public/shares/{token}/download": {
             "post": {
-                "description": "Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download and include_originals to both be enabled.",
+                "description": "Serve the share's files (optionally scoped to a subset via asset_ids) as a zip archive. version picks what it holds: original (requires allow_download and include_originals) or web (requires allow_download): each asset's web version, as the web-version operation serves it. An asset whose web version has not been produced is left out of the archive, never replaced by its original. Without version the archive holds the originals when the share includes them and the web versions otherwise. No file to hold answers 404.",
                 "parameters": [
                     {
                         "description": "Share token",
@@ -31648,6 +31735,16 @@
                         },
                         "description": "Zip archive"
                     },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Unknown version"
+                    },
                     "403": {
                         "content": {
                             "application/problem+json": {
@@ -31656,7 +31753,7 @@
                                 }
                             }
                         },
-                        "description": "Original downloads are not enabled for this share"
+                        "description": "Downloads, or original downloads, are not enabled for this share"
                     },
                     "404": {
                         "content": {

@@ -290,24 +290,64 @@ func (w *lateWriter) Header() http.Header {
 // Unwrap lets http.ResponseController reach the connection.
 func (w *lateWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-// Entry is one original of a share's zip: its file name and the places its
-// own Locate read, with that read's cutover.
+// Entry is one file of a share's zip: its file name and the places its own
+// Locate read, with that read's cutover; web, for an archive of web versions,
+// is the web version's Stream, whose file is written in place of the
+// original.
 type Entry struct {
 	filename string
 	located  access.Stamped[mediastore.Located]
+	web      *Stream
 }
 
-// WriteArchive writes the originals of entries to w as a zip archive, each
-// under a name unique in the archive. Each original is opened once, at the
-// first of its places that opens, and its handle is held while it is copied
-// (legacy: assetfiles.WriteZipEntry). The response has begun, so a failure ends
-// the archive where it is and is logged (legacy: the stream's goroutine).
+// each opens the web version of e once, at the first of its places that
+// opens, and hands its content to fn under the handle it was opened with: a
+// photo's thumbnail at its one place, a video's or an audio's web file under
+// the handle of the first place of the original that opens, as serveWeb opens
+// it. The derivative's failure is the answer; the original is never read in
+// its place.
+func (e Entry) each(streams Streams, fn func(io.Reader) error) error {
+	st := *e.web
+	if !st.web {
+		_, err := open(st.at, st.whole, func(repo repofs.Repo, p repofs.Path, seen *media.Observed) error {
+			return streams.WithStream(repo, p, func(f io.ReadSeeker, size, mtimeNs int64) error {
+				media.Observe(seen, size, mtimeNs)
+				return fn(f)
+			})
+		})
+		return err
+	}
+	derivative := st.derivative
+	var failed error
+	if _, err := open(st.at, true, func(repo repofs.Repo, p repofs.Path, seen *media.Observed) error {
+		return streams.WithHandle(repo, func(h repofs.Handle) error {
+			if err := h.Stream(p, func(_ io.ReadSeeker, size, mtimeNs int64) error {
+				media.Observe(seen, size, mtimeNs)
+				return nil
+			}); err != nil {
+				return err
+			}
+			failed = h.Stream(derivative, func(f io.ReadSeeker, _, _ int64) error { return fn(f) })
+			return nil
+		})
+	}); err != nil {
+		return err
+	}
+	return failed
+}
+
+// WriteArchive writes the files of entries to w as a zip archive, each under
+// a name unique in the archive: the originals, or the web versions of an
+// archive of web versions. Each file is opened once, at the first of its
+// places that opens, and its handle is held while it is copied (legacy:
+// assetfiles.WriteZipEntry). The response has begun, so a failure ends the
+// archive where it is and is logged (legacy: the stream's goroutine).
 func (s *Reads) WriteArchive(streams Streams, w io.Writer, entries []Entry) {
 	zw := zip.NewWriter(w)
 	names := media.ArchiveNames{}
 	for _, e := range entries {
 		if err := writeEntry(streams, zw, names, e); err != nil {
-			s.log.Warn("share download: an original was not written to the archive", slog.String("asset", e.located.Value.Asset.String()), slog.Any("err", err))
+			s.log.Warn("share download: a file was not written to the archive", slog.String("asset", e.located.Value.Asset.String()), slog.Any("err", err))
 			_ = zw.Close()
 			return
 		}
@@ -319,6 +359,16 @@ func (s *Reads) WriteArchive(streams Streams, w io.Writer, entries []Entry) {
 
 func writeEntry(streams Streams, zw *zip.Writer, names media.ArchiveNames, e Entry) error {
 	entry := &zipEntry{zw: zw, filename: e.filename, names: names}
+	if e.web != nil {
+		if err := e.each(streams, func(f io.Reader) error {
+			_, err := io.Copy(entry, f)
+			return err
+		}); err != nil {
+			return err
+		}
+		_, err := entry.Write(nil)
+		return err
+	}
 	if _, err := open(targets(e.located), true, func(repo repofs.Repo, p repofs.Path, seen *media.Observed) error {
 		return streams.WithStream(repo, p, func(f io.ReadSeeker, size, mtimeNs int64) error {
 			media.Observe(seen, size, mtimeNs)

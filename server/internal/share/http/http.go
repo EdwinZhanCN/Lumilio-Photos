@@ -44,7 +44,8 @@ type Reads interface {
 	Thumbnail(r *catalog.Reader, dl wait.Deadline, token, raw string, size pipeline.ThumbnailSize) (ops.Stream, error)
 	Web(r *catalog.Reader, streams ops.Streams, dl wait.Deadline, token, raw string, kind ops.WebKind, variant media.Variant) (ops.Web, error)
 	Original(r *catalog.Reader, dl wait.Deadline, token, raw string) (ops.Stream, error)
-	ArchiveTargets(r *catalog.Reader, dl wait.Deadline, token string, subset []string) (ops.Download, error)
+	WebVersion(r *catalog.Reader, dl wait.Deadline, token, raw string) (ops.Stream, error)
+	ArchiveTargets(r *catalog.Reader, dl wait.Deadline, token string, subset []string, version string) (ops.Download, error)
 	ArchiveEntry(r *catalog.Reader, streams ops.Streams, dl wait.Deadline, d ops.Download, aid id.ID) (ops.Entry, bool)
 	WriteArchive(streams ops.Streams, w io.Writer, entries []ops.Entry)
 	Now() time.Time
@@ -79,9 +80,9 @@ var (
 	notFound      = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Not found"}
 )
 
-// Register adds the thirteen operations to api, in the old registration
-// order: the owner's links, then the public share (legacy: sharing.go:77-80,
-// :82-261, public.go:85-410).
+// Register adds the fourteen operations to api: the owner's links, then the
+// public share (legacy: sharing.go:77-80, :82-261, public.go:85-410); the
+// web-version download is new.
 func Register(api *httpapi.API, reads Reads, writes Writes) {
 	registerLinks(api, reads, writes)
 	registerPublic(api, reads, writes)
@@ -209,16 +210,34 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		},
 	}, stream(reads, original))
 	httpapi.Register(api, httpapi.Operation{
-		Method:      nethttp.MethodPost,
-		Path:        "/api/v1/public/shares/{token}/download",
-		Summary:     "Download public share",
-		Description: "Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download and include_originals to both be enabled.",
-		Tags:        publicTags,
-		Access:      httpapi.Read,
-		Success:     "Zip archive",
-		Stream:      []string{"application/zip"},
+		Method:  nethttp.MethodGet,
+		Path:    "/api/v1/public/shares/{token}/assets/{assetId}/web-version",
+		Summary: "Download public share asset web version",
+		Description: "Serve the web version of an asset that belongs to this share as a download: a photo's large WebP, a video's web MP4, an audio's web MP3. " +
+			"Requires allow_download; include_originals is not needed. An asset whose web version has not been produced answers 404: the original is never served in its place.",
+		Tags:    publicTags,
+		Access:  httpapi.Read,
+		Success: "Web version file",
+		Stream:  []string{"image/webp", media.WebVideoType, media.WebAudioType},
 		Problems: []httpapi.Problem{
-			{Status: nethttp.StatusForbidden, Description: "Original downloads are not enabled for this share"},
+			{Status: nethttp.StatusForbidden, Description: "Downloads are not enabled for this share"},
+			{Status: nethttp.StatusNotFound, Description: "Not found, or the asset has no web version yet"},
+		},
+	}, stream(reads, webVersion))
+	httpapi.Register(api, httpapi.Operation{
+		Method:  nethttp.MethodPost,
+		Path:    "/api/v1/public/shares/{token}/download",
+		Summary: "Download public share",
+		Description: "Serve the share's files (optionally scoped to a subset via asset_ids) as a zip archive. version picks what it holds: original (requires allow_download and include_originals) " +
+			"or web (requires allow_download): each asset's web version, as the web-version operation serves it. An asset whose web version has not been produced is left out of the archive, " +
+			"never replaced by its original. Without version the archive holds the originals when the share includes them and the web versions otherwise. No file to hold answers 404.",
+		Tags:    publicTags,
+		Access:  httpapi.Read,
+		Success: "Zip archive",
+		Stream:  []string{"application/zip"},
+		Problems: []httpapi.Problem{
+			{Status: nethttp.StatusBadRequest, Description: "Unknown version"},
+			{Status: nethttp.StatusForbidden, Description: "Downloads, or original downloads, are not enabled for this share"},
 			notFound,
 		},
 	}, stream(reads, download))
@@ -393,7 +412,7 @@ type PublicShareMetadataDTO struct {
 	Description      *string   `json:"description,omitempty"`
 	AssetCount       int       `json:"asset_count"`
 	AllowDownload    bool      `json:"allow_download"`
-	IncludeOriginals bool      `json:"include_originals" doc:"Whether original downloads are available; the original and download operations require both this and allow_download. A policy flag, not sensitive."`
+	IncludeOriginals bool      `json:"include_originals" doc:"Whether original downloads are available; the original operation and a download of originals require both this and allow_download. With allow_download alone, downloads hold web versions. A policy flag, not sensitive."`
 	ExpiresAt        time.Time `json:"expires_at"`
 	CreatedAt        time.Time `json:"created_at"`
 }
@@ -427,6 +446,7 @@ type PublicShareAssetListResponseDTO struct {
 // empty or absent asset_ids downloads the whole share.
 type PublicShareDownloadRequestDTO struct {
 	AssetIDs []string `json:"asset_ids,omitempty"`
+	Version  string   `json:"version,omitempty" enum:"original,web" doc:"What the archive holds: the originals or the web versions. Omitted: the originals when the share includes them, else the web versions."`
 }
 
 // ShareLinkDTO is a share link as its owner sees it. It never carries the token
@@ -635,6 +655,14 @@ func original(reads Reads, c *httpapi.Call, in *PublicShareAssetInput) error {
 	return ops.Serve(c.Read.Reads, c.W, c.R, st)
 }
 
+func webVersion(reads Reads, c *httpapi.Call, in *PublicShareAssetInput) error {
+	st, err := reads.WebVersion(c.Read.Reader, c.Deadline(wait.ReadSnapshot), in.Token, in.AssetID)
+	if err != nil {
+		return err
+	}
+	return ops.Serve(c.Read.Reads, c.W, c.R, st)
+}
+
 // download checks every target before the first byte of the archive (legacy:
 // public.go:341-386): the grant under one ReadSnapshot, then one ArchiveEntry
 // per target, each with a ReadSnapshot of its own made when its step starts,
@@ -644,10 +672,11 @@ func original(reads Reads, c *httpapi.Call, in *PublicShareAssetInput) error {
 // it where it is.
 func download(reads Reads, c *httpapi.Call, in *DownloadPublicShareInput) error {
 	var subset []string
+	var version string
 	if in.Body != nil {
-		subset = in.Body.AssetIDs
+		subset, version = in.Body.AssetIDs, in.Body.Version
 	}
-	d, err := reads.ArchiveTargets(c.Read.Reader, c.Deadline(wait.ReadSnapshot), in.Token, subset)
+	d, err := reads.ArchiveTargets(c.Read.Reader, c.Deadline(wait.ReadSnapshot), in.Token, subset, version)
 	if err != nil {
 		return err
 	}

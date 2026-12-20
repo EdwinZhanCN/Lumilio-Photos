@@ -23,5 +23,9 @@ flowchart LR
 [createShareLink](./api.ts), [shareEvent](./api.ts), [listShareLinks](./api.ts),
 [extendShareLink](./api.ts), [revokeShareLink](./api.ts), [deleteShareLink](./api.ts),
 [loadPublicShare](./api.ts) and [loadPublicAssets](./api.ts). The public page lays its
-assets out in [justifiedRows](./justifiedRows.ts); its Download, offered when the link
-allows downloads and originals, posts for the archive of originals.
+assets out in [justifiedRows](./justifiedRows.ts). Its downloads follow
+[shareDownloads](./downloads.ts): a link that allows downloads and includes
+originals hands out originals (one by one and as an archive); one that
+allows downloads without originals hands out the web versions the Server
+made (a photo's WebP, a video's MP4, an audio's MP3), and an Asset without
+one is left out, never replaced by its original.
