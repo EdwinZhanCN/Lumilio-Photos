@@ -177,7 +177,8 @@ jobs:
 
     # nsh is pinned to one release, its tarball checked against the digest
     # (the Dockerfile pins the same release). The Rust ext/ and crates/ need
-    # wasm32-unknown-unknown and clang/llvm for the C they compile. nsh test
+    # wasm32-unknown-unknown and clang/llvm for the C they compile, and
+    # client:check runs clippy over them (client:lint). nsh test
     # builds a headless runner linked with the ext crate on every run, from
     # sources it regenerates, so cargo's mtime-based freshness rebuilds it
     # from scratch; sccache caches each compilation by content instead.
@@ -229,9 +230,9 @@ jobs:
             - name: Put nsh on PATH
               run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
-            - name: Install Rust for wasm32 and the C toolchain
+            - name: Install Rust for wasm32, clippy and the C toolchain
               run: |
-                  rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+                  rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
                   rustup default stable
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm

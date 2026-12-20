@@ -3,13 +3,7 @@ import { deriveStorageLabel } from "./labels";
 
 describe("deriveStorageLabel", () => {
   it("reports the machine's own storage as one system label", () => {
-    for (const mountPath of [
-      "/",
-      "/System/Volumes/Data",
-      "/System/Volumes/Preboot",
-      "C:\\",
-      "C:",
-    ]) {
+    for (const mountPath of ["/", "/System/Volumes/Data", "/System/Volumes/Preboot", "C:\\", "C:"]) {
       // nsh/test's expect takes no message: the loop value shows in a failure diff.
       expect(deriveStorageLabel(mountPath)).toEqual({
         kind: "system",

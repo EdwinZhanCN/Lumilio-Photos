@@ -11,7 +11,6 @@ package settings
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -20,32 +19,15 @@ import (
 	"lumilio.dev/server/internal/place"
 )
 
-// Errors of a PATCH. ErrInvalid is the old ErrInvalidSettings and is answered
-// 400. The other three were plain errors of the old service, answered 500: the
-// old handler mapped only ErrInvalidSettings (system/settings.go:233-236,
-// :344-353, :359, :450; api/system/settings.go:120-126). Each is its own
-// BUG(port) row (amendment 457): settings/llm-provider-unsupported,
-// settings/llm-agent-incomplete, settings/llm-provider-not-stored.
+// Errors of a PATCH. ErrInvalid is answered 400 about/bad-request,
+// ErrUnsupportedProvider and ErrAgentIncomplete 400 with rows of their own
+// (settings/llm-provider-unsupported, settings/llm-agent-incomplete). Every
+// provider of llm.Providers that validation accepts is stored (INV-65).
 var (
 	ErrInvalid             = errors.New("invalid system settings")
 	ErrUnsupportedProvider = errors.New("unsupported llm provider")
 	ErrAgentIncomplete     = errors.New("cannot enable Lumilio Agent until an explicit provider, model, and credential have been configured")
-	ErrProviderNotStored   = errors.New("llm provider is not one the settings can store")
 )
-
-// StoredProviders are the providers the settings column accepts, as the old
-// baseline's CHECK did (000001_storage_baseline.up.sql:1300); llm.Providers
-// (eight) is what is reported and validated (DESIGN 14, INV-65).
-var StoredProviders = []string{llm.Ark, llm.OpenAI, llm.DeepSeek, llm.Ollama}
-
-// CheckStoredProvider is nil for the empty provider and the four stored ones,
-// else ErrProviderNotStored wrapped with the provider.
-func CheckStoredProvider(p string) error {
-	if p == "" || slices.Contains(StoredProviders, p) {
-		return nil
-	}
-	return fmt.Errorf("%w: %q", ErrProviderNotStored, p)
-}
 
 // The clamps of the ML and backup knobs (legacy: UpdateSystemSettings). The
 // contract's bounds are the same, so a request that reaches Apply is in them;

@@ -48,11 +48,7 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
     );
   };
   load();
-  useBreadcrumbs(() => [
-    { label: t("music.title"), to: "/music" },
-    { label: t("music.views.playlists"), to: "/music?view=playlists" },
-    { label: playlist()?.title || t("music.views.playlists") },
-  ]);
+  useBreadcrumbs(() => [{ label: t("music.title"), to: "/music" }, { label: t("music.views.playlists"), to: "/music?view=playlists" }, { label: playlist()?.title || t("music.views.playlists") }]);
   const revision = () => playlist()?.revision;
   /** One change at a time, then the playlist again; the result is the line under the header. */
   const change = (work: () => Promise<{ response: Response; error?: unknown }>) =>
@@ -63,7 +59,9 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
     });
   const save = () => {
     if (!title().trim()) return;
-    void change(() => api.PATCH("/api/v1/music/playlists/{id}", { params: { path: { id } }, body: { title: title(), description: description(), revision: revision() } })).then((ok) => ok && editing.set(false));
+    void change(() => api.PATCH("/api/v1/music/playlists/{id}", { params: { path: { id } }, body: { title: title(), description: description(), revision: revision() } })).then(
+      (ok) => ok && editing.set(false),
+    );
   };
   const remove = (entry: MusicPlaylistEntry) =>
     void change(() => api.DELETE("/api/v1/music/playlists/{id}/entries/{entryId}", { params: { path: { id, entryId: entry.entry_id ?? "" }, query: { revision: revision() } } }));
@@ -97,9 +95,18 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
   const ordered = computed(() => {
     const playable = (entries() ?? []).filter((entry) => entry.track);
     if (sort() === "") return playable;
-    const sorted = sortMusicTracks(playable.map((entry) => entry.track!), sort());
+    const sorted = sortMusicTracks(
+      playable.map((entry) => entry.track!),
+      sort(),
+    );
     const rest = [...playable];
-    return sorted.map((track) => rest.splice(rest.findIndex((entry) => entry.track === track), 1)[0]!);
+    return sorted.map(
+      (track) =>
+        rest.splice(
+          rest.findIndex((entry) => entry.track === track),
+          1,
+        )[0]!,
+    );
   });
   const pageEntries = () => ordered().slice(offset(), offset() + PAGE_SIZE);
   const changeSort = (value: MusicSortValue) => {
@@ -110,7 +117,16 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
   return (
     <If
       when={playlist() && entries()}
-      else={<MusicDetailStatus title={t("music.playlist.label")} status={failed() ? "error" : "loading"} onRetry={() => { failed.set(false); load(); }} />}
+      else={
+        <MusicDetailStatus
+          title={t("music.playlist.label")}
+          status={failed() ? "error" : "loading"}
+          onRetry={() => {
+            failed.set(false);
+            load();
+          }}
+        />
+      }
     >
       <TablePage
         header={
@@ -156,11 +172,7 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
           </View>
         }
       >
-        <CollectionState
-          status={(entries() ?? []).length === 0 ? "empty" : "ready"}
-          empty={<EmptyState icon="music" title={t("music.playlist.empty")} />}
-          error={{}}
-        >
+        <CollectionState status={(entries() ?? []).length === 0 ? "empty" : "ready"} empty={<EmptyState icon="music" title={t("music.playlist.empty")} />} error={{}}>
           <View class="gap-4">
             <If when={unavailable().length > 0}>
               <Table label={t("music.queue.unavailable")}>
@@ -169,7 +181,9 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
                     {(entry) => (
                       <TableRow>
                         <TableCell muted>{entry().saved_title ?? ""}</TableCell>
-                        <TableCell width={128} muted>{t("music.queue.unavailable")}</TableCell>
+                        <TableCell width={128} muted>
+                          {t("music.queue.unavailable")}
+                        </TableCell>
                         <TableCell width={160} align="right">
                           <Button size="sm" variant="ghost" label={t("music.playlist.remove")} disabled={feedback.pending()} onPress={() => remove(entry())} />
                         </TableCell>

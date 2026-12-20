@@ -48,7 +48,16 @@ test("an Event opens from the index, is renamed and shared", async () => {
   const calls: string[] = [];
   let titleOverride: string | undefined;
   const event = () => ({
-    event_id: "ev1", algorithm_version: "1", canonical_media_count: 1, displayable_count: 1, media_count: 1, projected_media_count: 1, is_hidden: false, pending_rebuild: false, ...june, title_override: titleOverride,
+    event_id: "ev1",
+    algorithm_version: "1",
+    canonical_media_count: 1,
+    displayable_count: 1,
+    media_count: 1,
+    projected_media_count: 1,
+    is_hidden: false,
+    pending_rebuild: false,
+    ...june,
+    title_override: titleOverride,
   });
   const app = await openApp({
     platform: "web",
@@ -72,7 +81,10 @@ test("an Event opens from the index, is renamed and shared", async () => {
         // The route asks for the Event's located assets (web/'s useEventRoute).
         if (filter.location) {
           calls.push(`route ${filter.event_id}`);
-          const at = (n: number, lat: number, lng: number) => ({ ...photo, media_item: { ...photo.media_item, primary_asset: { ...photo.media_item.primary_asset, asset_id: `a${n}`, taken_time: `2025-06-1${n}T10:00:00Z`, gps_latitude: lat, gps_longitude: lng } } });
+          const at = (n: number, lat: number, lng: number) => ({
+            ...photo,
+            media_item: { ...photo.media_item, primary_asset: { ...photo.media_item.primary_asset, asset_id: `a${n}`, taken_time: `2025-06-1${n}T10:00:00Z`, gps_latitude: lat, gps_longitude: lng } },
+          });
           return { body: { items: [at(3, 46.6, 8.0), at(2, 46.5, 7.9)], limit: 200, offset: 0, total_visible: 2 } };
         }
         calls.push(`list ${filter.event_id}`);
@@ -113,8 +125,23 @@ test("an Event opens from the index, is renamed and shared", async () => {
 
 test("an Event's corrections: split before, remove, merge another in, and add assets", async () => {
   const calls: string[] = [];
-  const ev = (id: string, title: string) => ({ event_id: id, algorithm_version: "1", canonical_media_count: 1, displayable_count: 1, media_count: 1, projected_media_count: 1, is_hidden: false, pending_rebuild: false, ...june, title_override: title });
-  const other = (n: number) => ({ ...photo, id: `media:m${n}`, media_item: { ...photo.media_item, media_item_id: `m${n}`, primary_asset: { ...photo.media_item.primary_asset, asset_id: `a${n}`, original_filename: `IMG_${n}.jpg` } } });
+  const ev = (id: string, title: string) => ({
+    event_id: id,
+    algorithm_version: "1",
+    canonical_media_count: 1,
+    displayable_count: 1,
+    media_count: 1,
+    projected_media_count: 1,
+    is_hidden: false,
+    pending_rebuild: false,
+    ...june,
+    title_override: title,
+  });
+  const other = (n: number) => ({
+    ...photo,
+    id: `media:m${n}`,
+    media_item: { ...photo.media_item, media_item_id: `m${n}`, primary_asset: { ...photo.media_item.primary_asset, asset_id: `a${n}`, original_filename: `IMG_${n}.jpg` } },
+  });
   const app = await openApp({
     platform: "web",
     width: 1400,

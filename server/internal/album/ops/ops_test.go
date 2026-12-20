@@ -241,7 +241,7 @@ func TestAnAlbumIsAuthorizedAgainstItsOwnerInThatOwnersScope(t *testing.T) {
 			t.Errorf("step %d ran in scope %v, want alice's", i, sc)
 		}
 	}
-	if err := s.Delete(dl, asUser(bob), 1); code(t, err) != problem.AuthPermissionDenied {
+	if err := s.Delete(dl, asUser(bob), 1); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if err := s.Delete(dl, asset.Caller{}, 1); code(t, err) != problem.AuthAuthenticationRequired {
@@ -328,7 +328,7 @@ func TestGetAnswersEveryFailureOfTheSummaryAs404(t *testing.T) {
 	if _, err := s.Get(nil, dl, asUser(alice), 99, "nope"); code(t, err) != problem.AboutNotFound {
 		t.Errorf("unknown album, bad repository: %v", err)
 	}
-	if _, err := s.Get(nil, dl, asUser(bob), 1, "nope"); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.Get(nil, dl, asUser(bob), 1, "nope"); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user's album, bad repository: %v", err)
 	}
 	if _, err := s.Get(nil, dl, asUser(alice), 1, " nope "); code(t, err) != problem.AboutBadRequest {
@@ -341,7 +341,7 @@ func TestGetAnswersEveryFailureOfTheSummaryAs404(t *testing.T) {
 	if _, err := s.Get(nil, dl, asUser(alice), 1, ""); code(t, err) != problem.AboutNotFound {
 		t.Errorf("summary failure: %v", err)
 	}
-	if _, err := s.Get(nil, dl, asUser(bob), 1, ""); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.Get(nil, dl, asUser(bob), 1, ""); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 }
@@ -360,7 +360,7 @@ func TestUpdateOrderOfRefusals(t *testing.T) {
 	if _, err := s.Update(dl, asUser(alice), 99, ops.Edit{Cover: str("")}); code(t, err) != problem.AboutNotFound {
 		t.Errorf("an empty cover for an unknown album: %v", err)
 	}
-	if _, err := s.Update(dl, asUser(bob), 1, ops.Edit{Cover: str("")}); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.Update(dl, asUser(bob), 1, ops.Edit{Cover: str("")}); code(t, err) != problem.OutOfScope {
 		t.Errorf("an empty cover for another user's album: %v", err)
 	}
 	if _, err := s.Update(dl, asUser(alice), 1, ops.Edit{Cover: str("")}); code(t, err) != problem.AboutBadRequest {
@@ -418,9 +418,10 @@ func TestPromotionQueuesTheMissingPhotosWhenBioCLIPIsAvailable(t *testing.T) {
 }
 
 // On every album route the album's owner is read first: absent is 404 for
-// whoever asks, another user is 403, an administrator passes in the owner's
-// scope (amendment 461).
-func TestAlbumRoutesAnswer404Before403(t *testing.T) {
+// whoever asks, another user's is auth/out-of-scope (404 too, so its
+// existence is not disclosed), an administrator passes in the owner's scope
+// (amendment 461).
+func TestAlbumRoutesAnswer404ForAbsentAndForeign(t *testing.T) {
 	routes := map[string]func(s *ops.Service, who asset.Caller, aid album.ID) error{
 		"delete": func(s *ops.Service, who asset.Caller, aid album.ID) error { return s.Delete(dl, who, aid) },
 		"remove": func(s *ops.Service, who asset.Caller, aid album.ID) error { return s.RemoveAsset(dl, who, aid, a1) },
@@ -437,7 +438,7 @@ func TestAlbumRoutesAnswer404Before403(t *testing.T) {
 		if err := route(s, asUser(carol), 99); code(t, err) != problem.AboutNotFound {
 			t.Errorf("%s: absent album as another user: %v", name, err)
 		}
-		if err := route(s, asUser(carol), 1); code(t, err) != problem.AuthPermissionDenied {
+		if err := route(s, asUser(carol), 1); code(t, err) != problem.OutOfScope {
 			t.Errorf("%s: another user's album: %v", name, err)
 		}
 		f.scopes = nil
@@ -463,7 +464,7 @@ func TestAddAssetOrderOfRefusalsAndPosition(t *testing.T) {
 	if err := s.AddAsset(dl, asUser(alice), 99, unknown, nil); code(t, err) != problem.AboutNotFound {
 		t.Errorf("unknown album and asset: %v", err)
 	}
-	if err := s.AddAsset(dl, asUser(bob), 1, unknown, nil); code(t, err) != problem.AuthPermissionDenied {
+	if err := s.AddAsset(dl, asUser(bob), 1, unknown, nil); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user's album, unknown asset: %v", err)
 	}
 	if err := s.AddAsset(dl, asUser(alice), 1, unknown, nil); code(t, err) != problem.AboutNotFound {
@@ -478,7 +479,7 @@ func TestAddAssetOrderOfRefusalsAndPosition(t *testing.T) {
 		}
 	}
 	f.inactive = nil
-	if err := s.AddAsset(dl, asUser(alice), 1, a2, nil); code(t, err) != problem.AuthPermissionDenied {
+	if err := s.AddAsset(dl, asUser(alice), 1, a2, nil); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user's asset: %v", err)
 	}
 	if len(f.calls) != 0 {
@@ -508,13 +509,13 @@ func TestAddToAlbumChecksTheAssetBeforeTheAlbum(t *testing.T) {
 	if err := s.AddToAlbum(dl, asUser(alice), unknown, 99); code(t, err) != problem.AboutNotFound {
 		t.Errorf("unknown asset: %v", err)
 	}
-	if err := s.AddToAlbum(dl, asUser(alice), a2, 99); code(t, err) != problem.AuthPermissionDenied {
+	if err := s.AddToAlbum(dl, asUser(alice), a2, 99); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user's asset, unknown album: %v", err)
 	}
 	if err := s.AddToAlbum(dl, asUser(alice), a1, 99); code(t, err) != problem.AboutNotFound {
 		t.Errorf("unknown album: %v", err)
 	}
-	if err := s.AddToAlbum(dl, asUser(alice), a1, 3); code(t, err) != problem.AuthPermissionDenied {
+	if err := s.AddToAlbum(dl, asUser(alice), a1, 3); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user's album: %v", err)
 	}
 	if len(f.calls) != 0 {
@@ -581,7 +582,7 @@ func TestRemoveAndMoveAreTheOwnersAndAnswerSuccessWhateverWasThere(t *testing.T)
 		t.Fatalf("move: %v, %d", err, f.addedAt)
 	}
 	for _, err := range []error{s.RemoveAsset(dl, asUser(bob), 1, a1), s.MoveAsset(dl, asUser(bob), 1, a1, 1)} {
-		if code(t, err) != problem.AuthPermissionDenied {
+		if code(t, err) != problem.OutOfScope {
 			t.Errorf("another user: %v", err)
 		}
 	}
@@ -652,7 +653,7 @@ func TestAssetAlbumsScopeAndOrderOfRefusals(t *testing.T) {
 	if _, err := s.AssetAlbums(nil, dl, asset.Caller{}, owner.Scope{}, a1); code(t, err) != problem.AuthAuthenticationRequired {
 		t.Errorf("nobody: %v", err)
 	}
-	if _, err := s.AssetAlbums(nil, dl, asUser(bob), owner.Of(bob), a1); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.AssetAlbums(nil, dl, asUser(bob), owner.Of(bob), a1); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if len(f.scopes) != 0 {
@@ -684,7 +685,7 @@ func TestRebuildRefusalsInTheOldOrder(t *testing.T) {
 	if _, err := s.Rebuild(dl, asUser(alice), 2); code(t, err) != problem.AboutServiceUnavailable {
 		t.Errorf("unavailable: %v", err)
 	}
-	if _, err := s.Rebuild(dl, asUser(bob), 2); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.Rebuild(dl, asUser(bob), 2); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if _, err := s.Rebuild(dl, asUser(alice), 99); code(t, err) != problem.AboutNotFound {

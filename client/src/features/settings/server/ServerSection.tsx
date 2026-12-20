@@ -75,7 +75,11 @@ function GeocodingSection() {
     <Section label={t("settings.serverSettings.geocoding.title")} description={t("settings.serverSettings.geocoding.description")}>
       <If
         when={!failed()}
-        else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("settings.serverSettings.geocoding.loadError")}</Alert>}
+        else={
+          <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+            {t("settings.serverSettings.geocoding.loadError")}
+          </Alert>
+        }
       >
         <If
           when={draft()}
@@ -113,7 +117,16 @@ function GeocodingSection() {
                   description={t("settings.serverSettings.geocoding.endpointDescription")}
                   action={
                     <View class="w-64">
-                      <Field size="sm" hideLabel label={endpointLabel()} maxLength={2048} autoComplete="off" disabled={saving()} value={current().nominatim_endpoint} onChange={(value) => set("nominatim_endpoint", value)} />
+                      <Field
+                        size="sm"
+                        hideLabel
+                        label={endpointLabel()}
+                        maxLength={2048}
+                        autoComplete="off"
+                        disabled={saving()}
+                        value={current().nominatim_endpoint}
+                        onChange={(value) => set("nominatim_endpoint", value)}
+                      />
                     </View>
                   }
                 />
@@ -122,7 +135,16 @@ function GeocodingSection() {
                   description={t("settings.serverSettings.geocoding.languageDescription")}
                   action={
                     <View class="w-28">
-                      <Field size="sm" hideLabel label={languageLabel()} maxLength={64} autoComplete="off" disabled={saving()} value={current().language} onChange={(value) => set("language", value)} />
+                      <Field
+                        size="sm"
+                        hideLabel
+                        label={languageLabel()}
+                        maxLength={64}
+                        autoComplete="off"
+                        disabled={saving()}
+                        value={current().language}
+                        onChange={(value) => set("language", value)}
+                      />
                     </View>
                   }
                 />
@@ -131,7 +153,16 @@ function GeocodingSection() {
                   description={t("settings.serverSettings.geocoding.userAgentDescription")}
                   action={
                     <View class="w-64">
-                      <Field size="sm" hideLabel label={userAgentLabel()} maxLength={512} autoComplete="off" disabled={saving()} value={current().user_agent} onChange={(value) => set("user_agent", value)} />
+                      <Field
+                        size="sm"
+                        hideLabel
+                        label={userAgentLabel()}
+                        maxLength={512}
+                        autoComplete="off"
+                        disabled={saving()}
+                        value={current().user_agent}
+                        onChange={(value) => set("user_agent", value)}
+                      />
                     </View>
                   }
                 />
@@ -166,7 +197,10 @@ export function ServerSection() {
       () => runtimeFailed.set(true),
     );
   loadRuntime();
-  void api.GET("/api/v1/auth/browser-capabilities", {}).then(({ data }) => capabilities.set((data as Capabilities | undefined) ?? null), () => null);
+  void api.GET("/api/v1/auth/browser-capabilities", {}).then(
+    ({ data }) => capabilities.set((data as Capabilities | undefined) ?? null),
+    () => null,
+  );
   const yesNo = (value?: boolean) => (value === undefined ? undefined : value ? t("settings.serverSettings.booleanValues.true") : t("settings.serverSettings.booleanValues.false"));
   const fields = (): { label: string; value: string | number | undefined }[] => {
     const r = runtime() as (Runtime & Record<string, string | number | boolean | undefined>) | null;
@@ -216,7 +250,16 @@ export function ServerSection() {
                   />
                 </View>
                 <Text class="w-16 text-right font-mono tabular-nums text-xs text-fg">{`${seconds().toFixed(1)} s`}</Text>
-                <Button size="sm" variant="ghost" label={t("settings.serverSettings.reset")} disabled={healthCheckIntervalMs() === DEFAULT_HEALTH_CHECK_MS && draftSeconds() === null} onPress={() => { draftSeconds.set(null); void setHealthCheckInterval(DEFAULT_HEALTH_CHECK_MS); }} />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  label={t("settings.serverSettings.reset")}
+                  disabled={healthCheckIntervalMs() === DEFAULT_HEALTH_CHECK_MS && draftSeconds() === null}
+                  onPress={() => {
+                    draftSeconds.set(null);
+                    void setHealthCheckInterval(DEFAULT_HEALTH_CHECK_MS);
+                  }}
+                />
               </>
             }
           />
@@ -227,10 +270,15 @@ export function ServerSection() {
       <Section label={t("settings.serverSettings.runtimeInfoTitle")} description={t("settings.serverSettings.runtimeInfoDescription")}>
         <If
           when={!runtimeFailed()}
-          else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={loadRuntime} />}>{t("settings.serverSettings.runtimeInfoLoadError")}</Alert>}
+          else={
+            <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={loadRuntime} />}>
+              {t("settings.serverSettings.runtimeInfoLoadError")}
+            </Alert>
+          }
         >
           <If when={runtime()} else={<Text class="text-sm text-fg-muted">{t("common.loading")}</Text>}>
             <DefinitionList
+              label={t("settings.serverSettings.runtimeInfoTitle")}
               labelWidth={240}
               items={fields().map(({ label, value }) => ({
                 label,

@@ -1,8 +1,7 @@
 import { expect, test } from "nsh/test";
 import { createApiClient, createSession, inProcessLock, parseEvents, type ServerEvent } from "lumilio-api";
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const origin = "https://lumilio.test";
 type Input = Request | string | URL;
 const pathOf = (input: Input) => new URL(input instanceof Request ? input.url : String(input)).pathname;
@@ -14,10 +13,10 @@ async function* chunks(parts: string[]) {
 
 test("event parser joins data lines and survives split CRLF", async () => {
   const events: ServerEvent[] = [];
-  const input = [": hi\r", "\nid: 7\r\nevent: operations\r\ndata: {\"a\":\r", "\ndata: 1}\r\n\r\n", "retry: 250\ndata: x\n\n"];
+  const input = [": hi\r", '\nid: 7\r\nevent: operations\r\ndata: {"a":\r', "\ndata: 1}\r\n\r\n", "retry: 250\ndata: x\n\n"];
   for await (const event of parseEvents(chunks(input))) events.push(event);
   expect(events).toEqual([
-    { event: "operations", data: "{\"a\":\n1}", id: "7", retry: undefined },
+    { event: "operations", data: '{"a":\n1}', id: "7", retry: undefined },
     { event: "message", data: "x", id: "7", retry: 250 },
   ]);
 });
@@ -38,9 +37,7 @@ test("five concurrent 401s cause one refresh and five replays", async () => {
       return auth(input) === "Bearer new" ? json(200, {}) : json(401, {});
     },
   });
-  const statuses = await Promise.all(
-    Array.from({ length: 5 }, () => session.request("/api/v1/auth/me").then((r) => r.status)),
-  );
+  const statuses = await Promise.all(Array.from({ length: 5 }, () => session.request("/api/v1/auth/me").then((r) => r.status)));
   expect(statuses).toEqual([200, 200, 200, 200, 200]);
   expect(refreshes).toBe(1);
 });

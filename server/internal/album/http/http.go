@@ -125,7 +125,6 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid album ID or request data"),
 			documented(nethttp.StatusUnauthorized, "Unauthorized"),
-			documented(nethttp.StatusForbidden, "Forbidden"),
 			documented(nethttp.StatusNotFound, "Album not found"),
 			documented(nethttp.StatusInternalServerError, "Failed to update album"),
 		},
@@ -141,7 +140,6 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid album ID"),
 			documented(nethttp.StatusUnauthorized, "Unauthorized"),
-			documented(nethttp.StatusForbidden, "Forbidden"),
 			documented(nethttp.StatusNotFound, "Album not found"),
 			documented(nethttp.StatusInternalServerError, "Failed to delete album"),
 		},
@@ -171,7 +169,6 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid album or album type"),
 			documented(nethttp.StatusUnauthorized, "Unauthorized"),
-			documented(nethttp.StatusForbidden, "Forbidden"),
 			documented(nethttp.StatusNotFound, "Album not found"),
 			documented(nethttp.StatusServiceUnavailable, "BioCLIP unavailable"),
 		},

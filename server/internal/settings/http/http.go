@@ -201,19 +201,13 @@ func (d UpdateSystemSettingsDTO) patch() settings.Patch {
 	return p
 }
 
-// patchSystem is the PATCH (legacy: system/settings.go:110-127). Only
-// settings.ErrInvalid was a 400 in the old handler.
+// patchSystem is the PATCH (legacy: system/settings.go:110-127): an invalid
+// value, an unsupported LLM provider and an incomplete Agent are 400s.
 func patchSystem(writes Writes, c *httpapi.Call, in *UpdateSystemSettingsInput) (*SystemSettingsOutput, error) {
 	if c.Principal == nil {
 		return nil, problem.Refuse(problem.AboutUnauthorized, errors.New("user id not found in context"))
 	}
 	v, err := writes.Update(c.Deadline(wait.WriteForeground), c.Principal.User, in.Body.patch())
-	// BUG(port): an unsupported provider, an incomplete agent configuration and
-	// a provider the column cannot store were plain errors in the old service
-	// and answered 500 (judge scenarios settings-patch-errors "unknown llm
-	// provider", settings-llm-key-lifecycle "enable agent still missing key" and
-	// "switch provider and new key together"); each is its own row (amendment
-	// 457), the wire unchanged.
 	switch {
 	case err == nil:
 	case errors.Is(err, settings.ErrInvalid):
@@ -222,8 +216,6 @@ func patchSystem(writes Writes, c *httpapi.Call, in *UpdateSystemSettingsInput) 
 		return nil, problem.Refuse(problem.SettingsLLMProviderUnsupported, err)
 	case errors.Is(err, settings.ErrAgentIncomplete):
 		return nil, problem.Refuse(problem.SettingsLLMAgentIncomplete, err)
-	case errors.Is(err, settings.ErrProviderNotStored):
-		return nil, problem.Refuse(problem.SettingsLLMProviderNotStored, err)
 	default:
 		return nil, err
 	}

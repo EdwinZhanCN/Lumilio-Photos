@@ -28,13 +28,7 @@ describe("saved music playback", () => {
     expect(JSON.parse(raw).queue[0]).toEqual({ id: "a", title: "Track" });
   });
   it("rejects corrupt, obsolete and out-of-range snapshots", () => {
-    for (const raw of [
-      null,
-      "{",
-      '{"version":0}',
-      JSON.stringify({ version: 1, queue: [{ id: 3 }], currentIndex: 0 }),
-      JSON.stringify({ version: 1, queue: [{ id: "a" }], currentIndex: 2 }),
-    ])
+    for (const raw of [null, "{", '{"version":0}', JSON.stringify({ version: 1, queue: [{ id: 3 }], currentIndex: 0 }), JSON.stringify({ version: 1, queue: [{ id: "a" }], currentIndex: 2 })])
       expect(readPlayback(raw)).toBeNull();
   });
 });

@@ -4,24 +4,13 @@ type AssetFilterDTO = components["schemas"]["AssetFilterDTO"];
 type AssetType = NonNullable<AssetFilterDTO["type"]>;
 type FilenameOperator = NonNullable<NonNullable<AssetFilterDTO["filename"]>["operator"]>;
 
-export type MediaComposition = NonNullable<
-  NonNullable<AssetFilterDTO["media_item"]>["composition"]
->;
+export type MediaComposition = NonNullable<NonNullable<AssetFilterDTO["media_item"]>["composition"]>;
 export type StackMembership = NonNullable<NonNullable<AssetFilterDTO["stack"]>["membership"]>;
 export type StackKind = NonNullable<NonNullable<AssetFilterDTO["stack"]>["kinds"]>[number];
 
-export const MEDIA_COMPOSITIONS = [
-  "contains_raw",
-  "jpeg_raw",
-  "raw_unpaired",
-  "no_raw",
-  "live_photo",
-] as const satisfies readonly MediaComposition[];
+export const MEDIA_COMPOSITIONS = ["contains_raw", "jpeg_raw", "raw_unpaired", "no_raw", "live_photo"] as const satisfies readonly MediaComposition[];
 
-export const STACK_MEMBERSHIPS = [
-  "stacked",
-  "unstacked",
-] as const satisfies readonly StackMembership[];
+export const STACK_MEMBERSHIPS = ["stacked", "unstacked"] as const satisfies readonly StackMembership[];
 
 export const STACK_KINDS = ["burst", "manual"] as const satisfies readonly StackKind[];
 
@@ -80,25 +69,17 @@ export const ASSET_USER_FILTER_KEYS = [
   "tag_names",
 ] as const satisfies readonly AssetUserFilterKey[];
 
-const FILENAME_OPERATORS = new Set<FilenameOperator>([
-  "contains",
-  "matches",
-  "starts_with",
-  "ends_with",
-]);
+const FILENAME_OPERATORS = new Set<FilenameOperator>(["contains", "matches", "starts_with", "ends_with"]);
 
 const MEDIA_COMPOSITION_SET: ReadonlySet<string> = new Set(MEDIA_COMPOSITIONS);
 const STACK_MEMBERSHIP_SET: ReadonlySet<string> = new Set(STACK_MEMBERSHIPS);
 const STACK_KIND_SET: ReadonlySet<string> = new Set(STACK_KINDS);
 
-export const isMediaComposition = (value: unknown): value is MediaComposition =>
-  typeof value === "string" && MEDIA_COMPOSITION_SET.has(value);
+export const isMediaComposition = (value: unknown): value is MediaComposition => typeof value === "string" && MEDIA_COMPOSITION_SET.has(value);
 
-export const isStackMembership = (value: unknown): value is StackMembership =>
-  typeof value === "string" && STACK_MEMBERSHIP_SET.has(value);
+export const isStackMembership = (value: unknown): value is StackMembership => typeof value === "string" && STACK_MEMBERSHIP_SET.has(value);
 
-export const isStackKind = (value: unknown): value is StackKind =>
-  typeof value === "string" && STACK_KIND_SET.has(value);
+export const isStackKind = (value: unknown): value is StackKind => typeof value === "string" && STACK_KIND_SET.has(value);
 
 const normalizeStackKinds = (kinds: readonly string[] | undefined): StackKind[] | undefined => {
   if (!kinds) return undefined;
@@ -131,9 +112,7 @@ const normalizeTags = (tags: string[] | undefined): string[] | undefined => {
   return normalized.length > 0 ? normalized : undefined;
 };
 
-export const isCompleteLocationBBox = (
-  location: AssetFilterDTO["location"] | AssetLocationBBox | undefined,
-): location is AssetLocationBBox =>
+export const isCompleteLocationBBox = (location: AssetFilterDTO["location"] | AssetLocationBBox | undefined): location is AssetLocationBBox =>
   Boolean(
     location &&
     typeof location.north === "number" &&
@@ -156,12 +135,9 @@ export function normalizeAssetUserFilter(filter: AssetUserFilter): AssetUserFilt
   const composition = filter.media_item?.composition;
   if (isMediaComposition(composition)) normalized.media_item = { composition };
 
-  const membership = isStackMembership(filter.stack?.membership)
-    ? filter.stack.membership
-    : undefined;
+  const membership = isStackMembership(filter.stack?.membership) ? filter.stack.membership : undefined;
   // Backend rejects `unstacked` together with kinds, so an unstacked selection drops kinds.
-  const stackKinds =
-    membership === "unstacked" ? undefined : normalizeStackKinds(filter.stack?.kinds);
+  const stackKinds = membership === "unstacked" ? undefined : normalizeStackKinds(filter.stack?.kinds);
   if (membership || stackKinds) {
     normalized.stack = {
       ...(membership ? { membership } : {}),
@@ -169,12 +145,7 @@ export function normalizeAssetUserFilter(filter: AssetUserFilter): AssetUserFilt
     };
   }
 
-  if (
-    typeof filter.rating === "number" &&
-    Number.isInteger(filter.rating) &&
-    filter.rating >= 0 &&
-    filter.rating <= 5
-  ) {
+  if (typeof filter.rating === "number" && Number.isInteger(filter.rating) && filter.rating >= 0 && filter.rating <= 5) {
     normalized.rating = filter.rating;
   }
   if (typeof filter.liked === "boolean") normalized.liked = filter.liked;
@@ -205,20 +176,14 @@ export function normalizeAssetUserFilter(filter: AssetUserFilter): AssetUserFilt
   return normalized;
 }
 
-export function isAssetUserFilterFieldActive(
-  filter: AssetUserFilter | AssetBrowseConstraint,
-  key: AssetUserFilterKey,
-): boolean {
+export function isAssetUserFilterFieldActive(filter: AssetUserFilter | AssetBrowseConstraint, key: AssetUserFilterKey): boolean {
   switch (key) {
     case "type":
       return filter.type === "PHOTO" || filter.type === "VIDEO" || filter.type === "AUDIO";
     case "media_item":
       return isMediaComposition(filter.media_item?.composition);
     case "stack":
-      return Boolean(
-        isStackMembership(filter.stack?.membership) ||
-        filter.stack?.kinds?.some((kind) => isStackKind(kind)),
-      );
+      return Boolean(isStackMembership(filter.stack?.membership) || filter.stack?.kinds?.some((kind) => isStackKind(kind)));
     case "liked":
       return typeof filter[key] === "boolean";
     case "rating":
@@ -237,26 +202,17 @@ export function isAssetUserFilterFieldActive(
   }
 }
 
-export function getConstrainedFilterKeys(
-  constraint: AssetBrowseConstraint | undefined,
-): ReadonlySet<AssetUserFilterKey> {
+export function getConstrainedFilterKeys(constraint: AssetBrowseConstraint | undefined): ReadonlySet<AssetUserFilterKey> {
   if (!constraint) return new Set();
 
-  return new Set(
-    ASSET_USER_FILTER_KEYS.filter((key) => isAssetUserFilterFieldActive(constraint, key)),
-  );
+  return new Set(ASSET_USER_FILTER_KEYS.filter((key) => isAssetUserFilterFieldActive(constraint, key)));
 }
 
-export function getConstraintUserFilter(
-  constraint: AssetBrowseConstraint | undefined,
-): AssetUserFilter {
+export function getConstraintUserFilter(constraint: AssetBrowseConstraint | undefined): AssetUserFilter {
   if (!constraint) return {};
 
   return normalizeAssetUserFilter({
-    type:
-      constraint.type === "PHOTO" || constraint.type === "VIDEO" || constraint.type === "AUDIO"
-        ? constraint.type
-        : undefined,
+    type: constraint.type === "PHOTO" || constraint.type === "VIDEO" || constraint.type === "AUDIO" ? constraint.type : undefined,
     media_item: constraint.media_item,
     stack: constraint.stack,
     rating: constraint.rating,
@@ -278,39 +234,25 @@ export function getConstraintUserFilter(
 
 export function countActiveAssetUserFilters(filter: AssetUserFilter): number {
   const normalized = normalizeAssetUserFilter(filter);
-  return ASSET_USER_FILTER_KEYS.filter((key) => isAssetUserFilterFieldActive(normalized, key))
-    .length;
+  return ASSET_USER_FILTER_KEYS.filter((key) => isAssetUserFilterFieldActive(normalized, key)).length;
 }
 
-export function mergeAssetFilters(
-  userFilter: AssetUserFilter,
-  constraint: AssetBrowseConstraint | undefined,
-): AssetFilterDTO {
+export function mergeAssetFilters(userFilter: AssetUserFilter, constraint: AssetBrowseConstraint | undefined): AssetFilterDTO {
   return {
     ...normalizeAssetUserFilter(userFilter),
     ...constraint,
   };
 }
 
-export function stripConstrainedAssetUserFilter(
-  filter: AssetUserFilter,
-  constraint: AssetBrowseConstraint | undefined,
-): AssetUserFilter {
+export function stripConstrainedAssetUserFilter(filter: AssetUserFilter, constraint: AssetBrowseConstraint | undefined): AssetUserFilter {
   const normalized = normalizeAssetUserFilter(filter);
   const constrainedKeys = getConstrainedFilterKeys(constraint);
 
-  return Object.fromEntries(
-    Object.entries(normalized).filter(([key]) => !constrainedKeys.has(key as AssetUserFilterKey)),
-  ) as AssetUserFilter;
+  return Object.fromEntries(Object.entries(normalized).filter(([key]) => !constrainedKeys.has(key as AssetUserFilterKey))) as AssetUserFilter;
 }
 
-export function pickAssetUserFilter(
-  filter: AssetUserFilter,
-  keys: readonly AssetUserFilterKey[],
-): AssetUserFilter {
+export function pickAssetUserFilter(filter: AssetUserFilter, keys: readonly AssetUserFilterKey[]): AssetUserFilter {
   const normalized = normalizeAssetUserFilter(filter);
   const allowed = new Set(keys);
-  return Object.fromEntries(
-    Object.entries(normalized).filter(([key]) => allowed.has(key as AssetUserFilterKey)),
-  ) as AssetUserFilter;
+  return Object.fromEntries(Object.entries(normalized).filter(([key]) => allowed.has(key as AssetUserFilterKey))) as AssetUserFilter;
 }

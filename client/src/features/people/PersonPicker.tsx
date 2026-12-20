@@ -11,7 +11,10 @@ export function PersonPicker(props: { excludeId: number; multi: boolean; selecte
   const people = signal<Person[] | null>(null);
   const failed = signal(false);
   const search = signal("");
-  void listPeople().then((list) => people.set(list), () => failed.set(true));
+  void listPeople().then(
+    (list) => people.set(list),
+    () => failed.set(true),
+  );
   const options = computed(() => {
     const needle = search().trim().toLowerCase();
     return (people() ?? []).filter((person) => person.person_id !== props.excludeId && (!needle || (person.name ?? "").toLowerCase().includes(needle)));

@@ -20,8 +20,7 @@ export interface MenuEntry {
   icon?: IconName;
 }
 
-const isNativeDesktop = () =>
-  platform.os === "macos" || platform.os === "windows" || platform.os === "linux";
+const isNativeDesktop = () => platform.os === "macos" || platform.os === "windows" || platform.os === "linux";
 
 const modalBackdrop = () => (isNativeDesktop() ? "bg-transparent" : "bg-scrim");
 
@@ -56,7 +55,9 @@ function menuItems(items: MenuEntry[], onSelect: (id: string) => void): JSX.Elem
         class={`flex-row items-center justify-between gap-3 rounded-sm px-2 py-1.5 ${motion.colorsFast} hover:bg-hover focus:bg-hover active:bg-active disabled:opacity-50`}
       >
         <View class="flex-row items-center gap-2">
-          <If when={item.icon}><Icon name={item.icon!} /></If>
+          <If when={item.icon}>
+            <Icon name={item.icon!} />
+          </If>
           <Text class={`text-sm ${item.destructive ? "text-danger" : "text-popover-foreground"}`}>{item.label}</Text>
         </View>
         <If when={item.checked}>
@@ -122,7 +123,9 @@ export function Popover(props: {
     >
       <View class="gap-2">
         <If when={props.title}>
-          <Text role="header" accessibilityLevel={3} class="text-sm font-semibold text-popover-foreground">{props.title}</Text>
+          <Text role="header" accessibilityLevel={3} class="text-sm font-semibold text-popover-foreground">
+            {props.title}
+          </Text>
         </If>
         {props.children}
       </View>
@@ -133,7 +136,13 @@ export function Popover(props: {
 /** A hint on hover for `children`; use `IconButton`'s built-in tooltip for icons. */
 export function Tooltip(props: { text: string; children: JSX.Element }) {
   return (
-    <View tooltip={<BaseTooltip delay={400} class="rounded-sm bg-fg px-2 py-1"><Text class="text-xs text-bg">{props.text}</Text></BaseTooltip>}>
+    <View
+      tooltip={
+        <BaseTooltip delay={400} class="rounded-sm bg-fg px-2 py-1">
+          <Text class="text-xs text-bg">{props.text}</Text>
+        </BaseTooltip>
+      }
+    >
       {props.children}
     </View>
   );
@@ -153,6 +162,8 @@ export interface DialogProps {
   title: string;
   open: boolean;
   onClose: () => void;
+  /** It went away: closed and done animating out (nsh's dialog `onClose`). */
+  onClosed?: () => void;
   description?: string;
   /** Optional step indicator shown above the title (e.g. "Step 1 of 3"). */
   step?: string;
@@ -185,7 +196,10 @@ export function Dialog(props: DialogProps) {
       closeOnBackdropPress={dismissible()}
       accessibilityLabel={props.title}
       accessibilityDescription={props.description}
-      onOpenChange={({ open }) => { if (!open) props.onClose(); }}
+      onOpenChange={({ open }) => {
+        if (!open) props.onClose();
+      }}
+      onClose={props.onClosed}
       backdropClass={modalBackdrop()}
       class="m-auto w-full gap-3 rounded-lg border border-border bg-bg-raised p-5 shadow-lg"
       style={{ maxHeight: "85%", maxWidth: dialogWidth[size()] }}
@@ -195,18 +209,15 @@ export function Dialog(props: DialogProps) {
           <If when={props.step}>
             <Text class="text-xs text-fg-subtle">{props.step}</Text>
           </If>
-          <Text role="header" accessibilityLevel={2} class="text-base font-semibold text-fg">{props.title}</Text>
+          <Text role="header" accessibilityLevel={2} class="text-base font-semibold text-fg">
+            {props.title}
+          </Text>
           <If when={props.description}>
             <Text class="text-sm text-fg-muted">{props.description}</Text>
           </If>
         </View>
         <If when={dismissible()}>
-          <IconButton
-            size="sm"
-            label={props.closeLabel ?? strings().close}
-            icon={<Icon name="lucide/x" size={14} />}
-            onPress={props.onClose}
-          />
+          <IconButton size="sm" label={props.closeLabel ?? strings().close} icon={<Icon name="lucide/x" size={14} />} onPress={props.onClose} />
         </If>
       </View>
       {/* A body taller than the window scrolls between the title and the
@@ -291,13 +302,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <If when={!props.hideCancel}>
             <Button label={props.cancelLabel} variant="secondary" disabled={waiting()} onPress={props.onClose} />
           </If>
-          <Button
-            label={props.confirmLabel}
-            variant={props.destructive ? "danger" : "primary"}
-            pending={waiting()}
-            disabled={props.confirmDisabled}
-            onPress={confirm}
-          />
+          <Button label={props.confirmLabel} variant={props.destructive ? "danger" : "primary"} pending={waiting()} disabled={props.confirmDisabled} onPress={confirm} />
         </>
       }
     >
@@ -322,20 +327,19 @@ export function Sheet(props: {
       open={props.open}
       side={props.side ?? "right"}
       accessibilityLabel={props.title}
-      onOpenChange={({ open }) => { if (!open) props.onClose(); }}
+      onOpenChange={({ open }) => {
+        if (!open) props.onClose();
+      }}
       backdropClass={modalBackdrop()}
       popupClass={`${props.widthClass ?? "w-96"} max-w-full border-border bg-bg-raised shadow-lg ${props.padded === false ? "" : "gap-3 p-5"}`}
     >
       <If when={!props.hideHeader}>
         <View class="flex-row items-center justify-between gap-2">
-          <Text role="header" accessibilityLevel={2} class="text-base font-semibold text-fg">{props.title}</Text>
+          <Text role="header" accessibilityLevel={2} class="text-base font-semibold text-fg">
+            {props.title}
+          </Text>
           <If when={props.closeLabel}>
-            <IconButton
-              size="sm"
-              label={props.closeLabel!}
-              icon={<Icon name="lucide/x" size={14} />}
-              onPress={props.onClose}
-            />
+            <IconButton size="sm" label={props.closeLabel!} icon={<Icon name="lucide/x" size={14} />} onPress={props.onClose} />
           </If>
         </View>
       </If>
@@ -346,12 +350,7 @@ export function Sheet(props: {
 
 /** Full-window media overlay for public shares and locating an asset.
  * The signed-in viewer shares its layout root with the wall via NavStack. */
-export function Lightbox(props: {
-  label: string;
-  onClose: () => void;
-  children?: JSX.Element;
-  testID?: string;
-}) {
+export function Lightbox(props: { label: string; onClose: () => void; children?: JSX.Element; testID?: string }) {
   const fade = createAnimatedValue(reduceMotion() ? 1 : 0);
   if (!reduceMotion()) void fade.timing(1, { duration: motionDuration.base(), easing: Easing.out(Easing.cubic) });
   return (
@@ -377,7 +376,9 @@ export function FullScreen(props: { label: string; onClose: () => void; children
       animation="fade"
       testID={props.testID}
       accessibilityLabel={props.label}
-      onOpenChange={({ open }) => { if (!open) props.onClose(); }}
+      onOpenChange={({ open }) => {
+        if (!open) props.onClose();
+      }}
       class="flex-1 bg-media-black text-on-media"
       style={{ width: "100%", height: "100%" }}
     >

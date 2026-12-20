@@ -113,20 +113,26 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       toast(message, { tone: "danger" });
     },
   );
-  void api.GET("/api/v1/assets/{id}/exif", { params: { path: { id: assetId } } }).then(({ data }) => {
-    const raw = (data as { exif_raw?: Record<string, unknown> } | undefined)?.exif_raw;
-    if (!raw) return;
-    frameExif.set(extractFrameExif(raw));
-    exifRows.set(filterExifRows(raw));
-  }, () => null);
-  void api.GET("/api/v1/assets/{id}/sidecar", { params: { path: { id: assetId } } }).then(({ data }) => {
-    const sidecar = data?.sidecar;
-    if (!sidecar) return;
-    layers.set(normalizeLayers(sidecar.layers ?? []));
-    frameSpec.set(sidecar.canvas ? normalizeCanvasSpec(sidecar.canvas) : null);
-    if (sidecar.adjustments) adjustments.set({ ...DEFAULT_ADJUSTMENTS, ...pickAdjustments(sidecar.adjustments) });
-    saved.set(snapshot());
-  }, () => null);
+  void api.GET("/api/v1/assets/{id}/exif", { params: { path: { id: assetId } } }).then(
+    ({ data }) => {
+      const raw = (data as { exif_raw?: Record<string, unknown> } | undefined)?.exif_raw;
+      if (!raw) return;
+      frameExif.set(extractFrameExif(raw));
+      exifRows.set(filterExifRows(raw));
+    },
+    () => null,
+  );
+  void api.GET("/api/v1/assets/{id}/sidecar", { params: { path: { id: assetId } } }).then(
+    ({ data }) => {
+      const sidecar = data?.sidecar;
+      if (!sidecar) return;
+      layers.set(normalizeLayers(sidecar.layers ?? []));
+      frameSpec.set(sidecar.canvas ? normalizeCanvasSpec(sidecar.canvas) : null);
+      if (sidecar.adjustments) adjustments.set({ ...DEFAULT_ADJUSTMENTS, ...pickAdjustments(sidecar.adjustments) });
+      saved.set(snapshot());
+    },
+    () => null,
+  );
 
   // web/'s docked panel: until the person toggles it, it follows the screen,
   // open beside the canvas and closed on a phone. Choosing the open view again
@@ -251,7 +257,21 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
     if (adjustments().crop) edit({ ...adjustments(), crop: null });
   }
 
-  const developValues = (a: Adjustments) => ({ exposure: a.exposure, contrast: a.contrast, highlights: a.highlights, shadows: a.shadows, whites: a.whites, blacks: a.blacks, temperature: a.temperature, tint: a.tint, vibrance: a.vibrance, saturation: a.saturation, clarity: a.clarity, sharpness: a.sharpness, noiseReduction: a.noiseReduction });
+  const developValues = (a: Adjustments) => ({
+    exposure: a.exposure,
+    contrast: a.contrast,
+    highlights: a.highlights,
+    shadows: a.shadows,
+    whites: a.whites,
+    blacks: a.blacks,
+    temperature: a.temperature,
+    tint: a.tint,
+    vibrance: a.vibrance,
+    saturation: a.saturation,
+    clarity: a.clarity,
+    sharpness: a.sharpness,
+    noiseReduction: a.noiseReduction,
+  });
   async function exportImage() {
     const current = asset();
     if (!current) return;
@@ -401,7 +421,10 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
   }
   keymap.bind({ "mod+z": () => undo() });
   const set = (key: AdjustmentKey, value: number) => edit({ ...adjustments(), [key]: value });
-  const changed = computed(() => DEVELOP_GROUPS.some((group) => group.controls.some((control) => isModified(control, adjustments()[control.key]))) || rotation() !== 0 || flipHorizontal() || flipVertical() || crop() !== null);
+  const changed = computed(
+    () =>
+      DEVELOP_GROUPS.some((group) => group.controls.some((control) => isModified(control, adjustments()[control.key]))) || rotation() !== 0 || flipHorizontal() || flipVertical() || crop() !== null,
+  );
   function resetAll() {
     aspect.set("free");
     edit({ ...DEFAULT_ADJUSTMENTS });
@@ -482,7 +505,9 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
             {/* The effect needs its own size (S9). A crop shows as the photo
                 clipped to its box, scaled to fit. */}
             <ShaderEffect testID="studio-preview" source={DEVELOP_WGSL} uniforms={developUniforms(adjustments())} style={{ width: view2().width, height: view2().height }}>
-              <View style={{ width: view2().width, height: view2().height, overflow: "hidden", borderRadius: cropping() ? 0 : (frameSpec()?.innerRadius ?? 0) * Math.min(view2().width, view2().height) }}>
+              <View
+                style={{ width: view2().width, height: view2().height, overflow: "hidden", borderRadius: cropping() ? 0 : (frameSpec()?.innerRadius ?? 0) * Math.min(view2().width, view2().height) }}
+              >
                 <Image
                   src={assetUrls.thumbnail(assetId, "large")}
                   accessibilityElementsHidden
@@ -682,4 +707,3 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
     </>
   );
 }
-

@@ -1,7 +1,8 @@
 # Client tasks (nsh 0.10). Runs in client/. nsh is the bundler, checker and
 # test runner; scripts/gate.mjs adds the source rules nsh does not check
 # (engine-neutral code, feature boundaries, DESIGN.md tokens) and turns nsh's
-# warnings into errors.
+# warnings into errors. oxlint, oxfmt (pinned in package.json, configured in
+# .oxlintrc.json and .oxfmtrc.json) and cargo clippy are `lint`.
 #
 # CHROME_PATH points `test:web` at a Chromium; without it nsh finds one.
 version: "3"
@@ -74,10 +75,26 @@ tasks:
       - task: logos
       - node scripts/docs.mjs
 
+  lint:
+    desc: Run oxlint, oxfmt --check and cargo clippy (-D warnings) over the client's TypeScript, JavaScript and Rust crates
+    cmds:
+      - pnpm exec oxlint --deny-warnings
+      - pnpm exec oxfmt --check
+      - for m in crates/*/Cargo.toml ext/*/Cargo.toml; do cargo clippy --quiet --all-targets --manifest-path "$m" -- -D warnings || exit 1; done
+      # The wasm-bindgen crates build only for the web; run from client/,
+      # rustup ignores blake3-wasm's toolchain file and uses the default.
+      - for m in host/crates/*/Cargo.toml; do cargo clippy --quiet --target wasm32-unknown-unknown --manifest-path "$m" -- -D warnings || exit 1; done
+
+  fmt:
+    desc: Format the client's TypeScript and JavaScript with oxfmt
+    cmds:
+      - pnpm exec oxfmt
+
   check:
-    desc: Run the client gates, the generated-file freshness checks, and nsh check
+    desc: Run the client gates and lints, the generated-file freshness checks, and nsh check
     cmds:
       - node scripts/gate.mjs lint
+      - task: lint
       - node scripts/gen-schema.mjs --check
       - node scripts/generate-icons.mjs --check
       - node scripts/gen-develop-wgsl.mjs --check
@@ -86,6 +103,9 @@ tasks:
       - node scripts/gen-map-lib.mjs --check
       - node scripts/docs.mjs --check
       - '{{.STRICT}} nsh check'
+      # nsh check writes nsh.lock from the manifests; a change means the
+      # committed lock is stale.
+      - git diff --exit-code -- nsh.lock || { echo "nsh check rewrote client/nsh.lock; commit it" >&2; exit 1; }
       - cd {{.API_TESTS}} && {{.STRICT}} nsh check
       - cd {{.UI_GALLERY}} && {{.STRICT}} nsh check
 

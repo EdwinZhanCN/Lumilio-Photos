@@ -1,7 +1,8 @@
 // Settings → Server: database backups (web/'s BackupSection), as two Ledger
 // Sections. The automatic schedule (on, every N hours, keep the last N) in a
-// Group, then the list as a tabular Group (Back up now,
-// Refresh; per backup Restore, and Download and Delete in its menu). Restore is
+// Group, then the list as a tabular Group whose rows stack where the name
+// column would be narrower than 160 px (Back up now, Refresh; per backup
+// Restore, and Download and Delete in its menu). Restore is
 // confirmed, then followed as a durable operation across the Server's restart;
 // a completed restore reloads the page, whose every cached fact changed.
 import { effect, signal, Text, View } from "nsh";
@@ -61,7 +62,10 @@ export function BackupSection() {
   }
   // After this body: refresh marks itself pending, and a body writes no signal.
   void Promise.resolve().then(refresh);
-  void loadBackupSettings().then((value) => settings.set(value), () => null);
+  void loadBackupSettings().then(
+    (value) => settings.set(value),
+    () => null,
+  );
 
   // A restore in flight survives a reload: from the saved receipt, else the latest.
   void readRestoreId().then(async (saved) => {
@@ -169,10 +173,7 @@ export function BackupSection() {
     <>
       <Section label={t("settings.serverSettings.backup.title")} description={t("settings.serverSettings.backup.description")}>
         <Group>
-          <Row
-            name={enabledLabel()}
-            action={<Switch hideLabel label={enabledLabel()} checked={settings()?.enabled ?? true} disabled={disabled()} onChange={(enabled) => void patch({ enabled })} />}
-          />
+          <Row name={enabledLabel()} action={<Switch hideLabel label={enabledLabel()} checked={settings()?.enabled ?? true} disabled={disabled()} onChange={(enabled) => void patch({ enabled })} />} />
           <Row
             name={intervalLabel()}
             action={
@@ -232,7 +233,11 @@ export function BackupSection() {
           </If>
           <If
             when={!listFailed()}
-            else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void refresh()} />}>{t("settings.serverSettings.backup.listFailed")}</Alert>}
+            else={
+              <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void refresh()} />}>
+                {t("settings.serverSettings.backup.listFailed")}
+              </Alert>
+            }
           >
             <If
               when={backups()}
@@ -248,6 +253,7 @@ export function BackupSection() {
                   <Group
                     label={t("settings.serverSettings.backup.listTitle")}
                     nameLabel={t("settings.serverSettings.backup.nameColumn")}
+                    nameMinWidth={160}
                     columns={[
                       { label: t("settings.serverSettings.backup.createdColumn"), width: 110 },
                       { label: t("settings.serverSettings.backup.sizeColumn"), align: "right", width: 72 },
@@ -264,7 +270,9 @@ export function BackupSection() {
                             formatBytes(entry().size_bytes ?? 0),
                             entry().app_version ? <Text class="font-mono text-xs text-fg-muted">{entry().app_version!}</Text> : null,
                           ]}
-                          action={<Button size="sm" label={t("settings.serverSettings.backup.restore")} disabled={restoring()} onPress={() => confirming.set({ name: entry().name, action: "restore" })} />}
+                          action={
+                            <Button size="sm" label={t("settings.serverSettings.backup.restore")} disabled={restoring()} onPress={() => confirming.set({ name: entry().name, action: "restore" })} />
+                          }
                           menu={[
                             { id: "download", label: t("settings.serverSettings.backup.download"), icon: "lucide/download" },
                             { id: "delete", label: t("settings.serverSettings.backup.delete"), destructive: true, separatorBefore: true, disabled: deleting() },

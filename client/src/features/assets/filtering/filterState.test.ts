@@ -1,14 +1,5 @@
 import { describe, expect, test as it } from "nsh/test";
-import {
-  buildAssetUserFilter,
-  buildLockedInitialFilter,
-  centerToBBox,
-  createFilterDraft,
-  createLockedFieldSet,
-  EMPTY_LOCATION_BBOX,
-  isZeroBBox,
-  toDateInput,
-} from "./filterState";
+import { buildAssetUserFilter, buildLockedInitialFilter, centerToBBox, createFilterDraft, createLockedFieldSet, EMPTY_LOCATION_BBOX, isZeroBBox, toDateInput } from "./filterState";
 import { isAssetUserFilterFieldActive, type AssetUserFilter } from "../model/filter";
 import type { FilterDraft } from "./types";
 
@@ -33,12 +24,8 @@ describe("FilterTool filter state", () => {
   });
 
   it("treats composition and stack selections as active filter values", () => {
-    expect(
-      isAssetUserFilterFieldActive({ media_item: { composition: "no_raw" } }, "media_item"),
-    ).toBe(true);
-    expect(isAssetUserFilterFieldActive({ stack: { membership: "unstacked" } }, "stack")).toBe(
-      true,
-    );
+    expect(isAssetUserFilterFieldActive({ media_item: { composition: "no_raw" } }, "media_item")).toBe(true);
+    expect(isAssetUserFilterFieldActive({ stack: { membership: "unstacked" } }, "stack")).toBe(true);
     expect(isAssetUserFilterFieldActive({ stack: { kinds: ["burst"] } }, "stack")).toBe(true);
     expect(isAssetUserFilterFieldActive({ stack: { kinds: [] } }, "stack")).toBe(false);
   });
@@ -119,13 +106,7 @@ describe("FilterTool filter state", () => {
   });
 
   it("builds composition and stack filters from the draft", () => {
-    expect(
-      buildAssetUserFilter(
-        createDraft({ composition: "raw_unpaired", stackKinds: ["manual"] }),
-        {},
-        new Set(),
-      ),
-    ).toEqual({
+    expect(buildAssetUserFilter(createDraft({ composition: "raw_unpaired", stackKinds: ["manual"] }), {}, new Set())).toEqual({
       media_item: { composition: "raw_unpaired" },
       stack: { kinds: ["manual"] },
     });

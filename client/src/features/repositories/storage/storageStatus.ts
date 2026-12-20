@@ -43,20 +43,10 @@ export const UNMEASURED_LOCATION: LocationFacts = {
 };
 
 /** Reads one Storage Location's facts out of the diagnostics items. */
-export function locationFactsFrom(
-  items: readonly StorageDiagnostic[] | undefined,
-  locationId: string,
-): LocationFacts {
-  const item = items?.find(
-    (candidate) =>
-      candidate.target_type === "storage_location" && candidate.target_id === locationId,
-  );
+export function locationFactsFrom(items: readonly StorageDiagnostic[] | undefined, locationId: string): LocationFacts {
+  const item = items?.find((candidate) => candidate.target_type === "storage_location" && candidate.target_id === locationId);
   if (!item) return UNMEASURED_LOCATION;
-  const measured =
-    item.capacity_known === true &&
-    typeof item.total_bytes === "number" &&
-    typeof item.available_bytes === "number" &&
-    item.total_bytes >= item.available_bytes;
+  const measured = item.capacity_known === true && typeof item.total_bytes === "number" && typeof item.available_bytes === "number" && item.total_bytes >= item.available_bytes;
   const total = measured ? (item.total_bytes ?? null) : null;
   const free = measured ? (item.available_bytes ?? null) : null;
   return {
@@ -75,13 +65,7 @@ export function isLocationUnreachable(group: StorageLocationGroup, facts: Locati
 }
 
 /** Repository states that put the Repository in the attention group. */
-const ATTENTION_STATES: ReadonlySet<RepositoryState> = new Set([
-  "offline",
-  "identity_error",
-  "recovery_required",
-  "low_space",
-  "read_only",
-]);
+const ATTENTION_STATES: ReadonlySet<RepositoryState> = new Set(["offline", "identity_error", "recovery_required", "low_space", "read_only"]);
 
 export function repositoryNeedsAttention(row: RepositoryRow): boolean {
   return ATTENTION_STATES.has(row.state);
@@ -103,18 +87,11 @@ export type StorageSummary = {
  * device is known, so shared storage is never counted twice and an unmeasured
  * Location never makes the figure look complete.
  */
-export function summarizeStorage(
-  view: StorageView,
-  factsFor: (locationId: string) => LocationFacts,
-): StorageSummary {
+export function summarizeStorage(view: StorageView, factsFor: (locationId: string) => LocationFacts): StorageSummary {
   const rows = [...view.locations.flatMap((group) => group.repositories), ...view.unlinked];
-  const unreachableLocations = view.locations.filter((group) =>
-    isLocationUnreachable(group, factsFor(group.id)),
-  );
+  const unreachableLocations = view.locations.filter((group) => isLocationUnreachable(group, factsFor(group.id)));
   const offlineRepositories = rows.filter((row) => row.state === "offline");
-  const attentionRepositories = rows.filter(
-    (row) => row.state !== "offline" && repositoryNeedsAttention(row),
-  );
+  const attentionRepositories = rows.filter((row) => row.state !== "offline" && repositoryNeedsAttention(row));
   const missingRepositories = rows.filter((row) => (row.missingCount ?? 0) > 0);
   const missingAssets = missingRepositories.reduce((sum, row) => sum + (row.missingCount ?? 0), 0);
 

@@ -133,7 +133,6 @@ func registerShared(api *httpapi.API) {
 		Problems: []httpapi.Problem{
 			problem(http.StatusBadRequest, "Invalid album ID"),
 			problem(http.StatusUnauthorized, "Unauthorized"),
-			problem(http.StatusForbidden, "Forbidden"),
 			problem(http.StatusNotFound, "Album not found"),
 			problem(http.StatusInternalServerError, "Failed to delete album"),
 		},
@@ -175,7 +174,6 @@ func TestFragmentSeesADrift(t *testing.T) {
 		Problems: []httpapi.Problem{
 			problem(http.StatusBadRequest, "Invalid album ID"),
 			problem(http.StatusUnauthorized, "Unauthorized"),
-			problem(http.StatusForbidden, "Forbidden"),
 			problem(http.StatusNotFound, "Album not found"),
 			problem(http.StatusInternalServerError, "Failed to delete album"),
 		},

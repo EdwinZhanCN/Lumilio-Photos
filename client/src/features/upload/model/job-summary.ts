@@ -39,10 +39,7 @@ export function emptySummary(files: readonly { size: number }[]): JobSummary {
 }
 
 /** Count the per-file progress of one job. */
-export function summarizeProgress(
-  progress: readonly FileUploadProgress[],
-  fallback: JobSummary,
-): JobSummary {
+export function summarizeProgress(progress: readonly FileUploadProgress[], fallback: JobSummary): JobSummary {
   if (progress.length === 0) return fallback;
   const summary = { ...emptySummary([]) };
   for (const item of progress) {

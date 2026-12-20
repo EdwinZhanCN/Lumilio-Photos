@@ -79,7 +79,11 @@ export function TrackTable(props: TrackTableProps) {
     // web/'s menu Play plays this one track.
     if (id === "play") playTracks([track]);
     else if (id === "queue") enqueue(track);
-    else if (id === "like") void toggleLike(track).then(() => props.onChanged?.(), () => undefined);
+    else if (id === "like")
+      void toggleLike(track).then(
+        () => props.onChanged?.(),
+        () => undefined,
+      );
     else if (id === "playlist") playlistFor.set(trackId(track));
     else if (id === "details") props.navigate(`/music/tracks/${trackId(track)}`);
     else if (id === "up") props.onMove?.(index, index - 1);
@@ -94,7 +98,9 @@ export function TrackTable(props: TrackTableProps) {
           <TableHead>
             <TableRow header>
               <If when={variant() === "album"}>
-                <TableHeaderCell align="right" width={48}>{t("music.columns.number")}</TableHeaderCell>
+                <TableHeaderCell align="right" width={48}>
+                  {t("music.columns.number")}
+                </TableHeaderCell>
               </If>
               <TableHeaderCell>{t("music.columns.track")}</TableHeaderCell>
               <If when={variant() === "browse" && wide()}>
@@ -102,7 +108,9 @@ export function TrackTable(props: TrackTableProps) {
               </If>
               {/* web/'s Liked and More heads are read by screen readers only. */}
               <TableHeaderCell width={40}>{""}</TableHeaderCell>
-              <TableHeaderCell align="right" width={64}>{t("music.columns.time")}</TableHeaderCell>
+              <TableHeaderCell align="right" width={64}>
+                {t("music.columns.time")}
+              </TableHeaderCell>
               <TableHeaderCell width={40}>{""}</TableHeaderCell>
             </TableRow>
           </TableHead>
@@ -119,19 +127,16 @@ export function TrackTable(props: TrackTableProps) {
                     </If>
                     <TableRow selected={playing()} label={t("music.player.playNamed", { title: trackTitle(track()) })} onPress={() => play(index())}>
                       <If when={variant() === "album"}>
-                        <TableCell width={48} numeric muted>{String(track().track_number ?? (props.indexOffset ?? 0) + index() + 1)}</TableCell>
+                        <TableCell width={48} numeric muted>
+                          {String(track().track_number ?? (props.indexOffset ?? 0) + index() + 1)}
+                        </TableCell>
                       </If>
                       <TableCell>
                         <View class="min-w-0 max-w-full flex-row items-center gap-3">
                           <If when={variant() === "browse"}>
                             {/* web/'s artwork link: out of the tab order and hidden from
                                 assistive technology (the album column names it). */}
-                            <View
-                              accessibilityElementsHidden
-                              class="cursor-pointer"
-                              style={{ pointerEvents: "auto" }}
-                              onPress={() => props.navigate(albumPath(track()))}
-                            >
+                            <View accessibilityElementsHidden class="cursor-pointer" style={{ pointerEvents: "auto" }} onPress={() => props.navigate(albumPath(track()))}>
                               <MusicArtwork assetId={trackId(track())} alt="" size="row" />
                             </View>
                           </If>
@@ -147,17 +152,15 @@ export function TrackTable(props: TrackTableProps) {
                       </TableCell>
                       <If when={variant() === "browse" && wide()}>
                         <TableCell width={224} interactive>
-                          <TextLinkMuted
-                            size="sm"
-                            label={trackAlbum(track())}
-                            onPress={() => props.navigate(track().album_id ? `/music/albums/${track().album_id}` : "/music?view=albums")}
-                          />
+                          <TextLinkMuted size="sm" label={trackAlbum(track())} onPress={() => props.navigate(track().album_id ? `/music/albums/${track().album_id}` : "/music?view=albums")} />
                         </TableCell>
                       </If>
                       <TableCell width={40} interactive>
                         <LikeButton track={track()} onChanged={props.onChanged} />
                       </TableCell>
-                      <TableCell width={64} numeric muted>{formatMusicDuration(track().duration)}</TableCell>
+                      <TableCell width={64} numeric muted>
+                        {formatMusicDuration(track().duration)}
+                      </TableCell>
                       <TableCell width={40} interactive>
                         <Menu
                           items={menu(track(), index())}
@@ -173,9 +176,7 @@ export function TrackTable(props: TrackTableProps) {
           </TableBody>
         </Table>
       </If>
-      <If when={playlistFor()}>
-        {(id) => <AddToPlaylistDialog open trackId={id()} onClose={() => playlistFor.set(null)} />}
-      </If>
+      <If when={playlistFor()}>{(id) => <AddToPlaylistDialog open trackId={id()} onClose={() => playlistFor.set(null)} />}</If>
     </>
   );
 }

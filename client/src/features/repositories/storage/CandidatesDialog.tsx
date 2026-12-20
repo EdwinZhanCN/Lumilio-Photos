@@ -64,7 +64,10 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
   const load = () => {
     failed.set(false);
     candidates.set(null);
-    void loadCandidates().then((list) => candidates.set(list), () => failed.set(true));
+    void loadCandidates().then(
+      (list) => candidates.set(list),
+      () => failed.set(true),
+    );
   };
   load();
 
@@ -160,13 +163,13 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
               {reviewError()}
             </Alert>
           ) : null}
-          {review()?.problem ? (
-            <Alert tone="danger">{localizeProblemType(`https://lumilio.org/problems/${review()!.problem}`, t("manage.repositories.review.unavailable"))}</Alert>
-          ) : null}
+          {review()?.problem ? <Alert tone="danger">{localizeProblemType(`https://lumilio.org/problems/${review()!.problem}`, t("manage.repositories.review.unavailable"))}</Alert> : null}
           {notice() ? <Alert tone="neutral">{notice()}</Alert> : null}
           {review() && !review()!.problem && risks().length > 0 ? (
             <View class="gap-2 rounded-lg border border-border bg-bg-sunken p-3">
-              {risks().map((risk) => <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>)}
+              {risks().map((risk) => (
+                <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>
+              ))}
               <Checkbox label={t("manage.repositories.createRiskConfirmationTitle")} checked={acknowledged()} disabled={busy()} onChange={(value) => acknowledged.set(value)} />
             </View>
           ) : null}

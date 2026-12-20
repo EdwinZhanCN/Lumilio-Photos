@@ -28,9 +28,7 @@ export function EntryShell(props: EntryShellProps) {
   return (
     <EntryColumn wide={props.wide}>
       <View web={{ element: "header" }} class="gap-1">
-        <If when={props.step}>
-          {(step) => <Text class="text-xs text-fg-subtle">{t("auth.bootstrap.stepCount", { current: step().current, total: step().total })}</Text>}
-        </If>
+        <If when={props.step}>{(step) => <Text class="text-xs text-fg-subtle">{t("auth.bootstrap.stepCount", { current: step().current, total: step().total })}</Text>}</If>
         <Text role="header" accessibilityLevel={1} class={`${props.step ? "text-2xl" : "text-xl"} font-semibold text-fg`}>
           {props.title}
         </Text>

@@ -15,33 +15,28 @@ export interface SpecStripProps {
   items: SpecStripItem[];
   /** Drawn in a `black` Workbench panel. */
   onMedia?: boolean;
+  /** The list's accessible name. */
+  label?: string;
 }
 
-/** Several measurements of one object: equal slots on one line (web/'s `minmax(0, 120px)` grid). */
+/**
+ * Several measurements of one object: equal slots on one line (web/'s
+ * `minmax(0, 120px)` grid), a list of label-and-value items.
+ */
 export function SpecStrip(props: SpecStripProps) {
   const onMedia = () => Boolean(props.onMedia);
   return (
-    // web/'s strip: one row of equal slots up to 120 px each, which give way
-    // (and truncate) in a narrow panel rather than wrap.
-    <View style={{ display: "grid", gridTemplateColumns: `repeat(${props.items.length}, minmax(0, 120px))`, columnGap: 16 }}>
+    // One row of equal slots up to 120 px each, which give way in a narrow
+    // panel. A label longer than its slot wraps rather than losing its end,
+    // and the values stay on one line at the foot of the row.
+    <View web={{ element: "ul" }} accessibilityLabel={props.label} style={{ display: "grid", gridTemplateColumns: `repeat(${props.items.length}, minmax(0, 120px))`, columnGap: 16 }}>
       <Each of={props.items} key={(item) => item.label}>
         {(item) => (
-          <View class="min-w-0 gap-0.5">
-            <LabelText tone={onMedia() ? "onMedia" : "subtle"} class="truncate">{item().label}</LabelText>
-            <If
-              when={item().value !== null && item().value !== undefined}
-              else={
-                <Text class={`tabular-nums text-sm font-medium ${onMedia() ? "text-on-media-muted" : "text-fg-faint"}`}>
-                  —
-                </Text>
-              }
-            >
+          <View web={{ element: "li" }} class="min-w-0 justify-between gap-0.5">
+            <LabelText tone={onMedia() ? "onMedia" : "subtle"}>{item().label}</LabelText>
+            <If when={item().value !== null && item().value !== undefined} else={<Text class={`tabular-nums text-sm font-medium ${onMedia() ? "text-on-media-muted" : "text-fg-faint"}`}>—</Text>}>
               {typeof item().value === "string" || typeof item().value === "number" ? (
-                <Text
-                  class={`truncate tabular-nums text-sm font-medium ${onMedia() ? "text-on-media" : "text-fg"}`}
-                >
-                  {String(item().value)}
-                </Text>
+                <Text class={`truncate tabular-nums text-sm font-medium ${onMedia() ? "text-on-media" : "text-fg"}`}>{String(item().value)}</Text>
               ) : (
                 (item().value as JSX.Element)
               )}
@@ -63,36 +58,30 @@ export interface DefinitionListProps {
   /** Width of the label column in px. Default 96. */
   labelWidth?: number;
   onMedia?: boolean;
+  /** The list's accessible name. */
+  label?: string;
 }
 
-/** Properties and their values: a label column in `fg-subtle`, a value column. */
+/**
+ * Properties and their values: a label column in `fg-subtle`, a value column.
+ * nsh has no term and definition roles, so it is a list whose items each hold
+ * one property and its value.
+ */
 export function DefinitionList(props: DefinitionListProps) {
   const labelWidth = () => props.labelWidth ?? 96;
   const onMedia = () => Boolean(props.onMedia);
   return (
-    <View class="gap-1.5">
+    <View web={{ element: "ul" }} accessibilityLabel={props.label} class="gap-1.5">
       <Each of={props.items} key={(item) => item.label}>
         {(item) => (
-          <View class="flex-row items-baseline gap-3">
-            <Text
-              class={`shrink-0 text-sm ${onMedia() ? "text-on-media-muted" : "text-fg-subtle"}`}
-              style={{ width: labelWidth() }}
-            >
+          <View web={{ element: "li" }} class="flex-row items-baseline gap-3">
+            <Text class={`shrink-0 text-sm ${onMedia() ? "text-on-media-muted" : "text-fg-subtle"}`} style={{ width: labelWidth() }}>
               {item().label}
             </Text>
             <View class="min-w-0 flex-1">
-              <If
-                when={item().value !== null && item().value !== undefined}
-                else={
-                  <Text class={`text-sm ${onMedia() ? "text-on-media-muted" : "text-fg-faint"}`}>
-                    —
-                  </Text>
-                }
-              >
+              <If when={item().value !== null && item().value !== undefined} else={<Text class={`text-sm ${onMedia() ? "text-on-media-muted" : "text-fg-faint"}`}>—</Text>}>
                 {typeof item().value === "string" || typeof item().value === "number" ? (
-                  <Text class={`text-sm ${onMedia() ? "text-on-media" : "text-fg"}`}>
-                    {String(item().value)}
-                  </Text>
+                  <Text class={`text-sm ${onMedia() ? "text-on-media" : "text-fg"}`}>{String(item().value)}</Text>
                 ) : (
                   (item().value as JSX.Element)
                 )}
@@ -139,13 +128,7 @@ export function StatusSentence(props: StatusSentenceProps) {
     <View role="status" accessibilityLiveRegion="polite" class="gap-0.5">
       <View class="flex-row items-center gap-2">
         <View accessibilityElementsHidden class={`size-2 shrink-0 rounded-full ${dotClass[props.tone]}`} />
-        <View class="min-w-0 flex-1">
-          {typeof props.children === "string" ? (
-            <Text class="text-sm text-fg-muted">{props.children}</Text>
-          ) : (
-            props.children
-          )}
-        </View>
+        <View class="min-w-0 flex-1">{typeof props.children === "string" ? <Text class="text-sm text-fg-muted">{props.children}</Text> : props.children}</View>
       </View>
       <If when={Boolean(props.caption)}>
         <Text class="pl-4 text-xs text-fg-subtle">{props.caption!}</Text>

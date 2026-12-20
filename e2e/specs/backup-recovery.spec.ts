@@ -39,13 +39,9 @@ type RestoreOperation = {
   message: string;
 };
 
-/**
- * A backup is a row of the backups table, identified by its file name. The
- * name cell may be cut short on screen; its text keeps the full name as its
- * label.
- */
+/** A backup is a row of the backups table, identified by its file name. */
 function backupRow(page: Page, name: string): Locator {
-  return page.getByRole("row").filter({ has: page.getByLabel(name, { exact: true }) });
+  return page.getByRole("row").filter({ hasText: name });
 }
 
 /** Restore asks once, in a dialog that names the backup. */

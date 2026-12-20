@@ -60,6 +60,7 @@ type fake struct {
 	limit     int
 	offset    int
 	subset    []string
+	version   string
 	created   ops.NewShare
 	edit      ops.Edit
 	wrote     int
@@ -121,9 +122,15 @@ func (f *fake) Original(r *catalog.Reader, _ wait.Deadline, tok, raw string) (op
 	return ops.Stream{}, f.err
 }
 
-func (f *fake) ArchiveTargets(r *catalog.Reader, _ wait.Deadline, tok string, subset []string) (ops.Download, error) {
+func (f *fake) WebVersion(r *catalog.Reader, _ wait.Deadline, tok, raw string) (ops.Stream, error) {
+	f.read("web-version", r)
+	f.tok, f.raw = tok, raw
+	return ops.Stream{}, f.err
+}
+
+func (f *fake) ArchiveTargets(r *catalog.Reader, _ wait.Deadline, tok string, subset []string, version string) (ops.Download, error) {
 	f.read("targets", r)
-	f.tok, f.subset = tok, subset
+	f.tok, f.subset, f.version = tok, subset, version
 	return ops.Download{Targets: f.targets}, f.err
 }
 
@@ -235,7 +242,7 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fake{}, &fake{}) })
 }
 
-func TestRegistersTheThirteenOperationsInTheOldOrder(t *testing.T) {
+func TestRegistersTheFourteenOperations(t *testing.T) {
 	api := httpapi.NewSpecAPI()
 	Register(api, &fake{}, &fake{})
 	if err := api.Err(); err != nil {
@@ -245,14 +252,15 @@ func TestRegistersTheThirteenOperationsInTheOldOrder(t *testing.T) {
 	want := []string{
 		"POST " + links, "GET " + links, "GET " + links + "/{id}", "PATCH " + links + "/{id}", "POST " + links + "/{id}/revoke", "DELETE " + links + "/{id}",
 		"GET " + p, "POST " + p + "/assets/list", "GET " + p + "/assets/{assetId}/thumbnail", "GET " + p + "/assets/{assetId}/web-video",
-		"GET " + p + "/assets/{assetId}/web-audio", "GET " + p + "/assets/{assetId}/original", "POST " + p + "/download",
+		"GET " + p + "/assets/{assetId}/web-audio", "GET " + p + "/assets/{assetId}/original", "GET " + p + "/assets/{assetId}/web-version",
+		"POST " + p + "/download",
 	}
 	if got := api.Operations(); !slices.Equal(got, want) {
 		t.Errorf("operations = %v, want %v", got, want)
 	}
 }
 
-// route is one of the thirteen operations as a test sends it.
+// route is one of the fourteen operations as a test sends it.
 type route struct {
 	method, path, body, call string
 	read                     bool
@@ -271,6 +279,7 @@ var routes = []route{
 	{"GET", public + "/assets/" + assetID.String() + "/web-video", "", "web", true},
 	{"GET", public + "/assets/" + assetID.String() + "/web-audio", "", "web", true},
 	{"GET", public + "/assets/" + assetID.String() + "/original", "", "original", true},
+	{"GET", public + "/assets/" + assetID.String() + "/web-version", "", "web-version", true},
 	{"POST", public + "/download", "", "targets", true},
 }
 
@@ -279,7 +288,7 @@ var routes = []route{
 // each Write operation is handed a Call whose ReadScope is zero and reads
 // nothing (DESIGN 9.3).
 func TestEveryReadIsOnTheRequestsReaderAndEveryWriteHasNone(t *testing.T) {
-	if len(routes) != 13 {
+	if len(routes) != 14 {
 		t.Fatalf("%d routes", len(routes))
 	}
 	for _, r := range routes {
@@ -472,6 +481,18 @@ func TestDownload(t *testing.T) {
 	f = &fake{err: problem.Refuse(problem.AboutForbidden, errors.New("x")), targets: []id.ID{a}}
 	if rec := do(newHandler(t, f), "POST", public+"/download", "", ""); rec.Code != 403 || len(f.entries) != 0 || f.wrote != 0 {
 		t.Errorf("refused targets = %d, entries %v", rec.Code, f.entries)
+	}
+	// The version asked for reaches the operations; one outside the two is a
+	// 400 before them.
+	for _, v := range []string{"web", "original"} {
+		f = &fake{targets: []id.ID{a}}
+		if rec := do(newHandler(t, f), "POST", public+"/download", "", `{"version":"`+v+`"}`); rec.Code != 200 || f.version != v {
+			t.Errorf("version %s = %d, handed %q", v, rec.Code, f.version)
+		}
+	}
+	f = &fake{targets: []id.ID{a}}
+	if rec := do(newHandler(t, f), "POST", public+"/download", "", `{"version":"thumbnail"}`); rec.Code != 400 || len(f.calls) != 0 {
+		t.Errorf("unknown version = %d, calls %v", rec.Code, f.calls)
 	}
 }
 

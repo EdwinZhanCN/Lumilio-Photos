@@ -26,24 +26,29 @@ export function UtilitiesPage(props: { navigate: (path: string) => void }) {
   const edited = signal<Count>(null);
   const classifiers = signal<Partial<Record<UtilityClassifierSlug, Count>>>({});
   void readRecentEdits().then((list) => edited.set(list.length));
-  void api.GET("/api/v1/share-links", {}).then(({ data }) => links.set(data ? (data.items ?? []).filter((link) => link.status === "active").length : null), () => null);
+  void api.GET("/api/v1/share-links", {}).then(
+    ({ data }) => links.set(data ? (data.items ?? []).filter((link) => link.status === "active").length : null),
+    () => null,
+  );
   // Only the latest scope's answers count.
   let generation = 0;
   const loadScoped = (repositoryId: string | undefined) => {
     const mine = ++generation;
-    void api
-      .GET("/api/v1/duplicates/summary", { params: { query: repositoryId ? { repository_id: repositoryId } : {} } } as never)
-      .then(({ data }) => {
+    void api.GET("/api/v1/duplicates/summary", { params: { query: repositoryId ? { repository_id: repositoryId } : {} } } as never).then(
+      ({ data }) => {
         if (mine === generation) duplicates.set(data ? ((data as { pending_groups?: number }).pending_groups ?? 0) : null);
-      }, () => null);
+      },
+      () => null,
+    );
     for (const classifier of UTILITY_CLASSIFIERS) {
-      void api
-        .GET("/api/v1/assets/tag-summaries", { params: { query: { repository_id: repositoryId, source: "zeroshot", q: classifier.tagName, limit: 20 } } } as never)
-        .then(({ data }) => {
+      void api.GET("/api/v1/assets/tag-summaries", { params: { query: { repository_id: repositoryId, source: "zeroshot", q: classifier.tagName, limit: 20 } } } as never).then(
+        ({ data }) => {
           if (mine !== generation) return;
           const tags = (data as { tags?: { tag_name: string; asset_count?: number }[] } | undefined)?.tags;
           classifiers.update((counts) => ({ ...counts, [classifier.slug]: tags ? (tags.find((tag) => tag.tag_name === classifier.tagName)?.asset_count ?? 0) : null }));
-        }, () => null);
+        },
+        () => null,
+      );
     }
   };
   effect(() => {
@@ -51,10 +56,17 @@ export function UtilitiesPage(props: { navigate: (path: string) => void }) {
     untracked(() => loadScoped(scope));
   });
   // web/'s count cell: phrased with its unit, a zero in `fg-faint`, a dash while unknown.
-  const cell = (key: string, count: Count) =>
-    count === null ? null : <Text class={`tabular-nums text-sm ${count === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{tn(key, count)}</Text>;
+  const cell = (key: string, count: Count) => (count === null ? null : <Text class={`tabular-nums text-sm ${count === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{tn(key, count)}</Text>);
   const views = (): { key: string; to: string; icon: IconName; name: string; description: string; count: Count; unit: string }[] => [
-    { key: "duplicates", to: "/collections/utilities/duplicates", icon: "duplicates", name: t("collections.utilities.duplicates.title"), description: t("collections.utilities.duplicates.sentence"), count: duplicates(), unit: "collections.utilities.units.sets" },
+    {
+      key: "duplicates",
+      to: "/collections/utilities/duplicates",
+      icon: "duplicates",
+      name: t("collections.utilities.duplicates.title"),
+      description: t("collections.utilities.duplicates.sentence"),
+      count: duplicates(),
+      unit: "collections.utilities.units.sets",
+    },
     ...UTILITY_CLASSIFIERS.map((classifier) => ({
       key: classifier.slug,
       to: `/collections/utilities/${classifier.slug}`,
@@ -64,9 +76,33 @@ export function UtilitiesPage(props: { navigate: (path: string) => void }) {
       count: classifiers()[classifier.slug] ?? null,
       unit: "collections.utilities.units.assets",
     })),
-    { key: "edited", to: "/collections/utilities/edited", icon: "edited", name: t("collections.utilities.edited.title"), description: t("collections.utilities.edited.sentence"), count: edited(), unit: "collections.utilities.units.assets" },
-    { key: "shared-links", to: "/collections/shared-links", icon: "shared-links", name: t("collections.utilities.sharedLinks.title"), description: t("collections.utilities.sharedLinks.sentence"), count: links(), unit: "collections.utilities.units.links" },
-    { key: "insights", to: "/collections/utilities/insights", icon: "insights", name: t("collections.utilities.insights.title"), description: t("collections.utilities.insights.sentence"), count: null, unit: "" },
+    {
+      key: "edited",
+      to: "/collections/utilities/edited",
+      icon: "edited",
+      name: t("collections.utilities.edited.title"),
+      description: t("collections.utilities.edited.sentence"),
+      count: edited(),
+      unit: "collections.utilities.units.assets",
+    },
+    {
+      key: "shared-links",
+      to: "/collections/shared-links",
+      icon: "shared-links",
+      name: t("collections.utilities.sharedLinks.title"),
+      description: t("collections.utilities.sharedLinks.sentence"),
+      count: links(),
+      unit: "collections.utilities.units.links",
+    },
+    {
+      key: "insights",
+      to: "/collections/utilities/insights",
+      icon: "insights",
+      name: t("collections.utilities.insights.title"),
+      description: t("collections.utilities.insights.sentence"),
+      count: null,
+      unit: "",
+    },
   ];
   return (
     <LedgerPage header={<PageHeader title={t("collections.sections.utilities")} actions={<ScopeSelect />} />}>

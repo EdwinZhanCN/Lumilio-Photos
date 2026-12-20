@@ -20,7 +20,11 @@ export function FacesDialog(props: { personId: number; onClose: () => void; onCh
   const step = signal<"move" | "remove" | null>(null);
   const target = signal<number[]>([]);
   const failure = signal("");
-  const load = () => void personFaces(props.personId).then((list) => faces.set(list), () => failed.set(true));
+  const load = () =>
+    void personFaces(props.personId).then(
+      (list) => faces.set(list),
+      () => failed.set(true),
+    );
   load();
   async function run(action: () => Promise<unknown>, success: string, fallback: string) {
     failure.set("");
@@ -52,18 +56,39 @@ export function FacesDialog(props: { personId: number; onClose: () => void; onCh
           </If>
           {/* web/'s bar: the count, then the three actions, disabled until a face is chosen. */}
           <View class="min-h-8 flex-row flex-wrap items-center gap-2">
-            <Text role="status" accessibilityLiveRegion="polite" class="mr-auto text-sm text-fg-muted">{tn("people.faces.selectedCount", selected().length)}</Text>
-            <Button size="sm" variant="ghost" leadingIcon="lucide/star" label={t("people.faces.setCover")} disabled={selected().length !== 1}
-              onPress={() => void run(() => setPersonCover(props.personId, selected()[0]!), t("people.cover.success"), t("people.cover.error"))} />
-            <Button size="sm" variant="ghost" leadingIcon="lucide/user-round-cog" label={t("people.faces.move")} disabled={selected().length === 0}
-              onPress={() => { target.set([]); step.set("move"); }} />
+            <Text role="status" accessibilityLiveRegion="polite" class="mr-auto text-sm text-fg-muted">
+              {tn("people.faces.selectedCount", selected().length)}
+            </Text>
+            <Button
+              size="sm"
+              variant="ghost"
+              leadingIcon="lucide/star"
+              label={t("people.faces.setCover")}
+              disabled={selected().length !== 1}
+              onPress={() => void run(() => setPersonCover(props.personId, selected()[0]!), t("people.cover.success"), t("people.cover.error"))}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              leadingIcon="lucide/user-round-cog"
+              label={t("people.faces.move")}
+              disabled={selected().length === 0}
+              onPress={() => {
+                target.set([]);
+                step.set("move");
+              }}
+            />
             <Button size="sm" variant="ghost" leadingIcon="lucide/user-round-x" label={t("people.faces.remove")} disabled={selected().length === 0} onPress={() => step.set("remove")} />
           </View>
           <If when={!failed()} else={<Alert tone="danger">{t("people.faces.loadError")}</Alert>}>
             <If when={faces() !== null} else={<Spinner label={t("common.loading")} />}>
               <If when={(faces()?.length ?? 0) > 0} else={<Text class="text-sm text-fg-muted">{t("people.faces.empty")}</Text>}>
                 <Scroll class="max-h-96">
-                  <View web={{ element: "ul" }} accessibilityLabel={t("people.faces.title")} style={{ display: "grid", gridTemplateColumns: `repeat(${windowSize().width >= 640 ? 6 : 4}, minmax(0, 1fr))`, gap: 8 }}>
+                  <View
+                    web={{ element: "ul" }}
+                    accessibilityLabel={t("people.faces.title")}
+                    style={{ display: "grid", gridTemplateColumns: `repeat(${windowSize().width >= 640 ? 6 : 4}, minmax(0, 1fr))`, gap: 8 }}
+                  >
                     <Each of={faces() ?? []} key={(face) => String(face.face_id)}>
                       {(face) => {
                         const chosen = () => selected().includes(face().face_id);

@@ -1,3 +1,7 @@
+// incompatible_msrv fires inside wasm_bindgen's macro expansion (const items
+// newer than the crate's rust-version), not on this crate's own code.
+#![allow(clippy::incompatible_msrv)]
+
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 

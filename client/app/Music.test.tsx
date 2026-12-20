@@ -31,14 +31,22 @@ test("Play album queues the album; the dock moves on, survives navigation, and c
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/music/playlists*`]: { body: { items: [], total: 0 } },
       [`GET ${base}/api/v1/music/tracks*`]: { body: { items: [track(2, "Light chamber"), track(1, "Dark chamber")], total: 2 } },
-      [`GET ${base}/api/v1/music/albums/al1`]: { body: { album_id: "al1", title: "Chambers", artists: [{ display_name: "khoidauminh" }], tracks: [track(2, "Light chamber"), track(1, "Dark chamber")] } },
+      [`GET ${base}/api/v1/music/albums/al1`]: {
+        body: { album_id: "al1", title: "Chambers", artists: [{ display_name: "khoidauminh" }], tracks: [track(2, "Light chamber"), track(1, "Dark chamber")] },
+      },
       [`GET ${base}/api/v1/music/albums*`]: { body: { items: [{ album_id: "al1", title: "Chambers", artists: [{ display_name: "khoidauminh" }], track_count: 2 }], total: 1 } },
       [`POST ${base}/api/v1/music/playback-sessions`]: (request: { body?: string | null }) => {
         calls.push(`session ${request.body}`);
         return { body: { session_id: "s1", total_entries: 2, source_kind: "album", status: "active" } };
       },
       [`GET ${base}/api/v1/music/playback-sessions/s1/entries*`]: {
-        body: { items: [{ entry_id: "e1", track_id: "t1", track_title: "Dark chamber", available: true, duration: 200 }, { entry_id: "e2", track_id: "t2", track_title: "Light chamber", available: true, duration: 200 }], total: 2 },
+        body: {
+          items: [
+            { entry_id: "e1", track_id: "t1", track_title: "Dark chamber", available: true, duration: 200 },
+            { entry_id: "e2", track_id: "t2", track_title: "Light chamber", available: true, duration: 200 },
+          ],
+          total: 2,
+        },
       },
       [`DELETE ${base}/api/v1/music/playback-sessions/*`]: { status: 204, body: "" },
       [`GET ${base}/api/v1/assets/*/audio/web*`]: { status: 200, headers: { "content-type": "audio/mp4" }, body: "" },

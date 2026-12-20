@@ -44,10 +44,7 @@ describe("asset browse route state", () => {
 
   it("preserves unrelated route parameters", () => {
     const current = new URLSearchParams("pin=pin-1&q=old&tag=old");
-    const next = serializeAssetBrowseParams(
-      { query: "new", sort: "date_captured", filter: { liked: false } },
-      current,
-    );
+    const next = serializeAssetBrowseParams({ query: "new", sort: "date_captured", filter: { liked: false } }, current);
 
     expect(next.get("pin")).toBe("pin-1");
     expect(next.get("q")).toBe("new");
@@ -56,13 +53,12 @@ describe("asset browse route state", () => {
   });
 
   it("ignores invalid values", () => {
-    expect(
-      parseAssetBrowseParams(
-        new URLSearchParams(
-          "type=document&composition=sidecar&stack_membership=grouped&stack_kind=panorama&rating=8&from=nope&bbox=200,95,-200,-95",
-        ),
-      ),
-    ).toEqual({ query: "", similarAssetId: "", sort: "date_captured", filter: {} });
+    expect(parseAssetBrowseParams(new URLSearchParams("type=document&composition=sidecar&stack_membership=grouped&stack_kind=panorama&rating=8&from=nope&bbox=200,95,-200,-95"))).toEqual({
+      query: "",
+      similarAssetId: "",
+      sort: "date_captured",
+      filter: {},
+    });
   });
 
   it("reads audio as a type, so the type switch can narrow the wall to it", () => {
@@ -82,9 +78,7 @@ describe("asset browse route state", () => {
   });
 
   it("omits defaults from serialized URLs", () => {
-    expect(
-      serializeAssetBrowseParams({ query: "", sort: "date_captured", filter: {} }).toString(),
-    ).toBe("");
+    expect(serializeAssetBrowseParams({ query: "", sort: "date_captured", filter: {} }).toString()).toBe("");
   });
 
   it("round-trips similar and drops q when both are present", () => {
@@ -106,8 +100,6 @@ describe("asset browse route state", () => {
   });
 
   it("ignores invalid similar values", () => {
-    expect(parseAssetBrowseParams(new URLSearchParams("similar=not-a-uuid")).similarAssetId).toBe(
-      "",
-    );
+    expect(parseAssetBrowseParams(new URLSearchParams("similar=not-a-uuid")).similarAssetId).toBe("");
   });
 });

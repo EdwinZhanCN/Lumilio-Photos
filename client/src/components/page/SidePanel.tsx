@@ -27,31 +27,17 @@ export function SidePanel(props: SidePanelProps) {
     <View
       web={{ element: "aside" }}
       accessibilityLabel={props.label ?? props.title}
-      class={`min-h-0 shrink-0 ${props.stacked ? "border-t" : "border-l"} ${
-        onMedia()
-          ? "border-on-media-border bg-media-panel text-on-media"
-          : "border-border bg-bg text-fg"
-      }`}
+      class={`min-h-0 shrink-0 ${props.stacked ? "border-t" : "border-l"} ${onMedia() ? "border-on-media-border bg-media-panel text-on-media" : "border-border bg-bg text-fg"}`}
       style={props.stacked ? { height: Math.round(windowSize().height * 0.45) } : { width: width() }}
     >
       <If when={Boolean(props.title || props.onClose || props.actions)}>
         <View class="h-12 shrink-0 flex-row items-center gap-2 px-4">
-          <Text
-            role="header"
-            accessibilityLevel={2}
-            class={`min-w-0 flex-1 truncate text-base font-semibold ${onMedia() ? "text-on-media" : "text-fg"}`}
-          >
+          <Text role="header" accessibilityLevel={2} class={`min-w-0 flex-1 truncate text-base font-semibold ${onMedia() ? "text-on-media" : "text-fg"}`}>
             {props.title ?? ""}
           </Text>
           {props.actions ?? null}
           <If when={Boolean(props.onClose)}>
-            <IconButton
-              label={t("common.close")}
-              icon={<Icon name="lucide/x" size={16} />}
-              size="sm"
-              onMedia={onMedia()}
-              onPress={() => props.onClose?.()}
-            />
+            <IconButton label={t("common.close")} icon={<Icon name="lucide/x" size={16} />} size="sm" onMedia={onMedia()} onPress={() => props.onClose?.()} />
           </If>
         </View>
       </If>

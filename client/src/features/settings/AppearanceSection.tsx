@@ -5,25 +5,14 @@ import { t } from "nsh/i18n";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { LedgerPage, PageHeader, Section } from "../../components/page";
 import { Group, Row } from "../../components/ledger";
-import {
-  effectiveLanguage,
-  region,
-  setLanguagePreference,
-  setRegionPreference,
-  setThemePreference,
-  theme,
-  type Language,
-} from "../../lib/preferences";
+import { effectiveLanguage, region, setLanguagePreference, setRegionPreference, setThemePreference, theme, type Language } from "../../lib/preferences";
 
 export function AppearanceSection() {
   // Read where shown: a component body runs once.
   const themeChoice = () => (theme().followSystem ? "system" : theme().mode);
   return (
     <LedgerPage header={<PageHeader title={t("settings.nav.appearance")} />}>
-      <Section
-        label={t("settings.appearanceSettings.sectionTitle")}
-        description={t("settings.appearanceSettings.description")}
-      >
+      <Section label={t("settings.appearanceSettings.sectionTitle")} description={t("settings.appearanceSettings.description")}>
         <Group>
           <Row
             name={t("settings.appearanceSettings.theme.label")}
@@ -37,13 +26,7 @@ export function AppearanceSection() {
                   { value: "dark", title: t("settings.appearanceSettings.theme.dark") },
                   { value: "system", title: t("settings.appearanceSettings.theme.system") },
                 ]}
-                onChange={(next) =>
-                  void setThemePreference(
-                    next === "system"
-                      ? { followSystem: true, mode: colorScheme() }
-                      : { followSystem: false, mode: next === "dark" ? "dark" : "light" },
-                  )
-                }
+                onChange={(next) => void setThemePreference(next === "system" ? { followSystem: true, mode: colorScheme() } : { followSystem: false, mode: next === "dark" ? "dark" : "light" })}
               />
             }
           />

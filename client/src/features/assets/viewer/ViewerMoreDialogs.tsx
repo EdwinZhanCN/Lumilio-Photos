@@ -61,7 +61,14 @@ export function TrashDialog(props: { assetId: string; filename: string; onClose:
       onClose={props.onClose}
     >
       {/* web/'s AssetDeleteImpact: what moves to the Trash, and for how long. */}
-      <If when={impact() !== "error"} else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("assets.lifecycle.previewFailed")}</Alert>}>
+      <If
+        when={impact() !== "error"}
+        else={
+          <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+            {t("assets.lifecycle.previewFailed")}
+          </Alert>
+        }
+      >
         <If when={impact() !== null} else={<Spinner label={t("common.loading")} />}>
           <View class="gap-3">
             <SpecStrip
@@ -73,7 +80,15 @@ export function TrashDialog(props: { assetId: string; filename: string; onClose:
             />
             <DefinitionList
               labelWidth={120}
-              items={[{ label: t("assets.lifecycle.repositoriesLabel"), value: known().repositories?.map((repo) => repo.name ?? "").join(", ") || null }]}
+              items={[
+                {
+                  label: t("assets.lifecycle.repositoriesLabel"),
+                  value:
+                    known()
+                      .repositories?.map((repo) => repo.name ?? "")
+                      .join(", ") || null,
+                },
+              ]}
             />
             <Text class="text-sm text-fg-muted">{t("assets.lifecycle.retention", { days: known().retention_days ?? 0 })}</Text>
           </View>
@@ -103,13 +118,7 @@ export function AlbumPickDialog(props: { assetId: string; onClose: () => void })
     }
   }
   return (
-    <Dialog
-      open
-      title={t("assets.assetsPageHeader.addToAlbumModal.title")}
-      dismissible={pendingId() === null}
-      error={failure() || undefined}
-      onClose={props.onClose}
-    >
+    <Dialog open title={t("assets.assetsPageHeader.addToAlbumModal.title")} dismissible={pendingId() === null} error={failure() || undefined} onClose={props.onClose}>
       {albums() === null ? (
         <Spinner label={t("common.loading")} />
       ) : albums()!.length === 0 ? (
@@ -119,15 +128,7 @@ export function AlbumPickDialog(props: { assetId: string; onClose: () => void })
           {albums()!.map((album) => (
             <Row
               name={album.album_name ?? ""}
-              action={
-                <Button
-                  size="sm"
-                  label={t("assets.viewer.addToAlbum")}
-                  pending={pendingId() === album.album_id}
-                  disabled={pendingId() !== null}
-                  onPress={() => void pick(album)}
-                />
-              }
+              action={<Button size="sm" label={t("assets.viewer.addToAlbum")} pending={pendingId() === album.album_id} disabled={pendingId() !== null} onPress={() => void pick(album)} />}
             />
           ))}
         </Group>
@@ -161,7 +162,10 @@ export function RetryProcessingDialog(props: { assetId: string; type: string; on
     busy.set(true);
     failure.set("");
     try {
-      const { error, response } = await api.POST("/api/v1/assets/{id}/reprocess", { params: { path: { id: props.assetId } }, body: { tasks: force() ? [] : selected(), force_full_retry: force() } } as never);
+      const { error, response } = await api.POST("/api/v1/assets/{id}/reprocess", {
+        params: { path: { id: props.assetId } },
+        body: { tasks: force() ? [] : selected(), force_full_retry: force() },
+      } as never);
       if (!response.ok) throw error;
       toast(t("exportModal.retrySubmitted"), { tone: "success" });
       props.onClose();
@@ -181,7 +185,13 @@ export function RetryProcessingDialog(props: { assetId: string; type: string; on
       onClose={() => (busy() ? undefined : props.onClose())}
       footer={[
         <Button variant="secondary" label={t("common.cancel")} disabled={busy()} onPress={props.onClose} />,
-        <Button variant="primary" label={busy() ? t("exportModal.submitting") : t("exportModal.submitRetry")} pending={busy()} disabled={busy() || (!force() && selected().length === 0)} onPress={() => void submit()} />,
+        <Button
+          variant="primary"
+          label={busy() ? t("exportModal.submitting") : t("exportModal.submitRetry")}
+          pending={busy()}
+          disabled={busy() || (!force() && selected().length === 0)}
+          onPress={() => void submit()}
+        />,
       ]}
     >
       {tasks.length === 0 ? <Text class="text-sm text-fg-muted">{t("exportModal.noRetryTasks")}</Text> : null}

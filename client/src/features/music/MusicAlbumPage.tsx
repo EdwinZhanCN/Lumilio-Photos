@@ -38,11 +38,7 @@ export function MusicAlbumPage(props: { albumId: string; navigate: (path: string
     );
   untracked(load);
   const albumTitle = () => album()?.title || t("music.album.untitled");
-  useBreadcrumbs(() => [
-    { label: t("music.title"), to: "/music" },
-    { label: t("music.views.albums"), to: "/music?view=albums" },
-    { label: album()?.title || t("music.views.albums") },
-  ]);
+  useBreadcrumbs(() => [{ label: t("music.title"), to: "/music" }, { label: t("music.views.albums"), to: "/music?view=albums" }, { label: album()?.title || t("music.views.albums") }]);
   const sorted = computed(() => sortMusicTracks(album()?.tracks ?? [], sort()));
   const pageTracks = () => sorted().slice(offset(), offset() + PAGE_SIZE);
   const year = () => {
@@ -56,16 +52,27 @@ export function MusicAlbumPage(props: { albumId: string; navigate: (path: string
   };
   const save = () => {
     if (!title().trim()) return;
-    void feedback.run(() => updateAlbum(props.albumId, { title: title(), revision: album()?.revision })).then((ok) => {
-      if (!ok) return;
-      editing.set(false);
-      load();
-    });
+    void feedback
+      .run(() => updateAlbum(props.albumId, { title: title(), revision: album()?.revision }))
+      .then((ok) => {
+        if (!ok) return;
+        editing.set(false);
+        load();
+      });
   };
   return (
     <If
       when={album()}
-      else={<MusicDetailStatus title={t("music.album.label")} status={failed() ? "error" : "loading"} onRetry={() => { failed.set(false); load(); }} />}
+      else={
+        <MusicDetailStatus
+          title={t("music.album.label")}
+          status={failed() ? "error" : "loading"}
+          onRetry={() => {
+            failed.set(false);
+            load();
+          }}
+        />
+      }
     >
       <TablePage
         header={
@@ -113,20 +120,8 @@ export function MusicAlbumPage(props: { albumId: string; navigate: (path: string
           />
         }
       >
-        <CollectionState
-          status={sorted().length === 0 ? "empty" : "ready"}
-          empty={<EmptyState icon="music" title={t("music.album.emptyTracks")} />}
-          error={{}}
-        >
-          <TrackTable
-            tracks={pageTracks()}
-            variant="album"
-            groupByDisc={sort() === "" || sort() === "track"}
-            indexOffset={offset()}
-            source={source()}
-            navigate={props.navigate}
-            onChanged={load}
-          />
+        <CollectionState status={sorted().length === 0 ? "empty" : "ready"} empty={<EmptyState icon="music" title={t("music.album.emptyTracks")} />} error={{}}>
+          <TrackTable tracks={pageTracks()} variant="album" groupByDisc={sort() === "" || sort() === "track"} indexOffset={offset()} source={source()} navigate={props.navigate} onChanged={load} />
           <If when={sorted().length > PAGE_SIZE}>
             <MusicPagination
               offset={offset()}

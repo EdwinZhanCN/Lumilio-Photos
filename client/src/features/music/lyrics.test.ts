@@ -4,9 +4,7 @@ import { parseTimedLyrics, activeLyricIndex } from "./lyrics";
 
 describe("local LRC playback", () => {
   it("sorts repeated timestamps and applies offsets including fractions", () => {
-    const lines = parseTimedLyrics(
-      "[ar:Artist]\n[offset:+500]\n[00:02.50][00:04.125]Chorus\n[00:00.2]Intro\n[00:99]Invalid",
-    );
+    const lines = parseTimedLyrics("[ar:Artist]\n[offset:+500]\n[00:02.50][00:04.125]Chorus\n[00:00.2]Intro\n[00:99]Invalid");
     expect(lines).toEqual([
       { time: 0, text: "Intro" },
       { time: 2, text: "Chorus" },

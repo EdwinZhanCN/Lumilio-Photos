@@ -39,14 +39,7 @@ export function EditedPage(props: { navigate: (path: string) => void }) {
     >
       <CollectionState status={status()} empty={<EmptyState icon="edited" title={t("collections.edited.emptyTitle")} sentence={t("collections.edited.emptySentence")} />} error={{}}>
         <TileList label={title()} testID="edited-grid" each={edits() ?? []} keyOf={(edit) => edit.assetId}>
-          {(edit) => (
-            <CoverTile
-              onPress={() => props.navigate(studioPath(edit().assetId))}
-              cover={assetUrls.thumbnail(edit().assetId, "medium")}
-              title={edit().name}
-              caption={when(edit().editedAt)}
-            />
-          )}
+          {(edit) => <CoverTile onPress={() => props.navigate(studioPath(edit().assetId))} cover={assetUrls.thumbnail(edit().assetId, "medium")} title={edit().name} caption={when(edit().editedAt)} />}
         </TileList>
       </CollectionState>
       <ConfirmDialog

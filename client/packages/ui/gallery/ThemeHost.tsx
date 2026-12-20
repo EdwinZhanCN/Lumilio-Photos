@@ -5,7 +5,9 @@ function Samples() {
   return (
     <View class="flex-1 gap-2 bg-bg p-4 text-fg">
       <View testID="small" class="rounded-sm border border-border">
-        <Text class="font-medium" style={{ fontSize: token("text-label"), lineHeight: token("text-label--line-height") }}>Label</Text>
+        <Text class="font-medium" style={{ fontSize: token("text-label"), lineHeight: token("text-label--line-height") }}>
+          Label
+        </Text>
         <Text class="text-xs">Caption</Text>
       </View>
       <View testID="medium" class="rounded-md border border-border">

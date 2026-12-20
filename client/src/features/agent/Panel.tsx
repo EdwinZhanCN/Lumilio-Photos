@@ -9,17 +9,7 @@ import { activeContext, exclude } from "../../lib/agent/contextStore";
 import { readPreference, writePreference } from "../../platform/storage";
 import { user } from "../auth";
 import { TurnView } from "./TurnView";
-import {
-  availability,
-  isPickedMode,
-  loadMentionCandidates,
-  mentionCandidates,
-  mentionsFailed,
-  modeOptions,
-  refreshAgentAvailability,
-  toMention,
-  type AgentAvailability,
-} from "./composer";
+import { availability, isPickedMode, loadMentionCandidates, mentionCandidates, mentionsFailed, modeOptions, refreshAgentAvailability, toMention, type AgentAvailability } from "./composer";
 import { agentNavigate, canRetry, closePanel, generating, lastTurn, maximised, panelOpen, reset, retry, send, stop, stopping, turns, usage, viewerHostsPanel } from "./store";
 
 const preference = "lumilio.agent.panel";
@@ -43,9 +33,7 @@ const unavailableReason = () => reasons[availability()]?.() ?? null;
 
 /** web/'s AgentUIAvailability: the Server's word, then the run's. */
 type PanelState = AgentAvailability | "busy" | "degraded";
-const panelState = computed<PanelState>(() =>
-  availability() !== "ready" ? availability() : generating() ? "busy" : lastTurn()?.error ? "degraded" : "ready",
-);
+const panelState = computed<PanelState>(() => (availability() !== "ready" ? availability() : generating() ? "busy" : lastTurn()?.error ? "degraded" : "ready"));
 const stateWords: Record<PanelState, () => string> = {
   checking: () => t("lumilio.dock.checking"),
   disabled: () => t("lumilio.dock.disabled"),
@@ -68,8 +56,11 @@ export function AgentPanel(props: { inViewer?: boolean }) {
 function AgentGlyph(props: { working: boolean }) {
   const spin = () => props.working && !reduceMotion();
   return (
-    <View accessibilityElementsHidden class="shrink-0 text-fg-muted"
-      style={{ animationName: spin() ? "spin" : "none", animationDuration: 2400, animationIterationCount: "infinite", animationTimingFunction: "linear", transformOrigin: "50% 62.5%" }}>
+    <View
+      accessibilityElementsHidden
+      class="shrink-0 text-fg-muted"
+      style={{ animationName: spin() ? "spin" : "none", animationDuration: 2400, animationIterationCount: "infinite", animationTimingFunction: "linear", transformOrigin: "50% 62.5%" }}
+    >
       <Icon name="ai" />
     </View>
   );
@@ -85,10 +76,13 @@ function Reason(props: { muted?: boolean; narrow: boolean }) {
     <View class="min-w-0 flex-1 flex-row flex-wrap items-center gap-1">
       <Text class={`text-sm ${props.muted ? "text-fg-muted" : "text-fg"}`}>{unavailableReason() ?? ""}</Text>
       <If when={user()?.role === "admin" && availability() !== "unreachable"}>
-        <TextLink label={t("lumilio.chat.openAiSettings")} onPress={() => {
-          if (props.narrow) closePanel();
-          agentNavigate("/settings/ai");
-        }} />
+        <TextLink
+          label={t("lumilio.chat.openAiSettings")}
+          onPress={() => {
+            if (props.narrow) closePanel();
+            agentNavigate("/settings/ai");
+          }}
+        />
       </If>
     </View>
   );
@@ -98,17 +92,11 @@ function Status() {
   const format = (count: number) => (count < 1000 ? String(count) : String(Number((count / 1000).toFixed(1))) + "k");
   // web/'s tone: danger when unreachable, warning when degraded, else subtle.
   const label = () => (
-    <Text class={`truncate text-xs ${panelState() === "unreachable" ? "text-danger" : panelState() === "degraded" ? "text-warning" : "text-fg-subtle"}`}>
-      {stateWords[panelState()]()}
-    </Text>
+    <Text class={`truncate text-xs ${panelState() === "unreachable" ? "text-danger" : panelState() === "degraded" ? "text-warning" : "text-fg-subtle"}`}>{stateWords[panelState()]()}</Text>
   );
   return (
     <If when={usage()} else={label()}>
-      {(tokens) => (
-        <Tooltip text={t("lumilio.dock.usageHint", { prompt: format(tokens().promptTokens), completion: format(tokens().completionTokens) })}>
-          {label()}
-        </Tooltip>
-      )}
+      {(tokens) => <Tooltip text={t("lumilio.dock.usageHint", { prompt: format(tokens().promptTokens), completion: format(tokens().completionTokens) })}>{label()}</Tooltip>}
     </If>
   );
 }
@@ -122,9 +110,13 @@ function PanelContent() {
   // web/ shows only the sentence while nothing was said yet; with a
   // conversation it keeps the turns and disables the composer.
   const showNotice = computed(() => unavailableReason() !== null && turns().length === 0);
-  if (!changed) void readPreference(preference, DEFAULT_WIDTH).then((value) => {
-    if (!changed) width.set(clampWidth(value));
-  }, () => undefined);
+  if (!changed)
+    void readPreference(preference, DEFAULT_WIDTH).then(
+      (value) => {
+        if (!changed) width.set(clampWidth(value));
+      },
+      () => undefined,
+    );
   // Read the capability now and every 5 s while open (an administrator may
   // have just turned the Agent on in Settings).
   let polling = true;
@@ -140,20 +132,24 @@ function PanelContent() {
   });
 
   const content = () => (
-    <View web={{ element: "aside" }} accessibilityLabel={t("lumilio.dock.title")}
-      class="min-h-0 flex-1 bg-bg text-fg">
+    <View web={{ element: "aside" }} accessibilityLabel={t("lumilio.dock.title")} class="min-h-0 flex-1 bg-bg text-fg">
       <View class="h-12 shrink-0 flex-row items-center gap-2 border-b border-border pl-4 pr-2">
         <AgentGlyph working={panelState() === "busy"} />
         <View class="min-w-0 flex-1">
-          <Text role="header" accessibilityLevel={2} class="truncate text-sm font-medium text-fg">{t("lumilio.dock.title")}</Text>
+          <Text role="header" accessibilityLevel={2} class="truncate text-sm font-medium text-fg">
+            {t("lumilio.dock.title")}
+          </Text>
           <Status />
         </View>
         <If when={turns().length > 0}>
           <IconButton label={t("lumilio.chat.newConversation")} icon={<Icon name="lucide/rotate-ccw" />} onPress={reset} />
         </If>
         <If when={!narrow()}>
-          <IconButton label={maximised() ? t("lumilio.panel.restore") : t("lumilio.panel.maximise")}
-            icon={<Icon name={maximised() ? "lucide/minimize-2" : "lucide/maximize-2"} />} onPress={() => maximised.set(!maximised())} />
+          <IconButton
+            label={maximised() ? t("lumilio.panel.restore") : t("lumilio.panel.maximise")}
+            icon={<Icon name={maximised() ? "lucide/minimize-2" : "lucide/maximize-2"} />}
+            onPress={() => maximised.set(!maximised())}
+          />
         </If>
         <IconButton label={t("lumilio.dock.close")} icon={<Icon name="lucide/x" />} onPress={closePanel} />
       </View>
@@ -169,14 +165,21 @@ function PanelContent() {
         <Scroll class="min-h-0 flex-1">
           <View class="gap-4 p-4">
             <If when={unavailableReason()}>
-              <Alert tone="warning"><Reason narrow={narrow()} /></Alert>
+              <Alert tone="warning">
+                <Reason narrow={narrow()} />
+              </Alert>
             </If>
             {/* web/'s connection error: the last turn's, above the conversation. */}
             <If when={lastTurn()?.error}>
               {(error) => (
-                <Alert tone="danger" action={unavailableReason() === null && lastTurn() && canRetry(lastTurn()!)
-                  ? <Button size="sm" leadingIcon="lucide/rotate-ccw" label={t("lumilio.chat.retry")} onPress={() => retry(lastTurn()!)} />
-                  : undefined}>
+                <Alert
+                  tone="danger"
+                  action={
+                    unavailableReason() === null && lastTurn() && canRetry(lastTurn()!) ? (
+                      <Button size="sm" leadingIcon="lucide/rotate-ccw" label={t("lumilio.chat.retry")} onPress={() => retry(lastTurn()!)} />
+                    ) : undefined
+                  }
+                >
                   {error()}
                 </Alert>
               )}
@@ -186,9 +189,12 @@ function PanelContent() {
               <View class="overflow-hidden rounded-lg border border-border">
                 <Each of={modeOptions()} key={(item) => item.id}>
                   {(item, index) => (
-                    <Pressable label={item().label} pressed={mode() === item().id}
+                    <Pressable
+                      label={item().label}
+                      pressed={mode() === item().id}
                       class={`gap-0.5 px-3 py-2 active:bg-active ${index() ? "border-t border-border" : ""} ${mode() === item().id ? "bg-accent-soft" : "hover:bg-hover"}`}
-                      onPress={() => mode.set(mode() === item().id ? null : item().id)}>
+                      onPress={() => mode.set(mode() === item().id ? null : item().id)}
+                    >
                       <Text class={`text-sm font-medium ${mode() === item().id ? "text-accent-text" : "text-fg"}`}>{item().label}</Text>
                       <Text class="text-xs text-fg-muted">{item().description}</Text>
                     </Pressable>
@@ -206,10 +212,15 @@ function PanelContent() {
           <View class="w-full self-center" style={{ maxWidth: 768 }}>
             {/* A new conversation keeps the draft, mode and mentions, as web/'s does. */}
             <AgentComposer
-              modes={modeOptions()} mode={mode()} onModeChange={mode.set}
-              mentionOptions={mentionCandidates()} mentions={mentions()} onMentionsChange={mentions.set}
+              modes={modeOptions()}
+              mode={mode()}
+              onModeChange={mode.set}
+              mentionOptions={mentionCandidates()}
+              mentions={mentions()}
+              onMentionsChange={mentions.set}
               onOpenMentions={loadMentionCandidates}
-              context={activeContext()} onRemoveContext={exclude}
+              context={activeContext()}
+              onRemoveContext={exclude}
               state={state()}
               stopping={stopping()}
               disabled={unavailableReason() !== null}
@@ -233,29 +244,32 @@ function PanelContent() {
   // Keep the wall interactive outside the panel. The flexible spacer
   // absorbs changes in window width without changing the saved size.
   return (
-    <If when={full()} else={
-      <ResizablePanelGroup
-        axis="horizontal"
-        class="absolute inset-0"
-        style={{ pointerEvents: "box-none", zIndex: 2 }}
-        handleAccessibilityLabel={t("lumilio.panel.resize")}
-        handleClass="bg-border group-hover:bg-border-strong group-active:bg-border-strong group-focus-visible:bg-ring"
-      >
-        <ResizablePanel style={{ pointerEvents: "none" }} />
-        <ResizablePanel
-          size={width()}
-          minSize={MIN_WIDTH}
-          maxSize={MAX_WIDTH}
-          onResize={({ size }) => {
-            changed = true;
-            width.set(clampWidth(size));
-            void writePreference(preference, width()).catch(() => undefined);
-          }}
+    <If
+      when={full()}
+      else={
+        <ResizablePanelGroup
+          axis="horizontal"
+          class="absolute inset-0"
+          style={{ pointerEvents: "box-none", zIndex: 2 }}
+          handleAccessibilityLabel={t("lumilio.panel.resize")}
+          handleClass="bg-border group-hover:bg-border-strong group-active:bg-border-strong group-focus-visible:bg-ring"
         >
-          {content()}
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    }>
+          <ResizablePanel style={{ pointerEvents: "none" }} />
+          <ResizablePanel
+            size={width()}
+            minSize={MIN_WIDTH}
+            maxSize={MAX_WIDTH}
+            onResize={({ size }) => {
+              changed = true;
+              width.set(clampWidth(size));
+              void writePreference(preference, width()).catch(() => undefined);
+            }}
+          >
+            {content()}
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      }
+    >
       <Sheet open title={t("lumilio.dock.title")} widthClass="w-full" hideHeader padded={false} onClose={closePanel}>
         {content()}
       </Sheet>

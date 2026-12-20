@@ -47,14 +47,10 @@ const (
 	CloudImportFailed            Code = "cloud/import-failed"
 )
 
-// The untyped rows: answers the old server gave with problem.About(status, cause).
-// Each encodes as about:blank with its recorded status and no member. The list
-// is what DESIGN 9.4 names: catalog/busy, bootstrap/not-implemented, and one
-// row per decided B7, B8 and B27 site (migration/inputs/questions.md B7, B8,
-// B27; migration/QUESTIONS.md B7, B8, B27, E71, E103, E105, E195, E261). Every
-// row marked BUG(port) reproduces a status the old server should not give; an
-// approved difference later changes one row. A further site is a new row, asked
-// for by amendment.
+// The untyped rows that name one refusal site each, so the request log tells
+// them apart (problem_code); on the wire each is about:blank with its status
+// and no member. catalog/busy and bootstrap/not-implemented are the
+// transport's own; the others are client errors of one unit.
 const (
 	// CatalogBusy: a request could not get the catalog writer in time (15 U2,
 	// INV-52). 503 with Retry-After 5.
@@ -62,79 +58,58 @@ const (
 	// BootstrapNotImplemented: a route the bootstrap router has no handler for
 	// (DESIGN 9.1). 501.
 	BootstrapNotImplemented Code = "bootstrap/not-implemented"
-	// AssetForbidden: another user's asset answers 403 where an unknown id
-	// answers 404 (B8). BUG(port): the id's existence is disclosed.
-	AssetForbidden Code = "asset/forbidden"
-	// CloudCredentialNotFound: a cloud operation on an unknown credential
-	// answers 500 (B7, QUESTIONS E71). BUG(port).
+	// OutOfScope: a resource of another user the caller may not use (an
+	// Asset, its media, an album). 404, as an unknown id answers, so the
+	// answer does not say that the id exists.
+	OutOfScope Code = "auth/out-of-scope"
+	// CloudCredentialNotFound: a cloud operation naming a credential, an
+	// import run or a Repository that does not exist. 404.
 	CloudCredentialNotFound Code = "cloud/credential-not-found"
-
-	// The B7 sites (questions.md B7: unknown or foreign ids answer 500 instead
-	// of 4xx). Each is BUG(port) with status 500.
-
-	// AuthPasskeyNotFound: DELETE /auth/mfa/passkeys/{id} without passkeys.
+	// AuthPasskeyNotFound: DELETE /auth/mfa/passkeys/{id} on an account with
+	// no passkey. 404.
 	AuthPasskeyNotFound Code = "auth/passkey-not-found"
-	// AuthRefreshUserInactive: refresh with a deactivated user's cookie
-	// (QUESTIONS E192, E195, E298; recording users-admin-management).
-	AuthRefreshUserInactive Code = "auth/refresh-user-inactive"
-	// UserAvatarInvalid: admin PATCH /users/{id} with a bad avatar.
+	// UserAvatarInvalid: an administrator's PATCH /users/{id} whose avatar is
+	// not one of the user's photos. 400.
 	UserAvatarInvalid Code = "user/avatar-invalid"
-	// AssetDetachImpactIDInvalid: detach-impact with a non-UUID id.
-	AssetDetachImpactIDInvalid Code = "asset/detach-impact-id-invalid"
-	// StackOwnersDiffer: stacking assets of two owners.
+	// StackOwnersDiffer: a manual stack whose media items do not share one
+	// owner and one Repository, so fewer than two would remain stacked. 400.
 	StackOwnersDiffer Code = "stack/owners-differ"
-	// AlbumInvalid: an album with an empty type or an unknown cover.
+	// AlbumInvalid: an album with an empty type or a cover that names no
+	// Asset. 400.
 	AlbumInvalid Code = "album/invalid"
-	// ShareAgentPinUnknown: an unknown agent pin in a share.
-	ShareAgentPinUnknown Code = "share/agent-pin-unknown"
-	// AgentContextAssetForeign: a context chip naming a foreign asset.
-	AgentContextAssetForeign Code = "agent/context-asset-foreign"
-	// BackupNameUnknown: restore or delete of an unknown backup name.
+	// BackupNameUnknown: a restore or delete naming no backup in the backups
+	// directory. 404.
 	BackupNameUnknown Code = "backup/name-unknown"
-	// BackupRestoreIDInvalid: GET /backup-restores/{id} with a non-UUID id.
+	// BackupRestoreIDInvalid: GET /settings/backup-restores/{id} whose id is
+	// not an identifier, so no operation has it. 404.
 	BackupRestoreIDInvalid Code = "backup/restore-id-invalid"
-	// EventAbsorbed: merging an absorbed (non-active) event (QUESTIONS E103).
-	// Other non-active cases take the default's 409 unless a recording holds
-	// otherwise; that is not this row.
+	// EventAbsorbed: a merge that names an absorbed (redirected) event as its
+	// survivor or a source; nothing is written. 409.
 	EventAbsorbed Code = "event/absorbed"
-	// EventOperationFailed: an unmapped SQL or trigger error from an event
-	// merge, split, add or remove (QUESTIONS E105; legacy events.go:599-609).
+	// EventOperationFailed: an event merge, split, add or remove that the
+	// catalog's integrity triggers refuse, or a merge that would leave the
+	// survivor with no member; nothing is written. 409.
 	EventOperationFailed Code = "event/operation-failed"
-	// MusicTrackReleasePrecisionInvalid: a track PATCH whose release_precision,
-	// once trimmed, is an accepted spelling in any case but not stored as one of
-	// unknown, year, month, day ("", whitespace, DAY): the CHECK refuses the
-	// write and the unmapped error answers 500 (legacy:
-	// server/internal/music/service.go:908-913; amendment 438). BUG(port).
-	MusicTrackReleasePrecisionInvalid Code = "music/track-release-precision-invalid"
-	// ShareEventAllTrashed: sharing an event whose photos are all trashed
-	// (QUESTIONS E261).
+	// ShareEventAllTrashed: sharing an event whose photos are all trashed, so
+	// the link would hold no Asset. 400.
 	ShareEventAllTrashed Code = "share/event-all-trashed"
-	// SearchRepositoryIDInvalid: filter.repository_id that is not a UUID on search.
+	// SearchRepositoryIDInvalid: a search whose filter.repository_id is not an
+	// identifier. 400.
 	SearchRepositoryIDInvalid Code = "search/repository-id-invalid"
 	// SettingsLLMProviderUnsupported: a settings patch naming an LLM provider
-	// outside the known set (legacy: server/internal/system/settings.go:233-236;
-	// the handler maps only ErrInvalidSettings; amendment 457). BUG(port).
+	// outside the eight the server supports. 400.
 	SettingsLLMProviderUnsupported Code = "settings/llm-provider-unsupported"
-	// SettingsLLMAgentIncomplete: enabling the agent while its LLM provider,
-	// model or key is missing (legacy: settings.go:344-353; amendment 457).
-	// BUG(port).
+	// SettingsLLMAgentIncomplete: enabling the Agent while its LLM provider,
+	// model or key is missing. 400.
 	SettingsLLMAgentIncomplete Code = "settings/llm-agent-incomplete"
-	// SettingsLLMProviderNotStored: a known provider the settings table's CHECK
-	// does not store, refused at the write (legacy: settings.go:359, :450;
-	// 000001_storage_baseline.up.sql:1300; amendment 457). BUG(port).
-	SettingsLLMProviderNotStored Code = "settings/llm-provider-not-stored"
-	// BrowseEventFilterNoOwner: a list or timeline filtered by event_id in
-	// owner.Everyone() with no named owner is refused (DESIGN 6.3, 9.4;
-	// amendment 465). BUG(port).
+	// BrowseEventFilterNoOwner: an administrator's list, timeline or search
+	// filtered by event_id without naming an owner (an Event is one owner's).
+	// 400.
 	BrowseEventFilterNoOwner Code = "browse/event-filter-no-owner"
-
-	// The B27 sites (questions.md B27).
-
 	// PersonMergeIntoSelf: POST /people/{id}/merge whose only source is the
-	// target answers 500. BUG(port).
+	// target. 400.
 	PersonMergeIntoSelf Code = "person/merge-into-self"
-	// PersonMergeTargetUnknown: the same body with an unknown target answers
-	// 400 (questions.md B27). Recorded as is.
+	// PersonMergeTargetUnknown: the same body with an unknown target. 400.
 	PersonMergeTargetUnknown Code = "person/merge-target-unknown"
 )
 
@@ -341,30 +316,22 @@ func allRows() []Row {
 
 		untyped(CatalogBusy, s503, RetryAfter{Kind: RetryFixed, Seconds: 5}),
 		untyped(BootstrapNotImplemented, 501, RetryAfter{}),
-		untyped(AssetForbidden, 403, RetryAfter{}),
-		untyped(CloudCredentialNotFound, s500, RetryAfter{}),
-
-		// B7 (all BUG(port), 500) and B27 sites.
-		untyped(AuthPasskeyNotFound, s500, RetryAfter{}),
-		untyped(AuthRefreshUserInactive, s500, RetryAfter{}),
-		untyped(UserAvatarInvalid, s500, RetryAfter{}),
-		untyped(AssetDetachImpactIDInvalid, s500, RetryAfter{}),
-		untyped(StackOwnersDiffer, s500, RetryAfter{}),
-		untyped(AlbumInvalid, s500, RetryAfter{}),
-		untyped(ShareAgentPinUnknown, s500, RetryAfter{}),
-		untyped(AgentContextAssetForeign, s500, RetryAfter{}),
-		untyped(BackupNameUnknown, s500, RetryAfter{}),
-		untyped(BackupRestoreIDInvalid, s500, RetryAfter{}),
-		untyped(EventAbsorbed, s500, RetryAfter{}),
-		untyped(EventOperationFailed, s500, RetryAfter{}),
-		untyped(MusicTrackReleasePrecisionInvalid, s500, RetryAfter{}),
-		untyped(ShareEventAllTrashed, s500, RetryAfter{}),
-		untyped(SearchRepositoryIDInvalid, s500, RetryAfter{}),
-		untyped(SettingsLLMProviderUnsupported, s500, RetryAfter{}),
-		untyped(SettingsLLMAgentIncomplete, s500, RetryAfter{}),
-		untyped(SettingsLLMProviderNotStored, s500, RetryAfter{}),
-		untyped(BrowseEventFilterNoOwner, s500, RetryAfter{}),
-		untyped(PersonMergeIntoSelf, s500, RetryAfter{}),
+		untyped(OutOfScope, 404, RetryAfter{}),
+		untyped(CloudCredentialNotFound, 404, RetryAfter{}),
+		untyped(AuthPasskeyNotFound, 404, RetryAfter{}),
+		untyped(UserAvatarInvalid, 400, RetryAfter{}),
+		untyped(StackOwnersDiffer, 400, RetryAfter{}),
+		untyped(AlbumInvalid, 400, RetryAfter{}),
+		untyped(BackupNameUnknown, 404, RetryAfter{}),
+		untyped(BackupRestoreIDInvalid, 404, RetryAfter{}),
+		untyped(EventAbsorbed, s409, RetryAfter{}),
+		untyped(EventOperationFailed, s409, RetryAfter{}),
+		untyped(ShareEventAllTrashed, 400, RetryAfter{}),
+		untyped(SearchRepositoryIDInvalid, 400, RetryAfter{}),
+		untyped(SettingsLLMProviderUnsupported, 400, RetryAfter{}),
+		untyped(SettingsLLMAgentIncomplete, 400, RetryAfter{}),
+		untyped(BrowseEventFilterNoOwner, 400, RetryAfter{}),
+		untyped(PersonMergeIntoSelf, 400, RetryAfter{}),
 		untyped(PersonMergeTargetUnknown, 400, RetryAfter{}),
 
 		// The ordinary about:blank rows (DESIGN 9.4).

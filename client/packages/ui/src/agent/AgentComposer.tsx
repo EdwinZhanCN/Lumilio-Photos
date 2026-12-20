@@ -70,32 +70,18 @@ export function AgentComposer(props: AgentComposerProps) {
   const trigger = computed(() => activeTrigger(value()));
   const busy = computed(() => props.state !== "idle");
   const canSend = computed(() => !props.disabled && !busy() && !trigger() && value().trim().length > 0);
-  const glow = computed<RimMode>(() =>
-    props.state === "running" ? "run" : props.state === "approval" ? "wait" : "off",
-  );
+  const glow = computed<RimMode>(() => (props.state === "running" ? "run" : props.state === "approval" ? "wait" : "off"));
 
   const filteredModes = computed(() => {
     const active = trigger();
     if (!active || active.kind !== "mode") return [];
-    return props.modes.filter(
-      (item) =>
-        !active.query ||
-        item.label.toLowerCase().includes(active.query) ||
-        item.id.toLowerCase().includes(active.query),
-    );
+    return props.modes.filter((item) => !active.query || item.label.toLowerCase().includes(active.query) || item.id.toLowerCase().includes(active.query));
   });
 
   const filteredMentions = computed(() => {
     const active = trigger();
     if (!active || active.kind !== "mention") return [];
-    return props.mentionOptions
-      .filter(
-        (item) =>
-          !active.query ||
-          item.label.toLowerCase().includes(active.query) ||
-          (item.kindLabel ?? item.kind).toLowerCase().includes(active.query),
-      )
-      .slice(0, 40);
+    return props.mentionOptions.filter((item) => !active.query || item.label.toLowerCase().includes(active.query) || (item.kindLabel ?? item.kind).toLowerCase().includes(active.query)).slice(0, 40);
   });
 
   const count = computed(() => {
@@ -143,9 +129,7 @@ export function AgentComposer(props: AgentComposerProps) {
       const item = filteredMentions()[index];
       if (!item) return;
       const exists = props.mentions.some((m) => m.id === item.id);
-      props.onMentionsChange(
-        exists ? props.mentions.filter((m) => m.id !== item.id) : [...props.mentions, item],
-      );
+      props.onMentionsChange(exists ? props.mentions.filter((m) => m.id !== item.id) : [...props.mentions, item]);
     }
     value.set(stripTrigger(value(), active));
     pick.set(0);
@@ -198,11 +182,7 @@ export function AgentComposer(props: AgentComposerProps) {
     })),
   ]);
 
-  const placeholderText = computed(
-    () =>
-      props.placeholder ??
-      (modeOption() ? strings().composerMode(modeOption()!.label) : strings().prompt),
-  );
+  const placeholderText = computed(() => props.placeholder ?? (modeOption() ? strings().composerMode(modeOption()!.label) : strings().prompt));
 
   return (
     <View class="relative gap-2">
@@ -238,9 +218,7 @@ export function AgentComposer(props: AgentComposerProps) {
                         selected: activeMention,
                         trailing: (
                           <View class="shrink-0 flex-row items-center gap-1.5">
-                            <Text class="text-xs text-fg-subtle">
-                              {item.kindLabel ?? item.kind}
-                            </Text>
+                            <Text class="text-xs text-fg-subtle">{item.kindLabel ?? item.kind}</Text>
                             <If when={activeMention}>
                               <View class="text-accent-text">
                                 <Icon name="lucide/check" size={12} />
@@ -274,12 +252,7 @@ export function AgentComposer(props: AgentComposerProps) {
 
       <View class="relative" style={{ borderRadius: RADIUS }}>
         <RimLight mode={glow()} radius={RADIUS} />
-        <View
-          class={`gap-1.5 rounded-lg border bg-bg-raised p-2 ${motion.colorsSlow} ${
-            glow() !== "off" ? "border-transparent" : "border-border-strong"
-          }`}
-          style={{ borderRadius: RADIUS }}
-        >
+        <View class={`gap-1.5 rounded-lg border bg-bg-raised p-2 ${motion.colorsSlow} ${glow() !== "off" ? "border-transparent" : "border-border-strong"}`} style={{ borderRadius: RADIUS }}>
           <If when={chips().length > 0}>
             <View class="flex-row flex-wrap items-center gap-1.5 px-1 pt-0.5">
               <FoldChips items={chips()} />
@@ -348,9 +321,7 @@ export function AgentComposer(props: AgentComposerProps) {
               tooltip={<Text>{strings().pickMode}</Text>}
               onPress={() => openTrigger("/")}
               class={`size-7 items-center justify-center rounded-full ${motion.colors} disabled:opacity-50 ${
-                props.mode
-                  ? "bg-accent-soft text-accent-text"
-                  : "text-fg-muted hover:bg-hover hover:text-fg active:bg-active"
+                props.mode ? "bg-accent-soft text-accent-text" : "text-fg-muted hover:bg-hover hover:text-fg active:bg-active"
               } ${focusRing}`}
             >
               <View class={props.mode ? "text-accent-text" : "text-fg-muted"}>
@@ -379,9 +350,7 @@ export function AgentComposer(props: AgentComposerProps) {
                     disabled={!canSend()}
                     onPress={submit}
                     class={`size-7 items-center justify-center rounded-full border ${motion.colors} ${
-                      canSend()
-                        ? "border-primary bg-primary hover:bg-primary-hover active:bg-primary-active"
-                        : "border-border bg-bg-sunken"
+                      canSend() ? "border-primary bg-primary hover:bg-primary-hover active:bg-primary-active" : "border-border bg-bg-sunken"
                     } ${focusRing}`}
                   >
                     <View class={canSend() ? "text-primary-foreground" : "text-fg-faint"}>

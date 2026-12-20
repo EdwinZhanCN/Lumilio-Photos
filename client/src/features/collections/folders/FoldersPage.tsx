@@ -73,7 +73,15 @@ function FolderBranch(props: { repositoryId: string; parentPath: string; depth: 
         <Row name={failure()} nameTone="danger" leading={indent()} action={<Button size="sm" label={t("common.retry")} onPress={folders.refetch} />} />
       </If>
       <If when={!failure() && folders.loading()}>
-        <Row name="" leading={<View class="flex-row items-center">{indent()}<Skeleton width={128} height={16} /></View>} />
+        <Row
+          name=""
+          leading={
+            <View class="flex-row items-center">
+              {indent()}
+              <Skeleton width={128} height={16} />
+            </View>
+          }
+        />
       </If>
       <If when={!failure() && !folders.loading() && folders()?.length === 0}>
         <Row name={t("collections.folders.noSubfolders")} nameTone="muted" leading={indent()} />
@@ -153,9 +161,7 @@ function formatDateRange(start?: string, end?: string): string {
  */
 export function FolderPage(props: { folderKey: string; path: string; assetId?: string; navigate: (path: string, replace?: boolean) => void }) {
   const identity = decodeFolderKey(props.folderKey);
-  const segments = identity && identity.folderPath !== ""
-    ? identity.folderPath.split("/").map((label, index, parts) => ({ label, folderPath: parts.slice(0, index + 1).join("/") }))
-    : [];
+  const segments = identity && identity.folderPath !== "" ? identity.folderPath.split("/").map((label, index, parts) => ({ label, folderPath: parts.slice(0, index + 1).join("/") })) : [];
   useBreadcrumbs(() =>
     identity
       ? [
@@ -170,10 +176,14 @@ export function FolderPage(props: { folderKey: string; path: string; assetId?: s
   if (!identity) return <Text class="text-sm text-fg-muted">{t("notFound.title")}</Text>;
   const children = signal<Folder[]>([]);
   const summary = signal<FolderSummary | null>(null);
-  void listFolders(identity.repositoryId, identity.folderPath).then((list) => children.set(list.filter((f) => f.folder_path !== identity.folderPath)), () => null);
-  void api
-    .GET("/api/v1/assets/folders/summary", { params: { query: { repository_id: identity.repositoryId, path: identity.folderPath } } } as never)
-    .then(({ data }) => summary.set((data as FolderSummary | undefined) ?? null), () => null);
+  void listFolders(identity.repositoryId, identity.folderPath).then(
+    (list) => children.set(list.filter((f) => f.folder_path !== identity.folderPath)),
+    () => null,
+  );
+  void api.GET("/api/v1/assets/folders/summary", { params: { query: { repository_id: identity.repositoryId, path: identity.folderPath } } } as never).then(
+    ({ data }) => summary.set((data as FolderSummary | undefined) ?? null),
+    () => null,
+  );
   const title = () => summary()?.display_name || identity.folderPath || t("collections.folders.root");
   const childKey = (child: Folder) => encodeFolderKey({ repositoryId: child.repository_id || identity.repositoryId, folderPath: child.folder_path });
   return (

@@ -38,7 +38,9 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
       if (mine === request) loading.set(false);
     }
   }
-  effect(() => { void load(0); });
+  effect(() => {
+    void load(0);
+  });
   const status = (): CollectionStatus => (failure() && !places()?.length ? "error" : places() === null ? "loading" : places()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage
@@ -46,7 +48,18 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
         <PageHeader
           title={t("shell.nav.places")}
           count={places() && places()!.length > 0 ? total() : undefined}
-          actions={<><ScopeSelect /><Button variant="ghost" size="sm" leadingIcon="lucide/map" label={status() === "empty" && (geocoding() || user()?.role !== "admin") ? t("shell.nav.map") : t("collections.places.openMap")} onPress={() => props.navigate("/collections/map")} /></>}
+          actions={
+            <>
+              <ScopeSelect />
+              <Button
+                variant="ghost"
+                size="sm"
+                leadingIcon="lucide/map"
+                label={status() === "empty" && (geocoding() || user()?.role !== "admin") ? t("shell.nav.map") : t("collections.places.openMap")}
+                onPress={() => props.navigate("/collections/map")}
+              />
+            </>
+          }
         />
       }
     >
@@ -57,9 +70,13 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
             icon="places"
             title={geocoding() ? t("collections.places.collectionEmptyTitle") : t("collections.places.geocodingOffTitle")}
             sentence={geocoding() ? t("collections.places.collectionEmptySentence") : t("collections.places.geocodingOffSentence")}
-            action={!geocoding() && user()?.role === "admin"
-              ? <Button label={t("collections.places.openServerSettings")} onPress={() => props.navigate("/settings/server")} />
-              : <Button label={t("collections.places.openMap")} onPress={() => props.navigate("/collections/map")} />}
+            action={
+              !geocoding() && user()?.role === "admin" ? (
+                <Button label={t("collections.places.openServerSettings")} onPress={() => props.navigate("/settings/server")} />
+              ) : (
+                <Button label={t("collections.places.openMap")} onPress={() => props.navigate("/collections/map")} />
+              )
+            }
           />
         }
         error={{ message: failure(), onRetry: () => void load(0) }}

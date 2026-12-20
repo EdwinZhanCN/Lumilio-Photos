@@ -65,12 +65,10 @@ var (
 	// (triggers event_redirect_integrity_*; INV-24).
 	ErrRedirect = errors.New("event redirect integrity")
 	// ErrAbsorbed is a merge that names a redirected event as its survivor or
-	// as a source; event-svc maps it to event/absorbed (500, BUG(port), B7;
-	// legacy: the active-target trigger and the redirect primary key).
+	// as a source; event-svc maps it to event/absorbed (409).
 	ErrAbsorbed = errors.New("event: the event was absorbed by another")
-	// ErrMergeEmpty is a merge whose survivor ends with no member (legacy:
-	// service.go:1101-1123 scans a NULL range); event-svc maps it to
-	// event/operation-failed (500, BUG(port), B7).
+	// ErrMergeEmpty is a merge whose survivor would end with no member;
+	// event-svc maps it to event/operation-failed (409).
 	ErrMergeEmpty = errors.New("event: merge leaves the survivor empty")
 )
 

@@ -53,8 +53,7 @@ export function candidateFacts(member: DuplicateMember, repositoryName: string |
   };
 }
 
-const comparable = (facts: CandidateFacts, key: CandidateFactKey): string =>
-  key === "date" ? (facts.date ? facts.date.toISOString() : "") : (facts[key] ?? "");
+const comparable = (facts: CandidateFacts, key: CandidateFactKey): string => (key === "date" ? (facts.date ? facts.date.toISOString() : "") : (facts[key] ?? ""));
 
 /** The facts whose value is not the same on every candidate of a set. */
 export function differingFacts(all: CandidateFacts[]): Set<CandidateFactKey> {

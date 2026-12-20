@@ -27,7 +27,9 @@ export function InfoSection(props: { label: string; trailing?: JSX.Element | nul
   return (
     <View role="group" accessibilityLabel={props.label} class="gap-2">
       <View class="min-h-6 flex-row items-center justify-between gap-2">
-        <LabelText role="header" accessibilityLevel={3} tone="onMedia" class="min-w-0 shrink truncate">{props.label}</LabelText>
+        <LabelText role="header" accessibilityLevel={3} tone="onMedia" class="min-w-0 shrink truncate">
+          {props.label}
+        </LabelText>
         {props.trailing ?? null}
       </View>
       {props.children}
@@ -78,8 +80,13 @@ export function OCRSection(props: { assetId: string; navigate?: (path: string) =
     failure.set(null);
     result.set(undefined);
     void api
-      .GET("/api/v1/assets/{id}", { params: { path: { id: props.assetId }, query: { include_thumbnails: false, include_tags: false, include_albums: false, include_species: false, include_ocr: true, include_faces: false } } } as never)
-      .then(({ data, error }) => (data ? result.set((data as { ocr_result?: OCR }).ocr_result ?? null) : failure.set(error ?? true)), (error) => failure.set(error ?? true));
+      .GET("/api/v1/assets/{id}", {
+        params: { path: { id: props.assetId }, query: { include_thumbnails: false, include_tags: false, include_albums: false, include_species: false, include_ocr: true, include_faces: false } },
+      } as never)
+      .then(
+        ({ data, error }) => (data ? result.set((data as { ocr_result?: OCR }).ocr_result ?? null) : failure.set(error ?? true)),
+        (error) => failure.set(error ?? true),
+      );
   };
   load();
   const lines = () => (result()?.text_items ?? []).map((item) => item.text_content ?? "").filter((line) => line.trim().length > 0);
@@ -200,9 +207,7 @@ export function ExifButton(props: { assetId: string; disabled?: boolean }) {
         title={t("studio.exif.title")}
         description={raw() ? tn("studio.exif.fieldsCount", entries().length) : undefined}
         onClose={() => open.set(false)}
-        secondaryAction={
-          <Button label={t("studio.exif.download")} disabled={loading() || !raw()} onPress={() => void downloadText(JSON.stringify(raw() ?? {}, null, 2), "exif.json")} />
-        }
+        secondaryAction={<Button label={t("studio.exif.download")} disabled={loading() || !raw()} onPress={() => void downloadText(JSON.stringify(raw() ?? {}, null, 2), "exif.json")} />}
         footer={<Button label={t("common.close")} onPress={() => open.set(false)} />}
       >
         {loading() ? (
@@ -214,6 +219,7 @@ export function ExifButton(props: { assetId: string; disabled?: boolean }) {
           <Text class="text-sm text-fg-muted">{t("studio.exif.empty")}</Text>
         ) : (
           <DefinitionList
+            label={t("studio.exif.title")}
             labelWidth={160}
             items={entries().map(([key, value]) => ({
               label: key,
@@ -239,12 +245,19 @@ export function FieldGuide(props: { assetId: string }) {
   const predictions = signal<ParsedSpeciesPrediction[] | null>(null);
   const failed = signal(false);
   void api
-    .GET("/api/v1/assets/{id}", { params: { path: { id: props.assetId }, query: { include_thumbnails: false, include_tags: false, include_albums: false, include_species: true, include_ocr: false, include_faces: false } } } as never)
+    .GET("/api/v1/assets/{id}", {
+      params: { path: { id: props.assetId }, query: { include_thumbnails: false, include_tags: false, include_albums: false, include_species: true, include_ocr: false, include_faces: false } },
+    } as never)
     .then(
       ({ data }) => {
         if (!data) return failed.set(true);
         const raw = normalizeSpeciesPredictions((data as { species_predictions?: unknown }).species_predictions);
-        predictions.set(raw.map(parseSpeciesPrediction).filter((item): item is ParsedSpeciesPrediction => Boolean(item)).slice(0, 3));
+        predictions.set(
+          raw
+            .map(parseSpeciesPrediction)
+            .filter((item): item is ParsedSpeciesPrediction => Boolean(item))
+            .slice(0, 3),
+        );
       },
       () => failed.set(true),
     );
@@ -258,7 +271,11 @@ export function FieldGuide(props: { assetId: string }) {
           label={t("assets.photos.fullscreen.fieldGuide.topLabels")}
           trailing={
             <Text class="shrink-0 text-xs text-on-media-muted">
-              {loading() ? t("assets.photos.fullscreen.fieldGuide.loading") : failed() ? t("assets.photos.fullscreen.fieldGuide.loadError") : tn("assets.photos.fullscreen.fieldGuide.predictionsCount", predictions()!.length)}
+              {loading()
+                ? t("assets.photos.fullscreen.fieldGuide.loading")
+                : failed()
+                  ? t("assets.photos.fullscreen.fieldGuide.loadError")
+                  : tn("assets.photos.fullscreen.fieldGuide.predictionsCount", predictions()!.length)}
             </Text>
           }
         >
@@ -298,7 +315,16 @@ export function FieldGuide(props: { assetId: string }) {
   );
 }
 
-type SpeciesReferenceDTO = { common_name?: string; scientific_name?: string; wikipedia_summary?: string; wikipedia_url?: string; reference_url?: string; image_url?: string; image_license?: string; image_attribution?: string };
+type SpeciesReferenceDTO = {
+  common_name?: string;
+  scientific_name?: string;
+  wikipedia_summary?: string;
+  wikipedia_url?: string;
+  reference_url?: string;
+  image_url?: string;
+  image_license?: string;
+  image_attribution?: string;
+};
 
 /** web/'s SpeciesReferenceTrigger: the reference from iNaturalist and Wikipedia, fetched when opened. */
 function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
@@ -307,8 +333,13 @@ function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
   const load = () => {
     if (reference() !== undefined) return;
     void api
-      .GET("/api/v1/species/reference", { params: { query: { scientific_name: props.prediction.scientificName, common_name: props.prediction.commonName ?? props.prediction.displayName, locale: effectiveLanguage() } } } as never)
-      .then(({ data }) => reference.set((data as SpeciesReferenceDTO | undefined) ?? null), () => reference.set(null));
+      .GET("/api/v1/species/reference", {
+        params: { query: { scientific_name: props.prediction.scientificName, common_name: props.prediction.commonName ?? props.prediction.displayName, locale: effectiveLanguage() } },
+      } as never)
+      .then(
+        ({ data }) => reference.set((data as SpeciesReferenceDTO | undefined) ?? null),
+        () => reference.set(null),
+      );
   };
   return (
     <Popover
@@ -328,7 +359,12 @@ function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
             <Text class="text-xs text-fg-subtle">{t("assets.photos.fullscreen.fieldGuide.fromINaturalist")}</Text>
           </View>
           <If when={reference()?.reference_url}>
-            <IconButton size="sm" label={t("assets.photos.fullscreen.fieldGuide.openINaturalist")} icon={<Icon name="lucide/external-link" />} onPress={() => void openExternal(reference()!.reference_url!)} />
+            <IconButton
+              size="sm"
+              label={t("assets.photos.fullscreen.fieldGuide.openINaturalist")}
+              icon={<Icon name="lucide/external-link" />}
+              onPress={() => void openExternal(reference()!.reference_url!)}
+            />
           </If>
         </View>
         {reference() === undefined ? (
@@ -358,16 +394,16 @@ function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
                 </View>
               )}
               <View class="min-w-0 shrink">
-                <Text role="header" accessibilityLevel={4} class="truncate text-sm font-medium text-fg">{reference()!.common_name ?? props.prediction.displayName}</Text>
+                <Text role="header" accessibilityLevel={4} class="truncate text-sm font-medium text-fg">
+                  {reference()!.common_name ?? props.prediction.displayName}
+                </Text>
                 {reference()!.scientific_name ? <Text class="truncate text-xs italic text-fg-subtle">{reference()!.scientific_name}</Text> : null}
                 {reference()!.wikipedia_summary ? <Text class="mt-1.5 line-clamp-3 text-xs text-fg-muted">{reference()!.wikipedia_summary}</Text> : null}
               </View>
             </View>
             <View class="flex-row flex-wrap items-center gap-2">
               {reference()!.image_license ? <Badge>{reference()!.image_license!}</Badge> : null}
-              {reference()!.wikipedia_url ? (
-                <TextLink size="xs" label={t("assets.photos.fullscreen.fieldGuide.openWikipedia")} onPress={() => void openExternal(reference()!.wikipedia_url!)} />
-              ) : null}
+              {reference()!.wikipedia_url ? <TextLink size="xs" label={t("assets.photos.fullscreen.fieldGuide.openWikipedia")} onPress={() => void openExternal(reference()!.wikipedia_url!)} /> : null}
               {reference()!.image_attribution ? <Text class="min-w-0 shrink truncate text-xs text-fg-subtle">{reference()!.image_attribution}</Text> : null}
             </View>
           </View>
@@ -376,4 +412,3 @@ function SpeciesReference(props: { prediction: ParsedSpeciesPrediction }) {
     </Popover>
   );
 }
-

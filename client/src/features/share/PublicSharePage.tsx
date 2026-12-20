@@ -6,7 +6,9 @@
 // in the path is the recipient's only capability. A revoked, expired or
 // unknown token answers 404, and the page says the link is no longer
 // available. The viewer is web/'s PublicShareLightbox: a black Workbench
-// with Close, Download (originals only) and previous/next at the edges.
+// with Close, Download and previous/next at the edges. Downloads follow the
+// link's switches (shareDownloads): the originals when it includes them,
+// else the web versions the Server made, never an original in their place.
 import { computed, Image, keymap, signal, Text, Video, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Lightbox as MediaOverlay } from "lumilio-ui/overlays";
@@ -20,6 +22,7 @@ import { localizeAPIProblem } from "../../lib/problem";
 import { toast, Toaster } from "../../lib/toast";
 import { download, downloadPost } from "../../platform/download";
 import { loadPublicAssets, loadPublicShare, shareUrls, type PublicAsset, type PublicShare } from "./api";
+import { archiveVersion, shareDownloads, type ShareDownloads } from "./downloads";
 import { formatMediaDuration, justifiedRows } from "./justifiedRows";
 
 const PAGE = 60;
@@ -35,7 +38,7 @@ function ShareFooter() {
   );
 }
 
-function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; originals: boolean; close: () => void }) {
+function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; downloads: ShareDownloads; close: () => void }) {
   const index = signal(props.start);
   const asset = () => props.assets[index()];
   const previous = () => index.set(Math.max(0, index() - 1));
@@ -45,19 +48,25 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
   const edge = () => `absolute ${motion.opacity} ${windowSize().width < 640 ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`;
   return (
     <MediaOverlay label={t("share.public.lightbox.label")} onClose={props.close}>
-      <WorkbenchPage surround="black" bar={
-        <View class="h-12 flex-row items-center justify-between px-2">
-          <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={props.close} />
-          <If when={props.originals}>
-            <IconButton onMedia label={t("share.public.lightbox.download")} icon={<Icon name="lucide/download" />}
-              onPress={() => void download(shareUrls.media(props.token, asset().asset_id, "original"))} />
-          </If>
-        </View>
-      }>
+      <WorkbenchPage
+        surround="black"
+        bar={
+          <View class="h-12 flex-row items-center justify-between px-2">
+            <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={props.close} />
+            <If when={props.downloads !== "none"}>
+              <IconButton
+                onMedia
+                icon={<Icon name="lucide/download" />}
+                label={props.downloads === "web" ? t("share.public.lightbox.downloadWebVersion") : t("share.public.lightbox.download")}
+                onPress={() => void download(shareUrls.media(props.token, asset().asset_id, props.downloads === "web" ? "web-version" : "original"))}
+              />
+            </If>
+          </View>
+        }
+      >
         <View class="group relative h-full w-full items-center justify-center p-2">
           <If when={asset().type === "PHOTO"}>
-            <Image src={shareUrls.thumbnail(props.token, asset().asset_id, "large")} accessibilityElementsHidden
-              style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+            <Image src={shareUrls.thumbnail(props.token, asset().asset_id, "large")} accessibilityElementsHidden style={{ width: "100%", height: "100%", objectFit: "contain" }} />
           </If>
           <If when={asset().type === "VIDEO"}>
             <Video controls paused={false} src={shareUrls.media(props.token, asset().asset_id, "web-video")} class="h-full w-full" />
@@ -86,14 +95,7 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
  * asset, a duration on video and audio. A row to a cell of a `TileList`; the
  * next page loads as the end nears.
  */
-function PublicShareGrid(props: {
-  token: string;
-  assets: PublicAsset[];
-  onOpen: (index: number) => void;
-  hasMore: boolean;
-  moreStatus: LoadMoreProps["status"];
-  onLoadMore: () => void;
-}) {
+function PublicShareGrid(props: { token: string; assets: PublicAsset[]; onOpen: (index: number) => void; hasMore: boolean; moreStatus: LoadMoreProps["status"]; onLoadMore: () => void }) {
   const width = signal(0);
   const target = () => (width() < 640 ? 120 : width() < 1024 ? 170 : 220);
   const rows = computed(() => justifiedRows(props.assets, width(), target(), GAP));
@@ -189,11 +191,11 @@ export function PublicSharePage(props: { token: string }) {
     },
     () => share.set(null),
   );
-  /** web/'s Download: the Server answers a POST with the share's originals as one archive. */
-  async function downloadAll() {
+  /** Download: the Server answers a POST with one archive of the share's originals, or of its web versions. */
+  async function downloadAll(downloads: Exclude<ShareDownloads, "none">) {
     downloading.set(true);
     try {
-      await downloadPost(shareUrls.download(props.token), {}, {}, "lumilio-share.zip");
+      await downloadPost(shareUrls.download(props.token), { version: archiveVersion(downloads) }, {}, "lumilio-share.zip");
     } catch (error) {
       toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" });
     } finally {
@@ -234,8 +236,17 @@ export function PublicSharePage(props: { token: string }) {
                     ) : undefined
                   }
                   actions={
-                    current().allow_download && current().include_originals ? (
-                      <Button variant="primary" leadingIcon="lucide/download" label={t("share.public.header.downloadAll")} pending={downloading()} onPress={() => void downloadAll()} />
+                    shareDownloads(current()) !== "none" ? (
+                      <Button
+                        variant="primary"
+                        leadingIcon="lucide/download"
+                        pending={downloading()}
+                        label={shareDownloads(current()) === "web" ? t("share.public.header.downloadWebVersions") : t("share.public.header.downloadAll")}
+                        onPress={() => {
+                          const downloads = shareDownloads(current());
+                          if (downloads !== "none") void downloadAll(downloads);
+                        }}
+                      />
                     ) : undefined
                   }
                 />
@@ -261,8 +272,7 @@ export function PublicSharePage(props: { token: string }) {
           <ShareFooter />
         </TablePage>
         <If when={selected() !== null && share()}>
-          <Lightbox token={props.token} assets={assets()} start={selected()!}
-            originals={Boolean(share()?.allow_download && share()?.include_originals)} close={() => selected.set(null)} />
+          <Lightbox token={props.token} assets={assets()} start={selected()!} downloads={share() ? shareDownloads(share()!) : "none"} close={() => selected.set(null)} />
         </If>
       </If>
       {/* The public page is outside the Shell, which mounts the app's toaster. */}

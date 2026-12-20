@@ -62,7 +62,7 @@ Use the root Task targets (`task --list`).
 | Change | Narrowest gate |
 | --- | --- |
 | server | `task server:test` and `task server:lint`; `task server:test:contract` when an operation or DTO changes; `task server:tlc MODELS=…` when a modelled machine changes (`server/specs/README.md`) |
-| client | `task client:check` and `task client:test` (nsh; see `client/ARCHITECTURE.md`) |
+| client | `task client:check` (the source gate, `task client:lint`: oxlint, oxfmt `--check` and clippy, then `nsh check`) and `task client:test`; `task client:fmt` formats (see `client/ARCHITECTURE.md`) |
 | tools | `task tools:test` |
 | browser behaviour | the matching `task e2e:test:<slice>` on `task e2e:up` (see `e2e/README.md`) |
 | Compose, Dockerfile | `task compose:test`; `task image:build` |
@@ -85,8 +85,9 @@ Use the root Task targets (`task --list`).
   values never appear in TOML, environment variables or commits.
 - **Generated files stay generated.** Each has one command (listed in
   `client/ARCHITECTURE.md` and `task generate`); `task verify:generated`
-  fails on drift. Format Go with `gofmt`; the client gate is
-  `node client/scripts/gate.mjs lint`.
+  fails on drift. Format Go with `gofmt` and the client's TypeScript and
+  JavaScript with `task client:fmt` (oxfmt); the client's source gate is
+  `node client/scripts/gate.mjs lint` and its linters `task client:lint`.
 - **Client copy is extract-then-fill.** Every human-facing string is a key in
   `client/locales/*.yml` with `en` and `zh`. Product terms are fixed:
   Repository / 资源库, Storage Location / 存储位置, AI, Lumilio Agent, Lumen

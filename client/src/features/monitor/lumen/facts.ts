@@ -4,7 +4,7 @@
 // whether it is loading, failed or ready, and a failure keeps the last facts.
 import type { components } from "lumilio-api";
 import { api } from "../../../lib/session";
-import type { LumenCapability, LumenCoverage, LumenFactStatus, LumenNodeFact } from "./types";
+import type { LumenCapability, LumenCoverage, LumenNodeFact } from "./types";
 
 type Schemas = components["schemas"];
 type NodeRuntime = Schemas["LumenNodeRuntimeDTO"];
@@ -68,7 +68,6 @@ export async function loadNodes(): Promise<{ items: LumenNodeFact[]; discoveryDe
   const runtime = data as Schemas["LumenRuntimeDTO"] & { nodes?: NodeRuntime[]; discovery_state?: string };
   return { items: (runtime.nodes ?? []).map(nodeFactOf).sort((a, b) => a.id.localeCompare(b.id)), discoveryDegraded: runtime.discovery_state === "degraded" };
 }
-
 
 /** web/'s useRebuildAssetIndexes: the capabilities to read again; it names the ones turned off. */
 export async function rebuildIndexes(task: string, missingOnly: boolean): Promise<string[]> {

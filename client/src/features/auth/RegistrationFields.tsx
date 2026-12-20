@@ -14,13 +14,7 @@ import { qrSource } from "./qr";
 /** web/'s estimate (model/passwordStrength.ts). The Server enforces the policy. */
 function passwordScore(pw: string): number {
   if (!pw) return 0;
-  const checks = [
-    pw.length >= 8,
-    pw.length >= 12,
-    /[a-z]/.test(pw) && /[A-Z]/.test(pw),
-    /\d/.test(pw),
-    /[^A-Za-z0-9]/.test(pw),
-  ];
+  const checks = [pw.length >= 8, pw.length >= 12, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^A-Za-z0-9]/.test(pw)];
   return Math.min(4, checks.filter(Boolean).length);
 }
 
@@ -72,14 +66,7 @@ export function CopyButton(props: { text: string; label?: string; fullWidth?: bo
  * The codes, a warning in an Alert, Download and Copy all side by side, and
  * one confirmation (a checkbox) before moving on.
  */
-export function RecoveryCodes(props: {
-  codes: string[];
-  confirmLabel: string;
-  checkboxLabel?: string;
-  onConfirm: () => void;
-  busy?: boolean;
-  size?: ControlSize;
-}) {
+export function RecoveryCodes(props: { codes: string[]; confirmLabel: string; checkboxLabel?: string; onConfirm: () => void; busy?: boolean; size?: ControlSize }) {
   const saved = signal(false);
   const text = () => props.codes.join("\n");
   // web/'s two-column grid fills row by row.
@@ -142,9 +129,7 @@ type Secondary = { label: string; onPress: () => void; disabled?: boolean };
 function SetupActions(props: { secondary?: Secondary; size: ControlSize; label: string; leadingIcon?: "lucide/fingerprint-pattern"; busy?: boolean; disabled: boolean; onPress: () => void }) {
   return (
     <View class="flex-row items-center gap-2">
-      <If when={props.secondary}>
-        {(secondary) => <Button variant="ghost" size={props.size} label={secondary().label} disabled={secondary().disabled} onPress={secondary().onPress} />}
-      </If>
+      <If when={props.secondary}>{(secondary) => <Button variant="ghost" size={props.size} label={secondary().label} disabled={secondary().disabled} onPress={secondary().onPress} />}</If>
       <View class={props.secondary ? "ml-auto" : "flex-1"}>
         <Button
           variant="primary"
@@ -186,12 +171,7 @@ export function TotpSetup(props: {
       <Text class="text-sm text-fg-muted">{t("auth.bootstrap.totp.setup.openAppSub")}</Text>
       <View class="items-start gap-2">
         <AuthQr value={props.otpauthUri} />
-        <Button
-          variant="link"
-          size="sm"
-          label={reveal() ? t("auth.bootstrap.totp.setup.hideKey") : t("auth.bootstrap.totp.setup.showKey")}
-          onPress={() => reveal.set(!reveal())}
-        />
+        <Button variant="link" size="sm" label={reveal() ? t("auth.bootstrap.totp.setup.hideKey") : t("auth.bootstrap.totp.setup.showKey")} onPress={() => reveal.set(!reveal())} />
         <If when={reveal()}>
           <View class="flex-row items-center gap-1">
             <View selectable>
@@ -201,14 +181,7 @@ export function TotpSetup(props: {
           </View>
         </If>
       </View>
-      <OneTimeCodeInput
-        label={t("auth.bootstrap.totp.setup.enterCode")}
-        size={size()}
-        value={props.code}
-        error={props.error}
-        onValueChange={props.onCodeChange}
-        onSubmit={verify}
-      />
+      <OneTimeCodeInput label={t("auth.bootstrap.totp.setup.enterCode")} size={size()} value={props.code} error={props.error} onValueChange={props.onCodeChange} onSubmit={verify} />
       <SetupActions
         secondary={props.secondary}
         size={size()}
@@ -249,15 +222,7 @@ export function PasskeySetup(props: {
         onValueChange={props.onCodeChange}
         onSubmit={create}
       />
-      <SetupActions
-        secondary={props.secondary}
-        size={size()}
-        leadingIcon="lucide/fingerprint-pattern"
-        busy={props.busy}
-        disabled={props.code.length < 6}
-        label={props.actionLabel}
-        onPress={create}
-      />
+      <SetupActions secondary={props.secondary} size={size()} leadingIcon="lucide/fingerprint-pattern" busy={props.busy} disabled={props.code.length < 6} label={props.actionLabel} onPress={create} />
     </View>
   );
 }

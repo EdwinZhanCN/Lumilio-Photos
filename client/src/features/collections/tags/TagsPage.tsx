@@ -45,7 +45,9 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
   const load = () => {
     const mine = ++generation;
     void api
-      .GET("/api/v1/assets/tag-summaries", { params: { query: { limit: TAG_LIMIT, repository_id: browseRepositoryId() ?? undefined, source: source() === "all" ? undefined : source(), q: search().trim() || undefined } } } as never)
+      .GET("/api/v1/assets/tag-summaries", {
+        params: { query: { limit: TAG_LIMIT, repository_id: browseRepositoryId() ?? undefined, source: source() === "all" ? undefined : source(), q: search().trim() || undefined } },
+      } as never)
       .then(
         ({ data, error }) => {
           if (mine !== generation) return;
@@ -73,8 +75,7 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
   });
   const sort = signal<Sort>({ key: "count", direction: "desc" });
   const sorted = computed(() => (tags() ? sortTags(tags()!, sort()) : null));
-  const toggle = (key: Sort["key"]) =>
-    sort.set(sort().key === key ? { key, direction: sort().direction === "asc" ? "desc" : "asc" } : { key, direction: key === "name" ? "asc" : "desc" });
+  const toggle = (key: Sort["key"]) => sort.set(sort().key === key ? { key, direction: sort().direction === "asc" ? "desc" : "asc" } : { key, direction: key === "name" ? "asc" : "desc" });
   const directionOf = (key: Sort["key"]) => (sort().key === key ? sort().direction : null);
   // web/'s Source column steps aside below its `sm` container width (384 px).
   const phone = computed(() => windowSize().width < 480);
@@ -86,7 +87,14 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
         <View class="gap-3">
           <View class="flex-row flex-wrap items-center gap-3">
             <View class="w-56 max-w-full">
-              <SearchField size="sm" label={t("collections.tags.searchLabel")} placeholder={t("collections.tags.searchPlaceholder")} value={search()} onChange={(value) => search.set(value)} onSubmit={() => load()} />
+              <SearchField
+                size="sm"
+                label={t("collections.tags.searchLabel")}
+                placeholder={t("collections.tags.searchPlaceholder")}
+                value={search()}
+                onChange={(value) => search.set(value)}
+                onSubmit={() => load()}
+              />
             </View>
             <SegmentedControl
               size="sm"
@@ -123,11 +131,15 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
             <Table label={t("collections.sections.tags")}>
               <TableHead>
                 <TableRow header>
-                  <TableHeaderCell sort={directionOf("name")} onSort={() => toggle("name")}>{t("collections.tags.nameColumn")}</TableHeaderCell>
+                  <TableHeaderCell sort={directionOf("name")} onSort={() => toggle("name")}>
+                    {t("collections.tags.nameColumn")}
+                  </TableHeaderCell>
                   <If when={!phone()}>
                     <TableHeaderCell width={120}>{t("collections.tags.sourceColumn")}</TableHeaderCell>
                   </If>
-                  <TableHeaderCell align="right" width={96} sort={directionOf("count")} onSort={() => toggle("count")}>{t("collections.tags.countColumn")}</TableHeaderCell>
+                  <TableHeaderCell align="right" width={96} sort={directionOf("count")} onSort={() => toggle("count")}>
+                    {t("collections.tags.countColumn")}
+                  </TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -135,15 +147,22 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
                   {(tag) => (
                     <TableRow>
                       <TableCell>
-                        <TextLink label={tag().tag_name} tone="fg" strong class="self-start"
-                          onPress={() => props.navigate(`/collections/tags/${encodeTagKey({ tagName: tag().tag_name, source: tag().source ?? "" })}`)} />
+                        <TextLink
+                          label={tag().tag_name}
+                          tone="fg"
+                          strong
+                          class="self-start"
+                          onPress={() => props.navigate(`/collections/tags/${encodeTagKey({ tagName: tag().tag_name, source: tag().source ?? "" })}`)}
+                        />
                       </TableCell>
                       <If when={!phone()}>
                         <TableCell width={120}>
                           <Badge>{tag().source === "zeroshot" ? t("collections.tags.sourceAI") : t("collections.tags.sourceManual")}</Badge>
                         </TableCell>
                       </If>
-                      <TableCell width={96} numeric muted zero={(tag().asset_count ?? 0) === 0}>{(tag().asset_count ?? 0).toLocaleString()}</TableCell>
+                      <TableCell width={96} numeric muted zero={(tag().asset_count ?? 0) === 0}>
+                        {(tag().asset_count ?? 0).toLocaleString()}
+                      </TableCell>
                     </TableRow>
                   )}
                 </Each>

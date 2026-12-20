@@ -44,14 +44,7 @@ function sectionMeta(kind: string): { section: string; root?: string; keepable: 
   if (kind === "folders" || kind.startsWith("folder:")) return { section: "folders", root: "folders", keepable: true };
   if (kind === "tags" || kind.startsWith("tag:")) return { section: "tags", root: "tags", keepable: true };
   if (kind === "music" || kind.startsWith("music-")) return { section: "music", root: "music", keepable: true };
-  if (
-    kind === "utilities" ||
-    kind === "duplicates" ||
-    kind === "edited" ||
-    kind === "insights" ||
-    kind === "shared-links" ||
-    kind.startsWith("classifier:")
-  ) {
+  if (kind === "utilities" || kind === "duplicates" || kind === "edited" || kind === "insights" || kind === "shared-links" || kind.startsWith("classifier:")) {
     return { section: "utilities", root: "utilities", keepable: true };
   }
   if (kind.startsWith("trash:")) return { section: "trash", keepable: true };
@@ -140,7 +133,7 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
 
   const renderSection = (name: string) => {
     const active = computed(() => section() === name);
-    const key = () => name === "settings" ? name : kind();
+    const key = () => (name === "settings" ? name : kind());
     const snapshot = () => ({ key: key(), kind: kind(), path: props.path, route: props.route });
     type Saved = ReturnType<typeof snapshot>;
     const initial = untracked(snapshot);
@@ -176,14 +169,12 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
         else if (root.key === sectionMeta(next).root && routes.length === 1) stack.push(snapshot());
         else stack.replace(snapshot());
       });
-      return () => { cancelled = true; };
+      return () => {
+        cancelled = true;
+      };
     });
     return (
-      <View
-        class="absolute inset-0"
-        accessibilityElementsHidden={!active()}
-        style={{ pointerEvents: active() ? "auto" : "none" }}
-      >
+      <View class="absolute inset-0" accessibilityElementsHidden={!active()} style={{ pointerEvents: active() ? "auto" : "none" }}>
         <NavStack
           state={stack}
           class="min-h-0 flex-1"
@@ -198,12 +189,7 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
             // Hide the page, not its stack. Removing a stack from nsh's
             // history depth replaces its detail URL on section changes.
             // Synchronous pops also let Forward reopen a page immediately.
-            <NavPage
-              animation="none"
-              contentBackground={false}
-              class="min-h-0 flex-1 bg-bg"
-              style={{ visibility: active() ? "visible" : "hidden" }}
-            >
+            <NavPage animation="none" contentBackground={false} class="min-h-0 flex-1 bg-bg" style={{ visibility: active() ? "visible" : "hidden" }}>
               {page(saved)}
             </NavPage>
           )}
@@ -225,6 +211,10 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
 /** The page of one kind (Page's discriminator, fixed for its life) on its own path and route. */
 function RoutedPage(props: { kind: string; route: Route | undefined; path: string; navigate: Navigate; narrow: boolean }) {
   const kind = () => props.kind;
+  // The choice stays one returned ternary on kind(), as written: formatted,
+  // it would sit on the return line, where gate.mjs's top-level-ternary rule
+  // flags it, and choosing inside JSX instead is a behaviour change.
+  // oxfmt-ignore
   return (
       kind() === "assets" ? (
         <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
@@ -320,45 +310,31 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   // pages not yet migrated keep the temporary p-4/p-6 shell wrapper below.
   return (
     <LumilioAgentStrings>
-    <ViewerStack>
-    <View class="flex-1 flex-row bg-bg text-fg">
-      <If when={!narrow()}>
-        <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
-      </If>
-      <View class="min-w-0 flex-1">
-        <TopBar
-          path={props.path}
-          title={(key) => (key ? labels()[key] : "")}
-          navigate={props.navigate}
-          narrow={narrow()}
-          onOpenMenu={() => menuOpen.set(true)}
-        />
-        {/* No <main>: web/'s top bar and page headers are <header> banners,
+      <ViewerStack>
+        <View class="flex-1 flex-row bg-bg text-fg">
+          <If when={!narrow()}>
+            <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
+          </If>
+          <View class="min-w-0 flex-1">
+            <TopBar path={props.path} title={(key) => (key ? labels()[key] : "")} navigate={props.navigate} narrow={narrow()} onOpenMenu={() => menuOpen.set(true)} />
+            {/* No <main>: web/'s top bar and page headers are <header> banners,
             which a <main> around them would make generic (events spec). */}
-        <View class="min-h-0 min-w-0 flex-1">
-          <Page route={props.route} path={props.path} navigate={props.navigate} narrow={narrow()} />
+            <View class="min-h-0 min-w-0 flex-1">
+              <Page route={props.route} path={props.path} navigate={props.navigate} narrow={narrow()} />
+            </View>
+            {/* Outside the page, so playback survives navigation. */}
+            <PlayerDock />
+          </View>
+          <Sheet open={narrow() && menuOpen()} side="left" title={t("shell.nav.label")} padded={false} hideHeader widthClass="w-56" onClose={() => menuOpen.set(false)}>
+            <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={navigateFromDrawer} isAdmin={user()?.role === "admin"} />
+          </Sheet>
+          <AgentPanel />
+          <UploadDialog />
+          <UploadTray navigate={props.navigate} />
+          {/* Last, so the toasts paint over the page. */}
+          <Toaster />
         </View>
-        {/* Outside the page, so playback survives navigation. */}
-        <PlayerDock />
-      </View>
-      <Sheet
-        open={narrow() && menuOpen()}
-        side="left"
-        title={t("shell.nav.label")}
-        padded={false}
-        hideHeader
-        widthClass="w-56"
-        onClose={() => menuOpen.set(false)}
-      >
-        <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={navigateFromDrawer} isAdmin={user()?.role === "admin"} />
-      </Sheet>
-      <AgentPanel />
-      <UploadDialog />
-      <UploadTray navigate={props.navigate} />
-      {/* Last, so the toasts paint over the page. */}
-      <Toaster />
-    </View>
-    </ViewerStack>
+      </ViewerStack>
     </LumilioAgentStrings>
   );
 }

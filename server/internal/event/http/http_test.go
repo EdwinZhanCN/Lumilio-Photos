@@ -334,7 +334,7 @@ func TestEveryOperationCallsItsOperationAsTheUser(t *testing.T) {
 }
 
 // fail, cell by cell: the old failure table (legacy: events.go:596-609), the
-// read cell's 400s (amendment 545), and the correction routes' 500 rows.
+// read cell's 400s (amendment 545), and the correction routes' 409 rows.
 func TestFailures(t *testing.T) {
 	wrapped := func(err error) error { return fmt.Errorf("ctx: %w", err) }
 	for _, c := range []struct {
@@ -546,7 +546,7 @@ func TestShare(t *testing.T) {
 		status int
 	}{
 		{fmt.Errorf("x: %w", share.ErrTooLarge), 409},
-		{fmt.Errorf("x: %w", share.ErrSourceEmpty), 500},
+		{fmt.Errorf("x: %w", share.ErrSourceEmpty), 400},
 		{event.ErrNotFound, 404},
 	} {
 		f.err = c.err
@@ -565,6 +565,19 @@ func TestShare(t *testing.T) {
 		var ref problem.Refusal
 		if err := failShare(fmt.Errorf("x: %w", c.err)); !errors.As(err, &ref) || ref.Code != c.want {
 			t.Errorf("failShare(%v) = %v", c.err, err)
+		}
+	}
+}
+
+// A merge naming an absorbed event, or leaving the survivor with no member,
+// and a correction the integrity triggers refuse, are the client's conflicts:
+// 409 on the wire, nothing written.
+func TestCorrectionConflictsAre409(t *testing.T) {
+	merge := `{"event_ids":["a","b"],"survivor_event_id":"a"}`
+	for _, err := range []error{event.ErrAbsorbed, event.ErrMergeEmpty, event.ErrInactiveTarget} {
+		f := &fake{err: fmt.Errorf("x: %w", err)}
+		if rec := do(newHandler(t, f), "POST", "/api/v1/events/merge", "alice", merge); rec.Code != 409 {
+			t.Errorf("merge refused with %v = %d %s", err, rec.Code, rec.Body)
 		}
 	}
 }

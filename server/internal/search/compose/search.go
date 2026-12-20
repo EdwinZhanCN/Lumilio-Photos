@@ -471,14 +471,10 @@ type placeHit struct {
 
 // placeMatches is the place channel unbounded: the Assets the aggregate filter
 // lets through of the location clusters the query matches, best bm25 first,
-// then the larger id (legacy: retrievePlace, search/retrievers.go:216-256, the
-// statement word for word with the filter's conditions appended).
-//
-// BUG(port): SQLite flattens the CTE into the grouped outer query, where bm25
-// is refused ("unable to use function bm25 in the requested context") as soon
-// as a matching cluster holds an Asset the filter lets through: the channel
-// fails and the search answers without it, as the old one did (scenario
-// search-place-channel-filters records it). AS MATERIALIZED would make it work.
+// then the larger id (legacy: retrievePlace, search/retrievers.go:216-256, with
+// the filter's conditions appended). The matched clusters are a MATERIALIZED
+// CTE: SQLite would otherwise flatten it into the grouped outer query, where
+// bm25 is refused ("unable to use function bm25 in the requested context").
 func placeMatches(q db.Query, f Filter, query string) ([]placeHit, error) {
 	match := search.FTSMatchQuery(query)
 	if match == "" || !f.Scope.Valid() {
@@ -491,7 +487,7 @@ func placeMatches(q db.Query, f Filter, query string) ([]placeHit, error) {
 	}
 	matchArg := arg(match)
 	conds := assetConds(f, arg)
-	text := `WITH matched AS (
+	text := `WITH matched AS MATERIALIZED (
 		SELECT lc.cluster_id, -bm25(location_search_fts) AS score
 		FROM location_search_fts JOIN location_clusters lc ON lc.rowid = location_search_fts.rowid
 		WHERE location_search_fts MATCH ` + matchArg + `

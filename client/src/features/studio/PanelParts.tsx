@@ -70,26 +70,26 @@ export function ValueSlider(props: {
   return (
     <View class="py-1">
       <Tooltip text={t("studio.develop.hint")}>
-      <View
-        focusable={false}
-        class="flex-row items-center justify-between gap-2"
-        onPressUp={(event) => {
-          if (event.clickCount === 2) props.onChange(props.defaultValue);
-        }}
-      >
-        <View class="min-w-0 flex-1 flex-row items-center gap-1.5">
-          <Text class={`truncate text-sm ${props.modified ? "font-medium text-fg" : "text-fg-muted"}`}>{props.label}</Text>
-          <If when={props.modified}>
-            <View accessibilityElementsHidden class="size-1.5 shrink-0 rounded-full bg-fg-muted" />
-          </If>
+        <View
+          focusable={false}
+          class="flex-row items-center justify-between gap-2"
+          onPressUp={(event) => {
+            if (event.clickCount === 2) props.onChange(props.defaultValue);
+          }}
+        >
+          <View class="min-w-0 flex-1 flex-row items-center gap-1.5">
+            <Text class={`truncate text-sm ${props.modified ? "font-medium text-fg" : "text-fg-muted"}`}>{props.label}</Text>
+            <If when={props.modified}>
+              <View accessibilityElementsHidden class="size-1.5 shrink-0 rounded-full bg-fg-muted" />
+            </If>
+          </View>
+          <View class="shrink-0 flex-row items-center gap-1">
+            <Text class="tabular-nums text-sm text-fg">{shown()}</Text>
+            <If when={props.unit}>
+              <Text class="w-3 text-xs text-fg-subtle">{props.unit!}</Text>
+            </If>
+          </View>
         </View>
-        <View class="shrink-0 flex-row items-center gap-1">
-          <Text class="tabular-nums text-sm text-fg">{shown()}</Text>
-          <If when={props.unit}>
-            <Text class="w-3 text-xs text-fg-subtle">{props.unit!}</Text>
-          </If>
-        </View>
-      </View>
       </Tooltip>
       <Slider
         label={props.label}
@@ -137,13 +137,7 @@ export function ColorWell(props: { label: string; value: string; onChange: (colo
       }}
       align="end"
       trigger={
-        <Pressable
-          label={props.label}
-          expanded={open()}
-          hasPopup
-          onPress={() => undefined}
-          class={`h-7 w-10 rounded-md border border-border-strong bg-bg p-0.5 ${motion.colors} hover:bg-hover`}
-        >
+        <Pressable label={props.label} expanded={open()} hasPopup onPress={() => undefined} class={`h-7 w-10 rounded-md border border-border-strong bg-bg p-0.5 ${motion.colors} hover:bg-hover`}>
           <View class="flex-1 rounded-sm" style={{ backgroundColor: props.value }} />
         </Pressable>
       }

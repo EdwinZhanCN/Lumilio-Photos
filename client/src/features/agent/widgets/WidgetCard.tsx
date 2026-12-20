@@ -26,7 +26,13 @@ type AssetLite = { asset_id: string; original_filename?: string };
 
 export const VIEWS = ["cover_card", "mosaic_card", "number_card", "spark_card"] as const;
 const viewLabel = (type: string) =>
-  type === "cover_card" ? t("lumilio.widgets.view.cover") : type === "mosaic_card" ? t("lumilio.widgets.view.mosaic") : type === "number_card" ? t("lumilio.widgets.view.number") : t("lumilio.widgets.view.spark");
+  type === "cover_card"
+    ? t("lumilio.widgets.view.cover")
+    : type === "mosaic_card"
+      ? t("lumilio.widgets.view.mosaic")
+      : type === "number_card"
+        ? t("lumilio.widgets.view.number")
+        : t("lumilio.widgets.view.spark");
 
 function load(source: WidgetSource, limit: number) {
   const meta =
@@ -72,8 +78,14 @@ export function WidgetCard(props: {
   const fetch = () => {
     failed.set(false);
     const { meta: m, assets: a } = load(props.source, 9);
-    void m.then(({ data }) => (data ? meta.set(data as Meta) : failed.set(true)), () => failed.set(true));
-    void a.then(({ data }) => assets.set(((data as { assets?: AssetLite[] } | undefined)?.assets ?? []) as AssetLite[]), () => null);
+    void m.then(
+      ({ data }) => (data ? meta.set(data as Meta) : failed.set(true)),
+      () => failed.set(true),
+    );
+    void a.then(
+      ({ data }) => assets.set(((data as { assets?: AssetLite[] } | undefined)?.assets ?? []) as AssetLite[]),
+      () => null,
+    );
   };
   fetch();
   const locale = () => effectiveLanguage();
@@ -91,9 +103,17 @@ export function WidgetCard(props: {
         return (
           <View class="gap-2">
             <View class="h-40 overflow-hidden rounded-sm bg-bg-sunken">
-              {assets()[0] ? <Image src={assetUrls.thumbnail(assets()[0]!.asset_id, "medium")} accessibilityLabel={assets()[0]!.original_filename ?? ""} class="h-40 w-full" style={{ objectFit: "cover" }} /> : null}
+              {assets()[0] ? (
+                <Image src={assetUrls.thumbnail(assets()[0]!.asset_id, "medium")} accessibilityLabel={assets()[0]!.original_filename ?? ""} class="h-40 w-full" style={{ objectFit: "cover" }} />
+              ) : null}
             </View>
-            <Facts items={[[t("lumilio.widgets.fact.dates"), dateRangeLabel(f?.date_range)], [t("lumilio.widgets.fact.place"), f?.top_places?.[0]?.name ?? ""], [t("lumilio.widgets.fact.liked"), fmt(f?.liked_count ?? 0, locale())]]} />
+            <Facts
+              items={[
+                [t("lumilio.widgets.fact.dates"), dateRangeLabel(f?.date_range)],
+                [t("lumilio.widgets.fact.place"), f?.top_places?.[0]?.name ?? ""],
+                [t("lumilio.widgets.fact.liked"), fmt(f?.liked_count ?? 0, locale())],
+              ]}
+            />
           </View>
         );
       case "mosaic_card":
@@ -210,7 +230,11 @@ export function PinButton(props: { refId: string; threadId: string; title?: stri
         </View>
       ) : (
         <View class="flex-row items-center gap-2">
-          {failure() ? <Text role="alert" class="text-xs text-danger">{failure()}</Text> : null}
+          {failure() ? (
+            <Text role="alert" class="text-xs text-danger">
+              {failure()}
+            </Text>
+          ) : null}
           <Button size="sm" variant="ghost" leadingIcon="lucide/pin" label={t("lumilio.widgets.pin")} disabled={busy()} onPress={() => void pin()} />
         </View>
       )}

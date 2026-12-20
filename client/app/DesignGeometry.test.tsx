@@ -1,6 +1,7 @@
 // DESIGN.md geometry, held headless (design-parity plan, Guardrails B1/B2):
 // the Settings rail and Ledger columns at 1280 px, hairline Groups without
-// shadow, nothing wider than a 390 px window, and a settled page doing no work.
+// shadow, nothing wider than a 390 px window, a settled page doing no work, and
+// Ledger Groups keeping their columns aligned and their names readable.
 // layoutTree, viewStyle and workCounts are headless-only: under --target web
 // the tests skip.
 import { expect, open, test } from "nsh/test";
@@ -115,4 +116,21 @@ test("a Group keeps its columns aligned when one row has a state badge and an ac
   expect(app.layout("id:row-b-state")!.width > 0).toBe(true);
   // The names keep their column: nothing squeezes the first track away.
   expect(app.layout("id:row-a >> text:Family")!.width > 40).toBe(true);
+});
+
+// A name column squeezed to a letter or two is no table: a Group with a least
+// name width stacks its rows when it cannot give the name that beside its cells.
+test("a Group too narrow for its name column's least width stacks its rows, and the name shows whole", async () => {
+  const app = await open("./GroupFit.fixture.tsx", { platform: "web", width: 900, height: 600 });
+  await app.waitFor("id:narrow-row >> text:Snapshot");
+  // The tracks and the group's width are measured after the first layout.
+  await app.wait(200);
+  // At 720 px the name column has its 160 px: a header row over the cells.
+  expect(app.count("id:wide >> id:ledger-group-header")).toBe(1);
+  expect(app.layout("id:wide-row >> text:Snapshot")!.width > 40).toBe(true);
+  // At 480 px it would not: no header, the cells under the name.
+  expect(app.count("id:narrow >> id:ledger-group-header")).toBe(0);
+  const name = app.layout("id:narrow-row >> text:20261220T005348.994155Z-library.sqlite3")!;
+  expect(name.clipped).toBe(false);
+  expect(name.width < app.layout("id:narrow-row")!.width).toBe(true);
 });

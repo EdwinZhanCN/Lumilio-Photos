@@ -17,10 +17,7 @@ export interface AttentionGroupProps {
 export function AttentionGroup(props: AttentionGroupProps) {
   return (
     <If when={props.show}>
-      <Section
-        label={props.label ?? t("ledger.attention.label")}
-        description={props.description ?? t("ledger.attention.description")}
-      >
+      <Section label={props.label ?? t("ledger.attention.label")} description={props.description ?? t("ledger.attention.description")}>
         <Group>{props.children}</Group>
       </Section>
     </If>

@@ -67,14 +67,7 @@ export function ScanHistoryDialog(props: { repositoryId: string; name: string; o
   const wide = computed(() => windowSize().width >= 640);
   const when = (run: ScanRun) => formatDateTime(run.started_at ?? run.created_at, effectiveLanguage());
   return (
-    <Dialog
-      open
-      size="lg"
-      title={t("storagePanel.verificationHistory.title")}
-      description={props.name}
-      onClose={props.onClose}
-      footer={<Button label={t("common.close")} onPress={props.onClose} />}
-    >
+    <Dialog open size="lg" title={t("storagePanel.verificationHistory.title")} description={props.name} onClose={props.onClose} footer={<Button label={t("common.close")} onPress={props.onClose} />}>
       <View class={`min-h-56 gap-4 ${wide() ? "flex-row" : ""}`}>
         <Scroll class={wide() ? "w-60 shrink-0" : "max-h-56 shrink-0"}>
           {runs.error() ? (

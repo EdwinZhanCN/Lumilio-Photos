@@ -18,7 +18,7 @@ function utf8(text: string): number[] {
 
 function fromUtf8(bytes: number[]): string {
   let out = "";
-  for (let i = 0; i < bytes.length; ) {
+  for (let i = 0; i < bytes.length;) {
     const b = bytes[i]!;
     const extra = b < 0x80 ? 0 : b >= 0xf0 ? 3 : b >= 0xe0 ? 2 : b >= 0xc0 ? 1 : -1;
     if (extra < 0 || i + extra >= bytes.length + (extra === 0 ? 1 : 0)) throw new Error("bad utf-8");

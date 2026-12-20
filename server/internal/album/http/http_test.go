@@ -541,7 +541,7 @@ func TestRefusalsAreTheirRows(t *testing.T) {
 		{problem.Refuse(problem.AboutForbidden, errors.New("cross-user")), 403},
 		{problem.Refuse(problem.AboutBadRequest, errors.New("type")), 400},
 		{problem.Refuse(problem.AboutServiceUnavailable, errors.New("bioclip")), 503},
-		{problem.Refuse(problem.AlbumInvalid, errors.New("type")), 500},
+		{problem.Refuse(problem.AlbumInvalid, errors.New("type")), 400},
 		{errors.New("boom"), 500},
 	} {
 		rec := do(newHandler(t, &fakeAPI{err: tc.err}), "DELETE", "/api/v1/albums/7", "alice", "")

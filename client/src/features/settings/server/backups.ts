@@ -77,7 +77,7 @@ export const saveRestoreId = (id: string | null) => writePreference("restoreOper
 
 export async function loadBackupSettings(): Promise<BackupSettings | null> {
   const { data } = await api.GET("/api/v1/settings/system");
-  return ((data as { backup?: BackupSettings } | undefined)?.backup ?? null);
+  return (data as { backup?: BackupSettings } | undefined)?.backup ?? null;
 }
 
 export async function patchBackupSettings(patch: BackupSettings): Promise<BackupSettings | null> {

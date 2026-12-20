@@ -21,9 +21,7 @@ export interface AgentStepsProps {
 export function AgentSteps(props: AgentStepsProps) {
   const strings = useAgentStrings();
   const open = signal(true);
-  const settled = computed(() =>
-    props.steps.every((step) => step.status !== "running" && step.status !== "pending"),
-  );
+  const settled = computed(() => props.steps.every((step) => step.status !== "running" && step.status !== "pending"));
   const foldable = computed(() => settled() && props.steps.length >= FOLD_FROM);
   const last = computed(() => props.steps[props.steps.length - 1] ?? null);
 
@@ -62,16 +60,9 @@ export function AgentSteps(props: AgentStepsProps) {
             onPress={() => open.update((v) => !v)}
             class={`h-7 self-start flex-row items-center gap-2 rounded-full pl-1 pr-2.5 ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
           >
-            <View class="size-5 shrink-0 items-center justify-center rounded-full border border-border bg-bg">
-              {traceIcon(last(), false, strings().working)}
-            </View>
-            <Text class="tabular-nums text-xs text-fg-muted">
-              {strings().steps(props.steps.length)}
-            </Text>
-            <View
-              class="text-fg-subtle"
-              style={{ transform: [{ rotate: open() ? "90deg" : "0deg" }] }}
-            >
+            <View class="size-5 shrink-0 items-center justify-center rounded-full border border-border bg-bg">{traceIcon(last(), false, strings().working)}</View>
+            <Text class="tabular-nums text-xs text-fg-muted">{strings().steps(props.steps.length)}</Text>
+            <View class="text-fg-subtle" style={{ transform: [{ rotate: open() ? "90deg" : "0deg" }] }}>
               <Icon name="lucide/chevron-right" size={14} />
             </View>
           </BaseButton>
@@ -85,9 +76,7 @@ export function AgentSteps(props: AgentStepsProps) {
 function StepRow(props: { step: IslandTraceBlock }) {
   const strings = useAgentStrings();
   const open = signal(false);
-  const hasDetail = computed(
-    () => Boolean(props.step.body) || Boolean(props.step.params && props.step.params.length > 0),
-  );
+  const hasDetail = computed(() => Boolean(props.step.body) || Boolean(props.step.params && props.step.params.length > 0));
   const tone = computed(() => {
     if (props.step.status === "failed") return "text-danger";
     if (props.step.status === "warning") return "text-warning";
@@ -97,12 +86,8 @@ function StepRow(props: { step: IslandTraceBlock }) {
 
   const head = () => (
     <>
-      <View class="size-6 shrink-0 items-center justify-center rounded-full border border-border bg-bg">
-        {traceIcon(props.step, false, strings().working)}
-      </View>
-      <Text class={`min-w-0 flex-1 truncate text-xs ${tone()}`}>
-        {props.step.label}
-      </Text>
+      <View class="size-6 shrink-0 items-center justify-center rounded-full border border-border bg-bg">{traceIcon(props.step, false, strings().working)}</View>
+      <Text class={`min-w-0 flex-1 truncate text-xs ${tone()}`}>{props.step.label}</Text>
       <If when={Boolean(props.step.meta)}>
         <Text class="shrink-0 tabular-nums text-xs text-fg-subtle">{props.step.meta!}</Text>
       </If>
@@ -110,10 +95,7 @@ function StepRow(props: { step: IslandTraceBlock }) {
   );
 
   return (
-    <If
-      when={hasDetail()}
-      else={<View class="min-h-7 flex-row items-center gap-2 py-0.5">{head()}</View>}
-    >
+    <If when={hasDetail()} else={<View class="min-h-7 flex-row items-center gap-2 py-0.5">{head()}</View>}>
       <View>
         <BaseButton
           accessibilityLabel={props.step.label}
@@ -122,10 +104,7 @@ function StepRow(props: { step: IslandTraceBlock }) {
           class={`min-h-7 flex-row items-center gap-2 rounded-md py-0.5 pr-1 ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
         >
           {head()}
-          <View
-            class="shrink-0 text-fg-subtle"
-            style={{ transform: [{ rotate: open() ? "90deg" : "0deg" }] }}
-          >
+          <View class="shrink-0 text-fg-subtle" style={{ transform: [{ rotate: open() ? "90deg" : "0deg" }] }}>
             <Icon name="lucide/chevron-right" size={14} />
           </View>
         </BaseButton>
@@ -140,11 +119,7 @@ function StepRow(props: { step: IslandTraceBlock }) {
                   {(entry) => (
                     <View class="flex-row items-center gap-4">
                       <Text class="font-mono text-xs text-fg-subtle">{entry().key}</Text>
-                      <Text
-                        class="min-w-0 flex-1 truncate font-mono text-xs text-fg"
-                      >
-                        {entry().value}
-                      </Text>
+                      <Text class="min-w-0 flex-1 truncate font-mono text-xs text-fg">{entry().value}</Text>
                     </View>
                   )}
                 </Each>

@@ -217,7 +217,9 @@ function compose(photo, spec) {
   const bg = spec.background ?? { kind: "solid", color: "#ffffff" };
   if (bg.kind === "gradient") {
     const angle = ((bg.angle ?? 0) * Math.PI) / 180;
-    const cx = out.width / 2, cy = out.height / 2, r = Math.hypot(out.width, out.height) / 2;
+    const cx = out.width / 2,
+      cy = out.height / 2,
+      r = Math.hypot(out.width, out.height) / 2;
     const gradient = ctx.createLinearGradient(cx - Math.cos(angle) * r, cy - Math.sin(angle) * r, cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
     gradient.addColorStop(0, bg.from);
     gradient.addColorStop(1, bg.to);
@@ -244,7 +246,8 @@ function compose(photo, spec) {
   ctx.restore();
   const amount = Math.min(1, Math.max(0, spec.vignette ?? 0));
   if (amount > 0) {
-    const cx = out.width / 2, cy = out.height / 2;
+    const cx = out.width / 2,
+      cy = out.height / 2;
     const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(cx, cy));
     for (let i = 0; i <= 16; i++) {
       const t = i / 16;
@@ -291,9 +294,12 @@ async function loadFaces(fonts, layers) {
 // Frozen sampleRegionLuminance: sample every fourth pixel after the scrim,
 // before drawing any glyphs. Regions are relative to the turned output.
 function luminance(ctx, { x, y, width, height }) {
-  const w = ctx.canvas.width, h = ctx.canvas.height;
-  const left = Math.max(0, Math.round(x * w)), top = Math.max(0, Math.round(y * h));
-  const right = Math.min(w, Math.round((x + width) * w)), bottom = Math.min(h, Math.round((y + height) * h));
+  const w = ctx.canvas.width,
+    h = ctx.canvas.height;
+  const left = Math.max(0, Math.round(x * w)),
+    top = Math.max(0, Math.round(y * h));
+  const right = Math.min(w, Math.round((x + width) * w)),
+    bottom = Math.min(h, Math.round((y + height) * h));
   if (right <= left || bottom <= top) return 0.3;
   const { data } = ctx.getImageData(left, top, right - left, bottom - top);
   let sum = 0;
@@ -301,7 +307,23 @@ function luminance(ctx, { x, y, width, height }) {
   return sum / Math.ceil(data.length / 16) / 255;
 }
 
-async function develop({ url, regions, headers = {}, adjustments, crop = null, rotation = 0, flipHorizontal = false, flipVertical = false, type = "image/jpeg", quality = 0.92, maxEdge = 0, layers = [], canvas: spec = null, fonts = [], logoBitmaps = {} }) {
+async function develop({
+  url,
+  regions,
+  headers = {},
+  adjustments,
+  crop = null,
+  rotation = 0,
+  flipHorizontal = false,
+  flipVertical = false,
+  type = "image/jpeg",
+  quality = 0.92,
+  maxEdge = 0,
+  layers = [],
+  canvas: spec = null,
+  fonts = [],
+  logoBitmaps = {},
+}) {
   await loadFaces(fonts, layers);
   const response = await fetch(url, { headers, credentials: "include" });
   if (!response.ok) throw new Error(`source: ${response.status}`);

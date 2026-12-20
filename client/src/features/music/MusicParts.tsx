@@ -119,10 +119,14 @@ export function FeedbackLine(props: { feedback: MusicFeedback }) {
   return (
     <>
       <If when={props.feedback.status() === "error"}>
-        <Text role="alert" class="text-xs text-danger">{props.feedback.message()}</Text>
+        <Text role="alert" class="text-xs text-danger">
+          {props.feedback.message()}
+        </Text>
       </If>
       <If when={props.feedback.status() === "success"}>
-        <Text accessibilityLiveRegion="polite" class="text-xs text-fg-muted">{props.feedback.message()}</Text>
+        <Text accessibilityLiveRegion="polite" class="text-xs text-fg-muted">
+          {props.feedback.message()}
+        </Text>
       </If>
     </>
   );
@@ -209,7 +213,9 @@ export function LikeButton(props: { track?: MusicTrack; onMedia?: boolean; onCha
         onPress={toggle}
       />
       <If when={failed()}>
-        <Text role="alert" class={`text-xs ${props.onMedia ? "text-on-media" : "text-danger"}`}>{t("music.likeError")}</Text>
+        <Text role="alert" class={`text-xs ${props.onMedia ? "text-on-media" : "text-danger"}`}>
+          {t("music.likeError")}
+        </Text>
       </If>
     </View>
   );

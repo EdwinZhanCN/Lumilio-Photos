@@ -61,11 +61,7 @@ export function MusicArtistPage(props: { artistId: string; navigate: (path: stri
     loadArtist();
     loadTracks();
   });
-  useBreadcrumbs(() => [
-    { label: t("music.title"), to: "/music" },
-    { label: t("music.views.artists"), to: "/music?view=artists" },
-    { label: artist()?.display_name || t("music.views.artists") },
-  ]);
+  useBreadcrumbs(() => [{ label: t("music.title"), to: "/music" }, { label: t("music.views.artists"), to: "/music?view=artists" }, { label: artist()?.display_name || t("music.views.artists") }]);
   const source = (): MusicPlaybackSource => ({ kind: "query", artist_id: props.artistId, query: "", sort: sort() || undefined }) as MusicPlaybackSource;
   const changeSort = (value: MusicSortValue) => {
     sort.set(value);
@@ -78,17 +74,28 @@ export function MusicArtistPage(props: { artistId: string; navigate: (path: stri
   };
   const save = () => {
     if (!name().trim() || !artist()) return;
-    void feedback.run(() => renameArtist(artist()!, name())).then((ok) => {
-      if (!ok) return;
-      editing.set(false);
-      loadArtist();
-    });
+    void feedback
+      .run(() => renameArtist(artist()!, name()))
+      .then((ok) => {
+        if (!ok) return;
+        editing.set(false);
+        loadArtist();
+      });
   };
   const status = (): CollectionStatus => (tracksFailed() ? "error" : tracks() === null ? "loading" : tracks()!.length === 0 ? "empty" : "ready");
   return (
     <If
       when={artist()}
-      else={<MusicDetailStatus title={t("music.artist.label")} status={artistFailed() ? "error" : "loading"} onRetry={() => { artistFailed.set(false); loadArtist(); }} />}
+      else={
+        <MusicDetailStatus
+          title={t("music.artist.label")}
+          status={artistFailed() ? "error" : "loading"}
+          onRetry={() => {
+            artistFailed.set(false);
+            loadArtist();
+          }}
+        />
+      }
     >
       <TablePage
         header={
@@ -131,11 +138,7 @@ export function MusicArtistPage(props: { artistId: string; navigate: (path: stri
           </View>
         }
       >
-        <CollectionState
-          status={status()}
-          empty={<EmptyState icon="music" title={t("music.artist.emptyTracks")} />}
-          error={{ message: t("music.loadError"), onRetry: reloadTracks }}
-        >
+        <CollectionState status={status()} empty={<EmptyState icon="music" title={t("music.artist.emptyTracks")} />} error={{ message: t("music.loadError"), onRetry: reloadTracks }}>
           <TrackTable tracks={tracks() ?? []} source={source()} indexOffset={offset()} navigate={props.navigate} onChanged={() => loadTracks()} />
         </CollectionState>
         <If when={total() > PAGE_SIZE}>

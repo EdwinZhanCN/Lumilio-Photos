@@ -46,13 +46,7 @@ export type JobsAction<F extends FileLike = FileLike> =
   | { type: "finish"; id: string; now: number; failed: FailedFile<F>[]; summary: JobSummary; stopped: boolean }
   | { type: "dismiss"; id: string };
 
-export function createJob<F extends FileLike>(input: {
-  id: string;
-  files: F[];
-  repositoryId?: string;
-  repositoryName?: string;
-  blockedReason?: BlockedReason;
-}): UploadJob<F> {
+export function createJob<F extends FileLike>(input: { id: string; files: F[]; repositoryId?: string; repositoryName?: string; blockedReason?: BlockedReason }): UploadJob<F> {
   return {
     id: input.id,
     repositoryId: input.repositoryId,
@@ -96,21 +90,15 @@ export function jobsReducer<F extends FileLike>(jobs: UploadJob<F>[], action: Jo
     case "enqueue":
       return [...jobs, action.job];
     case "start":
-      return update(jobs, action.id, (job) =>
-        job.phase === "queued" ? { ...job, phase: "running", meter: recordSample(job.meter, readingOf(job.summary, action.now)) } : job,
-      );
+      return update(jobs, action.id, (job) => (job.phase === "queued" ? { ...job, phase: "running", meter: recordSample(job.meter, readingOf(job.summary, action.now)) } : job));
     case "progress":
-      return update(jobs, action.id, (job) =>
-        isActivePhase(job.phase) ? { ...job, summary: action.summary, meter: recordSample(job.meter, readingOf(action.summary, action.now)) } : job,
-      );
+      return update(jobs, action.id, (job) => (isActivePhase(job.phase) ? { ...job, summary: action.summary, meter: recordSample(job.meter, readingOf(action.summary, action.now)) } : job));
     case "pause":
       return update(jobs, action.id, (job) => (job.phase === "running" ? { ...job, phase: "paused", meter: pauseMeter(job.meter, action.now) } : job));
     case "resume":
       return update(jobs, action.id, (job) => (job.phase === "paused" ? { ...job, phase: "running", meter: resumeMeter(job.meter, action.now) } : job));
     case "stopping":
-      return update(jobs, action.id, (job) =>
-        job.phase === "running" || job.phase === "paused" ? { ...job, phase: "stopping", meter: resumeMeter(job.meter, action.now) } : job,
-      );
+      return update(jobs, action.id, (job) => (job.phase === "running" || job.phase === "paused" ? { ...job, phase: "stopping", meter: resumeMeter(job.meter, action.now) } : job));
     case "finish":
       return update(jobs, action.id, (job) => ({
         ...job,

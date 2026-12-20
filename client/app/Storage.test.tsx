@@ -41,7 +41,9 @@ test("Storage lists Repositories by location, adds one through the wizard, and s
         body: {
           observed_at: "2025-03-10T10:00:00Z",
           capacity_groups: [],
-          storage_locations: [{ id: "loc-default", name: "storage", kind: "default", can_remove: false, files_preserved: false, repository_count: repositories.length, actions: [], unavailable_actions: [] }],
+          storage_locations: [
+            { id: "loc-default", name: "storage", kind: "default", can_remove: false, files_preserved: false, repository_count: repositories.length, actions: [], unavailable_actions: [] },
+          ],
           repositories,
         },
       }),
@@ -88,7 +90,13 @@ test("Storage lists Repositories by location, adds one through the wizard, and s
   await app.press("label:Create Repository");
   await app.waitFor("text:Family was added.");
   expect(JSON.parse(posts[0].slice("assess ".length))).toEqual({ intent: "create_repository", storage_location_id: "loc-default", directory_name: "Family" });
-  expect(JSON.parse(posts[1].slice("create ".length))).toMatchObject({ name: "Family", directory_name: "Family", storage_location_id: "loc-default", storage_strategy: "date", assessment_token: "tok" });
+  expect(JSON.parse(posts[1].slice("create ".length))).toMatchObject({
+    name: "Family",
+    directory_name: "Family",
+    storage_location_id: "loc-default",
+    storage_strategy: "date",
+    assessment_token: "tok",
+  });
 
   await app.waitFor("id:repository-row-repo-f");
   // web/'s RepositoryRowAction: Scan (storagePanel.actionName.verify, as
@@ -112,7 +120,17 @@ test("a row's commands: Review missing opens the Missing view, which removes the
         media_item_id: id,
         media_kind: "photo",
         composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
-        primary_asset: { asset_id: id, content_id: id, type: "PHOTO", original_filename: `GONE_${n}.jpg`, mime_type: "image/jpeg", taken_time: "2025-03-10T10:00:00Z", width: 3, height: 2, lifecycle_state: "missing" },
+        primary_asset: {
+          asset_id: id,
+          content_id: id,
+          type: "PHOTO",
+          original_filename: `GONE_${n}.jpg`,
+          mime_type: "image/jpeg",
+          taken_time: "2025-03-10T10:00:00Z",
+          width: 3,
+          height: 2,
+          lifecycle_state: "missing",
+        },
       },
     };
   };
@@ -147,13 +165,47 @@ test("a row's commands: Review missing opens the Missing view, which removes the
       [`GET ${base}/api/v1/storage/repositories/repo-f/verifications`]: {
         body: {
           scans: [
-            { operation_id: "op2", repository_id: "repo-f", status: "completed", mode: "manual", created_at: "2025-03-11T09:00:00Z", started_at: "2025-03-11T09:00:00Z", finished_at: "2025-03-11T09:01:00Z", seen: 12, new_entries: 1, changed: 0, errors: 0 },
-            { operation_id: "op1", repository_id: "repo-f", status: "failed", mode: "periodic", created_at: "2025-03-10T09:00:00Z", started_at: "2025-03-10T09:00:00Z", seen: 3, new_entries: 0, changed: 0, errors: 2 },
+            {
+              operation_id: "op2",
+              repository_id: "repo-f",
+              status: "completed",
+              mode: "manual",
+              created_at: "2025-03-11T09:00:00Z",
+              started_at: "2025-03-11T09:00:00Z",
+              finished_at: "2025-03-11T09:01:00Z",
+              seen: 12,
+              new_entries: 1,
+              changed: 0,
+              errors: 0,
+            },
+            {
+              operation_id: "op1",
+              repository_id: "repo-f",
+              status: "failed",
+              mode: "periodic",
+              created_at: "2025-03-10T09:00:00Z",
+              started_at: "2025-03-10T09:00:00Z",
+              seen: 3,
+              new_entries: 0,
+              changed: 0,
+              errors: 2,
+            },
           ],
         },
       },
       [`GET ${base}/api/v1/storage/repositories/repo-f/verifications/op1`]: {
-        body: { operation_id: "op1", repository_id: "repo-f", status: "failed", mode: "periodic", created_at: "2025-03-10T09:00:00Z", started_at: "2025-03-10T09:00:00Z", seen: 3, new_entries: 0, changed: 0, errors: 2 },
+        body: {
+          operation_id: "op1",
+          repository_id: "repo-f",
+          status: "failed",
+          mode: "periodic",
+          created_at: "2025-03-10T09:00:00Z",
+          started_at: "2025-03-10T09:00:00Z",
+          seen: 3,
+          new_entries: 0,
+          changed: 0,
+          errors: 2,
+        },
       },
       [`GET ${base}/api/v1/storage/audit*`]: () => ({
         body: {
@@ -176,7 +228,9 @@ test("a row's commands: Review missing opens the Missing view, which removes the
           repository_id: "repo-f",
           trash: { held_count: 0 },
           receipts: [],
-          items: posts.some((post) => post.startsWith("delete-item")) ? [] : [{ id: "i1", path: "staging/upload-1.part", class: "staging", disposition: "preserved", size: 2048, detail: "An unfinished upload", actions: ["export", "delete"] }],
+          items: posts.some((post) => post.startsWith("delete-item"))
+            ? []
+            : [{ id: "i1", path: "staging/upload-1.part", class: "staging", disposition: "preserved", size: 2048, detail: "An unfinished upload", actions: ["export", "delete"] }],
         },
       }),
       [`DELETE ${base}/api/v1/storage/repositories/repo-f/recovery/items/*`]: (request: { url: string }) => {
