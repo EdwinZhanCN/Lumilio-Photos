@@ -1,3 +1,8 @@
+#![allow(
+    clippy::new_without_default,
+    reason = "JavaScript builds a StreamingHasher through its wasm_bindgen constructor; no Rust code needs a Default"
+)]
+
 use wasm_bindgen::prelude::*;
 use blake3::Hasher;
 
