@@ -131,6 +131,8 @@ jobs:
               with:
                   version: 3.52.0
 
+            # setup-go restores the module and build caches keyed on go.sum, so
+            # the tests rebuild only what changed.
             - uses: actions/setup-go@v6
               with:
                   go-version-file: server/go.mod
@@ -144,20 +146,41 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install -y --no-install-recommends libvips-dev libraw-dev libsqlite3-dev libheif-plugin-aomenc libheif-plugin-libde265 libimage-exiftool-perl ffmpeg
 
+            - name: Run the server gate
+              run: task server:test:ci
+
+    # golangci-lint type-checks with cgo, so it needs the same headers; it
+    # runs beside the tests rather than before them.
+    server-lint:
+        name: server lint
+        needs: changes
+        if: needs.changes.outputs.server == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: server/go.mod
+                  cache-dependency-path: server/go.sum
+
+            - name: Install libvips, libraw and SQLite headers
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends libvips-dev libraw-dev libsqlite3-dev
+
             - name: Lint
               uses: golangci/golangci-lint-action@v9
               with:
                   version: v2.16.0
                   working-directory: server
 
-            - name: Run the server gate
-              run: task server:test:ci
-
     # nsh is pinned to one release, its tarball checked against the digest
     # (the Dockerfile pins the same release). The Rust ext/ and crates/ need
-    # wasm32-unknown-unknown and clang/llvm for the C they compile. The Rust
-    # cache is keyed on manifests and lockfiles only, so a routine .rs edit
-    # still starts from a warm cache.
+    # wasm32-unknown-unknown and clang/llvm for the C they compile. nsh test
+    # builds a headless runner linked with the ext crate on every run, from
+    # sources it regenerates, so cargo's mtime-based freshness rebuilds it
+    # from scratch; sccache caches each compilation by content instead.
     client:
         name: client (nsh)
         needs: changes
@@ -166,8 +189,13 @@ jobs:
         env:
             NSH_VERSION: v0.10.1
             NSH_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
+            SCCACHE_GHA_ENABLED: 'true'
+            RUSTC_WRAPPER: sccache
+            CARGO_INCREMENTAL: '0'
         steps:
             - uses: actions/checkout@v7
+
+            - uses: mozilla-actions/sccache-action@v0.0.11
 
             - name: Install Task
               uses: go-task/setup-task@v2
@@ -208,17 +236,16 @@ jobs:
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm
 
-            - name: Cache Rust builds
+            # Crate sources; the compiled objects are sccache's.
+            - name: Cache the cargo registry
               uses: actions/cache@v4
               with:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
-                      client/target
-                      client/crates/*/target
-                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                  key: cargo-registry-${{ runner.os }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
                   restore-keys: |
-                      client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
+                      cargo-registry-${{ runner.os }}-
 
             - name: Install dependencies
               run: task client:install:ci
@@ -229,13 +256,17 @@ jobs:
             - name: Headless tests
               run: task client:test
 
+            - name: Compilation cache statistics
+              if: always()
+              run: sccache --show-stats
+
     # The one branch-protection check. It always runs, even when a
     # path-filtered job is skipped, and requires every job that applied to
     # the change to have succeeded.
     ci-required:
         name: CI required
         if: always()
-        needs: [changes, repository, generated, server, client]
+        needs: [changes, repository, generated, server, server-lint, client]
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
@@ -246,6 +277,7 @@ jobs:
                   GENERATED_RESULT: ${{ needs.generated.result }}
                   SERVER_CHANGED: ${{ needs.changes.outputs.server }}
                   SERVER_RESULT: ${{ needs.server.result }}
+                  SERVER_LINT_RESULT: ${{ needs.server-lint.result }}
                   CLIENT_CHANGED: ${{ needs.changes.outputs.client }}
                   CLIENT_RESULT: ${{ needs.client.result }}
               run: |
@@ -274,4 +306,5 @@ jobs:
                   require "repository gates" "$REPOSITORY_RESULT"
                   check_job "generated files" "$GENERATED_CHANGED" "$GENERATED_RESULT"
                   check_job server "$SERVER_CHANGED" "$SERVER_RESULT"
+                  check_job "server lint" "$SERVER_CHANGED" "$SERVER_LINT_RESULT"
                   check_job client "$CLIENT_CHANGED" "$CLIENT_RESULT"
