@@ -23,7 +23,8 @@
  * {@link createShareLink}, {@link shareEvent}, {@link listShareLinks},
  * {@link extendShareLink}, {@link revokeShareLink}, {@link deleteShareLink},
  * {@link loadPublicShare} and {@link loadPublicAssets}. The public page lays its
- * assets out in {@link justifiedRows}; its Download posts for the archive.
+ * assets out in {@link justifiedRows}; its Download, offered when the link
+ * allows downloads and originals, posts for the archive of originals.
  *
  * @module
  */

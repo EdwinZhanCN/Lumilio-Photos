@@ -10239,7 +10239,7 @@
                         "type": "string"
                     },
                     "include_originals": {
-                        "description": "Whether per-asset original downloads are available; the original operation requires both this and allow_download. A policy flag, not sensitive.",
+                        "description": "Whether original downloads are available; the original and download operations require both this and allow_download. A policy flag, not sensitive.",
                         "type": "boolean"
                     },
                     "title": {
@@ -31613,7 +31613,7 @@
         },
         "/api/v1/public/shares/{token}/download": {
             "post": {
-                "description": "Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download to be enabled.",
+                "description": "Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download and include_originals to both be enabled.",
                 "parameters": [
                     {
                         "description": "Share token",
@@ -31656,7 +31656,7 @@
                                 }
                             }
                         },
-                        "description": "Downloads are not enabled for this share"
+                        "description": "Original downloads are not enabled for this share"
                     },
                     "404": {
                         "content": {

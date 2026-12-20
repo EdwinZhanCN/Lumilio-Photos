@@ -234,7 +234,7 @@ export function PublicSharePage(props: { token: string }) {
                     ) : undefined
                   }
                   actions={
-                    current().allow_download ? (
+                    current().allow_download && current().include_originals ? (
                       <Button variant="primary" leadingIcon="lucide/download" label={t("share.public.header.downloadAll")} pending={downloading()} onPress={() => void downloadAll()} />
                     ) : undefined
                   }

@@ -440,6 +440,24 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		t.Errorf("thumbnail of a view-only share = %d", code)
 	}
 
+	// A share that allows downloads without originals hands out no original:
+	// not one by one, not in the zip, whole or a subset.
+	_, noOriginals := create("alice", map[string]any{"title": "No originals", "source_kind": "asset_snapshot",
+		"asset_ids": []string{photoA.Asset.String()}, "allow_download": true, "include_originals": false})
+	noOriginalsPub := "/api/v1/public/shares/" + noOriginals["token"].(string)
+	for _, c := range []struct {
+		method, path string
+		body         any
+	}{
+		{"GET", noOriginalsPub + a + "/original", nil},
+		{"POST", noOriginalsPub + "/download", nil},
+		{"POST", noOriginalsPub + "/download", map[string]any{"asset_ids": []string{photoA.Asset.String()}}},
+	} {
+		if code, _, b := call(c.method, c.path, "", nil, c.body); code != 403 {
+			t.Errorf("without originals: %s %s %v = %d %.40q, want 403", c.method, c.path, c.body, code, b)
+		}
+	}
+
 	// The lifecycle: an active link is not deleted; a revoked one is gone from the public side.
 	if code, _, _ := call("DELETE", linkPath, "alice", nil, nil); code != 400 {
 		t.Errorf("delete of an active link = %d, want 400", code)

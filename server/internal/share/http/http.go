@@ -212,13 +212,13 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Method:      nethttp.MethodPost,
 		Path:        "/api/v1/public/shares/{token}/download",
 		Summary:     "Download public share",
-		Description: "Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download to be enabled.",
+		Description: "Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download and include_originals to both be enabled.",
 		Tags:        publicTags,
 		Access:      httpapi.Read,
 		Success:     "Zip archive",
 		Stream:      []string{"application/zip"},
 		Problems: []httpapi.Problem{
-			{Status: nethttp.StatusForbidden, Description: "Downloads are not enabled for this share"},
+			{Status: nethttp.StatusForbidden, Description: "Original downloads are not enabled for this share"},
 			notFound,
 		},
 	}, stream(reads, download))
@@ -393,7 +393,7 @@ type PublicShareMetadataDTO struct {
 	Description      *string   `json:"description,omitempty"`
 	AssetCount       int       `json:"asset_count"`
 	AllowDownload    bool      `json:"allow_download"`
-	IncludeOriginals bool      `json:"include_originals" doc:"Whether per-asset original downloads are available; the original operation requires both this and allow_download. A policy flag, not sensitive."`
+	IncludeOriginals bool      `json:"include_originals" doc:"Whether original downloads are available; the original and download operations require both this and allow_download. A policy flag, not sensitive."`
 	ExpiresAt        time.Time `json:"expires_at"`
 	CreatedAt        time.Time `json:"created_at"`
 }
