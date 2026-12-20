@@ -36,11 +36,10 @@ tasks:
       - go test -tags "{{.TAGS}} release" -run 'TestBindComplete|TestSpecIsTheContract' ./internal/app/
 
   test:ci:
-    desc: Run gofmt, go vet, the Go tests from clean caches, and the contract tests
+    desc: Run gofmt, go vet, the Go tests and the contract tests (CI runs task server:lint as its own job)
     cmds:
       - task: fmt:check
       - go vet -tags {{.TAGS}} ./...
-      - go clean -cache -testcache
       - go test -tags {{.TAGS}} ./...
       - task: test:contract
 
