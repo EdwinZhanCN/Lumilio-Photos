@@ -27,8 +27,8 @@ var (
 	// ErrTooFew is a manual stack of fewer than two media items.
 	ErrTooFew = errors.New("a stack needs at least 2 media items")
 	// ErrScopeDiffers is a manual stack whose members do not share one owner
-	// and one Repository: the old normalization dissolved it and the request
-	// failed (B7, problem row stack/owners-differ).
+	// and one Repository, so the normalization dissolved it (problem row
+	// stack/owners-differ, 400).
 	ErrScopeDiffers = errors.New("stacked media items differ in owner or repository")
 	// ErrNoMediaItem is an Asset that is a component of no media item the
 	// caller sees.

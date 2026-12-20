@@ -139,25 +139,51 @@ export interface GroupProps {
   lead?: JSX.Element;
   children?: JSX.Element;
   label?: string;
+  /**
+   * The least width the name column takes beside the cells. A group too
+   * narrow to give it that and its cells their widths stacks its rows, as on
+   * a narrow page, so a name is never cut to a letter or two.
+   */
+  nameMinWidth?: number;
   testID?: string;
 }
+
+/** What a wide row takes besides its tracks: its padding (`px-3.5`) and the outline. */
+const ROW_INSET = 2 * 14 + 2;
+/** The gap between a wide row's tracks (`gap-4`). */
+const TRACK_GAP = 16;
 
 export function Group(props: GroupProps) {
   const pageWidth = LedgerWidthContext();
   const columns = computed(() => props.columns ?? []);
   const tabular = computed(() => columns().length > 0);
-  const narrow = computed(() => pageWidth() < 600);
-  const ctx = computed<GroupContextValue>(() => ({ columns: columns(), narrow: narrow() }));
   const tracks = new Tracks();
   // The header's labels belong to their columns' tracks too (web/'s header row
   // is part of the grid), so a long head widens its column.
   const header = tracks.join();
   cleanup(() => tracks.leave(header.id));
+  // The group's own width, from its `onLayout` listener.
+  const ownWidth = signal(0);
+  // Whether a wide row gives the name column its least width: the name, every
+  // cell, the state and action tracks and the gaps between them.
+  const fits = computed(() => {
+    const least = props.nameMinWidth;
+    if (least === undefined || ownWidth() === 0 || !tabular()) return true;
+    const cells = columns().reduce((sum, column, index) => sum + (columnWidth(tracks, column, index) ?? 0), 0);
+    const trailing = tracks.width(STATE) + tracks.width(ACTION);
+    return ownWidth() >= least + cells + trailing + TRACK_GAP * (columns().length + 2) + ROW_INSET;
+  });
+  const narrow = computed(() => pageWidth() < 600 || !fits());
+  const ctx = computed<GroupContextValue>(() => ({ columns: columns(), narrow: narrow() }));
 
   return (
     <GroupContext.Provider value={ctx}>
       <TracksContext.Provider value={tracks}>
-        <View testID={props.testID ?? "ledger-group"} class="overflow-hidden rounded-lg border border-border bg-bg">
+        <View
+          testID={props.testID ?? "ledger-group"}
+          class="overflow-hidden rounded-lg border border-border bg-bg"
+          onLayout={(e) => ownWidth.set(e.bounds.size.width)}
+        >
           <If when={Boolean(props.lead)}>
             <View class="border-b border-border bg-bg-sunken px-3.5 py-3">{props.lead}</View>
           </If>
@@ -301,7 +327,7 @@ export function Row(props: RowProps) {
   // action tracks, present in every row so every row keeps the group's grid.
   const wide = () => (
     <View class="min-w-0 flex-1 flex-row items-center gap-4" style={container()}>
-      <View class="min-w-0 flex-1" style={passThrough()}>{nameBlock()}</View>
+      <View role={tabular() ? "cell" : undefined} class="min-w-0 flex-1" style={passThrough()}>{nameBlock()}</View>
       <Each of={columns()} key={(col) => col.label}>
         {(col, index) => (
           <View
@@ -333,7 +359,7 @@ export function Row(props: RowProps) {
   // sentence take the width, the cells, state and action go under them.
   const stacked = () => (
     <View class="min-w-0 flex-1 gap-2" style={container()}>
-      <View style={passThrough()}>{nameBlock()}</View>
+      <View role={tabular() ? "cell" : undefined} style={passThrough()}>{nameBlock()}</View>
       <If when={tabular()}>
         <View class="gap-1" style={passThrough()}>
           <Each of={columns()} key={(col) => col.label}>
@@ -358,7 +384,8 @@ export function Row(props: RowProps) {
   return (
     <View
       testID={props.testID}
-      role={tabular() ? "row" : "group"}
+      role={tabular() ? "row" : undefined}
+      web={tabular() ? undefined : { element: "li" }}
       class="relative min-h-11 flex-row items-center border-b border-border px-3.5 py-2"
     >
       <If when={linked()}>

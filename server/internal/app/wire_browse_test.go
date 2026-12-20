@@ -157,11 +157,11 @@ func TestBrowseWiringServesTheRoutesOverTheGenerationCatalog(t *testing.T) {
 			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
 		}
 	}
-	// A place that is not a key, and a Repository that is not a UUID, are a 500, as the old server answered.
-	if rec := serveAs(h, "POST", "/api/v1/assets/list", "a", `{"filter":{"place_key":"%%%"}}`); rec.Code != 500 {
+	// A place that is not a key, and a Repository that is not a UUID, are bad requests.
+	if rec := serveAs(h, "POST", "/api/v1/assets/list", "a", `{"filter":{"place_key":"%%%"}}`); rec.Code != 400 {
 		t.Errorf("place key: %d", rec.Code)
 	}
-	if rec := serveAs(h, "POST", "/api/v1/assets/list", "a", `{"filter":{"repository_id":"primary"}}`); rec.Code != 500 {
+	if rec := serveAs(h, "POST", "/api/v1/assets/list", "a", `{"filter":{"repository_id":"primary"}}`); rec.Code != 400 {
 		t.Errorf("repository: %d", rec.Code)
 	}
 	if rec := serveAs(h, "POST", "/api/v1/assets/list", "a", `{"search_type":"psychic"}`); rec.Code != 400 {

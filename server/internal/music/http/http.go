@@ -219,15 +219,12 @@ func userAnd(c *httpapi.Call, raw, name string) (owner.UserID, id.ID, error) {
 
 // fail answers an error of the operations with its Problem, the old mapping
 // (legacy: music.go:770-786): an invalid request 400, a stale revision 409, an
-// expired session 410, a session source too large 413, a row the owner does
-// not hold 404, and the release precision the old CHECK refused its own row
-// (amendment 438). Anything else is returned as it is, the internal error.
+// expired session 410, a session source too large 413, and a row the owner
+// does not hold 404. Anything else is returned as it is, the internal error.
 func fail(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, music.ErrReleasePrecision):
-		return problem.Refuse(problem.MusicTrackReleasePrecisionInvalid, err)
 	case errors.Is(err, music.ErrInvalid):
 		return problem.Refuse(problem.AboutBadRequest, err)
 	case errors.Is(err, music.ErrConflict):

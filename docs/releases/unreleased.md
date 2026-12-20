@@ -1,0 +1,47 @@
+# Lumilio Photos (unreleased)
+
+Changes since the last release. When the next release is tagged, this file is
+renamed to the tag and the heading names the version.
+
+## New
+
+Nothing yet.
+
+## Fixed
+
+- **A shared link without originals no longer hands them out in a ZIP.** With
+  **Allow download** on and **Include originals** off, downloading a shared
+  link as a ZIP returned the full-resolution originals with their metadata.
+  Originals now leave a shared link only when it has both switches on; such a
+  link offers no download.
+- **A deactivated account is signed out cleanly.** When an administrator
+  deactivates or deletes an account, its open sessions end with "Your session
+  expired" instead of a server error.
+- **Requests the server cannot carry out say why.** Stacking photos that
+  cannot share a stack, merging an Event into one that was already merged,
+  saving an album without a type, choosing an LLM provider the server does
+  not support, restoring a backup that is no longer there and similar
+  requests are refused with an explanation instead of an internal server
+  error.
+- **A track's release date precision is saved in any letter case.** Editing
+  a track with a precision such as "DAY", or a blank one, saves it as "day"
+  or "unknown" instead of failing.
+
+## Known issues
+
+Nothing yet.
+
+## Upgrading
+
+- **Behind your own HTTPS reverse proxy, list the proxy as trusted.** The
+  server now believes the host, scheme and client address a reverse proxy
+  forwards (`Forwarded` and `X-Forwarded-*`) only from the proxies listed in
+  `server.proxy.trusted_cidrs`, and ignores them from anyone else. A
+  `docker-http` install behind its own HTTPS reverse proxy must list that
+  proxy, or signing in is refused ("This browser origin is not trusted."):
+  write the manifest again with `lumilio-server config init --profile
+  docker-http --trusted-proxy <proxy address or CIDR>`, or add the address to
+  `server.proxy.trusted_cidrs` in `server.toml`, then restart the server. Its
+  log names the address that sent the ignored headers. Installs with
+  `docker-caddy` or the bundled Caddy profile (`--profile caddy`), and installs
+  reached over plain HTTP, need no change.

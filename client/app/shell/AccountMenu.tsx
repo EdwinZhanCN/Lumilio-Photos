@@ -13,13 +13,16 @@ export function AccountMenu(props: { navigate: (path: string) => void }) {
   // Read where shown: a component body runs once.
   const name = () => user()?.display_name || user()?.username || t("shell.account.fallbackName");
   const choice = () => (theme().followSystem ? "system" : theme().mode);
+  // A long name wraps to a second line rather than losing its end (every
+  // username fits in two); a longer display name ends in an ellipsis there,
+  // and the button is still named in full.
   return (
     <If when={user()}>
       <Menu
         trigger={
-          <Pressable label={name()} onPress={() => undefined} class="h-10 flex-row items-center gap-2 rounded-md px-2 hover:bg-hover active:bg-active">
+          <Pressable label={name()} onPress={() => undefined} class="min-h-10 flex-row items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover active:bg-active">
             <Avatar name={name()} src={user()?.avatar_asset_id ? assetUrls.thumbnail(user()!.avatar_asset_id!, "medium") : undefined} size={24} />
-            <Text class="min-w-0 flex-1 truncate text-sm font-medium text-fg">{name()}</Text>
+            <Text class="min-w-0 flex-1 line-clamp-2 text-sm font-medium text-fg">{name()}</Text>
           </Pressable>
         }
         items={[

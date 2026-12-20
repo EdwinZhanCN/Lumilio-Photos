@@ -171,9 +171,9 @@ func membershipOf(q db.Query, item id.ID) (id.ID, bool, error) {
 // another owner or Repository than the first's and dissolves the stack when
 // fewer than two remain. The transaction commits what both wrote, the
 // owner's invalidation included, as the old one did (service.go:807-815);
-// a stack the normalize dissolved is answered as an Info of no kind (the old
-// code then failed to read it, service.go:816, :1037-1040, B7). The answer
-// lists the members whose primary Asset is active.
+// a stack the normalize dissolved is answered as an Info of no kind, which
+// the service refuses as stack/owners-differ. The answer lists the members
+// whose primary Asset is active.
 func (Stacks) CreateManual(sc owner.Scope, assets []id.ID) db.Write[Info] {
 	return func(tx db.Tx) (Info, error) {
 		if len(assets) < 2 {

@@ -209,17 +209,15 @@ func refuse(err error) error {
 
 // Repository is an optional Repository id as a request carries it: the empty
 // string is none, anything else a UUID in its canonical text. The text is not
-// trimmed: a blank or padded value is not a UUID, and is a plain error, which
-// the router answers 500 as the old services did (B7; legacy:
-// assets/service.go:1308-1312, assetquery/params.go:166; scenario
-// browse-list-filters "repository malformed").
+// trimmed: a blank or padded value is not a UUID, and is refused
+// about/bad-request.
 func Repository(raw string) (*string, error) {
 	if raw == "" {
 		return nil, nil
 	}
 	v, err := id.Parse(raw)
 	if err != nil {
-		return nil, fmt.Errorf("invalid repository ID: %w", err)
+		return nil, bad(fmt.Errorf("invalid repository ID: %w", err))
 	}
 	s := v.String()
 	return &s, nil
@@ -267,7 +265,7 @@ func (s *Service) resolve(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, r
 	es := effectiveScope(sc, p)
 	if p.Event != nil && strings.TrimSpace(*p.Event) != "" {
 		// An Event is an owner's: a query that names no owner has none to read it
-		// in (legacy: assets/service.go:1158-1160, answered 500).
+		// in (browse/event-filter-no-owner, 400).
 		if es.IsEveryone() {
 			return resolved{}, problem.Refuse(problem.BrowseEventFilterNoOwner, browse.ErrEventNoOwner)
 		}
@@ -286,8 +284,7 @@ func (s *Service) resolve(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, r
 		}
 		key, err := place.DecodeKey(*p.PlaceKey)
 		if err != nil {
-			// The old server answered a place_key it could not read with a plain 500.
-			return resolved{}, err
+			return resolved{}, bad(err)
 		}
 		placed, err := s.cfg.Catalog.PlaceAssets(r, dl, es, repository, key)
 		if err != nil {

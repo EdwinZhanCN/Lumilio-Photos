@@ -15,6 +15,7 @@ import (
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	searchops "lumilio.dev/server/internal/search/ops"
+	"lumilio.dev/server/internal/share"
 )
 
 // The page bounds of the ref and pin asset routes (legacy: refs.go:23-52).
@@ -235,9 +236,14 @@ func (s *Service) DeletePin(dl wait.Deadline, user owner.UserID, pin string) err
 // user's pin serves now, as the old pins.AssetIDs, and a replay that answered
 // touches the pin on this service's own foreground writer under the caller's
 // deadline before the answer, its error logged and ignored (DESIGN 6.3,
-// amendment 554; legacy: sharing/service.go:232, pins.go:242-245).
+// amendment 554; legacy: sharing/service.go:232, pins.go:242-245). A pin the
+// user does not hold is share.ErrNotFound as well as ErrNotFound, so the
+// share-link create answers it 404.
 func (s *Service) AssetIDs(r *catalog.Reader, dl wait.Deadline, user owner.UserID, pin id.ID) ([]id.ID, error) {
 	h, err := s.hydrate(r, dl, user, pin)
+	if errors.Is(err, ErrNotFound) {
+		return nil, errors.Join(share.ErrNotFound, err)
+	}
 	if err != nil {
 		return nil, err
 	}

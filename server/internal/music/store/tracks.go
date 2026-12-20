@@ -346,16 +346,13 @@ func (Tracks) Update(scope owner.Scope, track id.ID, patch music.TrackPatch, rev
 			}
 		}
 		if patch.ReleasePrecision != nil {
-			// Legacy validates and discards the result (service.go:910, 1122-1133),
-			// so an unknown value is 400 before anything else.
-			if _, err := music.ReleasePrecision(*patch.ReleasePrecision); err != nil {
+			// An unknown value is 400 before anything else; an accepted one is
+			// stored as normalized (lower case; blank is unknown).
+			p, err := music.ReleasePrecision(*patch.ReleasePrecision)
+			if err != nil {
 				return music.Track{}, err
 			}
-			// BUG(port): legacy then stores the trimmed value as sent and the CHECK
-			// refuses a non-stored spelling at the write (service.go:908-913); the
-			// refusal is taken after the album check below, row
-			// music/track-release-precision-invalid (amendment 438).
-			u.ReleasePrecision = strings.TrimSpace(*patch.ReleasePrecision)
+			u.ReleasePrecision = p
 		}
 		if patch.DiscNumber != nil {
 			u.DiscNumber = music.PositiveOrNil(*patch.DiscNumber)
@@ -394,16 +391,6 @@ func (Tracks) Update(scope owner.Scope, track id.ID, patch music.TrackPatch, rev
 			u.Designation = music.Designation(to)
 		} else if stale {
 			return music.Track{}, music.ErrConflict // no designation event: no cell of this machine
-		}
-		if patch.ReleasePrecision != nil {
-			// BUG(port): the CHECK of music_tracks.release_precision fails on the
-			// write when a matched revision carries a non-stored spelling; nothing
-			// is written (row music/track-release-precision-invalid, amendment 438).
-			switch u.ReleasePrecision {
-			case "unknown", "year", "month", "day":
-			default:
-				return music.Track{}, music.ErrReleasePrecision
-			}
 		}
 		var artistNames, albumArtistNames []string
 		if patch.Artists != nil {

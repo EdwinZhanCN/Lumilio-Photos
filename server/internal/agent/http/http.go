@@ -99,7 +99,8 @@ func (h handlers) registerRuns(api *httpapi.API) {
 		Method: nethttp.MethodPost, Path: "/api/v1/agent/chat", Summary: "Chat with Agent",
 		Description: "Send a query to agent and receive streaming responses via SSE. Manages conversation threads.",
 		Tags:        tags, Access: httpapi.Write, Success: "SSE stream", Stream: []string{"text/event-stream"},
-		Problems: []httpapi.Problem{invalid, unauthorized, internal},
+		Problems: []httpapi.Problem{invalid, unauthorized,
+			{Status: nethttp.StatusNotFound, Description: "An attached Asset is not the caller's"}, internal},
 	}, h.chat)
 	httpapi.Register[resumeInput, huma.StreamResponse](api, httpapi.Operation{
 		Method: nethttp.MethodPost, Path: "/api/v1/agent/chat/resume", Summary: "Resume Agent Chat",
