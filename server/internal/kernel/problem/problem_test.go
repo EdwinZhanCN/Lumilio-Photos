@@ -50,7 +50,7 @@ func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
 		AuthPasskeyNotFound, UserAvatarInvalid, StackOwnersDiffer, AlbumInvalid,
 		BackupNameUnknown, BackupRestoreIDInvalid, EventAbsorbed, EventOperationFailed,
 		ShareEventAllTrashed, SearchRepositoryIDInvalid, PersonMergeIntoSelf, PersonMergeTargetUnknown,
-		SettingsLLMProviderUnsupported, SettingsLLMAgentIncomplete, SettingsLLMProviderNotStored, BrowseEventFilterNoOwner,
+		SettingsLLMProviderUnsupported, SettingsLLMAgentIncomplete, BrowseEventFilterNoOwner,
 		AboutBadRequest, AboutUnauthorized, AboutForbidden, AboutNotFound, AboutRequestTimeout,
 		AboutConflict, AboutGone, AboutRequestEntityTooLarge, AboutUnsupportedMediaType, AboutUnprocessableEntity, AboutInternalServerError, AboutServiceUnavailable, AboutInsufficientStorage,
 	}
@@ -144,7 +144,6 @@ func TestRecordedStatusesAndRetryAfter(t *testing.T) {
 		SearchRepositoryIDInvalid:      {400, RetryAfter{}},
 		SettingsLLMProviderUnsupported: {400, RetryAfter{}},
 		SettingsLLMAgentIncomplete:     {400, RetryAfter{}},
-		SettingsLLMProviderNotStored:   {500, RetryAfter{}},
 		BrowseEventFilterNoOwner:       {400, RetryAfter{}},
 		PersonMergeIntoSelf:            {400, RetryAfter{}},
 		PersonMergeTargetUnknown:       {400, RetryAfter{}},

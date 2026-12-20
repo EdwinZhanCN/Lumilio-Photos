@@ -324,13 +324,12 @@ func TestReindexDisabledPageSettlesCompleted(t *testing.T) {
 	}
 }
 
-// The place channel, as the old statement behaved (BUG(port) at
-// placeMatches): a cluster the query matches that holds an Asset the filter
-// lets through fails the channel; a filter that lets none through, or a query
-// that names no place, leaves it running with no match.
-func TestPlaceMatchesAsTheOldStatement(t *testing.T) {
+// The place channel: a cluster the query matches gives the Assets the filter
+// lets through, scored by bm25; a filter that lets none through, another
+// owner's scope, or a query that names no place gives none.
+func TestPlaceMatches(t *testing.T) {
 	w := newWorld(t)
-	locate := func(user owner.UserID, name string, lat, lon float64) {
+	locate := func(user owner.UserID, name string, lat, lon float64) id.ID {
 		in := w.insert(user, name, asset.Photo)
 		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
 			_, err := assetstoretest.ApplyMetadata(tx, in.Asset, assetstoretest.Metadata{Latitude: &lat, Longitude: &lon})
@@ -341,8 +340,9 @@ func TestPlaceMatchesAsTheOldStatement(t *testing.T) {
 		next := uint64(5000 + 10*int(user))
 		p := view(w, placestore.Projection{}.Prepare(owner.System(), repo, user, row.Source, func() id.ID { next++; return id.Nth(next) }))
 		must(w, placestore.Projection{}.Commit(owner.System(), p, uint64(row.Source)))
+		return in.Asset
 	}
-	locate(w.alice, "tokyo.jpg", 35.6586, 139.7454)
+	tokyo := locate(w.alice, "tokyo.jpg", 35.6586, 139.7454)
 	geohash := view(w, db.Read[string](func(q db.Query) (string, error) {
 		var g string
 		err := q.Row(`SELECT geohash FROM location_clusters WHERE owner_id = ?`, int64(w.alice)).Scan(&g)
@@ -353,8 +353,11 @@ func TestPlaceMatchesAsTheOldStatement(t *testing.T) {
 			return placeMatches(q, f, query)
 		}))
 	}
-	if _, err := run(Filter{Scope: owner.Everyone()}, geohash); err == nil || !strings.Contains(err.Error(), "bm25") {
-		t.Errorf("a matching cluster: %v, want the old bm25 refusal", err)
+	if hits, err := run(Filter{Scope: owner.Everyone()}, geohash); err != nil || len(hits) != 1 || hits[0].asset != tokyo || hits[0].score <= 0 {
+		t.Errorf("a matching cluster: %+v, %v, want the one Asset it holds with a positive score", hits, err)
+	}
+	if hits, err := run(Filter{Scope: owner.Of(w.alice)}, geohash); err != nil || len(hits) != 1 || hits[0].asset != tokyo {
+		t.Errorf("the owner's scope: %+v, %v", hits, err)
 	}
 	video := "VIDEO"
 	if hits, err := run(Filter{Scope: owner.Everyone(), Params: browse.Params{AssetType: &video}}, geohash); err != nil || len(hits) != 0 {

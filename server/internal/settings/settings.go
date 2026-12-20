@@ -11,7 +11,6 @@ package settings
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -22,29 +21,13 @@ import (
 
 // Errors of a PATCH. ErrInvalid is answered 400 about/bad-request,
 // ErrUnsupportedProvider and ErrAgentIncomplete 400 with rows of their own
-// (settings/llm-provider-unsupported, settings/llm-agent-incomplete).
-// ErrProviderNotStored is a BUG(port) row, settings/llm-provider-not-stored,
-// answered 500.
+// (settings/llm-provider-unsupported, settings/llm-agent-incomplete). Every
+// provider of llm.Providers that validation accepts is stored (INV-65).
 var (
 	ErrInvalid             = errors.New("invalid system settings")
 	ErrUnsupportedProvider = errors.New("unsupported llm provider")
 	ErrAgentIncomplete     = errors.New("cannot enable Lumilio Agent until an explicit provider, model, and credential have been configured")
-	ErrProviderNotStored   = errors.New("llm provider is not one the settings can store")
 )
-
-// StoredProviders are the providers the settings column accepts, as the old
-// baseline's CHECK did (000001_storage_baseline.up.sql:1300); llm.Providers
-// (eight) is what is reported and validated (DESIGN 14, INV-65).
-var StoredProviders = []string{llm.Ark, llm.OpenAI, llm.DeepSeek, llm.Ollama}
-
-// CheckStoredProvider is nil for the empty provider and the four stored ones,
-// else ErrProviderNotStored wrapped with the provider.
-func CheckStoredProvider(p string) error {
-	if p == "" || slices.Contains(StoredProviders, p) {
-		return nil
-	}
-	return fmt.Errorf("%w: %q", ErrProviderNotStored, p)
-}
 
 // The clamps of the ML and backup knobs (legacy: UpdateSystemSettings). The
 // contract's bounds are the same, so a request that reaches Apply is in them;

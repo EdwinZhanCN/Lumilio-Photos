@@ -102,10 +102,6 @@ const (
 	// SettingsLLMAgentIncomplete: enabling the Agent while its LLM provider,
 	// model or key is missing. 400.
 	SettingsLLMAgentIncomplete Code = "settings/llm-agent-incomplete"
-	// SettingsLLMProviderNotStored: a known provider the settings table's CHECK
-	// does not store, refused at the write (legacy: settings.go:359, :450;
-	// 000001_storage_baseline.up.sql:1300; amendment 457). BUG(port).
-	SettingsLLMProviderNotStored Code = "settings/llm-provider-not-stored"
 	// BrowseEventFilterNoOwner: an administrator's list, timeline or search
 	// filtered by event_id without naming an owner (an Event is one owner's).
 	// 400.
@@ -334,7 +330,6 @@ func allRows() []Row {
 		untyped(SearchRepositoryIDInvalid, 400, RetryAfter{}),
 		untyped(SettingsLLMProviderUnsupported, 400, RetryAfter{}),
 		untyped(SettingsLLMAgentIncomplete, 400, RetryAfter{}),
-		untyped(SettingsLLMProviderNotStored, s500, RetryAfter{}),
 		untyped(BrowseEventFilterNoOwner, 400, RetryAfter{}),
 		untyped(PersonMergeIntoSelf, 400, RetryAfter{}),
 		untyped(PersonMergeTargetUnknown, 400, RetryAfter{}),
