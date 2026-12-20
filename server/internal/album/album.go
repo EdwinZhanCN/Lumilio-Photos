@@ -78,8 +78,7 @@ var (
 	ErrNotFound = errors.New("album: not found")
 	// ErrInvalid is a write the albums table refuses: a type outside its CHECK
 	// (the empty type the routes let through) or a cover that names no Asset
-	// (the foreign key). The old routes answered both with a plain 500 (B7,
-	// scenario albums-validation-refusals).
+	// (the foreign key). The routes answer it album/invalid (400).
 	ErrInvalid = errors.New("album: the type or the cover is refused by the catalog")
 	// ErrInvalidType is an album_type of a request other than none, "", default
 	// or bio.

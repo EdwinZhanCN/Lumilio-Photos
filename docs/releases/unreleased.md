@@ -14,6 +14,18 @@ Nothing yet.
   link as a ZIP returned the full-resolution originals with their metadata.
   Originals now leave a shared link only when it has both switches on; such a
   link offers no download.
+- **A deactivated account is signed out cleanly.** When an administrator
+  deactivates or deletes an account, its open sessions end with "Your session
+  expired" instead of a server error.
+- **Requests the server cannot carry out say why.** Stacking photos that
+  cannot share a stack, merging an Event into one that was already merged,
+  saving an album without a type, choosing an LLM provider the server does
+  not support, restoring a backup that is no longer there and similar
+  requests are refused with an explanation instead of an internal server
+  error.
+- **A track's release date precision is saved in any letter case.** Editing
+  a track with a precision such as "DAY", or a blank one, saves it as "day"
+  or "unknown" instead of failing.
 
 ## Known issues
 

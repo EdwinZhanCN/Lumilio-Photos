@@ -474,15 +474,13 @@ func refresh(writes Writes, c *httpapi.Call, in *RefreshInput) (*AuthOutput, err
 	}
 	s, err := writes.Refresh(c.Deadline(wait.WriteForeground), token)
 	switch {
-	case is(err, auth.ErrTokenNotFound, auth.ErrInvalidToken, auth.ErrExpiredToken, auth.ErrPasswordChangeRequired):
-		// The refusal clears the cookie (legacy: tokens.go:105-110, FailWith).
+	case is(err, auth.ErrTokenNotFound, auth.ErrInvalidToken, auth.ErrExpiredToken, auth.ErrPasswordChangeRequired,
+		auth.ErrUserNotFound):
+		// A session that cannot be refreshed, a deactivated or deleted user's
+		// included, is session-expired, and the refusal clears the cookie.
 		cleared := clearCookie(c)
 		c.W.Header().Add("Set-Cookie", cleared.String())
 		return nil, about(problem.AuthSessionExpired, err)
-	case is(err, auth.ErrUserNotFound):
-		// BUG(port): the old server answered a deactivated user's refresh
-		// with a 500 (QUESTIONS E192, E195, E298; users-admin-management).
-		return nil, about(problem.AuthRefreshUserInactive, err)
 	case err != nil:
 		return nil, err
 	}

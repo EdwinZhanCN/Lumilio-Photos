@@ -94,7 +94,7 @@ func TestRestoreRefusalsInTheOldOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The stat comes before the restore mutex.
-	if _, err := r.svc.Restore(r.dl(), missing); err == nil || errors.Is(err, backup.ErrRestoreInProgress) {
+	if _, err := r.svc.Restore(r.dl(), missing); !errors.Is(err, ops.ErrNoBackup) || errors.Is(err, backup.ErrRestoreInProgress) {
 		t.Errorf("missing: %v", err)
 	}
 	// The mutex comes before the restart hook.
@@ -296,7 +296,7 @@ func TestOperationReads(t *testing.T) {
 	if _, err := r.svc.Latest(); !errors.Is(err, ops.ErrNoOperation) {
 		t.Errorf("latest of none: %v", err)
 	}
-	if _, err := r.svc.Operation("not-a-uuid"); err == nil || errors.Is(err, ops.ErrNoOperation) {
+	if _, err := r.svc.Operation("not-a-uuid"); !errors.Is(err, ops.ErrInvalidOperationID) || errors.Is(err, ops.ErrNoOperation) {
 		t.Errorf("bad id: %v", err)
 	}
 	if _, err := r.svc.Operation(id.Nth(3).String()); !errors.Is(err, ops.ErrNoOperation) {

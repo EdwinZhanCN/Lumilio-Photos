@@ -48,6 +48,12 @@ var (
 	// ErrNoOperation is a restore operation that does not exist (404; legacy:
 	// os.ErrNotExist from ReadRestoreOperation).
 	ErrNoOperation = errors.New("restore operation not found")
+	// ErrInvalidOperationID is a restore operation id that is not an
+	// identifier, so no operation has it (404).
+	ErrInvalidOperationID = errors.New("invalid restore operation id")
+	// ErrNoBackup is a delete or a restore naming a snapshot that is not in
+	// the backups directory (404).
+	ErrNoBackup = errors.New("backup not found")
 	// ErrStopped is a Restore command begun after Quiesce (DESIGN 8.3).
 	ErrStopped = errors.New("backup: the restore commands are stopping")
 )
@@ -238,10 +244,14 @@ func (s *Service) ResolvePath(name string) (string, error) {
 }
 
 // Delete removes a snapshot and then its manifest (legacy:
-// system/backup.go:134-146); a missing file is an error.
+// system/backup.go:134-146). A snapshot that is not there is ErrNoBackup,
+// before anything is removed; a missing manifest after it is an error.
 func (s *Service) Delete(name string) error {
 	path, err := s.ResolvePath(name)
 	if err != nil {
+		return err
+	}
+	if err := snapshotExists(path, name); err != nil {
 		return err
 	}
 	for _, artifact := range []string{path, manifestPath(path)} {
@@ -441,8 +451,8 @@ func (s *Service) Restore(dl wait.Deadline, name string) (backup.Operation, erro
 	if err != nil {
 		return backup.Operation{}, err
 	}
-	if _, err := os.Stat(path); err != nil {
-		return backup.Operation{}, fmt.Errorf("backup %s: %w", name, err)
+	if err := snapshotExists(path, name); err != nil {
+		return backup.Operation{}, err
 	}
 	release, err := s.fence.enter(true)
 	if err != nil {
@@ -469,6 +479,19 @@ func (s *Service) Restore(dl wait.Deadline, name string) (backup.Operation, erro
 	return o, nil
 }
 
+// snapshotExists is nil when the snapshot at path is there, ErrNoBackup when
+// it is not, and the stat's error otherwise.
+func snapshotExists(path, name string) error {
+	_, err := os.Stat(path)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, os.ErrNotExist):
+		return fmt.Errorf("%w: %s", ErrNoBackup, name)
+	}
+	return fmt.Errorf("backup %s: %w", name, err)
+}
+
 // Restart asks for the restart of an accepted operation, after its answer
 // was flushed (legacy: system/backup.go:188-209): an operation that is no
 // longer the staged one is failed if it is still current (E4).
@@ -492,12 +515,12 @@ func (s *Service) Restart(op string) error {
 
 // Operation is the record of operation op; ErrNoOperation when the latest
 // record is absent or of another operation (legacy:
-// restore_operation.go:93-105). An op that is not an identifier is an error
-// of its own.
+// restore_operation.go:93-105), ErrInvalidOperationID when op is not an
+// identifier.
 func (s *Service) Operation(op string) (backup.Operation, error) {
 	op = strings.TrimSpace(op)
 	if _, err := id.Parse(op); err != nil {
-		return backup.Operation{}, fmt.Errorf("invalid restore operation id: %w", err)
+		return backup.Operation{}, fmt.Errorf("%w: %w", ErrInvalidOperationID, err)
 	}
 	o, err := s.journal.Latest()
 	if err != nil {

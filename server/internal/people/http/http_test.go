@@ -267,8 +267,8 @@ func TestRebuildScopeAndConflict(t *testing.T) {
 
 // The refusals of the corrections, in the old order: the body is checked
 // before the caller's person is touched. Each answers the problem code named,
-// as the request log records it (a merge with no source left is B27's
-// person/merge-into-self, 500, not an internal error; amendment 561).
+// as the request log records it (a merge with no source left is
+// person/merge-into-self, 400).
 func TestCorrectionRefusals(t *testing.T) {
 	cases := []struct {
 		name, method, path, body string
@@ -280,7 +280,7 @@ func TestCorrectionRefusals(t *testing.T) {
 		{"blank name", "PATCH", "/api/v1/people/5", `{"name":"  "}`, nil, 400, "about/bad-request", 0},
 		{"rename gone", "PATCH", "/api/v1/people/5", `{"name":"Ann"}`, people.ErrNotFound, 404, "about/not-found", 1},
 		{"merge nothing", "POST", "/api/v1/people/5/merge", `{"source_person_ids":[]}`, nil, 400, "about/bad-request", 0},
-		{"merge into self", "POST", "/api/v1/people/5/merge", `{"source_person_ids":[5]}`, fmt.Errorf("merge: %w", people.ErrMergeNoSource), 500, "person/merge-into-self", 1},
+		{"merge into self", "POST", "/api/v1/people/5/merge", `{"source_person_ids":[5]}`, fmt.Errorf("merge: %w", people.ErrMergeNoSource), 400, "person/merge-into-self", 1},
 		{"merge across owners", "POST", "/api/v1/people/5/merge", `{"source_person_ids":[6]}`, people.ErrCrossOwner, 400, "about/bad-request", 1},
 		{"merge gone", "POST", "/api/v1/people/5/merge", `{"source_person_ids":[6]}`, people.ErrNotFound, 404, "about/not-found", 1},
 		{"merge broken", "POST", "/api/v1/people/5/merge", `{"source_person_ids":[6]}`, errors.New("disk"), 500, "about/internal-server-error", 1},

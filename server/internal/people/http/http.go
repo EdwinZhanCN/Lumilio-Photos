@@ -485,8 +485,8 @@ func notFound(err error) error {
 }
 
 // correctionFailure answers a correction across owners with 400, a merge with
-// no source left with person/merge-into-self (amendment 561), and a missing
-// person or face with 404.
+// no source left with person/merge-into-self (400), and a missing person or
+// face with 404.
 func correctionFailure(err error) error {
 	switch {
 	case errors.Is(err, people.ErrMergeNoSource):

@@ -17640,6 +17640,16 @@
                         },
                         "description": "Unauthorized"
                     },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "An attached Asset is not the caller's"
+                    },
                     "500": {
                         "content": {
                             "application/problem+json": {
@@ -26812,6 +26822,16 @@
                         },
                         "description": "Credential belongs to another user"
                     },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Credential not found"
+                    },
                     "500": {
                         "content": {
                             "application/problem+json": {
@@ -26900,6 +26920,16 @@
                         },
                         "description": "Credential belongs to another user"
                     },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Credential not found"
+                    },
                     "500": {
                         "content": {
                             "application/problem+json": {
@@ -26977,6 +27007,16 @@
                             }
                         },
                         "description": "Credential belongs to another user"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Credential not found"
                     },
                     "500": {
                         "content": {
@@ -27066,6 +27106,16 @@
                         },
                         "description": "Credential belongs to another user"
                     },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Credential not found"
+                    },
                     "500": {
                         "content": {
                             "application/problem+json": {
@@ -27143,6 +27193,16 @@
                             }
                         },
                         "description": "Import run belongs to another user"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Import run not found"
                     },
                     "500": {
                         "content": {
@@ -31721,6 +31781,16 @@
                         },
                         "description": "Unauthorized"
                     },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository or credential not found"
+                    },
                     "500": {
                         "content": {
                             "application/problem+json": {
@@ -31797,6 +31867,16 @@
                             }
                         },
                         "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository or credential not found"
                     },
                     "500": {
                         "content": {
@@ -32177,6 +32257,16 @@
                         },
                         "description": "Unauthorized"
                     },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Backup not found"
+                    },
                     "500": {
                         "content": {
                             "application/problem+json": {
@@ -32314,6 +32404,16 @@
                             }
                         },
                         "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Backup not found"
                     },
                     "409": {
                         "content": {
@@ -32871,6 +32971,16 @@
                             }
                         },
                         "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Source pin not found"
                     },
                     "500": {
                         "content": {

@@ -226,7 +226,7 @@ func TestMerge(t *testing.T) {
 	refusesByCell(w, "no source into an auto target", clusters.Merge(as, s1, []people.ClusterID{s1}), people.ErrMergeNoSource,
 		personCell(people.PersonAuto, people.PerMergeTarget))
 	if errors.Is(people.ErrMergeNoSource, people.ErrInvalid) {
-		t.Error("a BUG(port) sentinel wraps ErrInvalid")
+		t.Error("the merge-into-self sentinel wraps ErrInvalid")
 	}
 	// Even an administrator may not fold one owner's person into another's.
 	refusesByCell(w, "cross owner", clusters.Merge(owner.Everyone(), target, []people.ClusterID{bobP}), people.ErrCrossOwner,

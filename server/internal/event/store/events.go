@@ -704,7 +704,7 @@ func (Events) Merge(scope owner.Scope, user owner.UserID, ids []id.ID, survivor 
 			return id.ID{}, err
 		}
 		if len(held) == 0 {
-			// BUG(port): legacy scans a NULL range and answers 500 (B7).
+			// A survivor with no member has no range: refused, nothing written.
 			return id.ID{}, fmt.Errorf("%w: event %s", event.ErrMergeEmpty, survivor)
 		}
 		if err := repairEvent(tx, user, survivor); err != nil {
@@ -718,7 +718,7 @@ func (Events) Merge(scope owner.Scope, user owner.UserID, ids []id.ID, survivor 
 }
 
 // checkSurvivor is the merge-survivor cell: an absent survivor is ErrNotFound,
-// a redirected one is ErrAbsorbed (BUG(port): legacy 500, B7) and a retired one
+// a redirected one is ErrAbsorbed and a retired one
 // is ErrConstraintConflict.
 func checkSurvivor(tx db.Tx, user owner.UserID, survivor id.ID) error {
 	st, err := statusOf(tx, user, survivor)

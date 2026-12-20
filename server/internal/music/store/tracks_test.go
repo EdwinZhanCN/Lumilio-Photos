@@ -194,24 +194,24 @@ func TestUpdateTrack(t *testing.T) {
 	}
 	for _, bad := range []string{"decade", "century"} {
 		before := w.snapshot()
-		if _, err := do(w, tracks.Update(as, a, music.TrackPatch{ReleasePrecision: str(bad)}, 0)); !errors.Is(err, music.ErrInvalid) || errors.Is(err, music.ErrReleasePrecision) {
+		if _, err := do(w, tracks.Update(as, a, music.TrackPatch{ReleasePrecision: str(bad)}, 0)); !errors.Is(err, music.ErrInvalid) {
 			t.Errorf("unknown precision %q: %v", bad, err)
 		}
 		if after := w.snapshot(); after != before {
 			t.Errorf("unknown precision %q changed the catalog", bad)
 		}
 	}
-	for _, bad := range []string{"", "   ", "DAY", " Year "} {
-		before := w.snapshot()
-		if _, err := do(w, tracks.Update(as, a, music.TrackPatch{ReleasePrecision: str(bad)}, 0)); !errors.Is(err, music.ErrReleasePrecision) || errors.Is(err, music.ErrInvalid) {
-			t.Errorf("non-stored precision %q: %v", bad, err)
-		}
-		if after := w.snapshot(); after != before {
-			t.Errorf("non-stored precision %q changed the catalog", bad)
+	// A precision in another case or blank is accepted and stored normalized:
+	// lower case, blank as unknown.
+	for in, want := range map[string]string{"DAY": "day", " Year ": "year", "": "unknown", "   ": "unknown"} {
+		got, err := do(w, tracks.Update(as, a, music.TrackPatch{ReleasePrecision: str(in)}, w.track(w.alice, a).Revision))
+		if err != nil || got.ReleasePrecision != want || w.track(w.alice, a).ReleasePrecision != want {
+			t.Errorf("precision %q: %+v %v, want %q stored", in, got.ReleasePrecision, err, want)
 		}
 	}
-	// The refusal is the last of the request: DAY with a bad designation is
-	// invalid, with an unknown album not found, with a stale revision a conflict.
+	// The other refusals of the request still answer: DAY with a bad
+	// designation is invalid, with an unknown album not found, with a stale
+	// revision a conflict.
 	day := str("DAY")
 	if _, err := do(w, tracks.Update(as, a, music.TrackPatch{ReleasePrecision: day, Designation: str("bogus")}, 0)); !errors.Is(err, music.ErrInvalid) {
 		t.Errorf("DAY with bad designation: %v", err)
