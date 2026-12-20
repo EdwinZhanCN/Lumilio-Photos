@@ -74,7 +74,9 @@ embedded, and runs it on the host network with Docker-managed volumes.
 | `task test` | Terminology, the tools module, the server, and the client's checks and tests |
 | `task server:test` | The server's Go tests |
 | `task server:test:contract` | Every contract operation has a handler and the router serves the spec |
-| `task client:check` | The client gates, the generated-file freshness checks and `nsh check` |
+| `task client:check` | The client gates, `task client:lint`, the generated-file freshness checks and `nsh check` |
+| `task client:lint` | oxlint, oxfmt `--check` and cargo clippy over the client |
+| `task client:fmt` | Format the client's TypeScript and JavaScript with oxfmt |
 | `task client:test` | The client's headless tests (QuickJS) and the Rust cores' tests |
 | `task client:test:web` | The client's tests in headless Chromium |
 | `task client:package` | The static web build and its first-screen budget |
@@ -173,8 +175,10 @@ generated type is stale: fix the contract instead.
 
 - Format Go with `gofmt`; the pre-commit hook checks staged Go files.
 - The client follows [client/ARCHITECTURE.md](client/ARCHITECTURE.md);
-  `node client/scripts/gate.mjs lint` (also run by the hook) holds its source
-  rules.
+  `node client/scripts/gate.mjs lint` holds its source rules. Format its
+  TypeScript and JavaScript with `task client:fmt` (oxfmt). The pre-commit
+  hook runs the gate, and oxfmt `--check` and oxlint over the staged client
+  files.
 - The server takes one complete, schema-versioned TOML manifest. Do not add
   configuration search, environment overrides or fallbacks.
 - Do not commit secrets, development databases, test caches or local media.

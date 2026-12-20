@@ -1,6 +1,7 @@
 #!/bin/sh
-# Pre-commit: gofmt over the staged Go files, and the client's source gate
-# (client/scripts/gate.mjs lint) when the commit touches client/.
+# Pre-commit: gofmt over the staged Go files; when the commit touches
+# client/, the client's source gate (client/scripts/gate.mjs lint), and
+# oxfmt --check and oxlint over the staged client TypeScript and JavaScript.
 # `task hooks:install` points core.hooksPath at .githooks.
 set -eu
 
@@ -20,4 +21,20 @@ fi
 
 if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- client)" ]; then
 	(cd client && node scripts/gate.mjs lint)
+fi
+
+# Paths relative to client/; the tools' ignore lists skip generated files.
+client_files=$(git diff --cached --name-only --diff-filter=ACMR -- 'client/*.ts' 'client/*.tsx' 'client/*.js' 'client/*.mjs' | sed 's|^client/||')
+if [ -n "$client_files" ]; then
+	if [ ! -x client/node_modules/.bin/oxfmt ] || [ ! -x client/node_modules/.bin/oxlint ]; then
+		echo "pre-commit: run task client:install (oxfmt and oxlint)" >&2
+		exit 1
+	fi
+	# shellcheck disable=SC2086 # one path per word: repository paths hold no spaces
+	if ! (cd client && node_modules/.bin/oxfmt --check --no-error-on-unmatched-pattern $client_files); then
+		echo "pre-commit: run task client:fmt" >&2
+		exit 1
+	fi
+	# shellcheck disable=SC2086 # one path per word: repository paths hold no spaces
+	(cd client && node_modules/.bin/oxlint --deny-warnings $client_files)
 fi

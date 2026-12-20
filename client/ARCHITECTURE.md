@@ -4,7 +4,8 @@
 in mixed mode: TSX for the UI and Rust `ext/` crates for heavy or native
 work. It is built for the web (`nsh package --target web`) and served by the
 server, which embeds the build. Commands live in [`taskfile.yml`](taskfile.yml)
-(`task client:check`, `:test`, `:test:web`, `:package`, `:dev`).
+(`task client:check`, `:lint`, `:fmt`, `:test`, `:test:web`, `:package`,
+`:dev`).
 
 ## Layout and layering
 
@@ -65,6 +66,27 @@ enforces the rules a type checker cannot:
   and every `<Text>` names a theme colour class (`text-fg`, `text-fg-muted`,
   ...), except one whose colour is data (`style={{ color }}`), so Dark never
   shows an unthemed default.
+
+## Lint and format
+
+`task client:lint`, which `task client:check` runs after the source gate:
+
+- **oxlint** ([`.oxlintrc.json`](.oxlintrc.json)): the default plugins'
+  (eslint, typescript, unicorn, oxc) correctness rules, as errors, over the
+  TypeScript and JavaScript. A key destructured beside `...rest` counts as
+  used, and a feature's `doc.ts` may import types only its `{@link}`s use and
+  ends in `export {}`.
+- **oxfmt** `--check` ([`.oxfmtrc.json`](.oxfmtrc.json)): print width 200,
+  double quotes, semicolons, trailing commas. `task client:fmt` formats. A
+  statement whose layout must stay as written carries `// oxfmt-ignore` under
+  a comment that says why.
+- **cargo clippy** with `-D warnings`: `crates/*` and `ext/*` with all
+  targets, `host/crates/*` for `wasm32-unknown-unknown`. Run from `client/`,
+  so rustup uses the default toolchain, not blake3-wasm's pinned nightly.
+
+oxlint and oxfmt are pinned in `package.json` and skip the generated files
+below. The pre-commit hook runs oxfmt `--check` and oxlint over the staged
+client files.
 
 ## Ports
 
@@ -275,6 +297,9 @@ otherwise; zh has one form, written under both. Problem messages come from
 | `src/features/studio/developWgsl.ts` | `src/features/studio/develop.wgsl` | `task client:shaders` |
 | `src/features/studio/logoAssets.generated.ts` | `assets/logos/` | `task client:logos` |
 | `src/features/*/doc.md` | each feature's `doc.ts` ([feature docs](../docs/feature-docs.md)) | `node scripts/docs.mjs` |
+| `nsh.lock` | `nsh.json` and the manifests of its path dependencies | `nsh check` |
 
-`task client:generate` runs them all (but `client:wasm`); `task
-verify:generated` regenerates them and fails on a diff.
+`task client:generate` runs them all (but `client:wasm` and `nsh.lock`); `task
+verify:generated` regenerates them and fails on a diff. `nsh check` rewrites
+`nsh.lock` whenever it differs from the manifests, and `task client:check`
+fails when that changes the committed lock.
