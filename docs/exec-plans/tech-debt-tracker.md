@@ -97,8 +97,14 @@ deleted; its history is in git.
   same calls natively (hashing streams the file in Rust). The CPU develop has
   no tests and nothing compares it with the preview shader
   (`client/src/features/studio/develop.wgsl`); add a parity test when it
-  moves. Cost: the desktop app cannot ship upload or Studio export until this
-  lands.
+  moves. The BLAKE3 build is also scalar: `blake3` lacks its `wasm32_simd`
+  feature and `task client:wasm` builds without `+simd128`, so hashing runs
+  at about 560 MiB/s where SIMD reaches about 1250 MiB/s (one thread, 1 GiB,
+  2.1 GHz Xeon under node). Enable both when it moves; a SIMD-only module
+  will not load in Safari before 16.4, so either accept that or ship two
+  builds chosen with `WebAssembly.validate`. Cost: the desktop app cannot
+  ship upload or Studio export until this lands, and every web upload hashes
+  at about half the speed it could.
 
 ## Browser E2E
 
