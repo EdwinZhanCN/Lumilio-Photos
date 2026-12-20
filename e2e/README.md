@@ -46,7 +46,8 @@ on a fresh stack, `@storage-recovery` re-bootstraps the instance and
   `getByText` with `.filter({ visible: true })`, or use a role locator.
 - A `Select` is a combobox: click it, then the option.
 - A ledger list's rows are list items and a ledger table row's name is its
-  first cell. A definition list or spec strip is a list with one item per
-  label and value; the ones the suite reads are named.
+  first cell. A definition list or a spec strip is a list with one item per
+  label and value: find a fact with
+  `getByRole("listitem").filter({ hasText: label })`.
 - Tiles are buttons named `Photo: <file name>`; Repository rows and folder
   cards carry `data-testid` with their id or folder name.
