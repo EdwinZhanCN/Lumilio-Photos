@@ -15,18 +15,19 @@ type Caller struct {
 	Admin  bool
 }
 
-// Authorize is the old ownerAccess of the per-Asset routes (legacy:
-// server/internal/api/assets/assets.go:913-924). Nobody is
-// auth/authentication-required; a user who is neither the Asset's owner nor an
-// administrator is auth/permission-denied. Otherwise the scope is
-// owner.Of(assetOwner), an administrator's too, so every later read and write
-// of the request is in the Asset's own partition (DESIGN 6.3, amendment 445).
+// Authorize is the owner check of the per-Asset routes (and of the albums,
+// whose owner it is handed). Nobody is auth/authentication-required; a user
+// who is neither the owner nor an administrator is auth/out-of-scope, a 404 as
+// an unknown id answers, so the answer does not say that the id exists.
+// Otherwise the scope is owner.Of(assetOwner), an administrator's too, so
+// every later read and write of the request is in the owner's own partition
+// (DESIGN 6.3, amendment 445).
 func Authorize(assetOwner owner.UserID, c Caller) (owner.Scope, error) {
 	if !c.Signed {
 		return owner.Scope{}, problem.Refuse(problem.AuthAuthenticationRequired, errors.New("authentication required"))
 	}
 	if !c.Admin && c.User != assetOwner {
-		return owner.Scope{}, problem.Refuse(problem.AuthPermissionDenied, errors.New("access denied"))
+		return owner.Scope{}, problem.Refuse(problem.OutOfScope, errors.New("another user's resource"))
 	}
 	return owner.Of(assetOwner), nil
 }
