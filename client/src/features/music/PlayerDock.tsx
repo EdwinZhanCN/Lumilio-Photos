@@ -43,7 +43,10 @@ export function PlayerDock() {
   if (ownerId !== undefined) cleanup(keepPlayback(ownerId));
   let lastVolume = 0.8;
   // The playing track's own record (its like and rating), as web/'s useMusicTrack.
-  const detail = resource(() => current()?.track.track_id || null, (id) => getTrack(id));
+  const detail = resource(
+    () => current()?.track.track_id || null,
+    (id) => getTrack(id),
+  );
   const displayTrack = () => {
     const playing = current()?.track;
     const loaded = detail();
@@ -57,30 +60,15 @@ export function PlayerDock() {
   const shown = () => Boolean(current()) || queue().length > 0 || isLoading() || Boolean(playerError());
   return (
     <>
-      <If when={shown() ? expanded() : null}>
-        {(tab) => (
-          <NowPlaying
-            tab={tab()}
-            onTabChange={(next) => expanded.set(next)}
-            onClose={() => expanded.set(null)}
-            track={displayTrack()}
-          />
-        )}
-      </If>
+      <If when={shown() ? expanded() : null}>{(tab) => <NowPlaying tab={tab()} onTabChange={(next) => expanded.set(next)} onClose={() => expanded.set(null)} track={displayTrack()} />}</If>
       <If when={shown()}>
         <View role="region" accessibilityLabel={t("music.player.label")} class="relative h-16 border-t border-border bg-bg">
-          <View
-            accessibilityElementsHidden
-            class="absolute left-0 h-0.5 bg-accent"
-            style={{ top: -1, width: `${max() > 0 ? (progress() / max()) * 100 : 0}%` }}
-          />
+          <View accessibilityElementsHidden class="absolute left-0 h-0.5 bg-accent" style={{ top: -1, width: `${max() > 0 ? (progress() / max()) * 100 : 0}%` }} />
           <View class={`h-full flex-row items-center gap-3 ${width() >= 640 ? "px-4" : "px-3"}`}>
             <View class="min-w-0 flex-1 flex-row items-center gap-3">
               <MusicArtwork assetId={current()?.track.track_id} alt={displayTrack() ? trackTitle(displayTrack()!) : ""} size="dock" />
               <View class="min-w-0 flex-1">
-                <Text class="truncate text-sm font-medium text-fg">
-                  {isLoading() ? t("music.player.loading") : displayTrack() ? trackTitle(displayTrack()!) : t("music.player.empty")}
-                </Text>
+                <Text class="truncate text-sm font-medium text-fg">{isLoading() ? t("music.player.loading") : displayTrack() ? trackTitle(displayTrack()!) : t("music.player.empty")}</Text>
                 <Text role={playerError() ? "alert" : undefined} class={`truncate text-xs ${playerError() ? "text-danger" : "text-fg-muted"}`}>
                   {playerError() || (displayTrack() ? trackArtist(displayTrack()!) : "")}
                 </Text>

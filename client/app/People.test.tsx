@@ -16,7 +16,16 @@ async function openApp(options: Options) {
 }
 const me = { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } };
 const person = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
-  person_id: id, name, asset_count: 3, member_count: 3, has_cover: false, is_confirmed: true, is_hidden: false, created_at: "", updated_at: "", ...extra,
+  person_id: id,
+  name,
+  asset_count: 3,
+  member_count: 3,
+  has_cover: false,
+  is_confirmed: true,
+  is_hidden: false,
+  created_at: "",
+  updated_at: "",
+  ...extra,
 });
 
 test("a person is merged with another after a search, a check and a confirmation", async () => {
@@ -36,7 +45,14 @@ test("a person is merged with another after a search, a check and a confirmation
         return { body: { items: [], limit: 50, offset: 0, total_visible: 0 } };
       },
       [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
-      [`GET ${base}/api/v1/people/7/faces*`]: { body: { faces: [{ face_id: 1, asset_id: "a", confidence: 0.9, has_crop: false, is_representative: true }, { face_id: 2, asset_id: "b", confidence: 0.8, has_crop: false, is_representative: false }] } },
+      [`GET ${base}/api/v1/people/7/faces*`]: {
+        body: {
+          faces: [
+            { face_id: 1, asset_id: "a", confidence: 0.9, has_crop: false, is_representative: true },
+            { face_id: 2, asset_id: "b", confidence: 0.8, has_crop: false, is_representative: false },
+          ],
+        },
+      },
       [`PUT ${base}/api/v1/people/7/cover`]: (request: { body?: string | null }) => {
         calls.push(`cover ${request.body}`);
         return { body: person(7, "Ana") };

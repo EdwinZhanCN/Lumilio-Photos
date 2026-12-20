@@ -23,7 +23,9 @@ const TOTAL = 4;
 function Labelled(props: { label: string; children?: JSX.Element }) {
   return (
     <View class="gap-1.5">
-      <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">{props.label}</Text>
+      <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+        {props.label}
+      </Text>
       {props.children}
     </View>
   );
@@ -146,7 +148,10 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
                 <SegmentedControl
                   label={t("settings.language")}
                   value={effectiveLanguage()}
-                  options={[{ value: "en", title: "English" }, { value: "zh", title: "中文" }]}
+                  options={[
+                    { value: "en", title: "English" },
+                    { value: "zh", title: "中文" },
+                  ]}
                   onChange={(v) => void setLanguagePreference(v as Language)}
                 />
               </Labelled>
@@ -154,7 +159,10 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
                 <SegmentedControl
                   label={t("settings.region")}
                   value={region()}
-                  options={[{ value: "china", title: t("settings.regionOptions.china") }, { value: "other", title: t("settings.regionOptions.other") }]}
+                  options={[
+                    { value: "china", title: t("settings.regionOptions.china") },
+                    { value: "other", title: t("settings.regionOptions.other") },
+                  ]}
                   onChange={(v) => void setRegionPreference(v === "china" ? "china" : "other")}
                 />
               </Labelled>

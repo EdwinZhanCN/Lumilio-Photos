@@ -106,7 +106,14 @@ export function AISection() {
   const header = <PageHeader title={t("settings.nav.ai")} />;
   return (
     <LedgerPage header={header}>
-      <If when={!loadFailed()} else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("settings.aiSettings.loadError")}</Alert>}>
+      <If
+        when={!loadFailed()}
+        else={
+          <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+            {t("settings.aiSettings.loadError")}
+          </Alert>
+        }
+      >
         <If
           when={draft()}
           else={
@@ -279,7 +286,15 @@ export function AISection() {
                       justSaved.clear();
                       draft.set(JSON.parse(server()));
                     }}
-                    extra={<Button variant="secondary" label={t("settings.aiSettings.validate")} pending={validating()} disabled={saving() || current().llm.provider === "none"} onPress={() => void validate()} />}
+                    extra={
+                      <Button
+                        variant="secondary"
+                        label={t("settings.aiSettings.validate")}
+                        pending={validating()}
+                        disabled={saving() || current().llm.provider === "none"}
+                        onPress={() => void validate()}
+                      />
+                    }
                   />
                 </View>
               </Section>

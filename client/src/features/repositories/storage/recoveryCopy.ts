@@ -2,22 +2,8 @@
 // (contract 1), on nsh/i18n.
 import { t } from "nsh/i18n";
 
-export type RecoveryItemClass =
-  | "trash"
-  | "studio"
-  | "asset_sidecars"
-  | "staging"
-  | "temp"
-  | "logs"
-  | "derived"
-  | "unknown";
-export type RecoveryDisposition =
-  | "preserved"
-  | "moved"
-  | "reassociated"
-  | "ambiguous"
-  | "unreadable"
-  | "deleted";
+export type RecoveryItemClass = "trash" | "studio" | "asset_sidecars" | "staging" | "temp" | "logs" | "derived" | "unknown";
+export type RecoveryDisposition = "preserved" | "moved" | "reassociated" | "ambiguous" | "unreadable" | "deleted";
 
 /**
  * Labels for the closed recovery vocabularies. Explicit records, each entry
@@ -57,7 +43,5 @@ export function recoveryClassLabel(value: string | undefined): string {
 }
 
 export function recoveryDispositionLabel(value: string | undefined): string {
-  return isRecoveryDisposition(value)
-    ? DISPOSITION_LABELS[value]()
-    : DISPOSITION_LABELS.preserved();
+  return isRecoveryDisposition(value) ? DISPOSITION_LABELS[value]() : DISPOSITION_LABELS.preserved();
 }

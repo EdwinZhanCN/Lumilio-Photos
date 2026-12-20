@@ -40,7 +40,10 @@ const featureRules = [
   [/from\s+["']nsh\/base["']/, "features import controls from lumilio-ui, not nsh/base (contract 6)"],
   [/\bhost\s*\.\s*(call|post|on)\b/, "features reach host APIs through src/platform ports (contract 6, D10)"],
   [/#[0-9a-fA-F]{3,8}\b|\brgba?\(/, "raw colour in a feature: use theme tokens (contract 6)"],
-  [/\b(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/, "palette class in a feature: use theme tokens (contract 6)"],
+  [
+    /\b(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/,
+    "palette class in a feature: use theme tokens (contract 6)",
+  ],
 ];
 
 // DESIGN.md rules (design-parity plan, Guardrails A2), ported from
@@ -68,7 +71,7 @@ const structureRules = [
   [/marginBottom:\s*-1\b/, "a feature's own hairline hack: Group, HairlineList and Table own the dividers"],
 ];
 // Every link answers hover, press and focus the same way (lumilio-ui Link).
-const linkRule = [/<View\b[^>]*\brole=["{]?["']?link\b/, "a bare <View role=\"link\">: use lumilio-ui Link or TextLink (hover, pressed and focus states)"];
+const linkRule = [/<View\b[^>]*\brole=["{]?["']?link\b/, 'a bare <View role="link">: use lumilio-ui Link or TextLink (hover, pressed and focus states)'];
 // The `label` type step has one owner (lumilio-ui LabelText / labelStyle).
 const labelRule = [/token\(\s*["']text-label/, "the text-label token outside lumilio-ui: use LabelText (or labelStyle) so labels cannot drift"];
 // Motion classes live in packages/ui/src/motion.ts so durations stay on theme
@@ -157,11 +160,7 @@ async function lint() {
         for (const [pattern, why] of designRules) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${why}`);
         if (rel !== "packages/ui/src/motion.ts") {
           if (rawDurationRule[0].test(line)) problems.push(`${rel}:${i + 1}: ${rawDurationRule[1]}`);
-          if (
-            rel.endsWith(".tsx") &&
-            (transitionClassPattern.test(line) || transitionLiteralPattern.test(line)) &&
-            !/\bmotion-reduce:/.test(line)
-          ) {
+          if (rel.endsWith(".tsx") && (transitionClassPattern.test(line) || transitionLiteralPattern.test(line)) && !/\bmotion-reduce:/.test(line)) {
             problems.push(`${rel}:${i + 1}: transition class without motion-reduce: outside packages/ui/src/motion.ts (use lumilio-ui/motion)`);
           }
         }
@@ -178,8 +177,7 @@ async function lint() {
       }
       if (rel.endsWith(".tsx")) {
         // A bounded container must scroll; `<View class="max-h-...">` clips or overflows (nsh coding guides).
-        for (const match of raw.matchAll(/<View\b[^>]*\bmax-h-[^\s"'`>}]+/g))
-          problems.push(`${rel}:${lineOf(match.index)}: bounded <View> with max-h-*; use <Scroll> instead`);
+        for (const match of raw.matchAll(/<View\b[^>]*\bmax-h-[^\s"'`>}]+/g)) problems.push(`${rel}:${lineOf(match.index)}: bounded <View> with max-h-*; use <Scroll> instead`);
         // Ternaries directly wrapping stateful subtrees remount them on every reactive read of the condition.
         for (const match of raw.matchAll(/[?:]\s*\(?\s*<(List|WebView|Shell)\b/g))
           problems.push(`${rel}:${lineOf(match.index)}: ternary directly wraps <${match[1]}>; use <If> with a coarse computed discriminator`);
@@ -230,9 +228,7 @@ async function lint() {
 // too: app code keeps that rule by review (Phase 0.5 audit of effect() calls).
 // TODO: delete this entry once an nsh release stops reporting inside
 // nsh-base's RadioGroup and ToastStack.
-const allowedWarnings = [
-  /^warn a signal was written in (?:a component body|an effect): .*\(reported in debug builds only\)$/,
-];
+const allowedWarnings = [/^warn a signal was written in (?:a component body|an effect): .*\(reported in debug builds only\)$/];
 
 function strict(command) {
   if (!command.length) throw new Error("strict needs a command after --");

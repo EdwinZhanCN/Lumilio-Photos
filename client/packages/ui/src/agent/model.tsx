@@ -7,15 +7,7 @@ import { Icon, Spinner } from "../index";
 /** What the island is doing: a search field, an idle prompt, a run, a pause, a result. */
 export type IslandPhase = "search" | "agent" | "running" | "approval" | "done";
 export type TraceKind = "think" | "tool" | "result" | "approval" | "answer";
-export type TraceStatus =
-  | "running"
-  | "done"
-  | "warning"
-  | "failed"
-  | "pending"
-  | "committed"
-  | "rejected"
-  | "stopped";
+export type TraceStatus = "running" | "done" | "warning" | "failed" | "pending" | "committed" | "rejected" | "stopped";
 export type TraceView = "detail" | "list";
 
 /** One `/` mode: it constrains the next turn, it is never a template. */

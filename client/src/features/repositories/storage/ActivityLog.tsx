@@ -31,18 +31,15 @@ export function ActivityLog(props: { view: StorageView; version: number }) {
   load();
   const names = () => {
     const byId = new Map<string, string>();
-    for (const row of [...props.view.locations.flatMap((group) => group.repositories), ...props.view.unlinked]) byId.set(row.id, row.role === "primary" ? t("productTerms.primaryRepository") : row.name);
+    for (const row of [...props.view.locations.flatMap((group) => group.repositories), ...props.view.unlinked])
+      byId.set(row.id, row.role === "primary" ? t("productTerms.primaryRepository") : row.name);
     for (const group of props.view.locations) byId.set(group.id, locationName(group));
     return byId;
   };
   const shown = () => (showAll() ? events()! : events()!.slice(0, RECENT));
   const status = (): CollectionStatus => (failed() ? "error" : events() === null ? "loading" : events()!.length === 0 ? "empty" : "ready");
   return (
-    <CollectionState
-      status={status()}
-      empty={<Text class="text-sm text-fg-muted">{t("storagePanel.audit.empty")}</Text>}
-      error={{ message: t("storagePanel.audit.loadFailed"), onRetry: load }}
-    >
+    <CollectionState status={status()} empty={<Text class="text-sm text-fg-muted">{t("storagePanel.audit.empty")}</Text>} error={{ message: t("storagePanel.audit.loadFailed"), onRetry: load }}>
       <View class="gap-3">
         <Group label={t("storagePanel.activity.label")} columns={[{ label: t("storagePanel.audit.time"), align: "right", width: 128 }]}>
           <Each of={shown()} key={(event, index) => event.event_id ?? `${event.occurred_at}-${index}`}>
@@ -53,9 +50,13 @@ export function ActivityLog(props: { view: StorageView; version: number }) {
                 cells={[<Timestamp value={event().occurred_at} />]}
                 state={
                   event().result === "failed" ? (
-                    <Badge tone="danger" variant="plain" icon="lucide/circle-alert">{t("storagePanel.activity.failed")}</Badge>
+                    <Badge tone="danger" variant="plain" icon="lucide/circle-alert">
+                      {t("storagePanel.activity.failed")}
+                    </Badge>
                   ) : event().result === "rejected" ? (
-                    <Badge tone="warning" variant="plain" icon="lucide/triangle-alert">{t("storagePanel.activity.refused")}</Badge>
+                    <Badge tone="warning" variant="plain" icon="lucide/triangle-alert">
+                      {t("storagePanel.activity.refused")}
+                    </Badge>
                   ) : undefined
                 }
               />
@@ -64,7 +65,12 @@ export function ActivityLog(props: { view: StorageView; version: number }) {
         </Group>
         <If when={events()!.length > RECENT}>
           <View class="flex-row">
-            <Button variant="ghost" size="sm" label={showAll() ? t("storagePanel.activity.showFewer") : tn("storagePanel.activity.showAll", events()!.length)} onPress={() => showAll.set(!showAll())} />
+            <Button
+              variant="ghost"
+              size="sm"
+              label={showAll() ? t("storagePanel.activity.showFewer") : tn("storagePanel.activity.showAll", events()!.length)}
+              onPress={() => showAll.set(!showAll())}
+            />
           </View>
         </If>
       </View>

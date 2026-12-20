@@ -23,7 +23,10 @@ const wasm = (await readFile(join(blake3, "blake3_wasm_bg.wasm"))).toString("bas
 // Replace the code sites, not the comments that name the placeholders.
 const fill = (text, site, value) => {
   if (!text.includes(site)) throw new Error(`missing ${site}`);
-  return text.replace(site, site.replace(/__[A-Z0-9_]+__/, () => value));
+  return text.replace(
+    site,
+    site.replace(/__[A-Z0-9_]+__/, () => value),
+  );
 };
 const worker = fill(await readFile(join(host, "src", "worker.js"), "utf8"), "atob(__BLAKE3_WASM__)", JSON.stringify(wasm));
 // The Studio export worker: the studio-wasm glue and module, the same way.

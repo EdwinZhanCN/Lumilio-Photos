@@ -173,13 +173,8 @@ test("Phase 0 regression: AssetsWall preserves non-zero scroll position across l
         offsets.push(offset);
         const items =
           offset === 0
-            ? Array.from({ length: 50 }, (_, i) =>
-                photo(i + 1, i < 30 ? "2025-03-10T10:00:00Z" : "2025-02-10T10:00:00Z"),
-              )
-            : [
-                photo(51, "2025-02-01T10:00:00Z"),
-                ...Array.from({ length: 19 }, (_, i) => photo(52 + i, "2024-12-25T10:00:00Z")),
-              ];
+            ? Array.from({ length: 50 }, (_, i) => photo(i + 1, i < 30 ? "2025-03-10T10:00:00Z" : "2025-02-10T10:00:00Z"))
+            : [photo(51, "2025-02-01T10:00:00Z"), ...Array.from({ length: 19 }, (_, i) => photo(52 + i, "2024-12-25T10:00:00Z"))];
         return { body: { items, limit: 50, offset, total_visible: 70 } };
       },
     },
@@ -199,8 +194,7 @@ test("Phase 0 regression: AssetsWall preserves non-zero scroll position across l
   // After loadMore settles, the list must stay scrolled down (IMG_1.jpg remains off-screen/clipped, not snapped back to y >= 0).
   await app.wait(200);
   const afterLoadMoreFirst = app.layout("label:Photo: IMG_1.jpg");
-  const firstScrolledOff =
-    afterLoadMoreFirst === null || afterLoadMoreFirst.clipped || afterLoadMoreFirst.y < 0;
+  const firstScrolledOff = afterLoadMoreFirst === null || afterLoadMoreFirst.clipped || afterLoadMoreFirst.y < 0;
   expect(firstScrolledOff).toBe(true);
 });
 
@@ -235,7 +229,6 @@ test("Phase 0 regression: TimeJumpControl constrains and scrolls its year matrix
   // With 20 years (~480 px of rows) inside max-h-56 (224 px), the matrix card must
   // constrain its height (~<= 340 px) and clip/scroll the oldest row within its bounds.
   expect(matrix.height).toBeLessThanOrEqual(360);
-  const withinBoundsOrClipped =
-    oldest!.clipped || oldest!.y + oldest!.height <= matrix.y + matrix.height + 1;
+  const withinBoundsOrClipped = oldest!.clipped || oldest!.y + oldest!.height <= matrix.y + matrix.height + 1;
   expect(withinBoundsOrClipped).toBe(true);
 });

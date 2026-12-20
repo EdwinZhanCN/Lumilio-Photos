@@ -60,10 +60,10 @@ function MeasureStrip(props: { items: Measure[] }) {
     <View class="flex-row gap-x-4">
       {props.items.map((item) => (
         <View class="min-w-0 flex-1 gap-0.5" style={{ maxWidth: 120 }}>
-          <LabelText tone="onMedia" class="truncate">{item.label}</LabelText>
-          <Text class={`truncate tabular-nums text-sm font-medium ${present(item.value) ? "text-on-media" : "text-on-media-muted"}`}>
-            {present(item.value) ? String(item.value) : "—"}
-          </Text>
+          <LabelText tone="onMedia" class="truncate">
+            {item.label}
+          </LabelText>
+          <Text class={`truncate tabular-nums text-sm font-medium ${present(item.value) ? "text-on-media" : "text-on-media-muted"}`}>{present(item.value) ? String(item.value) : "—"}</Text>
         </View>
       ))}
     </View>
@@ -141,7 +141,11 @@ function Tags(props: { assetId: string }) {
   const suggestions = signal<TagSuggestion[]>([]);
   const searching = signal(false);
   let searchToken = 0;
-  const refresh = () => void loadTags(props.assetId).then((next) => tags.set(next), () => tags.set([]));
+  const refresh = () =>
+    void loadTags(props.assetId).then(
+      (next) => tags.set(next),
+      () => tags.set([]),
+    );
   refresh();
   const search = (q: string) => {
     const token = ++searchToken;
@@ -178,8 +182,7 @@ function Tags(props: { assetId: string }) {
       toast(t("assets.tags.addError"), { tone: "danger" });
     }
   };
-  const remove = (tagId: number) =>
-    void removeTag(props.assetId, tagId).then(refresh, () => toast(t("assets.tags.removeError"), { tone: "danger" }));
+  const remove = (tagId: number) => void removeTag(props.assetId, tagId).then(refresh, () => toast(t("assets.tags.removeError"), { tone: "danger" }));
   const create = async () => {
     const name = trimmed();
     if (!name) return;
@@ -309,7 +312,14 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
   };
 
   const badges = (): string[] => {
-    const kindBadge = kind() === "video" ? [t("assets.videoInfoView.video_badge")] : kind() === "audio" ? [t("assets.audioInfoView.audio_badge")] : kind() === "other" ? [t("assets.fullScreenBasicInfo.unknown_asset_type")] : [];
+    const kindBadge =
+      kind() === "video"
+        ? [t("assets.videoInfoView.video_badge")]
+        : kind() === "audio"
+          ? [t("assets.audioInfoView.audio_badge")]
+          : kind() === "other"
+            ? [t("assets.fullScreenBasicInfo.unknown_asset_type")]
+            : [];
     const raw = kind() === "photo" && photo().is_raw ? [t("assets.photoInfoView.raw_badge")] : [];
     return [...raw, ...kindBadge, ...(kind() !== "other" && format() ? [format()!] : [])];
   };
@@ -448,24 +458,22 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
               single
               zoomControl
               rounded
-              photos={[{
-                id: props.asset.asset_id,
-                lat: props.asset.gps_latitude!,
-                lng: props.asset.gps_longitude!,
-                title: props.asset.original_filename ?? "",
-                thumb: assetUrls.thumbnail(props.asset.asset_id, "small"),
-              }]}
+              photos={[
+                {
+                  id: props.asset.asset_id,
+                  lat: props.asset.gps_latitude!,
+                  lng: props.asset.gps_longitude!,
+                  title: props.asset.original_filename ?? "",
+                  thumb: assetUrls.thumbnail(props.asset.asset_id, "small"),
+                },
+              ]}
             />
           </View>
         </InfoSection>
       </If>
       <If when={kind() !== "other"}>
         <InfoSection label={t("assets.info.rating")}>
-          <Stars
-            rating={shownRating()}
-            disabled={busy()}
-            onChange={(next) => void edit(next, rating, () => updateRating(props.asset.asset_id, next), { rating: next })}
-          />
+          <Stars rating={shownRating()} disabled={busy()} onChange={(next) => void edit(next, rating, () => updateRating(props.asset.asset_id, next), { rating: next })} />
         </InfoSection>
         <InfoSection label={t("assets.basicInfo.description")}>
           <TextArea

@@ -46,12 +46,8 @@ export interface MeasuredSection {
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** The calendar month an asset belongs to in the order the wall is sorted by. */
-export function assetMonth(
-  asset: Asset,
-  sortBy: SortByType,
-): { year: number; month: number } | null {
-  const raw =
-    sortBy === "recently_added" ? asset.upload_time : (asset.taken_time ?? asset.upload_time);
+export function assetMonth(asset: Asset, sortBy: SortByType): { year: number; month: number } | null {
+  const raw = sortBy === "recently_added" ? asset.upload_time : (asset.taken_time ?? asset.upload_time);
   if (!raw) return null;
   const time = new Date(raw).getTime();
   if (Number.isNaN(time)) return null;
@@ -154,10 +150,7 @@ export function timelineDensityLevel(count: number, maxCount: number): TimelineD
 }
 
 /** The section that holds a scroll offset: the last one that starts at or above it. */
-export function sectionAtOffset<Section extends { top: number }>(
-  sections: readonly Section[],
-  offset: number,
-): Section | undefined {
+export function sectionAtOffset<Section extends { top: number }>(sections: readonly Section[], offset: number): Section | undefined {
   let found: Section | undefined;
   for (const section of sections) {
     if (section.top <= offset + 1) found = section;

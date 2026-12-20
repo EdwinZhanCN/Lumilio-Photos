@@ -72,8 +72,7 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
           const matched = () => stack().matchedMembers.length;
           const partial = () => matched() > 0 && matched() < count();
           const kind = () => (stack().stackKind === "burst" ? t("assets.stackDetail.burstKind") : t("assets.stackDetail.manualKind"));
-          const label = () =>
-            partial() ? t("assets.stackDetail.partialMatch", { kind: kind(), matched: matched(), total: count() }) : tn("assets.stackDetail.openButton", count());
+          const label = () => (partial() ? t("assets.stackDetail.partialMatch", { kind: kind(), matched: matched(), total: count() }) : tn("assets.stackDetail.openButton", count()));
           return (
             <If
               when={props.onOpenStack}
@@ -84,11 +83,7 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
                 </View>
               }
             >
-              <Pressable
-                label={label()}
-                onPress={() => props.onOpenStack!(props.tile)}
-                class="absolute bottom-1.5 right-1.5 h-6 flex-row items-center gap-1 rounded-sm bg-scrim px-1.5 text-on-media"
-              >
+              <Pressable label={label()} onPress={() => props.onOpenStack!(props.tile)} class="absolute bottom-1.5 right-1.5 h-6 flex-row items-center gap-1 rounded-sm bg-scrim px-1.5 text-on-media">
                 <Icon name={stack().stackKind === "burst" ? "lucide/gallery-horizontal-end" : "lucide/layers"} size={14} />
                 <Text class="text-xs text-on-media">{partial() ? t("assets.stackDetail.matchedOfTotal", { matched: matched(), total: count() }) : String(count())}</Text>
               </Pressable>
@@ -107,8 +102,12 @@ function GroupHeader(props: { browse: Browse; group: number; first: boolean }) {
   const group = () => props.browse.group(props.group);
   return (
     <View class={`flex-row items-center gap-2 pb-1.5 ${props.first ? "" : "pt-6"}`}>
-      <LabelText role="header" accessibilityLevel={2}>{group() ? formatAssetGroupLabel(group()!.key, effectiveLanguage()) : ""}</LabelText>
-      <LabelText tone="faint" numeric>{String(group()?.count ?? "")}</LabelText>
+      <LabelText role="header" accessibilityLevel={2}>
+        {group() ? formatAssetGroupLabel(group()!.key, effectiveLanguage()) : ""}
+      </LabelText>
+      <LabelText tone="faint" numeric>
+        {String(group()?.count ?? "")}
+      </LabelText>
     </View>
   );
 }
@@ -125,9 +124,7 @@ function WallRow(props: { browse: Browse; row: () => Row; index: () => number; o
         else={
           <View class="flex-row gap-0.5">
             <Each of={widths()} key="index">
-              {(width, i) => (
-                <Tile browse={props.browse} tile={props.row()[2] + i()} width={width()} height={props.row()[0] - 2} onOpen={props.onOpen} onOpenStack={props.onOpenStack} />
-              )}
+              {(width, i) => <Tile browse={props.browse} tile={props.row()[2] + i()} width={width()} height={props.row()[0] - 2} onOpen={props.onOpen} onOpenStack={props.onOpenStack} />}
             </Each>
           </View>
         }
@@ -239,7 +236,9 @@ export function AssetsWall(props: {
       }}
     >
       <If when={hasError()}>
-        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => browse()?.reload()} />}>{t("assets.all.load_error")}</Alert>
+        <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => browse()?.reload()} />}>
+          {t("assets.all.load_error")}
+        </Alert>
       </If>
       <If when={isEmpty()}>
         <Empty title={props.empty?.title ?? t("assets.all.emptyTitle")} description={props.empty?.description ?? t("assets.all.emptyDescription")} />
@@ -278,7 +277,9 @@ export function AssetsWall(props: {
             <View class="h-14 flex-row items-center gap-2">
               <If when={Boolean(browse()?.state().loading || browse()?.state().loadingMore)}>
                 <Spinner label={t("assets.justifiedGallery.loading_more")} />
-                <Text accessibilityElementsHidden class="text-xs text-fg-muted">{t("assets.justifiedGallery.loading_more")}</Text>
+                <Text accessibilityElementsHidden class="text-xs text-fg-muted">
+                  {t("assets.justifiedGallery.loading_more")}
+                </Text>
               </If>
             </View>
           )}
@@ -287,12 +288,7 @@ export function AssetsWall(props: {
         </List>
       </If>
       <If when={Boolean(scrolling() && browse()?.activeMonth())}>
-        <View
-          testID="scroll-date-hint"
-          accessibilityElementsHidden
-          class="absolute right-3 rounded-full border border-border bg-bg-raised px-2.5 py-0.5"
-          style={{ top: 0, translate: [0, hintY()] }}
-        >
+        <View testID="scroll-date-hint" accessibilityElementsHidden class="absolute right-3 rounded-full border border-border bg-bg-raised px-2.5 py-0.5" style={{ top: 0, translate: [0, hintY()] }}>
           <Text class="text-xs font-medium text-fg">{formatMonth(browse()!.activeMonth()!, true)}</Text>
         </View>
       </If>

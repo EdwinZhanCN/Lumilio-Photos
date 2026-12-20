@@ -5,8 +5,7 @@ import { formatSpeciesScore, getSpeciesScorePercent, parseSpeciesPrediction } fr
 describe("field guide species label parsing", () => {
   it("uses common name when the eighth taxonomy slot is present", () => {
     const parsed = parseSpeciesPrediction({
-      label:
-        "Animalia / Chordata / Mammalia / Artiodactyla / Cervidae / Rucervus / duvaucelii / Barasingha",
+      label: "Animalia / Chordata / Mammalia / Artiodactyla / Cervidae / Rucervus / duvaucelii / Barasingha",
       score: 0.94,
     });
 

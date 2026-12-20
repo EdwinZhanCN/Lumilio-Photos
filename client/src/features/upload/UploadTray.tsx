@@ -131,9 +131,7 @@ function JobCard(props: { job: () => UploadJob<PickedFile>; navigate?: (path: st
       case "stopping":
         return t("upload.tray.stopping");
       default:
-        return data().repositoryName
-          ? tn("upload.tray.uploadingTo", summary().totalFiles, { repository: data().repositoryName! })
-          : tn("upload.tray.uploading", summary().totalFiles);
+        return data().repositoryName ? tn("upload.tray.uploadingTo", summary().totalFiles, { repository: data().repositoryName! }) : tn("upload.tray.uploading", summary().totalFiles);
     }
   };
 
@@ -177,7 +175,9 @@ function JobCard(props: { job: () => UploadJob<PickedFile>; navigate?: (path: st
         >
           <View class="flex-row items-start gap-2">
             <View class="min-w-0 flex-1">
-              <Text role={settled() ? "status" : undefined} class="text-sm font-medium text-fg">{header()}</Text>
+              <Text role={settled() ? "status" : undefined} class="text-sm font-medium text-fg">
+                {header()}
+              </Text>
               <If when={sendingNow()}>
                 <Text class="tabular-nums text-xs text-fg-muted">{t("upload.tray.percent", { percent: percent() })}</Text>
               </If>

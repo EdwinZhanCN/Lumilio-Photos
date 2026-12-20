@@ -92,8 +92,7 @@ function SharedLinksContent() {
         ]
       : [{ id: "delete", label: t("share.manage.actions.delete"), icon: "lucide/trash-2", destructive: true }];
 
-  const status = (): CollectionStatus =>
-    failure() ? "error" : links() === null ? "loading" : links()!.length === 0 ? "empty" : visible().length === 0 ? "filtered-empty" : "ready";
+  const status = (): CollectionStatus => (failure() ? "error" : links() === null ? "loading" : links()!.length === 0 ? "empty" : visible().length === 0 ? "filtered-empty" : "ready");
   return (
     <LedgerPage header={<PageHeader title={t("share.manage.pageTitle")} count={links() === null ? undefined : links()!.length} />}>
       <View class="gap-4">
@@ -120,11 +119,7 @@ function SharedLinksContent() {
             <Group
               label={t("share.manage.pageTitle")}
               nameLabel={t("share.manage.columns.shared")}
-              columns={[
-                { label: t("share.manage.columns.kind") },
-                { label: t("share.manage.columns.assets"), align: "right", width: 72 },
-                { label: t("share.manage.columns.expires"), width: 120 },
-              ]}
+              columns={[{ label: t("share.manage.columns.kind") }, { label: t("share.manage.columns.assets"), align: "right", width: 72 }, { label: t("share.manage.columns.expires"), width: 120 }]}
             >
               <Each of={visible()} key={(row) => row.link.share_id}>
                 {(row) => (
@@ -133,7 +128,9 @@ function SharedLinksContent() {
                     name={nameOf(row().link)}
                     state={
                       row().state === "expired" ? (
-                        <Badge tone="warning" icon="lucide/clock">{t("share.manage.filters.expired")}</Badge>
+                        <Badge tone="warning" icon="lucide/clock">
+                          {t("share.manage.filters.expired")}
+                        </Badge>
                       ) : row().state === "revoked" ? (
                         <Badge icon="lucide/ban">{t("share.manage.filters.revoked")}</Badge>
                       ) : null

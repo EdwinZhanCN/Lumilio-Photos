@@ -1,13 +1,7 @@
 // Copied from web/ (contract 1).
 // Its hex colours are image content colours (contract 6): the frame drawn around the photo.
 import { describe, expect, test as it } from "nsh/test";
-import {
-  DEFAULT_CANVAS,
-  isCanvasActive,
-  normalizeCanvasSpec,
-  resolveCanvasGeometry,
-  type CanvasSpec,
-} from "./canvasSpec";
+import { DEFAULT_CANVAS, isCanvasActive, normalizeCanvasSpec, resolveCanvasGeometry, type CanvasSpec } from "./canvasSpec";
 
 function spec(overrides: Partial<CanvasSpec> = {}): CanvasSpec {
   return { ...DEFAULT_CANVAS, pad: { ...DEFAULT_CANVAS.pad }, ...overrides };
@@ -17,27 +11,15 @@ describe("resolveCanvasGeometry", () => {
   it("resolves padding against the short edge, not the width", () => {
     // The same spec must give a landscape and a portrait photo the same
     // visual weight. A width basis would make portrait margins look thin.
-    const landscape = resolveCanvasGeometry(
-      3000,
-      2000,
-      spec({ pad: { top: 0, right: 0, bottom: 0.1, left: 0 } }),
-    );
-    const portrait = resolveCanvasGeometry(
-      2000,
-      3000,
-      spec({ pad: { top: 0, right: 0, bottom: 0.1, left: 0 } }),
-    );
+    const landscape = resolveCanvasGeometry(3000, 2000, spec({ pad: { top: 0, right: 0, bottom: 0.1, left: 0 } }));
+    const portrait = resolveCanvasGeometry(2000, 3000, spec({ pad: { top: 0, right: 0, bottom: 0.1, left: 0 } }));
 
     expect(landscape.padPx.bottom).toBe(200); // 0.1 x 2000 (height is shorter)
     expect(portrait.padPx.bottom).toBe(200); // 0.1 x 2000 (width is shorter)
   });
 
   it("grows the output by the padding and offsets the photo", () => {
-    const geometry = resolveCanvasGeometry(
-      1000,
-      1000,
-      spec({ pad: { top: 0.05, right: 0.1, bottom: 0.2, left: 0.1 } }),
-    );
+    const geometry = resolveCanvasGeometry(1000, 1000, spec({ pad: { top: 0.05, right: 0.1, bottom: 0.2, left: 0.1 } }));
     expect(geometry.outWidth).toBe(1200);
     expect(geometry.outHeight).toBe(1250);
     expect(geometry.photoX).toBe(100);
@@ -125,10 +107,6 @@ describe("isCanvasActive", () => {
   it("ignores a background choice with no padding to fill", () => {
     // A frosted background with zero padding has nowhere to show; treating it
     // as active would allocate a canvas copy for nothing.
-    expect(
-      isCanvasActive(
-        spec({ background: { kind: "frosted", blur: 0.06, brightness: 0, overscan: 1.1 } }),
-      ),
-    ).toBe(false);
+    expect(isCanvasActive(spec({ background: { kind: "frosted", blur: 0.06, brightness: 0, overscan: 1.1 } }))).toBe(false);
   });
 });

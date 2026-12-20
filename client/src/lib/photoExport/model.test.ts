@@ -30,12 +30,8 @@ describe("photo export contract", () => {
   });
   it("uses the chosen extension and makes file names safe without losing dotted names", () => {
     const settings = defaultPhotoExportSettings();
-    expect(photoExportFilename({ ...settings, filename: "trip.final.webp", format: "jpeg" })).toBe(
-      "trip.final.jpg",
-    );
-    expect(photoExportFilename({ ...settings, filename: "../photo:edit" })).toBe(
-      ".._photo_edit.jpg",
-    );
+    expect(photoExportFilename({ ...settings, filename: "trip.final.webp", format: "jpeg" })).toBe("trip.final.jpg");
+    expect(photoExportFilename({ ...settings, filename: "../photo:edit" })).toBe(".._photo_edit.jpg");
     expect(photoExportFilename({ ...settings, filename: " ... " })).toBe("export.jpg");
   });
 });

@@ -45,8 +45,7 @@ export function loadMentionCandidates() {
         return undefined;
       },
     );
-  const list = <T>(promise: Read, pick: (data: unknown) => T[], missingIsEmpty = false) =>
-    read(promise, missingIsEmpty).then((data) => (data ? pick(data) : []));
+  const list = <T>(promise: Read, pick: (data: unknown) => T[], missingIsEmpty = false) => read(promise, missingIsEmpty).then((data) => (data ? pick(data) : []));
   void Promise.all([
     list(api.GET("/api/v1/people", { params: { query: { limit: 200, offset: 0 } } } as never), (data) => (data as { people?: { person_id?: number; name?: string | null }[] }).people ?? []),
     list(api.GET("/api/v1/albums", { params: { query: { limit: 100 } } } as never), (data) => (data as { albums?: { album_id?: number; album_name?: string }[] }).albums ?? []),
@@ -63,7 +62,9 @@ export function loadMentionCandidates() {
       lenses: (options as { lenses?: string[] } | undefined)?.lenses ?? [],
     });
     mentionCandidates.set(
-      sources.flatMap((source) => source.search("", 200)).map((entity) => ({ id: `${entity.type}:${entity.id}`, kind: entity.type, kindLabel: t(`lumilio.mention.${entity.type}`), label: entity.label })),
+      sources
+        .flatMap((source) => source.search("", 200))
+        .map((entity) => ({ id: `${entity.type}:${entity.id}`, kind: entity.type, kindLabel: t(`lumilio.mention.${entity.type}`), label: entity.label })),
     );
   });
 }
@@ -89,12 +90,15 @@ let availabilityRead = 0;
 export function refreshAgentAvailability(): Promise<void> {
   const mine = ++availabilityRead;
   const owner = session;
-  return api.GET("/api/v1/capabilities").then(
-    ({ data, error }): AgentAvailability => (error === undefined && data?.llm?.availability) || "unreachable",
-    (): AgentAvailability => "unreachable",
-  ).then((next) => {
-    if (mine === availabilityRead && owner === session) availability.set(next);
-  });
+  return api
+    .GET("/api/v1/capabilities")
+    .then(
+      ({ data, error }): AgentAvailability => (error === undefined && data?.llm?.availability) || "unreachable",
+      (): AgentAvailability => "unreachable",
+    )
+    .then((next) => {
+      if (mine === availabilityRead && owner === session) availability.set(next);
+    });
 }
 
 /** The first read, from the island's body: untracked, so nothing it reads re-runs the body. */

@@ -1,18 +1,8 @@
 import { describe, expect, test as it } from "nsh/test";
 import type { FileUploadProgress } from "../types";
-import {
-  completionFraction,
-  emptySummary,
-  percentComplete,
-  summarizeProgress,
-} from "./job-summary";
+import { completionFraction, emptySummary, percentComplete, summarizeProgress } from "./job-summary";
 
-const item = (
-  status: FileUploadProgress["status"],
-  size: number,
-  progress = 0,
-  fileName = `${status}-${size}.jpg`,
-): FileUploadProgress => ({
+const item = (status: FileUploadProgress["status"], size: number, progress = 0, fileName = `${status}-${size}.jpg`): FileUploadProgress => ({
   fileName,
   size,
   progress,
@@ -31,15 +21,7 @@ describe("summarizeProgress", () => {
 
   it("counts files and bytes by what happened to them", () => {
     const summary = summarizeProgress(
-      [
-        item("completed", 100),
-        item("processing", 100),
-        item("duplicate", 50),
-        item("failed", 20),
-        item("stopped", 10),
-        item("uploading", 200, 25, "current.raf"),
-        item("pending", 300),
-      ],
+      [item("completed", 100), item("processing", 100), item("duplicate", 50), item("failed", 20), item("stopped", 10), item("uploading", 200, 25, "current.raf"), item("pending", 300)],
       emptySummary([]),
     );
     expect(summary.totalFiles).toBe(7);
@@ -57,19 +39,13 @@ describe("summarizeProgress", () => {
 
 describe("completion", () => {
   it("counts sent, skipped, and failed bytes as resolved", () => {
-    const summary = summarizeProgress(
-      [item("completed", 50), item("duplicate", 25), item("failed", 25), item("pending", 100)],
-      emptySummary([]),
-    );
+    const summary = summarizeProgress([item("completed", 50), item("duplicate", 25), item("failed", 25), item("pending", 100)], emptySummary([]));
     expect(completionFraction(summary)).toBe(0.5);
     expect(percentComplete(summary)).toBe(50);
   });
 
   it("does not read 100 percent until everything is resolved", () => {
-    const summary = summarizeProgress(
-      [item("completed", 999), item("uploading", 1, 0)],
-      emptySummary([]),
-    );
+    const summary = summarizeProgress([item("completed", 999), item("uploading", 1, 0)], emptySummary([]));
     expect(percentComplete(summary)).toBe(99);
   });
 

@@ -40,16 +40,10 @@ export function AgentPicker(props: AgentPickerProps) {
   const fill = () => props.maxHeight === undefined;
   return (
     <View class={fill() ? "min-h-0 flex-1" : "min-h-0"}>
-      <Scroll
-        class={fill() ? "min-h-0 flex-1" : "min-h-0"}
-        style={props.maxHeight === undefined ? undefined : { maxHeight: props.maxHeight }}
-      >
+      <Scroll class={fill() ? "min-h-0 flex-1" : "min-h-0"} style={props.maxHeight === undefined ? undefined : { maxHeight: props.maxHeight }}>
         <View role="listbox" accessibilityLabel={props.label} class="gap-0.5 p-2">
           <LabelText class="px-2 pb-1">{props.label}</LabelText>
-          <If
-            when={props.items.length > 0}
-            else={<Text class="px-2 py-6 text-xs text-fg-muted">{props.empty}</Text>}
-          >
+          <If when={props.items.length > 0} else={<Text class="px-2 py-6 text-xs text-fg-muted">{props.empty}</Text>}>
             <Each of={props.items} key={(item) => item.id}>
               {(item, index) => (
                 <BaseButton
@@ -63,15 +57,9 @@ export function AgentPicker(props: AgentPickerProps) {
                   class={`flex-row items-center justify-between gap-2 rounded-md px-2.5 py-1.5 ${motion.colorsFast} hover:bg-hover active:bg-active selected:bg-hover ${focusRing}`}
                 >
                   <View class="min-w-0 flex-1">
-                    <Text
-                      class={`truncate text-sm font-medium ${item().selected ? "text-accent-text" : "text-fg"}`}
-                    >
-                      {item().title}
-                    </Text>
+                    <Text class={`truncate text-sm font-medium ${item().selected ? "text-accent-text" : "text-fg"}`}>{item().title}</Text>
                     <If when={Boolean(item().subtitle)}>
-                      <Text class="truncate text-xs text-fg-muted">
-                        {item().subtitle!}
-                      </Text>
+                      <Text class="truncate text-xs text-fg-muted">{item().subtitle!}</Text>
                     </If>
                   </View>
                   {item().trailing ?? null}

@@ -165,11 +165,7 @@ export function createTextLayer(overrides: Partial<Omit<TextLayer, "type">> = {}
   };
 }
 
-export function createLogoLayer(
-  brand: string,
-  variant: string,
-  overrides: Partial<Omit<LogoLayer, "type" | "brand" | "variant">> = {},
-): LogoLayer {
+export function createLogoLayer(brand: string, variant: string, overrides: Partial<Omit<LogoLayer, "type" | "brand" | "variant">> = {}): LogoLayer {
   return {
     id: nextId("logo"),
     type: "logo",
@@ -324,39 +320,16 @@ function normalizeLayer(input: unknown): Layer | null {
     textCase: normalizeTextCase(raw.textCase),
     align: normalizeAlign(raw.align),
     fill: normalizeFill(raw.fill, "#ffffff"),
-    stroke:
-      strokeRaw && typeof strokeRaw === "object"
-        ? { color: color(strokeRaw.color, "#000000"), width: num(strokeRaw.width, 0.002, 0, 0.2) }
-        : null,
+    stroke: strokeRaw && typeof strokeRaw === "object" ? { color: color(strokeRaw.color, "#000000"), width: num(strokeRaw.width, 0.002, 0, 0.2) } : null,
     background:
       backgroundRaw && typeof backgroundRaw === "object"
         ? {
             fill: normalizeFill(backgroundRaw.fill, "#000000"),
             padding: {
-              top: num(
-                (backgroundRaw.padding as Record<string, unknown>)?.top,
-                DEFAULT_TEXT_BACKGROUND_PADDING.top,
-                0,
-                4,
-              ),
-              right: num(
-                (backgroundRaw.padding as Record<string, unknown>)?.right,
-                DEFAULT_TEXT_BACKGROUND_PADDING.right,
-                0,
-                4,
-              ),
-              bottom: num(
-                (backgroundRaw.padding as Record<string, unknown>)?.bottom,
-                DEFAULT_TEXT_BACKGROUND_PADDING.bottom,
-                0,
-                4,
-              ),
-              left: num(
-                (backgroundRaw.padding as Record<string, unknown>)?.left,
-                DEFAULT_TEXT_BACKGROUND_PADDING.left,
-                0,
-                4,
-              ),
+              top: num((backgroundRaw.padding as Record<string, unknown>)?.top, DEFAULT_TEXT_BACKGROUND_PADDING.top, 0, 4),
+              right: num((backgroundRaw.padding as Record<string, unknown>)?.right, DEFAULT_TEXT_BACKGROUND_PADDING.right, 0, 4),
+              bottom: num((backgroundRaw.padding as Record<string, unknown>)?.bottom, DEFAULT_TEXT_BACKGROUND_PADDING.bottom, 0, 4),
+              left: num((backgroundRaw.padding as Record<string, unknown>)?.left, DEFAULT_TEXT_BACKGROUND_PADDING.left, 0, 4),
             },
           }
         : null,

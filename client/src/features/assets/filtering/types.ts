@@ -1,11 +1,4 @@
-import type {
-  AssetLocationBBox,
-  AssetUserFilter,
-  AssetUserFilterKey,
-  MediaComposition,
-  StackKind,
-  StackMembership,
-} from "../model/filter";
+import type { AssetLocationBBox, AssetUserFilter, AssetUserFilterKey, MediaComposition, StackKind, StackMembership } from "../model/filter";
 
 export type FilenameOperator = NonNullable<AssetUserFilter["filename"]>["operator"];
 export type MediaTypeFilter = NonNullable<AssetUserFilter["type"]>;

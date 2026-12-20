@@ -11,10 +11,30 @@ test("focal lengths: the eight most used, most first, none empty", () => {
 });
 
 test("bodies and lenses name an unknown camera or lens", () => {
-  expect(cameraRows([{ camera_model: "X100V", lens_model: "", count: 3 }, { camera_model: "A7", lens_model: "FE 35", count: 0 }])).toEqual([{ key: "X100V:", name: "X100V", qualifier: "Unknown", value: 3 }]);
+  expect(
+    cameraRows([
+      { camera_model: "X100V", lens_model: "", count: 3 },
+      { camera_model: "A7", lens_model: "FE 35", count: 0 },
+    ]),
+  ).toEqual([{ key: "X100V:", name: "X100V", qualifier: "Unknown", value: 3 }]);
 });
 
 test("hours run through the day; years run newest first", () => {
-  expect(hourRows([{ value: 18, count: 2 }, { value: 7, count: 1 }, { value: 3, count: 0 }], "en-US").map((row) => row.name)).toEqual(["7 AM", "6 PM"]);
-  expect(yearRows([{ year: 2023, count: 4 }, { year: 2025, count: 1 }, { year: 2024, count: 0 }]).map((row) => row.key)).toEqual(["2025", "2023"]);
+  expect(
+    hourRows(
+      [
+        { value: 18, count: 2 },
+        { value: 7, count: 1 },
+        { value: 3, count: 0 },
+      ],
+      "en-US",
+    ).map((row) => row.name),
+  ).toEqual(["7 AM", "6 PM"]);
+  expect(
+    yearRows([
+      { year: 2023, count: 4 },
+      { year: 2025, count: 1 },
+      { year: 2024, count: 0 },
+    ]).map((row) => row.key),
+  ).toEqual(["2025", "2023"]);
 });

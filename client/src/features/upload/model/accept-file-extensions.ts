@@ -4,18 +4,7 @@
  */
 
 // Standard photo/image formats
-export const supportedPhotoExtensions = [
-  ".jpg",
-  ".jpeg",
-  ".png",
-  ".webp",
-  ".gif",
-  ".bmp",
-  ".tiff",
-  ".tif",
-  ".heic",
-  ".heif",
-] as const;
+export const supportedPhotoExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".tif", ".heic", ".heif"] as const;
 
 // RAW camera formats
 export const supportedRAWExtensions = [
@@ -35,44 +24,13 @@ export const supportedRAWExtensions = [
 ] as const;
 
 // Video formats
-export const supportedVideoExtensions = [
-  ".mp4",
-  ".mov",
-  ".avi",
-  ".mkv",
-  ".webm",
-  ".flv",
-  ".wmv",
-  ".m4v",
-  ".3gp",
-  ".mpg",
-  ".mpeg",
-  ".m2ts",
-  ".mts",
-  ".ogv",
-] as const;
+export const supportedVideoExtensions = [".mp4", ".mov", ".avi", ".mkv", ".webm", ".flv", ".wmv", ".m4v", ".3gp", ".mpg", ".mpeg", ".m2ts", ".mts", ".ogv"] as const;
 
 // Audio formats
-export const supportedAudioExtensions = [
-  ".mp3",
-  ".aac",
-  ".m4a",
-  ".flac",
-  ".wav",
-  ".ogg",
-  ".aiff",
-  ".wma",
-  ".opus",
-  ".oga",
-] as const;
+export const supportedAudioExtensions = [".mp3", ".aac", ".m4a", ".flac", ".wav", ".ogg", ".aiff", ".wma", ".opus", ".oga"] as const;
 
 // Combined list of all supported extensions
-export const acceptFileExtensions = [
-  ...supportedPhotoExtensions,
-  ...supportedRAWExtensions,
-  ...supportedVideoExtensions,
-  ...supportedAudioExtensions,
-] as const;
+export const acceptFileExtensions = [...supportedPhotoExtensions, ...supportedRAWExtensions, ...supportedVideoExtensions, ...supportedAudioExtensions] as const;
 
 export const canonicalMimeByExtension: Record<SupportedExtension, string> = {
   ".jpg": "image/jpeg",
@@ -172,9 +130,7 @@ export const getCanonicalMimeTypeForFilename = (filename: string): string => {
 /**
  * Get asset type from file extension
  */
-export const getAssetTypeFromExtension = (
-  filename: string,
-): "photo" | "video" | "audio" | "unknown" => {
+export const getAssetTypeFromExtension = (filename: string): "photo" | "video" | "audio" | "unknown" => {
   const ext = getFileExtension(filename);
 
   if (isPhotoExtension(ext) || isRAWExtension(ext)) {

@@ -37,10 +37,7 @@ export function PersonPage(props: { personId: number; path: string; assetId?: st
   };
   load();
   const displayName = () => person()?.name || t("people.unnamed");
-  useBreadcrumbs(() => [
-    { label: t("shell.nav.people"), to: "/collections/people" },
-    { label: displayName() },
-  ]);
+  useBreadcrumbs(() => [{ label: t("shell.nav.people"), to: "/collections/people" }, { label: displayName() }]);
 
   // web/'s rename: a refusal stays in the editor as its error.
   async function rename(next: string) {
@@ -65,8 +62,7 @@ export function PersonPage(props: { personId: number; path: string; assetId?: st
       updatingHidden.set(false);
     }
   }
-  const facts = () =>
-    person()?.is_hidden ? t("people.details.hiddenSentence") : person() && !person()!.name ? t("people.details.unconfirmedHint") : null;
+  const facts = () => (person()?.is_hidden ? t("people.details.hiddenSentence") : person() && !person()!.name ? t("people.details.unconfirmedHint") : null);
 
   // web/'s PageHeader: the avatar leads; the title is the name edited in place.
   const header = () => (
@@ -102,7 +98,12 @@ export function PersonPage(props: { personId: number; path: string; assetId?: st
           items={[
             { id: "share", label: t("people.details.shareAction"), icon: "lucide/share-2" },
             { id: "merge", label: t("people.details.mergeAction"), icon: "lucide/merge" },
-            { id: "hidden", label: person()?.is_hidden ? t("people.details.showAction") : t("people.details.hideAction"), icon: person()?.is_hidden ? "lucide/eye" : "lucide/eye-off", disabled: updatingHidden() },
+            {
+              id: "hidden",
+              label: person()?.is_hidden ? t("people.details.showAction") : t("people.details.hideAction"),
+              icon: person()?.is_hidden ? "lucide/eye" : "lucide/eye-off",
+              disabled: updatingHidden(),
+            },
           ]}
           onSelect={(id) => (id === "hidden" ? void toggleHidden() : dialog.set(id as "merge" | "share"))}
         />

@@ -53,12 +53,7 @@ export function buildPayload(draft: AISettingsDraft): UpdateSystemSettings {
   return payload;
 }
 
-export function buildValidationPayload(
-  draft: AISettingsDraft,
-  apiKeyConfigured: boolean,
-  storedProvider: AgentProvider,
-  supportedProviders: readonly LLMProviderDescriptor[],
-): ValidateLLMDraft {
+export function buildValidationPayload(draft: AISettingsDraft, apiKeyConfigured: boolean, storedProvider: AgentProvider, supportedProviders: readonly LLMProviderDescriptor[]): ValidateLLMDraft {
   if (draft.llm.provider === "none") {
     throw new Error("Select an LLM provider before validation");
   }
@@ -74,11 +69,7 @@ export function buildValidationPayload(
     throw new Error("Enter the provider base URL before validation");
   }
   const apiKey = draft.llm.clearStoredKey ? "" : draft.llm.apiKey.trim();
-  const canUseStoredKey =
-    !apiKey &&
-    !draft.llm.clearStoredKey &&
-    apiKeyConfigured &&
-    draft.llm.provider === storedProvider;
+  const canUseStoredKey = !apiKey && !draft.llm.clearStoredKey && apiKeyConfigured && draft.llm.provider === storedProvider;
   if (descriptor.apiKeyRequired && !apiKey && !canUseStoredKey) {
     throw new Error("Enter an API key for the selected provider before validation");
   }
@@ -111,4 +102,3 @@ export function toServerDraft(data: SystemSettings | undefined): AISettingsDraft
     },
   };
 }
-

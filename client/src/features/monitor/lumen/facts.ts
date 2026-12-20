@@ -69,7 +69,6 @@ export async function loadNodes(): Promise<{ items: LumenNodeFact[]; discoveryDe
   return { items: (runtime.nodes ?? []).map(nodeFactOf).sort((a, b) => a.id.localeCompare(b.id)), discoveryDegraded: runtime.discovery_state === "degraded" };
 }
 
-
 /** web/'s useRebuildAssetIndexes: the capabilities to read again; it names the ones turned off. */
 export async function rebuildIndexes(task: string, missingOnly: boolean): Promise<string[]> {
   const { data, error } = await api.POST("/api/v1/assets/indexing/rebuild", { body: { tasks: [task], missing_only: missingOnly } });

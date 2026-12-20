@@ -28,16 +28,10 @@ function ExternalAction(props: { label: string; url: string }) {
 }
 
 export function AboutSection() {
-  const terms = () =>
-    effectiveLanguage().toLowerCase().startsWith("zh")
-      ? "TERMS-OF-USE.zh-CN.txt"
-      : "TERMS-OF-USE.en.txt";
+  const terms = () => (effectiveLanguage().toLowerCase().startsWith("zh") ? "TERMS-OF-USE.zh-CN.txt" : "TERMS-OF-USE.en.txt");
   return (
     <LedgerPage header={<PageHeader title={t("settings.nav.about")} />}>
-      <Section
-        label={t("settings.about.versionTitle")}
-        description={t("settings.about.versionDescription")}
-      >
+      <Section label={t("settings.about.versionTitle")} description={t("settings.about.versionDescription")}>
         <DefinitionList
           labelWidth={120}
           items={[
@@ -55,48 +49,24 @@ export function AboutSection() {
           <Row
             name={t("settings.about.termsTitle")}
             description={t("settings.about.termsDescription")}
-            action={
-              <ExternalAction
-                label={t("settings.about.read")}
-                url={`${REPOSITORY}/blob/main/desktop/licenses/${terms()}`}
-              />
-            }
+            action={<ExternalAction label={t("settings.about.read")} url={`${REPOSITORY}/blob/main/desktop/licenses/${terms()}`} />}
           />
           <Row
             name={t("settings.about.licenseTitle")}
             description={t("settings.about.licenseDescription")}
-            action={
-              <ExternalAction
-                label={t("settings.about.viewLicense")}
-                url={`${REPOSITORY}/blob/main/LICENSE`}
-              />
-            }
+            action={<ExternalAction label={t("settings.about.viewLicense")} url={`${REPOSITORY}/blob/main/LICENSE`} />}
           />
           <Row
             name={t("settings.about.noticesTitle")}
             description={t("settings.about.noticesDescription")}
-            action={
-              <ExternalAction
-                label={t("settings.about.viewNotices")}
-                url={`${REPOSITORY}/blob/main/desktop/licenses/THIRD_PARTY_NOTICES.txt`}
-              />
-            }
+            action={<ExternalAction label={t("settings.about.viewNotices")} url={`${REPOSITORY}/blob/main/desktop/licenses/THIRD_PARTY_NOTICES.txt`} />}
           />
         </Group>
       </Section>
 
-      <Section
-        label={t("settings.about.projectTitle")}
-        description={t("settings.about.projectDescription")}
-      >
+      <Section label={t("settings.about.projectTitle")} description={t("settings.about.projectDescription")}>
         <Group>
-          <Row
-            name="Lumilio Photos"
-            mono={REPOSITORY}
-            action={
-              <ExternalAction label={t("settings.about.openRepository")} url={REPOSITORY} />
-            }
-          />
+          <Row name="Lumilio Photos" mono={REPOSITORY} action={<ExternalAction label={t("settings.about.openRepository")} url={REPOSITORY} />} />
         </Group>
       </Section>
     </LedgerPage>

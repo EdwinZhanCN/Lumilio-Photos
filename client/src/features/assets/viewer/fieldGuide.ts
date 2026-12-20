@@ -4,24 +4,9 @@ export type SpeciesPrediction = {
   score?: number;
 };
 
-export type TaxonomyRank =
-  | "kingdom"
-  | "phylum"
-  | "class"
-  | "order"
-  | "family"
-  | "genus"
-  | "species";
+export type TaxonomyRank = "kingdom" | "phylum" | "class" | "order" | "family" | "genus" | "species";
 
-export const TAXONOMY_RANKS: TaxonomyRank[] = [
-  "kingdom",
-  "phylum",
-  "class",
-  "order",
-  "family",
-  "genus",
-  "species",
-];
+export const TAXONOMY_RANKS: TaxonomyRank[] = ["kingdom", "phylum", "class", "order", "family", "genus", "species"];
 
 export type ParsedSpeciesPrediction = SpeciesPrediction & {
   displayName: string;
@@ -71,9 +56,7 @@ export function normalizeSpeciesPredictions(input: unknown): SpeciesPrediction[]
   return predictions;
 }
 
-export function parseSpeciesPrediction(
-  prediction: SpeciesPrediction,
-): ParsedSpeciesPrediction | undefined {
+export function parseSpeciesPrediction(prediction: SpeciesPrediction): ParsedSpeciesPrediction | undefined {
   if (!prediction.label) {
     return undefined;
   }
@@ -86,8 +69,7 @@ export function parseSpeciesPrediction(
     slots.push("*");
   }
 
-  const [kingdom, phylum, className, order, family, genus, species, commonName] =
-    slots.map(cleanSlot);
+  const [kingdom, phylum, className, order, family, genus, species, commonName] = slots.map(cleanSlot);
   const scientificName = genus && species ? `${genus} ${species}` : (genus ?? species);
   const fallbackName = [...slots].reverse().map(cleanSlot).find(Boolean);
 

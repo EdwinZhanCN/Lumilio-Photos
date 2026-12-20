@@ -185,8 +185,21 @@ function listed(n: number, extra: Record<string, unknown> = {}) {
       media_kind: "photo",
       composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
       primary_asset: {
-        asset_id: id, content_id: id, type: "PHOTO", original_filename: `IMG_${n}.jpg`, mime_type: "image/jpeg", upload_time: taken, taken_time: taken,
-        lifecycle_state: "active", status: { state: "completed" }, owner_id: 1, width: 3000, height: 2000, duration: null, specific_metadata: {}, ...extra,
+        asset_id: id,
+        content_id: id,
+        type: "PHOTO",
+        original_filename: `IMG_${n}.jpg`,
+        mime_type: "image/jpeg",
+        upload_time: taken,
+        taken_time: taken,
+        lifecycle_state: "active",
+        status: { state: "completed" },
+        owner_id: 1,
+        width: 3000,
+        height: 2000,
+        duration: null,
+        specific_metadata: {},
+        ...extra,
       },
     },
   };
@@ -207,7 +220,9 @@ test("a photograph picked on the map opens in the viewer though the wall has not
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
       [`GET ${base}/api/v1/assets/*/tags`]: { body: { tags: [] } },
-      [`GET ${base}/api/v1/locations/clusters*`]: { body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35.02, centroid_longitude: 135.77, photo_count: 2, city: "Kyoto", geocode_status: "resolved" }], total: 1 } },
+      [`GET ${base}/api/v1/locations/clusters*`]: {
+        body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35.02, centroid_longitude: 135.77, photo_count: 2, city: "Kyoto", geocode_status: "resolved" }], total: 1 },
+      },
       [`GET ${base}/api/v1/assets/map-points*`]: {
         body: {
           points: [
@@ -267,8 +282,12 @@ test("a photograph picked on the map while the wall's first page is still on its
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
-      [`GET ${base}/api/v1/locations/clusters*`]: { body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35.02, centroid_longitude: 135.77, photo_count: 1, city: "Kyoto", geocode_status: "resolved" }], total: 1 } },
-      [`GET ${base}/api/v1/assets/map-points*`]: { body: { points: [{ asset_id: far.media_item.primary_asset.asset_id, gps_latitude: 35.01, gps_longitude: 135.76, original_filename: "IMG_52.jpg" }], total: 1 } },
+      [`GET ${base}/api/v1/locations/clusters*`]: {
+        body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35.02, centroid_longitude: 135.77, photo_count: 1, city: "Kyoto", geocode_status: "resolved" }], total: 1 },
+      },
+      [`GET ${base}/api/v1/assets/map-points*`]: {
+        body: { points: [{ asset_id: far.media_item.primary_asset.asset_id, gps_latitude: 35.01, gps_longitude: 135.76, original_filename: "IMG_52.jpg" }], total: 1 },
+      },
       // The wall's first page is slow: the photo is picked before it lands.
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
         const offset = JSON.parse(request.body ?? "{}").pagination.offset;

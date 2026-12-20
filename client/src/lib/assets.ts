@@ -65,8 +65,7 @@ export const assetUrls = {
     if (params.filename) search.set("filename", params.filename);
     return withMediaToken(`${session.origin}/api/v1/assets/${id}/export?${search.toString()}`);
   },
-  thumbnail: (id: string, size: "small" | "medium" | "large" | "waveform" = "small") =>
-    withMediaToken(`${session.origin}/api/v1/assets/${id}/thumbnail?size=${size}`),
+  thumbnail: (id: string, size: "small" | "medium" | "large" | "waveform" = "small") => withMediaToken(`${session.origin}/api/v1/assets/${id}/thumbnail?size=${size}`),
   webVideo: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/video/web`),
   webAudio: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/audio/web`),
   personCover: (personId: number) => withMediaToken(`${session.origin}/api/v1/people/${personId}/cover`),

@@ -4,19 +4,29 @@
 import { isCanvasActive, type CanvasSpec } from "./canvasSpec";
 import type { Layer } from "./layers";
 
-export type AdjustmentKey =
-  | "exposure" | "contrast" | "highlights" | "shadows" | "whites" | "blacks"
-  | "temperature" | "tint" | "vibrance" | "saturation"
-  | "clarity" | "sharpness" | "noiseReduction";
+export type AdjustmentKey = "exposure" | "contrast" | "highlights" | "shadows" | "whites" | "blacks" | "temperature" | "tint" | "vibrance" | "saturation" | "clarity" | "sharpness" | "noiseReduction";
 
 export type Crop = { x: number; y: number; width: number; height: number };
 export type Adjustments = Record<AdjustmentKey, number> & { rotation: number; flipHorizontal: boolean; flipVertical: boolean; crop: Crop | null };
 
 export const DEFAULT_ADJUSTMENTS: Adjustments = {
-  exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
-  temperature: 0, tint: 0, vibrance: 0, saturation: 0,
-  clarity: 0, sharpness: 0, noiseReduction: 0,
-  rotation: 0, flipHorizontal: false, flipVertical: false, crop: null,
+  exposure: 0,
+  contrast: 0,
+  highlights: 0,
+  shadows: 0,
+  whites: 0,
+  blacks: 0,
+  temperature: 0,
+  tint: 0,
+  vibrance: 0,
+  saturation: 0,
+  clarity: 0,
+  sharpness: 0,
+  noiseReduction: 0,
+  rotation: 0,
+  flipHorizontal: false,
+  flipVertical: false,
+  crop: null,
 };
 
 export interface AdjustmentControl {
@@ -60,9 +70,19 @@ export const DEVELOP_GROUPS: { id: "light" | "color" | "detail"; controls: Adjus
 /** The shader's uniforms (its struct's field names) for the adjustments. */
 export function developUniforms(a: Adjustments): Record<string, number> {
   return {
-    exposure: a.exposure, contrast: a.contrast, highlights: a.highlights, shadows: a.shadows, whites: a.whites, blacks: a.blacks,
-    temperature: a.temperature, tint: a.tint, vibrance: a.vibrance, saturation: a.saturation,
-    clarity: a.clarity, sharpness: a.sharpness, noise_reduction: a.noiseReduction,
+    exposure: a.exposure,
+    contrast: a.contrast,
+    highlights: a.highlights,
+    shadows: a.shadows,
+    whites: a.whites,
+    blacks: a.blacks,
+    temperature: a.temperature,
+    tint: a.tint,
+    vibrance: a.vibrance,
+    saturation: a.saturation,
+    clarity: a.clarity,
+    sharpness: a.sharpness,
+    noise_reduction: a.noiseReduction,
   };
 }
 
@@ -110,9 +130,7 @@ export function sidecarRequest(
     adjustments: { ...adjustments, crop: adjustments.crop ?? undefined },
     layers: layers.map((layer) => {
       const shadow = layer.shadow ?? undefined;
-      return layer.type === "logo"
-        ? { ...layer, shadow, color: layer.color ?? undefined }
-        : { ...layer, shadow, stroke: layer.stroke ?? undefined, background: layer.background ?? undefined };
+      return layer.type === "logo" ? { ...layer, shadow, color: layer.color ?? undefined } : { ...layer, shadow, stroke: layer.stroke ?? undefined, background: layer.background ?? undefined };
     }),
     canvas: canvas && isCanvasActive(canvas) ? { ...canvas, scrim: canvas.scrim ?? undefined } : undefined,
     updated_at: new Date().toISOString(),

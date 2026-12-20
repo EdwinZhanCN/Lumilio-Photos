@@ -53,9 +53,7 @@ export function TagPicker(props: {
           ))}
           {props.locked ? null : suggestions().map((name) => <Checkbox label={name} checked={false} onChange={() => add(name)} />)}
           {canCreate() ? <Button variant="ghost" size="sm" leadingIcon="lucide/plus" label={props.createLabel!(trimmed())} onPress={() => add(trimmed())} /> : null}
-          {!props.locked && props.selected.length === 0 && suggestions().length === 0 && !canCreate() ? (
-            <Text class="text-xs text-fg-muted">{props.noResults}</Text>
-          ) : null}
+          {!props.locked && props.selected.length === 0 && suggestions().length === 0 && !canCreate() ? <Text class="text-xs text-fg-muted">{props.noResults}</Text> : null}
         </View>
       </Scroll>
     </View>

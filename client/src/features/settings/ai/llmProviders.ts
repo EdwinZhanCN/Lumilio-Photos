@@ -3,16 +3,7 @@ import type { components } from "lumilio-api";
 
 type Schemas = components["schemas"];
 
-export const LLM_PROVIDER_IDS = [
-  "ark",
-  "openai",
-  "deepseek",
-  "ollama",
-  "claude",
-  "gemini",
-  "qwen",
-  "openrouter",
-] as const;
+export const LLM_PROVIDER_IDS = ["ark", "openai", "deepseek", "ollama", "claude", "gemini", "qwen", "openrouter"] as const;
 
 export type LLMProvider = (typeof LLM_PROVIDER_IDS)[number];
 export type AgentProvider = "none" | LLMProvider;
@@ -33,9 +24,7 @@ export function normalizeProvider(value: string | undefined): AgentProvider {
   return isLLMProvider(value) ? value : "none";
 }
 
-export function normalizeProviderDescriptors(
-  values: Schemas["LLMProviderDescriptorDTO"][] | undefined,
-): LLMProviderDescriptor[] {
+export function normalizeProviderDescriptors(values: Schemas["LLMProviderDescriptorDTO"][] | undefined): LLMProviderDescriptor[] {
   const seen = new Set<LLMProvider>();
   const normalized: LLMProviderDescriptor[] = [];
   for (const value of values ?? []) {
@@ -50,10 +39,7 @@ export function normalizeProviderDescriptors(
   return normalized;
 }
 
-export function findProviderDescriptor(
-  providers: readonly LLMProviderDescriptor[],
-  provider: AgentProvider,
-): LLMProviderDescriptor | undefined {
+export function findProviderDescriptor(providers: readonly LLMProviderDescriptor[], provider: AgentProvider): LLMProviderDescriptor | undefined {
   if (provider === "none") return undefined;
   return providers.find((candidate) => candidate.id === provider);
 }

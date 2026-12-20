@@ -54,21 +54,14 @@ export function shouldSample(lastAt: number | null, now: number): boolean {
 }
 
 /** Bytes a second between two cumulative readings; never negative. */
-export function instantRate(
-  previous: { at: number; bytes: number },
-  next: { at: number; bytes: number },
-): number {
+export function instantRate(previous: { at: number; bytes: number }, next: { at: number; bytes: number }): number {
   const seconds = (next.at - previous.at) / 1000;
   if (seconds <= 0) return 0;
   return Math.max(0, next.bytes - previous.bytes) / seconds;
 }
 
 /** Exponential moving average; the first reading is taken as it is. */
-export function smoothRate(
-  previous: number | null,
-  reading: number,
-  alpha: number = SMOOTHING_ALPHA,
-): number {
+export function smoothRate(previous: number | null, reading: number, alpha: number = SMOOTHING_ALPHA): number {
   if (previous === null) return reading;
   return alpha * reading + (1 - alpha) * previous;
 }
@@ -84,11 +77,7 @@ export function bucketIndex(fraction: number, buckets: number = GRAPH_BUCKETS): 
  * several readings keeps their mean. When progress jumps over buckets that hold
  * nothing yet, they take this reading so the area stays continuous.
  */
-export function mergeSample(
-  meter: TransferMeter,
-  fraction: number,
-  rate: number,
-): Pick<TransferMeter, "sums" | "counts" | "highest"> {
+export function mergeSample(meter: TransferMeter, fraction: number, rate: number): Pick<TransferMeter, "sums" | "counts" | "highest"> {
   const index = bucketIndex(fraction, meter.sums.length);
   const sums = meter.sums.slice();
   const counts = meter.counts.slice();
@@ -135,10 +124,7 @@ export function recordSample(meter: TransferMeter, reading: MeterReading): Trans
   }
   if (!shouldSample(meter.lastAt, reading.now)) return meter;
 
-  const measured = instantRate(
-    { at: meter.lastAt, bytes: meter.lastBytes },
-    { at: reading.now, bytes: reading.sentBytes },
-  );
+  const measured = instantRate({ at: meter.lastAt, bytes: meter.lastBytes }, { at: reading.now, bytes: reading.sentBytes });
   const rate = smoothRate(meter.rate, measured);
   return {
     ...meter,
@@ -174,9 +160,7 @@ export function elapsedMs(meter: TransferMeter, now: number): number {
   return Math.max(0, now - meter.startedAt - meter.pausedMs - ongoingPause);
 }
 
-export type TimeLeft =
-  | { unit: "moment" }
-  | { unit: "seconds" | "minutes" | "hours"; value: number };
+export type TimeLeft = { unit: "moment" } | { unit: "seconds" | "minutes" | "hours"; value: number };
 
 /**
  * Round a remaining time to a band a person can read without watching it
@@ -196,10 +180,7 @@ export function roundTimeLeft(seconds: number): TimeLeft {
  * The rounded time left, or `null` while there is not yet enough to say: too
  * few samples, no throughput, or nothing left to send.
  */
-export function estimateTimeLeft(
-  meter: Pick<TransferMeter, "rate" | "samples">,
-  remainingBytes: number,
-): TimeLeft | null {
+export function estimateTimeLeft(meter: Pick<TransferMeter, "rate" | "samples">, remainingBytes: number): TimeLeft | null {
   if (meter.samples < MIN_SAMPLES_FOR_ESTIMATE) return null;
   if (meter.rate === null || meter.rate <= 0) return null;
   if (remainingBytes <= 0) return null;

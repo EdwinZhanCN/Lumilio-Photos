@@ -30,7 +30,20 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { ScanHistoryDialog } from "./ScanHistoryDialog";
 import { DetailsDialog } from "./DetailsDialog";
 import { ActivityLog } from "./ActivityLog";
-import { removeStorageLocation, cancelScan, detectDuplicates, detectStacks, emptyRepositoryTrash, latestScanAt, loadStorageView, rebuildEvents, rebuildLocations, rebuildPeople, removeRepositoryMissing, scanRepository } from "./api";
+import {
+  removeStorageLocation,
+  cancelScan,
+  detectDuplicates,
+  detectStacks,
+  emptyRepositoryTrash,
+  latestScanAt,
+  loadStorageView,
+  rebuildEvents,
+  rebuildLocations,
+  rebuildPeople,
+  removeRepositoryMissing,
+  scanRepository,
+} from "./api";
 import { downloadAuthenticated } from "../../../platform/download";
 import { tn } from "../../../lib/i18n";
 import { storageActionLabel, storageStateLabel } from "./stateCopy";
@@ -187,7 +200,9 @@ function LocationGroup(props: {
         </View>
         <View class="min-w-0 flex-1">
           <View class="min-w-0 flex-row items-center gap-2">
-            <Text role="header" accessibilityLevel={3} class="min-w-0 shrink truncate text-sm font-medium text-fg">{name()}</Text>
+            <Text role="header" accessibilityLevel={3} class="min-w-0 shrink truncate text-sm font-medium text-fg">
+              {name()}
+            </Text>
             <If when={props.group.kind === "external"}>
               <Badge>{t("storagePanel.kind.external")}</Badge>
             </If>
@@ -263,7 +278,14 @@ function RemoveLocationDialog(props: { group: StorageLocationGroup; facts: Locat
       {/* A Storage Location owns registration, never capacity (web/'s note). */}
       <DefinitionList
         items={[
-          { label: t("manage.repositories.storageLocationFolder"), value: props.facts.path ? <View selectable><Text class="font-mono text-xs text-fg">{props.facts.path}</Text></View> : null },
+          {
+            label: t("manage.repositories.storageLocationFolder"),
+            value: props.facts.path ? (
+              <View selectable>
+                <Text class="font-mono text-xs text-fg">{props.facts.path}</Text>
+              </View>
+            ) : null,
+          },
           { label: t("manage.repositories.storageLocationRepositories"), value: props.group.repositories.length.toLocaleString() },
         ]}
       />
@@ -309,7 +331,12 @@ function attentionItems(view: StorageView, diagnostics: StorageDiagnostic[] | un
   const summary = summarizeStorage(view, (id) => locationFactsFrom(diagnostics, id));
   const out: AttentionItem[] = [];
   for (const group of summary.unreachableLocations)
-    out.push({ key: `location-${group.id}`, danger: false, title: t("storagePanel.attention.locationUnreachable", { name: locationName(group) }), description: t("storagePanel.attention.locationUnreachableHint") });
+    out.push({
+      key: `location-${group.id}`,
+      danger: false,
+      title: t("storagePanel.attention.locationUnreachable", { name: locationName(group) }),
+      description: t("storagePanel.attention.locationUnreachableHint"),
+    });
   for (const row of [...summary.offlineRepositories, ...summary.attentionRepositories]) {
     const copy = repositoryAttentionCopy(row.state, repositoryName(row));
     out.push({
@@ -370,10 +397,9 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
     scanning.update((ids) => new Set([...ids, row.id]));
     try {
       const result = await scanRepository(row.id);
-      toast(
-        (result as { coalesced?: boolean }).coalesced ? t("manage.repositories.scanCoalesced", { name: row.name }) : t("manage.repositories.scanQueued", { name: row.name }),
-        { tone: (result as { coalesced?: boolean }).coalesced ? "neutral" : "success" },
-      );
+      toast((result as { coalesced?: boolean }).coalesced ? t("manage.repositories.scanCoalesced", { name: row.name }) : t("manage.repositories.scanQueued", { name: row.name }), {
+        tone: (result as { coalesced?: boolean }).coalesced ? "neutral" : "success",
+      });
       void refresh();
     } catch (error) {
       toast(localizeAPIProblem(error, t("manage.repositories.scanFailed")), { tone: "danger" });
@@ -453,9 +479,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
     void refresh();
   }
   const attention = computed(() => (view() ? attentionItems(view()!, diagnostics(), command) : []));
-  const sectionStatus = computed<CollectionStatus>(() =>
-    failed() ? "error" : !view() ? "loading" : view()!.locations.length === 0 && view()!.unlinked.length === 0 ? "empty" : "ready",
-  );
+  const sectionStatus = computed<CollectionStatus>(() => (failed() ? "error" : !view() ? "loading" : view()!.locations.length === 0 && view()!.unlinked.length === 0 ? "empty" : "ready"));
   return (
     <LedgerPage
       kind="status"
@@ -470,7 +494,14 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
                   { id: "open", label: t("manage.repositories.openExisting"), icon: "lucide/folder-open" },
                   { id: "authorize", label: t("storagePanel.authorize"), icon: "lucide/folder-check" },
                   { id: "bundle", label: t("storagePanel.action.supportBundle"), icon: "lucide/download", disabled: bundling() },
-                  { id: "events", label: t("manage.repositories.rebuildEvents"), icon: "lucide/calendar-range", separatorBefore: true, heading: t("storagePanel.maintenance"), disabled: rebuildingEvents() },
+                  {
+                    id: "events",
+                    label: t("manage.repositories.rebuildEvents"),
+                    icon: "lucide/calendar-range",
+                    separatorBefore: true,
+                    heading: t("storagePanel.maintenance"),
+                    disabled: rebuildingEvents(),
+                  },
                   { id: "people", label: t("manage.repositories.rebuildPeople"), icon: "lucide/users", disabled: rebuildingPeople() },
                 ]}
                 onSelect={(id) => {
@@ -554,7 +585,14 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
         <ActivityLog view={view() ?? EMPTY_STORAGE_VIEW} version={version()} />
       </Section>
       {dialog()?.command === "remove" ? (
-        <RemoveRepositoryDialog row={dialog()!.row} onClose={() => dialog.set(null)} onDone={() => { dialog.set(null); void refresh(); }} />
+        <RemoveRepositoryDialog
+          row={dialog()!.row}
+          onClose={() => dialog.set(null)}
+          onDone={() => {
+            dialog.set(null);
+            void refresh();
+          }}
+        />
       ) : dialog()?.command === "recovery" ? (
         <RecoveryDialog repositoryId={dialog()!.row.id} name={dialog()!.row.name} navigate={props.navigate} onClose={() => dialog.set(null)} />
       ) : dialog()?.command === "details" ? (
@@ -562,7 +600,14 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
       ) : dialog()?.command === "history" ? (
         <ScanHistoryDialog repositoryId={dialog()!.row.id} name={dialog()!.row.name} onClose={() => dialog.set(null)} />
       ) : dialog()?.command === "rename" ? (
-        <RenameRepositoryDialog row={dialog()!.row} onClose={() => dialog.set(null)} onDone={() => { dialog.set(null); void refresh(); }} />
+        <RenameRepositoryDialog
+          row={dialog()!.row}
+          onClose={() => dialog.set(null)}
+          onDone={() => {
+            dialog.set(null);
+            void refresh();
+          }}
+        />
       ) : null}
       <ConfirmDialog
         open={lifecycleAction() !== null}
@@ -584,7 +629,13 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
         onClose={() => lifecycleAction.set(null)}
       />
       {openingCandidates() ? (
-        <CandidatesDialog onClose={() => openingCandidates.set(false)} onDone={() => { openingCandidates.set(false); void refresh(); }} />
+        <CandidatesDialog
+          onClose={() => openingCandidates.set(false)}
+          onDone={() => {
+            openingCandidates.set(false);
+            void refresh();
+          }}
+        />
       ) : null}
       {removingLocation() ? (
         <RemoveLocationDialog

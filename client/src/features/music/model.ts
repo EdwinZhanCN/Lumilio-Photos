@@ -27,9 +27,7 @@ export function trackTitle(track: MusicTrack): string {
 }
 
 export function trackArtist(track: MusicTrack): string {
-  const credits = track.artists
-    ?.map((credit) => credit.display_name?.trim())
-    .filter((name): name is string => Boolean(name));
+  const credits = track.artists?.map((credit) => credit.display_name?.trim()).filter((name): name is string => Boolean(name));
   return credits?.join(", ") || track.artist_name?.trim() || "Unknown artist";
 }
 
@@ -37,10 +35,7 @@ export function trackAlbum(track: MusicTrack): string {
   return track.album_title?.trim() || "Unknown album";
 }
 
-export function sortMusicTracks(
-  tracks: MusicTrack[],
-  sort: "" | "title" | "artist" | "album" | "track",
-): MusicTrack[] {
+export function sortMusicTracks(tracks: MusicTrack[], sort: "" | "title" | "artist" | "album" | "track"): MusicTrack[] {
   // "" = keep the source order (recently added).
   if (sort === "") return tracks;
   if (sort === "track") {
@@ -51,12 +46,7 @@ export function sortMusicTracks(
       return (a.track_number ?? 0) - (b.track_number ?? 0);
     });
   }
-  const key = (track: MusicTrack) =>
-    sort === "title"
-      ? trackTitle(track)
-      : sort === "artist"
-        ? trackArtist(track)
-        : trackAlbum(track);
+  const key = (track: MusicTrack) => (sort === "title" ? trackTitle(track) : sort === "artist" ? trackArtist(track) : trackAlbum(track));
   return [...tracks].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
@@ -125,12 +115,7 @@ export function playbackEntryToQueueItem(entry: MusicPlaybackEntry): MusicQueueI
   };
 }
 
-export function nextQueueIndex(
-  currentIndex: number,
-  length: number,
-  direction: 1 | -1,
-  repeat: "off" | "all",
-): number | null {
+export function nextQueueIndex(currentIndex: number, length: number, direction: 1 | -1, repeat: "off" | "all"): number | null {
   if (length <= 0) return null;
   const next = currentIndex + direction;
   if (next >= 0 && next < length) return next;

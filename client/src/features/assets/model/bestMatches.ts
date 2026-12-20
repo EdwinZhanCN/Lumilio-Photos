@@ -9,12 +9,7 @@ export const BEST_MATCH_ROW_SCALE = 1.5;
  * the target height is the one that keeps the row "about" as tall as asked;
  * there is always at least one.
  */
-export function bestMatchRowCount(
-  aspectRatios: readonly number[],
-  rowWidth: number,
-  rowHeight: number,
-  spacing: number,
-): number {
+export function bestMatchRowCount(aspectRatios: readonly number[], rowWidth: number, rowHeight: number, spacing: number): number {
   if (aspectRatios.length === 0 || rowWidth <= 0) return aspectRatios.length;
   let natural = 0;
   let best = 1;
@@ -39,11 +34,7 @@ export function bestMatchRowCount(
  * original key (the taller row) and the rest follow as an ordinary group, so
  * the wall continues at the normal height.
  */
-export function splitBestMatches(
-  groups: readonly BrowseGroup[],
-  key: string,
-  count: number,
-): BrowseGroup[] {
+export function splitBestMatches(groups: readonly BrowseGroup[], key: string, count: number): BrowseGroup[] {
   return groups.flatMap((group) => {
     if (group.key !== key || group.items.length <= count) return [group];
     return [

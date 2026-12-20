@@ -114,7 +114,12 @@ function Page() {
                 <IconButton label="On media active" size="sm" onMedia pressed icon={<Icon name="lucide/check" />} onPress={() => pressed.set(pressed() + 1)} />
               </View>
               <Button label="Show toast" size="sm" onPress={() => toaster.show({ title: "Saved", description: "3 photos moved", tone: "success", dismissLabel: "Dismiss" })} />
-              <Button label="Show error toast" size="sm" variant="danger" onPress={() => toaster.show({ title: "Upload failed", tone: "danger", action: { label: "Retry", onPress: () => pressed.set(pressed() + 1) }, dismissLabel: "Dismiss" })} />
+              <Button
+                label="Show error toast"
+                size="sm"
+                variant="danger"
+                onPress={() => toaster.show({ title: "Upload failed", tone: "danger", action: { label: "Retry", onPress: () => pressed.set(pressed() + 1) }, dismissLabel: "Dismiss" })}
+              />
             </View>
             <Text class="text-sm text-fg-muted">{`Pressed ${pressed()}`}</Text>
           </View>
@@ -124,14 +129,7 @@ function Page() {
           <View class="gap-3">
             <Heading level={3}>Inputs & InlineEdit</Heading>
             <Field label="Name" value={name()} placeholder="Ada Lovelace" onChange={(value) => name.set(value)} />
-            <PasswordInput
-              label="Password"
-              value={secret()}
-              error="Required"
-              showPasswordLabel="Show password"
-              hidePasswordLabel="Hide password"
-              onChange={(value) => secret.set(value)}
-            />
+            <PasswordInput label="Password" value={secret()} error="Required" showPasswordLabel="Show password" hidePasswordLabel="Hide password" onChange={(value) => secret.set(value)} />
             <SearchField
               testID="gallery-search"
               label="Search assets"
@@ -140,7 +138,9 @@ function Page() {
               onChange={(value) => search.set(value)}
               onSubmit={(value) => submitted.set(value)}
             />
-            <If when={submitted()}><Text class="text-sm text-fg">{`Search: ${submitted()}`}</Text></If>
+            <If when={submitted()}>
+              <Text class="text-sm text-fg">{`Search: ${submitted()}`}</Text>
+            </If>
             <TextArea label="Description" value={notes()} placeholder="Write a note" onCommit={(value) => notes.set(value)} />
             <View class="flex-row items-center gap-3">
               <Text class="text-xs font-medium text-fg-muted">Inline title</Text>
@@ -268,25 +268,37 @@ function Controls() {
         <Table label="Repositories" density="compact">
           <TableHead>
             <TableRow header>
-              <TableHeaderCell sort={sort()} onSort={() => sort.set(sort() === "asc" ? "desc" : "asc")}>Repository</TableHeaderCell>
-              <TableHeaderCell align="right" width={100}>Assets</TableHeaderCell>
-              <TableHeaderCell align="right" width={100}>Failed</TableHeaderCell>
+              <TableHeaderCell sort={sort()} onSort={() => sort.set(sort() === "asc" ? "desc" : "asc")}>
+                Repository
+              </TableHeaderCell>
+              <TableHeaderCell align="right" width={100}>
+                Assets
+              </TableHeaderCell>
+              <TableHeaderCell align="right" width={100}>
+                Failed
+              </TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
             <TableRow>
               <TableCell>Primary Repository</TableCell>
               <TableCell numeric>1,240</TableCell>
-              <TableCell numeric zero>0</TableCell>
+              <TableCell numeric zero>
+                0
+              </TableCell>
             </TableRow>
             <TableRow selected>
               <TableCell>Archive NAS</TableCell>
               <TableCell numeric>8,412</TableCell>
-              <TableCell numeric muted>3</TableCell>
+              <TableCell numeric muted>
+                3
+              </TableCell>
             </TableRow>
           </TableBody>
         </Table>
-        <Alert tone="warning" title="Storage recovery is required">Restore the Default Storage Location.</Alert>
+        <Alert tone="warning" title="Storage recovery is required">
+          Restore the Default Storage Location.
+        </Alert>
         <Alert tone="neutral">A note about this section.</Alert>
       </View>
     </Surface>
@@ -317,12 +329,16 @@ function Overlays() {
       <View class="flex-row flex-wrap items-center gap-2">
         <Menu trigger={<Button label="Actions" onPress={() => {}} />} items={entries} onSelect={(id) => last.set(id)} />
         <ContextMenu items={entries} onSelect={(id) => last.set("context " + id)}>
-          <View class="rounded-md border border-dashed border-border p-2"><Text class="text-sm text-fg-muted">Right-click me</Text></View>
+          <View class="rounded-md border border-dashed border-border p-2">
+            <Text class="text-sm text-fg-muted">Right-click me</Text>
+          </View>
         </ContextMenu>
         <Popover title="Details" trigger={<Button label="Details" onPress={() => {}} />}>
           <Text class="text-sm text-fg">Popover body</Text>
         </Popover>
-        <Tooltip text="More about this"><Text class="text-sm text-fg">Hover me</Text></Tooltip>
+        <Tooltip text="More about this">
+          <Text class="text-sm text-fg">Hover me</Text>
+        </Tooltip>
         <Button label="Open dialog" onPress={() => dialog.set(true)} />
         <Button label="Delete album" variant="danger" onPress={() => confirm.set(true)} />
         <Button label="Open sheet" onPress={() => sheet.set(true)} />
@@ -338,7 +354,16 @@ function Overlays() {
       >
         <Text class="text-sm text-fg">Dialog body</Text>
       </Dialog>
-      <ConfirmDialog title="Delete album?" description="Photos stay in their Repository." open={confirm()} confirmLabel="Delete" cancelLabel="Cancel" destructive onConfirm={() => last.set("deleted")} onClose={() => confirm.set(false)} />
+      <ConfirmDialog
+        title="Delete album?"
+        description="Photos stay in their Repository."
+        open={confirm()}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => last.set("deleted")}
+        onClose={() => confirm.set(false)}
+      />
       <Sheet title="Filters" closeLabel="Close sheet" open={sheet()} onClose={() => sheet.set(false)}>
         <Text class="text-sm text-fg">Sheet body</Text>
       </Sheet>
@@ -353,7 +378,9 @@ function Views(props: { dismissedAlert: boolean; onDismissAlert: () => void }) {
         <View class="flex-row flex-wrap gap-2">
           <Badge>Draft</Badge>
           <Badge tone="accent">New</Badge>
-          <Badge tone="success" icon="lucide/check">Healthy</Badge>
+          <Badge tone="success" icon="lucide/check">
+            Healthy
+          </Badge>
           <Badge tone="danger">Offline</Badge>
           <Badge variant="plain">Plain</Badge>
         </View>
@@ -364,7 +391,11 @@ function Views(props: { dismissedAlert: boolean; onDismissAlert: () => void }) {
         </If>
         <Separator />
         <ListItem title="Holiday 2026" description="128 photos" onPress={() => {}} />
-        <View class="flex-row items-center gap-2"><Skeleton width={80} /><Skeleton width={24} height={24} round /><Spinner label="Loading" /></View>
+        <View class="flex-row items-center gap-2">
+          <Skeleton width={80} />
+          <Skeleton width={24} height={24} round />
+          <Spinner label="Loading" />
+        </View>
         <Empty title="No albums yet" description="Create one from a selection." icon="albums" />
       </View>
     </Surface>
@@ -408,7 +439,9 @@ function LedgerParts() {
             <TableRow header>
               <TableHeaderCell>Track</TableHeaderCell>
               <TableHeaderCell width={40}>{""}</TableHeaderCell>
-              <TableHeaderCell align="right" width={64}>Time</TableHeaderCell>
+              <TableHeaderCell align="right" width={64}>
+                Time
+              </TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -418,7 +451,9 @@ function LedgerParts() {
               <TableCell width={40} interactive>
                 <IconButton size="sm" label="Like Kyoto" icon={<Icon name="lucide/heart" />} onPress={() => last.set("like")} />
               </TableCell>
-              <TableCell width={64} numeric muted>3:12</TableCell>
+              <TableCell width={64} numeric muted>
+                3:12
+              </TableCell>
             </TableRow>
           </TableBody>
         </Table>

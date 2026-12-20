@@ -1,10 +1,5 @@
 import { describe, expect, test as it } from "nsh/test";
-import {
-  groupMonthKey,
-  groupTimelineByYear,
-  sectionAtOffset,
-  timelineDensityLevel,
-} from "./timelineRuler";
+import { groupMonthKey, groupTimelineByYear, sectionAtOffset, timelineDensityLevel } from "./timelineRuler";
 import { assetFixture } from "../../../test/assets";
 
 describe("groupTimelineByYear", () => {

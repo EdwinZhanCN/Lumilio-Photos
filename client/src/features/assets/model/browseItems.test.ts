@@ -344,10 +344,7 @@ describe("browseItems", () => {
       ]),
     );
 
-    const resolved = resolveSelectedBrowseItems(
-      ["media:solo", "stack:stack-1", "media:missing"],
-      items,
-    );
+    const resolved = resolveSelectedBrowseItems(["media:solo", "stack:stack-1", "media:missing"], items);
 
     expect(resolved.map((item) => item.id)).toEqual(["media:solo", "stack:stack-1"]);
     expect(getBrowseItemAsset(resolved[1]!).asset_id).toBe("cover");
@@ -379,16 +376,11 @@ describe("browseItems", () => {
       ]),
     );
 
-    expect(
-      resolveBrowseSelectedAssetIds(["stack:stack-1", "media:solo", "asset:missing"], items),
-    ).toEqual(["cover", "solo"]);
+    expect(resolveBrowseSelectedAssetIds(["stack:stack-1", "media:solo", "asset:missing"], items)).toEqual(["cover", "solo"]);
   });
 
   it("resolves stack browse selection ids to all member asset ids for whole-stack actions", () => {
-    const items = createBrowseItemsFromBrowseItemDTOs([
-      stackDTO("stack-1", { coverAssetId: "cover", memberAssetIds: ["cover", "member"] }),
-      mediaItemDTO("solo"),
-    ]);
+    const items = createBrowseItemsFromBrowseItemDTOs([stackDTO("stack-1", { coverAssetId: "cover", memberAssetIds: ["cover", "member"] }), mediaItemDTO("solo")]);
 
     expect(
       resolveBrowseSelectedAssetIds(["stack:stack-1", "media:solo", "media:missing"], items, {
@@ -398,10 +390,7 @@ describe("browseItems", () => {
   });
 
   it("dedupes resolved whole-stack member asset ids", () => {
-    const items = createBrowseItemsFromBrowseItemDTOs([
-      stackDTO("stack-1", { coverAssetId: "cover", memberAssetIds: ["cover", "member"] }),
-      mediaItemDTO("member"),
-    ]);
+    const items = createBrowseItemsFromBrowseItemDTOs([stackDTO("stack-1", { coverAssetId: "cover", memberAssetIds: ["cover", "member"] }), mediaItemDTO("member")]);
 
     expect(
       resolveBrowseSelectedAssetIds(["stack:stack-1", "media:member"], items, {
@@ -439,42 +428,27 @@ describe("browseItems", () => {
       sortBy: "date_captured",
     });
 
-    expect(flattenBrowseGroups(browseGroups).map((item) => item.id)).toEqual([
-      "stack:stack-1",
-      "media:solo",
-    ]);
+    expect(flattenBrowseGroups(browseGroups).map((item) => item.id)).toEqual(["stack:stack-1", "media:solo"]);
   });
 
   it("keeps search top results in one flat section", () => {
     const browseGroups = browseGroupsFromSearchTop({
-      topItems: [
-        mediaItemDTO("newer", { taken_time: "2026-05-02T00:00:00Z" }),
-        mediaItemDTO("older", { taken_time: "2024-01-01T00:00:00Z" }),
-      ],
+      topItems: [mediaItemDTO("newer", { taken_time: "2026-05-02T00:00:00Z" }), mediaItemDTO("older", { taken_time: "2024-01-01T00:00:00Z" })],
     });
 
     expect(browseGroups).toHaveLength(1);
     expect(browseGroups[0]?.key).toBe("search:top_results");
-    expect(flattenBrowseGroups(browseGroups).map((item) => item.id)).toEqual([
-      "media:newer",
-      "media:older",
-    ]);
+    expect(flattenBrowseGroups(browseGroups).map((item) => item.id)).toEqual(["media:newer", "media:older"]);
   });
 
   it("keeps search result pages in one flat results section", () => {
     const browseGroups = browseGroupsFromSearchResultsPage({
-      resultItems: [
-        mediaItemDTO("newer", { taken_time: "2026-05-02T00:00:00Z" }),
-        mediaItemDTO("older", { taken_time: "2024-01-01T00:00:00Z" }),
-      ],
+      resultItems: [mediaItemDTO("newer", { taken_time: "2026-05-02T00:00:00Z" }), mediaItemDTO("older", { taken_time: "2024-01-01T00:00:00Z" })],
     });
 
     expect(browseGroups).toHaveLength(1);
     expect(browseGroups[0]?.key).toBe("search:results");
-    expect(flattenBrowseGroups(browseGroups).map((item) => item.id)).toEqual([
-      "media:newer",
-      "media:older",
-    ]);
+    expect(flattenBrowseGroups(browseGroups).map((item) => item.id)).toEqual(["media:newer", "media:older"]);
   });
 
   it("creates browse items from backend browse dto payloads", () => {

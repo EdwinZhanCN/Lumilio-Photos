@@ -10,7 +10,10 @@ export const inProcessLock: Lock = (() => {
   const tails = new Map<string, Promise<unknown>>();
   return <T>(name: string, operation: () => Promise<T>) => {
     const run = (tails.get(name) ?? Promise.resolve()).then(operation, operation);
-    tails.set(name, run.catch(() => undefined));
+    tails.set(
+      name,
+      run.catch(() => undefined),
+    );
     return run;
   };
 })();
@@ -37,10 +40,14 @@ const unsafe = (method?: string) => !["GET", "HEAD", "OPTIONS"].includes((method
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
   });
 }
 
@@ -69,30 +76,32 @@ export function createSession(options: SessionOptions) {
   function refresh(): Promise<string | null> {
     if (inflight) return inflight;
     const started = generation;
-    const pending = options.lock(REFRESH_LOCK, async () => {
-      // The cookie may have rotated in another tab: fetch the proof bound to it
-      // inside the lock, or the refresh reads as token reuse (S5).
-      const proof = await send(options.origin + "/api/v1/auth/csrf", { credentials: "include", signal: timeout() });
-      // Only an auth answer ends the session; outages and 5xx stay retryable.
-      if (proof.status === 401 || proof.status === 403) return null;
-      if (!proof.ok) throw new Error("CSRF proof failed: " + proof.status);
-      const { csrfToken } = await proof.json();
-      const response = await send(options.origin + "/api/v1/auth/refresh", {
-        method: "POST",
-        credentials: "include",
-        headers: { "X-CSRF-Token": csrfToken },
-        signal: timeout(),
+    const pending = options
+      .lock(REFRESH_LOCK, async () => {
+        // The cookie may have rotated in another tab: fetch the proof bound to it
+        // inside the lock, or the refresh reads as token reuse (S5).
+        const proof = await send(options.origin + "/api/v1/auth/csrf", { credentials: "include", signal: timeout() });
+        // Only an auth answer ends the session; outages and 5xx stay retryable.
+        if (proof.status === 401 || proof.status === 403) return null;
+        if (!proof.ok) throw new Error("CSRF proof failed: " + proof.status);
+        const { csrfToken } = await proof.json();
+        const response = await send(options.origin + "/api/v1/auth/refresh", {
+          method: "POST",
+          credentials: "include",
+          headers: { "X-CSRF-Token": csrfToken },
+          signal: timeout(),
+        });
+        if (response.status === 401 || response.status === 403) return null;
+        if (!response.ok) throw new Error("Refresh failed: " + response.status);
+        const body = await response.json();
+        if (started !== generation) return null;
+        token = body.token;
+        csrf = body.csrfToken;
+        return token;
+      })
+      .finally(() => {
+        if (inflight === pending) inflight = null;
       });
-      if (response.status === 401 || response.status === 403) return null;
-      if (!response.ok) throw new Error("Refresh failed: " + response.status);
-      const body = await response.json();
-      if (started !== generation) return null;
-      token = body.token;
-      csrf = body.csrfToken;
-      return token;
-    }).finally(() => {
-      if (inflight === pending) inflight = null;
-    });
     inflight = pending;
     return pending;
   }

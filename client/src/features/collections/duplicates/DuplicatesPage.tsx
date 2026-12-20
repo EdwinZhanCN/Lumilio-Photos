@@ -46,8 +46,7 @@ function Candidate(props: { member: DuplicateMember; facts: CandidateFacts; diff
   const imageWidth = () => Math.round(IMAGE_HEIGHT * aspect());
   const columnWidth = () => Math.min(Math.max(imageWidth(), 192), 360);
   // Identical facts stay readable but quiet; nothing is highlighted by colour.
-  const fact = (key: CandidateFactKey, value: string | null) =>
-    value === null ? null : <Text class={`text-sm ${props.differing.has(key) ? "text-fg" : "text-fg-subtle"}`}>{value}</Text>;
+  const fact = (key: CandidateFactKey, value: string | null) => (value === null ? null : <Text class={`text-sm ${props.differing.has(key) ? "text-fg" : "text-fg-subtle"}`}>{value}</Text>);
   const date = () => (props.facts.date ? new Intl.DateTimeFormat(effectiveLanguage(), { dateStyle: "medium" }).format(props.facts.date) : null);
   return (
     <View testID={`duplicate-candidate-${assetId() ?? ""}`} role="group" accessibilityLabel={name()} class="shrink-0 gap-3" style={{ width: columnWidth() }}>
@@ -70,7 +69,14 @@ function Candidate(props: { member: DuplicateMember; facts: CandidateFacts; diff
         items={[
           { label: t("duplicates.fact.resolution"), value: fact("resolution", props.facts.resolution) },
           { label: t("duplicates.fact.size"), value: fact("size", props.facts.size) },
-          { label: t("duplicates.fact.format"), value: props.facts.format ? <View class="flex-row"><Badge>{props.facts.format}</Badge></View> : null },
+          {
+            label: t("duplicates.fact.format"),
+            value: props.facts.format ? (
+              <View class="flex-row">
+                <Badge>{props.facts.format}</Badge>
+              </View>
+            ) : null,
+          },
           { label: t("duplicates.fact.date"), value: fact("date", date()) },
           { label: t("duplicates.fact.repository"), value: fact("repository", props.facts.repository) },
         ]}
@@ -91,21 +97,12 @@ type Work = "merge" | "dismiss";
  * list, so it keeps no state: what it is doing (`work`) and the confirmation
  * of Keep this one are the page's, keyed by the set's id.
  */
-function DuplicateSet(props: {
-  group: Group;
-  status: Status;
-  first: boolean;
-  repositoryName: string | null;
-  work: Work | undefined;
-  onKeep: (assetId: string) => void;
-  onDismiss: () => void;
-}) {
+function DuplicateSet(props: { group: Group; status: Status; first: boolean; repositoryName: string | null; work: Work | undefined; onKeep: (assetId: string) => void; onDismiss: () => void }) {
   const busy = () => props.work !== undefined;
   const members = () => props.group.assets ?? [];
   const facts = computed(() => members().map((member) => candidateFacts(member, props.repositoryName)));
   const differing = computed(() => differingFacts(facts()));
-  const method = () =>
-    props.group.method === "exact" ? t("duplicates.method.exact") : props.group.method === "mixed" ? t("duplicates.method.mixed") : t("duplicates.method.phash");
+  const method = () => (props.group.method === "exact" ? t("duplicates.method.exact") : props.group.method === "mixed" ? t("duplicates.method.mixed") : t("duplicates.method.phash"));
   return (
     <View web={{ element: "article" }} testID={`duplicate-set-${props.group.group_id}`} class={`gap-3 ${props.first ? "" : "border-t border-border pt-5"}`}>
       <View web={{ element: "header" }} class="min-h-7 flex-row items-center gap-3">

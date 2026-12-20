@@ -16,8 +16,7 @@ function corners(r: Radii): [number, number, number, number] {
 /** A rounded rectangle, clockwise from the top edge. */
 export function rr(x: number, y: number, w: number, h: number, r: Radii = 0): string {
   const [tl, tr, br, bl] = corners(r);
-  const arc = (radius: number, toX: number, toY: number) =>
-    radius > 0 ? `A${n(radius)} ${n(radius)} 0 0 1 ${n(toX)} ${n(toY)}` : "";
+  const arc = (radius: number, toX: number, toY: number) => (radius > 0 ? `A${n(radius)} ${n(radius)} 0 0 1 ${n(toX)} ${n(toY)}` : "");
   return [
     `M${n(x + tl)} ${n(y)}`,
     `H${n(x + w - tr)}`,
@@ -34,12 +33,7 @@ export function rr(x: number, y: number, w: number, h: number, r: Radii = 0): st
 
 /** A rounded rectangle with a hole inset by `t`: the 0.16 rim plane (evenodd). */
 export function ring(x: number, y: number, w: number, h: number, r: Radii = 0, t = 1): string {
-  const inner = corners(r).map((radius) => Math.max(0, radius - t)) as [
-    number,
-    number,
-    number,
-    number,
-  ];
+  const inner = corners(r).map((radius) => Math.max(0, radius - t)) as [number, number, number, number];
   return `${rr(x, y, w, h, r)}${rr(x + t, y + t, w - 2 * t, h - 2 * t, inner)}`;
 }
 
@@ -59,10 +53,7 @@ export function ringCirc(cx: number, cy: number, r: number, t = 1): string {
 }
 
 /** A polygon with rounded corners; `r` is one radius or one per vertex. */
-export function rpoly(
-  points: ReadonlyArray<readonly [number, number]>,
-  r: number | number[],
-): string {
+export function rpoly(points: ReadonlyArray<readonly [number, number]>, r: number | number[]): string {
   const count = points.length;
   const at = (i: number) => points[(i + count) % count]!;
   const toward = (from: readonly [number, number], to: readonly [number, number], d: number) => {
@@ -77,11 +68,7 @@ export function rpoly(
     const prev = at(i - 1);
     const next = at(i + 1);
     const want = typeof r === "number" ? r : (r[i] ?? 0);
-    const d = Math.min(
-      want,
-      Math.hypot(prev[0] - v[0], prev[1] - v[1]) / 2,
-      Math.hypot(next[0] - v[0], next[1] - v[1]) / 2,
-    );
+    const d = Math.min(want, Math.hypot(prev[0] - v[0], prev[1] - v[1]) / 2, Math.hypot(next[0] - v[0], next[1] - v[1]) / 2);
     const a = toward(v, prev, d);
     const b = toward(v, next, d);
     out.push(`${i === 0 ? "M" : "L"}${n(a[0])} ${n(a[1])}`);
@@ -138,15 +125,7 @@ export function heart(cx: number, cy: number, s: number): string {
  * One corner bracket of a viewfinder. (ox, oy) is the outer corner; (sx, sy)
  * is the direction the arms run (1 or -1 on each axis).
  */
-export function bracket(
-  ox: number,
-  oy: number,
-  sx: 1 | -1,
-  sy: 1 | -1,
-  len = 4,
-  t = 1.5,
-  r = 2.5,
-): string {
+export function bracket(ox: number, oy: number, sx: 1 | -1, sy: 1 | -1, len = 4, t = 1.5, r = 2.5): string {
   const flip = sx * sy < 0 ? 0 : 1;
   const X = (d: number) => n(ox + sx * d);
   const Y = (d: number) => n(oy + sy * d);
@@ -169,14 +148,7 @@ export function bracket(
  * `a1` in degrees (0 points right, angles grow clockwise as in SVG): a stroke
  * drawn as a filled silhouette.
  */
-export function arcBand(
-  cx: number,
-  cy: number,
-  r: number,
-  w: number,
-  a0: number,
-  a1: number,
-): string {
+export function arcBand(cx: number, cy: number, r: number, w: number, a0: number, a1: number): string {
   const at = (radius: number, deg: number) => {
     const rad = (deg * Math.PI) / 180;
     return `${n(cx + radius * Math.cos(rad))} ${n(cy + radius * Math.sin(rad))}`;

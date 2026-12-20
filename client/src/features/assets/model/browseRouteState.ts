@@ -1,12 +1,5 @@
 import type { SortByType } from "../types";
-import {
-  isMediaComposition,
-  isStackKind,
-  isStackMembership,
-  normalizeAssetUserFilter,
-  type AssetLocationBBox,
-  type AssetUserFilter,
-} from "./filter";
+import { isMediaComposition, isStackKind, isStackMembership, normalizeAssetUserFilter, type AssetLocationBBox, type AssetUserFilter } from "./filter";
 
 export type AssetBrowseRouteState = {
   query: string;
@@ -85,28 +78,12 @@ const parseBBox = (value: string | null): AssetLocationBBox | undefined => {
   return { west, south, east, north };
 };
 
-export function parseAssetBrowseParams(
-  params: URLSearchParams,
-  defaultSort: SortByType = DEFAULT_ASSET_BROWSE_SORT,
-): AssetBrowseRouteState {
+export function parseAssetBrowseParams(params: URLSearchParams, defaultSort: SortByType = DEFAULT_ASSET_BROWSE_SORT): AssetBrowseRouteState {
   const typeParam = params.get("type")?.toLocaleLowerCase();
-  const type =
-    typeParam === "photo"
-      ? "PHOTO"
-      : typeParam === "video"
-        ? "VIDEO"
-        : typeParam === "audio"
-          ? "AUDIO"
-          : undefined;
+  const type = typeParam === "photo" ? "PHOTO" : typeParam === "video" ? "VIDEO" : typeParam === "audio" ? "AUDIO" : undefined;
   const filename = params.get("filename")?.trim();
   const filenameOperator = params.get("filename_op");
-  const operator =
-    filenameOperator === "contains" ||
-    filenameOperator === "matches" ||
-    filenameOperator === "starts_with" ||
-    filenameOperator === "ends_with"
-      ? filenameOperator
-      : "contains";
+  const operator = filenameOperator === "contains" || filenameOperator === "matches" || filenameOperator === "starts_with" || filenameOperator === "ends_with" ? filenameOperator : "contains";
   const from = parseDate(params.get("from"));
   const to = parseDate(params.get("to"));
 
@@ -117,11 +94,7 @@ export function parseAssetBrowseParams(
   const filter = normalizeAssetUserFilter({
     type,
     media_item: isMediaComposition(composition) ? { composition } : undefined,
-    stack: isStackMembership(membership)
-      ? { membership, kinds: stackKinds }
-      : stackKinds.length > 0
-        ? { kinds: stackKinds }
-        : undefined,
+    stack: isStackMembership(membership) ? { membership, kinds: stackKinds } : stackKinds.length > 0 ? { kinds: stackKinds } : undefined,
     rating: parseRating(params.get("rating")),
     liked: parseBoolean(params.get("liked")),
     filename: filename ? { operator, value: filename } : undefined,
@@ -148,11 +121,7 @@ function parseSimilarAssetId(value: string | null): string {
   return ASSET_ID_RE.test(id) ? id : "";
 }
 
-export function serializeAssetBrowseParams(
-  state: AssetBrowseRouteState,
-  current: URLSearchParams = new URLSearchParams(),
-  defaultSort: SortByType = DEFAULT_ASSET_BROWSE_SORT,
-): URLSearchParams {
+export function serializeAssetBrowseParams(state: AssetBrowseRouteState, current: URLSearchParams = new URLSearchParams(), defaultSort: SortByType = DEFAULT_ASSET_BROWSE_SORT): URLSearchParams {
   const params = new URLSearchParams(current);
   BROWSE_PARAM_KEYS.forEach((key) => params.delete(key));
 
@@ -181,15 +150,7 @@ export function serializeAssetBrowseParams(
   if (filter.lens) params.set("lens", filter.lens);
   filter.tag_names?.forEach((tag) => params.append("tag", tag));
   if (filter.location) {
-    params.set(
-      "bbox",
-      [
-        filter.location.west,
-        filter.location.south,
-        filter.location.east,
-        filter.location.north,
-      ].join(","),
-    );
+    params.set("bbox", [filter.location.west, filter.location.south, filter.location.east, filter.location.north].join(","));
   }
 
   return params;

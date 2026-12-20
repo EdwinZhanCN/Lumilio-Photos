@@ -3,7 +3,21 @@ import { locationFactsFrom, summarizeStorage, UNMEASURED_LOCATION } from "./stor
 import type { RepositoryRow, StorageLocationGroup, StorageView } from "./viewModel";
 
 const row = (id: string, extra: Partial<RepositoryRow> = {}): RepositoryRow =>
-  ({ id, name: id, role: "regular", state: "available", assetCount: 1, verification: "verified", storageLocationId: "l1", storage: { kind: "unknown" }, filesystem: "", capacity: null, actions: [], unavailableActions: [], ...extra }) as RepositoryRow;
+  ({
+    id,
+    name: id,
+    role: "regular",
+    state: "available",
+    assetCount: 1,
+    verification: "verified",
+    storageLocationId: "l1",
+    storage: { kind: "unknown" },
+    filesystem: "",
+    capacity: null,
+    actions: [],
+    unavailableActions: [],
+    ...extra,
+  }) as RepositoryRow;
 const group = (id: string, repositories: RepositoryRow[], actions: StorageLocationGroup["actions"] = []): StorageLocationGroup =>
   ({ id, name: id, kind: "external", repositories, actions }) as unknown as StorageLocationGroup;
 
@@ -17,11 +31,7 @@ test("a Location's facts are measured only when capacity is known and consistent
 
 test("the summary sorts rows into offline, attention and missing, and counts shared storage once", () => {
   const view: StorageView = {
-    locations: [
-      group("l1", [row("a", { state: "offline" }), row("b", { state: "low_space" }), row("c", { missingCount: 3 })]),
-      group("l2", [row("d")]),
-      group("l3", [], ["reconnect"]),
-    ],
+    locations: [group("l1", [row("a", { state: "offline" }), row("b", { state: "low_space" }), row("c", { missingCount: 3 })]), group("l2", [row("d")]), group("l3", [], ["reconnect"])],
     unlinked: [],
     observedAt: null,
     repositoryCount: 4,

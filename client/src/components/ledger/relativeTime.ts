@@ -23,7 +23,10 @@ export function toDate(value: Date | string | number | null | undefined): Date |
 export function formatRelativeTime(value: Date, locale: string, now: Date = new Date()): string {
   const RTF = (
     Intl as unknown as {
-      RelativeTimeFormat?: new (loc: string, opts: { numeric: "auto" }) => {
+      RelativeTimeFormat?: new (
+        loc: string,
+        opts: { numeric: "auto" },
+      ) => {
         format: (n: number, unit: RelUnit) => string;
       };
     }

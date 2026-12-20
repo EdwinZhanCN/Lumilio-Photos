@@ -51,9 +51,7 @@ export function TraceStage(props: TraceStageProps) {
     if (reduceMotion()) return;
     stageMotion.opacity.set(0.35);
     stageMotion.scale.set(0.985);
-    void stageMotion.play(
-      { keyframes: { opacity: [0.35, 1], scale: [0.985, 1] }, spring: { stiffness: 320, damping: 28 } },
-    );
+    void stageMotion.play({ keyframes: { opacity: [0.35, 1], scale: [0.985, 1] }, spring: { stiffness: 320, damping: 28 } });
   });
 
   return (
@@ -93,19 +91,11 @@ export function TraceStage(props: TraceStageProps) {
                       props.onViewChange("detail");
                     }}
                     class={`h-9 shrink-0 flex-row items-center gap-2 rounded-full border px-3 ${motion.colors} ${
-                      isCurrent()
-                        ? "border-accent bg-accent-soft"
-                        : "border-border bg-bg-sunken hover:border-border-strong hover:bg-hover active:bg-active"
+                      isCurrent() ? "border-accent bg-accent-soft" : "border-border bg-bg-sunken hover:border-border-strong hover:bg-hover active:bg-active"
                     } ${focusRing}`}
                   >
-                    <View class="size-4 shrink-0 items-center justify-center">
-                      {traceIcon(item(), isCurrent(), strings().working)}
-                    </View>
-                    <Text
-                      class={`min-w-0 flex-1 truncate text-sm font-medium ${isCurrent() ? "text-accent-text" : "text-fg"}`}
-                    >
-                      {item().label}
-                    </Text>
+                    <View class="size-4 shrink-0 items-center justify-center">{traceIcon(item(), isCurrent(), strings().working)}</View>
+                    <Text class={`min-w-0 flex-1 truncate text-sm font-medium ${isCurrent() ? "text-accent-text" : "text-fg"}`}>{item().label}</Text>
                     <If when={Boolean(item().meta)}>
                       <Text class="shrink-0 tabular-nums text-xs text-fg-subtle">{item().meta!}</Text>
                     </If>
@@ -120,14 +110,7 @@ export function TraceStage(props: TraceStageProps) {
   );
 }
 
-function TraceDetail(props: {
-  block: IslandTraceBlock;
-  count: number;
-  canCollapse: boolean;
-  onCollapse: () => void;
-  renderBody?: (block: IslandTraceBlock) => JSX.Element;
-  onOpenFull?: () => void;
-}) {
+function TraceDetail(props: { block: IslandTraceBlock; count: number; canCollapse: boolean; onCollapse: () => void; renderBody?: (block: IslandTraceBlock) => JSX.Element; onOpenFull?: () => void }) {
   const strings = useAgentStrings();
   const chipClass = `h-6 shrink-0 flex-row items-center gap-1 rounded-full border border-border px-2 ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`;
 
@@ -135,24 +118,15 @@ function TraceDetail(props: {
     <View class="gap-2">
       <View class="flex-row items-center justify-between gap-2">
         <View class="min-w-0 flex-1 flex-row items-center gap-1.5">
-          <View class="size-4 shrink-0 items-center justify-center">
-            {traceIcon(props.block, false, strings().working)}
-          </View>
-          <Text class="truncate text-xs font-medium text-fg">
-            {props.block.label}
-          </Text>
+          <View class="size-4 shrink-0 items-center justify-center">{traceIcon(props.block, false, strings().working)}</View>
+          <Text class="truncate text-xs font-medium text-fg">{props.block.label}</Text>
           <If when={Boolean(props.block.meta)}>
             <Badge>{props.block.meta!}</Badge>
           </If>
         </View>
         <View class="shrink-0 flex-row items-center gap-1">
           <If when={props.canCollapse}>
-            <BaseButton
-              accessibilityLabel={strings().showAllSteps}
-              tooltip={<Text>{strings().showAllSteps}</Text>}
-              onPress={props.onCollapse}
-              class={chipClass}
-            >
+            <BaseButton accessibilityLabel={strings().showAllSteps} tooltip={<Text>{strings().showAllSteps}</Text>} onPress={props.onCollapse} class={chipClass}>
               <View class="text-fg-subtle">
                 <Icon name="lucide/layers" size={12} />
               </View>
@@ -160,12 +134,7 @@ function TraceDetail(props: {
             </BaseButton>
           </If>
           <If when={Boolean(props.onOpenFull)}>
-            <BaseButton
-              accessibilityLabel={strings().openInPanel}
-              tooltip={<Text>{strings().openInPanel}</Text>}
-              onPress={() => props.onOpenFull?.()}
-              class={chipClass}
-            >
+            <BaseButton accessibilityLabel={strings().openInPanel} tooltip={<Text>{strings().openInPanel}</Text>} onPress={() => props.onOpenFull?.()} class={chipClass}>
               <View class="text-fg-subtle">
                 <Icon name="lucide/panel-right-open" size={12} />
               </View>
@@ -174,10 +143,7 @@ function TraceDetail(props: {
         </View>
       </View>
 
-      <If
-        when={Boolean(props.renderBody)}
-        else={<Text class="text-sm text-fg">{props.block.body}</Text>}
-      >
+      <If when={Boolean(props.renderBody)} else={<Text class="text-sm text-fg">{props.block.body}</Text>}>
         {props.renderBody?.(props.block)}
       </If>
 
@@ -187,9 +153,7 @@ function TraceDetail(props: {
             {(entry) => (
               <View class="flex-row items-center gap-4">
                 <Text class="font-mono text-xs text-fg-subtle">{entry().key}</Text>
-                <Text class="min-w-0 flex-1 truncate font-mono text-xs text-fg">
-                  {entry().value}
-                </Text>
+                <Text class="min-w-0 flex-1 truncate font-mono text-xs text-fg">{entry().value}</Text>
               </View>
             )}
           </Each>

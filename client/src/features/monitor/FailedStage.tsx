@@ -22,13 +22,7 @@ type ItemsPage = { items?: ProcessingItem[]; next_cursor?: string };
 /** web/'s FailureDetails: what the Server records about one failed file. */
 function FailureDetails(props: { stage: ProcessingStage; item: ProcessingItem; onClose: () => void }) {
   return (
-    <Dialog
-      open
-      title={props.item.label}
-      description={t("monitor.processing.details.description")}
-      onClose={props.onClose}
-      footer={<Button label={t("common.close")} onPress={props.onClose} />}
-    >
+    <Dialog open title={props.item.label} description={t("monitor.processing.details.description")} onClose={props.onClose} footer={<Button label={t("common.close")} onPress={props.onClose} />}>
       <DefinitionList
         labelWidth={120}
         items={[
@@ -116,11 +110,7 @@ export function FailedStage(props: { stage: ProcessingStage; onChanged: () => vo
       <Row
         name={stageLabel(props.stage.id)}
         description={t("monitor.processing.stageFailed", { what: stageCount(props.stage.unit, props.stage.failed ?? 0) })}
-        action={
-          canRetryAll() ? (
-            <Button size="sm" leadingIcon="lucide/refresh-ccw" label={t("monitor.processing.retryAll")} pending={retryingAll()} onPress={() => void retryAll()} />
-          ) : null
-        }
+        action={canRetryAll() ? <Button size="sm" leadingIcon="lucide/refresh-ccw" label={t("monitor.processing.retryAll")} pending={retryingAll()} onPress={() => void retryAll()} /> : null}
       />
       {/* web/'s order: a read that failed says so even over an earlier list. */}
       <If
@@ -138,9 +128,7 @@ export function FailedStage(props: { stage: ProcessingStage; onChanged: () => vo
                       description={reasonLabel(item().reason_code)}
                       action={
                         <>
-                          {retryable() ? (
-                            <Button size="sm" label={t("common.retry")} pending={retryingItem() === item().asset_id} onPress={() => void retryOne(item())} />
-                          ) : null}
+                          {retryable() ? <Button size="sm" label={t("common.retry")} pending={retryingItem() === item().asset_id} onPress={() => void retryOne(item())} /> : null}
                           <Button size="sm" variant="ghost" label={t("monitor.processing.detailsAction")} onPress={() => details.set(item())} />
                         </>
                       }

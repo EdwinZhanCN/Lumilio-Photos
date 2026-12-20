@@ -41,26 +41,9 @@ export function StatusBar(props: {
           </If>
         </View>
         <View role="group" accessibilityLabel={t("studio.editor.zoom")} class="flex-row items-center gap-1">
-          <IconButton
-            size="sm"
-            icon={<Icon name="lucide/minus" />}
-            label={t("studio.editor.zoomOut")}
-            disabled={props.scale <= MIN_ZOOM + 0.001}
-            onPress={() => props.onZoom(props.scale / 1.25)}
-          />
-          <TextButton
-            label={t("studio.editor.fitToScreen")}
-            text={props.fitMode ? t("studio.editor.fit") : `${Math.round(props.scale * 100)}%`}
-            minWidth={56}
-            onPress={props.onFit}
-          />
-          <IconButton
-            size="sm"
-            icon={<Icon name="lucide/plus" />}
-            label={t("studio.editor.zoomIn")}
-            disabled={props.scale >= MAX_ZOOM - 0.001}
-            onPress={() => props.onZoom(props.scale * 1.25)}
-          />
+          <IconButton size="sm" icon={<Icon name="lucide/minus" />} label={t("studio.editor.zoomOut")} disabled={props.scale <= MIN_ZOOM + 0.001} onPress={() => props.onZoom(props.scale / 1.25)} />
+          <TextButton label={t("studio.editor.fitToScreen")} text={props.fitMode ? t("studio.editor.fit") : `${Math.round(props.scale * 100)}%`} minWidth={56} onPress={props.onFit} />
+          <IconButton size="sm" icon={<Icon name="lucide/plus" />} label={t("studio.editor.zoomIn")} disabled={props.scale >= MAX_ZOOM - 0.001} onPress={() => props.onZoom(props.scale * 1.25)} />
         </View>
         <View class="flex-row items-baseline gap-1.5">
           <Text class="text-xs text-fg-muted">{t("studio.editor.dimensions")}</Text>

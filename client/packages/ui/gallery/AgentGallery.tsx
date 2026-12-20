@@ -2,17 +2,7 @@
 // lumilio-ui gallery (mirrors web/src/ui/gallery/AgentGallery.tsx).
 import { signal, Text, View } from "nsh";
 import { Heading, Kbd, Surface } from "lumilio-ui";
-import {
-  AgentComposer,
-  AgentIsland,
-  AgentSteps,
-  ApprovalCard,
-  type AgentModeOption,
-  type ApprovalState,
-  type IslandMention,
-  type IslandPhase,
-  type IslandTraceBlock,
-} from "lumilio-ui/agent";
+import { AgentComposer, AgentIsland, AgentSteps, ApprovalCard, type AgentModeOption, type ApprovalState, type IslandMention, type IslandPhase, type IslandTraceBlock } from "lumilio-ui/agent";
 
 const MODES: AgentModeOption[] = [
   { id: "review", label: "Review", description: "Compare shots and shortlist the best." },

@@ -18,7 +18,11 @@ import { parse } from "./router/router";
 type ShellModule = typeof import("./Shell");
 const shellModule = signal<ShellModule | null>(null);
 let shellLoading: Promise<ShellModule> | undefined;
-const loadShell = () => (shellLoading ??= import("./Shell").then((m) => { shellModule.set(m); return m; }));
+const loadShell = () =>
+  (shellLoading ??= import("./Shell").then((m) => {
+    shellModule.set(m);
+    return m;
+  }));
 // First-run setup, only on a fresh install (setup status says no admin yet).
 type BootstrapModule = typeof import("../src/features/auth/bootstrap/BootstrapScreen");
 const bootstrapModule = signal<BootstrapModule | null>(null);
@@ -105,23 +109,24 @@ function App() {
   if (untracked(() => publicShareToken(path()))) void Promise.all([loadPreferences().catch(() => null), loadPublicShare()]);
   // Apply the saved theme and language, and restore the cookie session as
   // web/ does, before the first screen; otherwise sign in.
-  else Promise.all([loadPreferences().catch(() => null), session.refresh().catch(() => null), setupStatus().catch(() => null)]).then(async ([, token, initial]) => {
-    setup.set(initial);
-    if (initial && !initial.admin_initialized) {
-      await loadBootstrap();
-      status.set("bootstrap");
-      if (!path().startsWith("/bootstrap")) navigate("/bootstrap", true);
-      return;
-    }
-    if (token) await Promise.all([loadUser().catch(() => null), loadShell(), primaryMissing() ? loadGate() : null]);
-    // The restored session may have ended while the user loaded.
-    const signedIn = Boolean(token) && session.signedIn();
-    status.set(signedIn ? "signedIn" : "signedOut");
-    // web/'s /register sits outside ProtectedRoute: it stays where it is.
-    if (!signedIn && !path().startsWith("/login") && !path().startsWith("/register")) toLogin();
-    // Signed out: fetch the shell a second after the login screen shows.
-    if (!signedIn) setTimeout(() => void loadShell(), 1000);
-  });
+  else
+    Promise.all([loadPreferences().catch(() => null), session.refresh().catch(() => null), setupStatus().catch(() => null)]).then(async ([, token, initial]) => {
+      setup.set(initial);
+      if (initial && !initial.admin_initialized) {
+        await loadBootstrap();
+        status.set("bootstrap");
+        if (!path().startsWith("/bootstrap")) navigate("/bootstrap", true);
+        return;
+      }
+      if (token) await Promise.all([loadUser().catch(() => null), loadShell(), primaryMissing() ? loadGate() : null]);
+      // The restored session may have ended while the user loaded.
+      const signedIn = Boolean(token) && session.signedIn();
+      status.set(signedIn ? "signedIn" : "signedOut");
+      // web/'s /register sits outside ProtectedRoute: it stays where it is.
+      if (!signedIn && !path().startsWith("/login") && !path().startsWith("/register")) toLogin();
+      // Signed out: fetch the shell a second after the login screen shows.
+      if (!signedIn) setTimeout(() => void loadShell(), 1000);
+    });
 
   // Coarse screen discriminator: navigating between signed-in routes or
   // updating query params (search, map viewport) keeps screen() === "shell",
@@ -142,76 +147,104 @@ function App() {
   const route = computed(() => parse(path()));
 
   return (
-    <ErrorBoundary fallback={(error) => <View class="flex-1 bg-bg p-6"><Text role="alert" class="text-sm text-danger">{String(error)}</Text></View>}>
+    <ErrorBoundary
+      fallback={(error) => (
+        <View class="flex-1 bg-bg p-6">
+          <Text role="alert" class="text-sm text-danger">
+            {String(error)}
+          </Text>
+        </View>
+      )}
+    >
       <UIStringsContext.Provider value={() => ({ close: t("common.close") })}>
-      <View class="flex-1 bg-bg text-fg">
-        {/* <html lang> follows the language shown (frozen language-switch spec). */}
-        <Head lang={effectiveLanguage()} />
-        <If when={screen() === "publicShare"}>
-          {() => {
-            const { PublicSharePage } = publicShareModule()!;
-            return <PublicSharePage token={decodeURIComponent(shareToken()!)} />;
-          }}
-        </If>
-        <If when={screen() === "bootstrap"}>
-          {() => {
-            const { BootstrapScreen } = bootstrapModule()!;
-            return <BootstrapScreen onFinished={() => void Promise.all([loadShell(), refreshSetup()]).then(() => { status.set("signedIn"); navigate("/", true); })} />;
-          }}
-        </If>
-        <If when={screen() === "primaryGate"}>
-          {() => {
-            const { PrimaryRepositoryGate } = gateModule()!;
-            return <PrimaryRepositoryGate onCompleted={() => void refreshSetup()} />;
-          }}
-        </If>
-        <If when={screen() === "shell"}>
-          {() => {
-            const { Shell } = shellModule()!;
-            return (
-              <View class="flex-1">
-                <If when={setup()?.runtime_state === "degraded"}>
-                  <View class="m-4">
-                    <Alert
-                      tone="warning"
-                      title={t("auth.storageRecovery.title")}
-                      action={<Button size="sm" leadingIcon="lucide/refresh-cw" label={t("auth.storageRecovery.checkAgain")} disabled={checkingSetup()} onPress={() => void refreshSetup()} />}
-                    >
-                      {t("auth.storageRecovery.description")}
-                    </Alert>
-                  </View>
-                </If>
-                <Shell path={path()} route={route()} navigate={navigate} />
-              </View>
-            );
-          }}
-        </If>
-        <If when={screen() === "register" || screen() === "login"}>
-          <View class="flex-1">
-            <If
-              when={screen() === "register"}
-              else={
-                <LoginScreen
-                  notice={notice() || undefined}
-                  onRegister={() => navigate("/register")}
-                  onSignedIn={() => void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => { notice.set(""); status.set("signedIn"); void afterSignIn(); })}
+        <View class="flex-1 bg-bg text-fg">
+          {/* <html lang> follows the language shown (frozen language-switch spec). */}
+          <Head lang={effectiveLanguage()} />
+          <If when={screen() === "publicShare"}>
+            {() => {
+              const { PublicSharePage } = publicShareModule()!;
+              return <PublicSharePage token={decodeURIComponent(shareToken()!)} />;
+            }}
+          </If>
+          <If when={screen() === "bootstrap"}>
+            {() => {
+              const { BootstrapScreen } = bootstrapModule()!;
+              return (
+                <BootstrapScreen
+                  onFinished={() =>
+                    void Promise.all([loadShell(), refreshSetup()]).then(() => {
+                      status.set("signedIn");
+                      navigate("/", true);
+                    })
+                  }
                 />
-              }
-            >
-              <RegisterScreen
-                onSignIn={() => navigate("/login")}
-                onFinished={() => void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => { status.set("signedIn"); navigate("/", true); })}
-              />
-            </If>
-            <If when={shellModule()}>
-              {(mod) => {
-                const { Warm } = mod();
-                return <Warm />;
-              }}
-            </If>
-          </View>
-        </If>
-      </View>
+              );
+            }}
+          </If>
+          <If when={screen() === "primaryGate"}>
+            {() => {
+              const { PrimaryRepositoryGate } = gateModule()!;
+              return <PrimaryRepositoryGate onCompleted={() => void refreshSetup()} />;
+            }}
+          </If>
+          <If when={screen() === "shell"}>
+            {() => {
+              const { Shell } = shellModule()!;
+              return (
+                <View class="flex-1">
+                  <If when={setup()?.runtime_state === "degraded"}>
+                    <View class="m-4">
+                      <Alert
+                        tone="warning"
+                        title={t("auth.storageRecovery.title")}
+                        action={<Button size="sm" leadingIcon="lucide/refresh-cw" label={t("auth.storageRecovery.checkAgain")} disabled={checkingSetup()} onPress={() => void refreshSetup()} />}
+                      >
+                        {t("auth.storageRecovery.description")}
+                      </Alert>
+                    </View>
+                  </If>
+                  <Shell path={path()} route={route()} navigate={navigate} />
+                </View>
+              );
+            }}
+          </If>
+          <If when={screen() === "register" || screen() === "login"}>
+            <View class="flex-1">
+              <If
+                when={screen() === "register"}
+                else={
+                  <LoginScreen
+                    notice={notice() || undefined}
+                    onRegister={() => navigate("/register")}
+                    onSignedIn={() =>
+                      void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
+                        notice.set("");
+                        status.set("signedIn");
+                        void afterSignIn();
+                      })
+                    }
+                  />
+                }
+              >
+                <RegisterScreen
+                  onSignIn={() => navigate("/login")}
+                  onFinished={() =>
+                    void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
+                      status.set("signedIn");
+                      navigate("/", true);
+                    })
+                  }
+                />
+              </If>
+              <If when={shellModule()}>
+                {(mod) => {
+                  const { Warm } = mod();
+                  return <Warm />;
+                }}
+              </If>
+            </View>
+          </If>
+        </View>
       </UIStringsContext.Provider>
     </ErrorBoundary>
   );

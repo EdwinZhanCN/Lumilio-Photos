@@ -49,7 +49,7 @@ export async function loadEventRoute(eventId: string): Promise<RoutePoint[]> {
     body: { filter: { event_id: eventId, location: WORLD }, pagination: { limit: ROUTE_LIMIT, offset: 0 }, sort_by: "date_captured", stack_mode: "expanded" } as never,
   });
   type Asset = { gps_latitude?: number; gps_longitude?: number; taken_time?: string };
-  const items = ((data as { items?: { media_item?: { primary_asset?: Asset }; stack?: { cover?: { primary_asset?: Asset } } }[] } | undefined)?.items ?? []);
+  const items = (data as { items?: { media_item?: { primary_asset?: Asset }; stack?: { cover?: { primary_asset?: Asset } } }[] } | undefined)?.items ?? [];
   return items
     .flatMap((item) => {
       const asset = item.media_item?.primary_asset ?? item.stack?.cover?.primary_asset;

@@ -14,7 +14,16 @@ async function openApp(options: Options) {
     return await open("./App.tsx", options);
   }
 }
-const person = (id: number, username: string, role: string) => ({ user_id: id, username, display_name: "", role, is_active: true, permissions: [], created_at: "2025-01-01T00:00:00Z", updated_at: "" });
+const person = (id: number, username: string, role: string) => ({
+  user_id: id,
+  username,
+  display_name: "",
+  role,
+  is_active: true,
+  permissions: [],
+  created_at: "2025-01-01T00:00:00Z",
+  updated_at: "",
+});
 
 test("a user's role saves, and resetting access shows a temporary password", async () => {
   const calls: string[] = [];

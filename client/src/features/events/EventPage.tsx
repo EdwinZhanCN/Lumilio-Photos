@@ -69,7 +69,14 @@ function EditDialog(props: { event: EventDetail; onClose: () => void; onSaved: (
       }
     >
       <View class="gap-4">
-        <Field label={t("events.edit.nameLabel")} hint={t("events.edit.nameHint")} placeholder={eventDateRange(props.event, effectiveLanguage())} value={name()} onChange={(value) => name.set(value)} onSubmit={() => void save()} />
+        <Field
+          label={t("events.edit.nameLabel")}
+          hint={t("events.edit.nameHint")}
+          placeholder={eventDateRange(props.event, effectiveLanguage())}
+          value={name()}
+          onChange={(value) => name.set(value)}
+          onSubmit={() => void save()}
+        />
         <Switch label={t("events.edit.hiddenLabel")} description={t("events.edit.hiddenHint")} checked={hidden()} onChange={(value) => hidden.set(value)} />
       </View>
     </Dialog>
@@ -83,7 +90,10 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
   // Selection corrections waiting for a confirmation or a target Event.
   const pending = signal<{ kind: "split" | "remove" | "move"; mediaIds: string[]; assetIds: string[]; done: () => void } | null>(null);
   const route = signal<RoutePoint[]>([]);
-  void loadEventRoute(props.eventId).then((points) => route.set(points), () => null);
+  void loadEventRoute(props.eventId).then(
+    (points) => route.set(points),
+    () => null,
+  );
   const load = () => {
     failure.set("");
     void getEvent(props.eventId).then(
@@ -98,7 +108,10 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
   load();
   const reloadAll = () => {
     load();
-    void loadEventRoute(props.eventId).then((points) => route.set(points), () => null);
+    void loadEventRoute(props.eventId).then(
+      (points) => route.set(points),
+      () => null,
+    );
   };
   async function setCover(mediaId: string, done: () => void) {
     try {
@@ -149,7 +162,9 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
         </View>
       </If>
       <If when={event()?.pending_rebuild}>
-        <Text accessibilityLiveRegion="polite" class="text-sm text-fg-muted">{t("events.pendingRebuild")}</Text>
+        <Text accessibilityLiveRegion="polite" class="text-sm text-fg-muted">
+          {t("events.pendingRebuild")}
+        </Text>
       </If>
       <If when={shareTooLarge()}>
         <Text class="text-sm text-fg-muted">{t("events.shareTooLarge")}</Text>

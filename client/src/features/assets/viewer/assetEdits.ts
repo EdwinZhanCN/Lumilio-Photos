@@ -7,7 +7,7 @@ export type AssetTag = components["schemas"]["AssetTagDTO"];
 /** asset_tags.source of a tag added by hand; the rest (ai, zeroshot, ...) are read-only. */
 export const isManualTag = (tag: AssetTag) => tag.source === "user";
 
-const ok = <T,>(result: { response: Response; error?: unknown; data?: T }) => {
+const ok = <T>(result: { response: Response; error?: unknown; data?: T }) => {
   if (!result.response.ok) throw result.error ?? new Error("request failed");
   return result.data as T;
 };

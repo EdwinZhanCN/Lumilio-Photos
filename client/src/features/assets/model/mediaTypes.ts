@@ -58,9 +58,7 @@ export const isPhoto = (asset: Asset): boolean => {
  */
 export const isRawPhoto = (asset: Asset): boolean => {
   const legacyRaw = (asset as Asset & { isRAW?: boolean }).isRAW === true;
-  const metadataRaw =
-    isPhotoMetadata(asset.type, asset.specific_metadata) &&
-    asset.specific_metadata?.is_raw === true;
+  const metadataRaw = isPhotoMetadata(asset.type, asset.specific_metadata) && asset.specific_metadata?.is_raw === true;
 
   return legacyRaw || metadataRaw;
 };

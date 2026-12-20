@@ -101,13 +101,7 @@ function TemplatePreview(props: { template: FrameTemplate; photo: () => { width:
   );
 }
 
-function TemplateGrid(props: {
-  activeTemplateId: () => string | null;
-  photo: () => { width: number; height: number };
-  exif: () => FrameExif;
-  src: string;
-  onSelect: (templateId: string) => void;
-}) {
+function TemplateGrid(props: { activeTemplateId: () => string | null; photo: () => { width: number; height: number }; exif: () => FrameExif; src: string; onSelect: (templateId: string) => void }) {
   return (
     <View class="gap-4">
       {FAMILY_ORDER.map((family) => (
@@ -280,8 +274,7 @@ export function FramePanel(props: {
   const chooseBackground = (kind: string) =>
     props.onChange({
       ...spec(),
-      background:
-        kind === "gradient" ? { kind: "gradient", from: "#ffffff", to: "#d4d4d4", angle: 180 } : kind === "frosted" ? { ...DEFAULT_FROSTED_BACKGROUND } : { kind: "solid", color: "#ffffff" },
+      background: kind === "gradient" ? { kind: "gradient", from: "#ffffff", to: "#d4d4d4", angle: 180 } : kind === "frosted" ? { ...DEFAULT_FROSTED_BACKGROUND } : { kind: "solid", color: "#ffffff" },
     });
   return (
     <>

@@ -20,9 +20,7 @@ export function toSelectedLogicalMedia(item: BrowseItem): SelectedLogicalMedia {
     };
   }
   const mediaItemIDs = [...new Set(item.members.map((member) => member.mediaItemId))];
-  const representativeAssetIDs = [
-    ...new Set(item.members.map((member) => member.primaryAssetId).filter(Boolean)),
-  ];
+  const representativeAssetIDs = [...new Set(item.members.map((member) => member.primaryAssetId).filter(Boolean))];
   return {
     browse_item_id: item.id,
     media_item_ids: mediaItemIDs,

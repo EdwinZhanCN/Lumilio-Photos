@@ -84,9 +84,13 @@ export function ProcessingPage() {
   const tableWidth = signal(1024);
   const stageState = (stage: ProcessingStage) =>
     (stage.failed ?? 0) > 0 ? (
-      <Badge tone="warning" icon="lucide/triangle-alert">{t("monitor.processing.state.failing")}</Badge>
+      <Badge tone="warning" icon="lucide/triangle-alert">
+        {t("monitor.processing.state.failing")}
+      </Badge>
     ) : (stage.retrying ?? 0) > 0 ? (
-      <Badge tone="warning" icon="lucide/rotate-cw">{t("monitor.processing.state.retrying", { what: stageCount(stage.unit, stage.retrying ?? 0) })}</Badge>
+      <Badge tone="warning" icon="lucide/rotate-cw">
+        {t("monitor.processing.state.retrying", { what: stageCount(stage.unit, stage.retrying ?? 0) })}
+      </Badge>
     ) : null;
   return (
     <>
@@ -131,11 +135,17 @@ export function ProcessingPage() {
                   <TableHead>
                     <TableRow header>
                       <TableHeaderCell>{t("monitor.processing.pipeline.stage")}</TableHeaderCell>
-                      <TableHeaderCell align="right" width={88}>{t("monitor.processing.pipeline.waiting")}</TableHeaderCell>
+                      <TableHeaderCell align="right" width={88}>
+                        {t("monitor.processing.pipeline.waiting")}
+                      </TableHeaderCell>
                       <If when={tableWidth() >= 384}>
-                        <TableHeaderCell align="right" width={88}>{t("monitor.processing.pipeline.running")}</TableHeaderCell>
+                        <TableHeaderCell align="right" width={88}>
+                          {t("monitor.processing.pipeline.running")}
+                        </TableHeaderCell>
                       </If>
-                      <TableHeaderCell align="right" width={88}>{t("monitor.processing.pipeline.failed")}</TableHeaderCell>
+                      <TableHeaderCell align="right" width={88}>
+                        {t("monitor.processing.pipeline.failed")}
+                      </TableHeaderCell>
                       <If when={tableWidth() >= 480}>
                         <TableHeaderCell width={120}>{t("monitor.processing.pipeline.lastActivity")}</TableHeaderCell>
                       </If>
@@ -154,11 +164,17 @@ export function ProcessingPage() {
                               <Text class="text-xs text-fg-muted">{unitLabel(stage().unit)}</Text>
                             </View>
                           </TableCell>
-                          <TableCell width={88} numeric zero={(stage().queued ?? 0) === 0}>{number(stage().queued ?? 0)}</TableCell>
+                          <TableCell width={88} numeric zero={(stage().queued ?? 0) === 0}>
+                            {number(stage().queued ?? 0)}
+                          </TableCell>
                           <If when={tableWidth() >= 384}>
-                            <TableCell width={88} numeric zero={(stage().running ?? 0) === 0}>{number(stage().running ?? 0)}</TableCell>
+                            <TableCell width={88} numeric zero={(stage().running ?? 0) === 0}>
+                              {number(stage().running ?? 0)}
+                            </TableCell>
                           </If>
-                          <TableCell width={88} numeric zero={(stage().failed ?? 0) === 0}>{number(stage().failed ?? 0)}</TableCell>
+                          <TableCell width={88} numeric zero={(stage().failed ?? 0) === 0}>
+                            {number(stage().failed ?? 0)}
+                          </TableCell>
                           <If when={tableWidth() >= 480}>
                             <TableCell width={120} muted>
                               <Timestamp value={stage().last_activity_at} />

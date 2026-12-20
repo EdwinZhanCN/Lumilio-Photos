@@ -19,7 +19,10 @@ export function RemoveRepositoryDialog(props: { row: RepositoryRow; onClose: () 
   const impactFailed = signal(false);
   const pending = signal(false);
   const failure = signal("");
-  void removalImpact(props.row.id).then((value) => impact.set(value), () => impactFailed.set(true));
+  void removalImpact(props.row.id).then(
+    (value) => impact.set(value),
+    () => impactFailed.set(true),
+  );
   const confirmed = () => typed() === props.row.name;
   async function remove() {
     if (!confirmed() || pending() || !impact()) return;
@@ -56,7 +59,16 @@ export function RemoveRepositoryDialog(props: { row: RepositoryRow; onClose: () 
     >
       <View class="gap-4">
         <If when={!impactFailed()} else={<Alert tone="danger">{t("manage.repositories.removeImpactFailed")}</Alert>}>
-          <If when={impact()} else={<View accessibilityState={{ busy: true }} class="gap-2"><Skeleton width={192} height={16} /><Skeleton width={160} height={16} /><Skeleton width={176} height={16} /></View>}>
+          <If
+            when={impact()}
+            else={
+              <View accessibilityState={{ busy: true }} class="gap-2">
+                <Skeleton width={192} height={16} />
+                <Skeleton width={160} height={16} />
+                <Skeleton width={176} height={16} />
+              </View>
+            }
+          >
             <DefinitionList
               labelWidth={176}
               items={[

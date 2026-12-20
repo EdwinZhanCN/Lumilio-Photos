@@ -11,14 +11,8 @@ const node = (over: Partial<LumenNodeFact> = {}): LumenNodeFact => ({
   ...over,
 });
 
-function facts(
-  understood: number,
-  total: number,
-  nodes: LumenNodeFact[] | "loading" | "error" = [node()],
-  coverage: "ready" | "loading" | "error" = "ready",
-): LumenFacts {
-  const items: LumenCoverage[] =
-    coverage === "ready" ? [{ capability: "semantic", understood, total }] : [];
+function facts(understood: number, total: number, nodes: LumenNodeFact[] | "loading" | "error" = [node()], coverage: "ready" | "loading" | "error" = "ready"): LumenFacts {
+  const items: LumenCoverage[] = coverage === "ready" ? [{ capability: "semantic", understood, total }] : [];
   return {
     coverage: { status: coverage, items, reindexJobs: 0 },
     nodes: {

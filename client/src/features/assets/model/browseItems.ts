@@ -1,30 +1,13 @@
 import type { Asset, StackPreview } from "../../../lib/assets";
 import type { components } from "lumilio-api";
-import type {
-  AssetGroup,
-  BrowseGroup,
-  BrowseItem,
-  BrowseMediaItem,
-  BrowseStackItem,
-  BrowseStackKind,
-  BrowseStackMemberRef,
-  BrowseItemId,
-  MediaCompositionFacts,
-  SortByType,
-} from "../types";
+import type { AssetGroup, BrowseGroup, BrowseItem, BrowseMediaItem, BrowseStackItem, BrowseStackKind, BrowseStackMemberRef, BrowseItemId, MediaCompositionFacts, SortByType } from "../types";
 import { getAssetGroupKey } from "./assetGroups";
 
 export type BrowseItemDTO = components["schemas"]["BrowseItemDTO"];
 type BrowseStackMemberDTO = components["schemas"]["BrowseStackMemberDTO"];
 type MediaCompositionDTO = components["schemas"]["MediaCompositionDTO"];
 
-const isStackAsset = (asset: Asset): boolean =>
-  Boolean(
-    asset.asset_id &&
-    asset.stack?.stack_id &&
-    asset.stack?.stack_size &&
-    asset.stack.stack_size > 1,
-  );
+const isStackAsset = (asset: Asset): boolean => Boolean(asset.asset_id && asset.stack?.stack_id && asset.stack?.stack_size && asset.stack.stack_size > 1);
 
 const preferRepresentative = (current: Asset, candidate: Asset): Asset => {
   if (!current.stack?.stack_cover && candidate.stack?.stack_cover) {
@@ -34,13 +17,8 @@ const preferRepresentative = (current: Asset, candidate: Asset): Asset => {
   return current;
 };
 
-export const resolveStackFocusAssetId = (
-  asset: Asset,
-  stack?: BrowseStackItem,
-): string | undefined => {
-  const matchedMemberId = stack?.matchedMembers.find((member) =>
-    Boolean(member.primaryAssetId),
-  )?.primaryAssetId;
+export const resolveStackFocusAssetId = (asset: Asset, stack?: BrowseStackItem): string | undefined => {
+  const matchedMemberId = stack?.matchedMembers.find((member) => Boolean(member.primaryAssetId))?.primaryAssetId;
 
   return matchedMemberId ?? asset.asset_id;
 };
@@ -57,14 +35,11 @@ const toMediaItemFromAsset = (asset: Asset): BrowseMediaItem | null => {
   };
 };
 
-export const getBrowseItemAsset = (item: BrowseItem): Asset =>
-  item.type === "stack" ? item.representative : item.asset;
+export const getBrowseItemAsset = (item: BrowseItem): Asset => (item.type === "stack" ? item.representative : item.asset);
 
-export const getBrowseItemAssetId = (item: BrowseItem): string | undefined =>
-  getBrowseItemAsset(item).asset_id;
+export const getBrowseItemAssetId = (item: BrowseItem): string | undefined => getBrowseItemAsset(item).asset_id;
 
-export const flattenBrowseGroupsToAssets = (groups?: BrowseGroup[]): Asset[] =>
-  flattenBrowseGroups(groups).map(getBrowseItemAsset);
+export const flattenBrowseGroupsToAssets = (groups?: BrowseGroup[]): Asset[] => flattenBrowseGroups(groups).map(getBrowseItemAsset);
 
 export const flattenBrowseGroups = (groups?: BrowseGroup[]): BrowseItem[] => {
   if (!groups || groups.length === 0) return [];
@@ -84,8 +59,7 @@ export const dedupeBrowseItemsById = (items: BrowseItem[]): BrowseItem[] => {
   return deduped;
 };
 
-export const findBrowseItemById = (items: BrowseItem[], itemId: string): BrowseItem | undefined =>
-  items.find((item) => item.id === itemId);
+export const findBrowseItemById = (items: BrowseItem[], itemId: string): BrowseItem | undefined => items.find((item) => item.id === itemId);
 
 export const findBrowseItemIndexByAssetId = (items: BrowseItem[], assetId: string): number =>
   items.findIndex((item) => {
@@ -97,16 +71,10 @@ export const findBrowseItemIndexByAssetId = (items: BrowseItem[], assetId: strin
       return true;
     }
 
-    return (
-      item.assets.some((a) => a.asset_id === assetId) ||
-      item.members.some((member) => member.primaryAssetId === assetId)
-    );
+    return item.assets.some((a) => a.asset_id === assetId) || item.members.some((member) => member.primaryAssetId === assetId);
   });
 
-export const resolveSelectedBrowseItems = (
-  selectedIds: Iterable<string>,
-  items: BrowseItem[],
-): BrowseItem[] => {
+export const resolveSelectedBrowseItems = (selectedIds: Iterable<string>, items: BrowseItem[]): BrowseItem[] => {
   const browseItemsById = new Map<BrowseItemId, BrowseItem>();
 
   items.forEach((item) => {
@@ -125,11 +93,7 @@ export interface BrowseSelectionResolveOptions {
   stackMode?: BrowseSelectionResolveMode;
 }
 
-export const resolveBrowseSelectedAssetIds = (
-  selectedIds: Iterable<string>,
-  items: BrowseItem[],
-  options: BrowseSelectionResolveOptions = {},
-): string[] => {
+export const resolveBrowseSelectedAssetIds = (selectedIds: Iterable<string>, items: BrowseItem[], options: BrowseSelectionResolveOptions = {}): string[] => {
   const stackMode = options.stackMode ?? "visible";
   const seen = new Set<string>();
   const resolved: string[] = [];
@@ -155,11 +119,9 @@ export const resolveBrowseSelectedAssetIds = (
   return resolved;
 };
 
-const stackKindFromPreview = (stack?: StackPreview | null): BrowseStackKind =>
-  stack?.stack_kind === "burst" ? "burst" : "manual";
+const stackKindFromPreview = (stack?: StackPreview | null): BrowseStackKind => (stack?.stack_kind === "burst" ? "burst" : "manual");
 
-const memberRefFromAsset = (asset: Asset): BrowseStackMemberRef[] =>
-  asset.asset_id ? [{ mediaItemId: asset.asset_id, primaryAssetId: asset.asset_id }] : [];
+const memberRefFromAsset = (asset: Asset): BrowseStackMemberRef[] => (asset.asset_id ? [{ mediaItemId: asset.asset_id, primaryAssetId: asset.asset_id }] : []);
 
 export const createBrowseGroupsFromAssetGroups = (groups?: AssetGroup[]): BrowseGroup[] => {
   if (!groups || groups.length === 0) return [];
@@ -204,10 +166,7 @@ export const createBrowseGroupsFromAssetGroups = (groups?: AssetGroup[]): Browse
       existingItem.assets = [...existingItem.assets, asset];
       if (asset.asset_id) {
         existingItem.members = [...existingItem.members, ...memberRefFromAsset(asset)];
-        existingItem.matchedMembers = [
-          ...existingItem.matchedMembers,
-          ...memberRefFromAsset(asset),
-        ];
+        existingItem.matchedMembers = [...existingItem.matchedMembers, ...memberRefFromAsset(asset)];
       }
       const nextRepresentative = preferRepresentative(existingItem.representative, asset);
       if (nextRepresentative === existingItem.representative) {
@@ -233,19 +192,12 @@ export const createBrowseGroupsFromAssetGroups = (groups?: AssetGroup[]): Browse
   return browseGroups.filter((group) => group.items.length > 0);
 };
 
-export const createBrowseGroupsFromAssets = (assets?: Asset[], key = "flat:all"): BrowseGroup[] =>
-  createBrowseGroupsFromAssetGroups(assets && assets.length > 0 ? [{ key, assets }] : []);
+export const createBrowseGroupsFromAssets = (assets?: Asset[], key = "flat:all"): BrowseGroup[] => createBrowseGroupsFromAssetGroups(assets && assets.length > 0 ? [{ key, assets }] : []);
 
 const toStackMemberRefs = (members?: BrowseStackMemberDTO[] | null): BrowseStackMemberRef[] =>
-  (members ?? []).flatMap((member) =>
-    member.media_item_id && member.primary_asset_id
-      ? [{ mediaItemId: member.media_item_id, primaryAssetId: member.primary_asset_id }]
-      : [],
-  );
+  (members ?? []).flatMap((member) => (member.media_item_id && member.primary_asset_id ? [{ mediaItemId: member.media_item_id, primaryAssetId: member.primary_asset_id }] : []));
 
-const toCompositionFacts = (
-  composition?: MediaCompositionDTO | null,
-): MediaCompositionFacts | undefined =>
+const toCompositionFacts = (composition?: MediaCompositionDTO | null): MediaCompositionFacts | undefined =>
   composition
     ? {
         componentCount: composition.component_count ?? 1,
@@ -256,9 +208,7 @@ const toCompositionFacts = (
       }
     : undefined;
 
-export const createBrowseItemsFromBrowseItemDTOs = (
-  dtoItems?: BrowseItemDTO[] | null,
-): BrowseItem[] => {
+export const createBrowseItemsFromBrowseItemDTOs = (dtoItems?: BrowseItemDTO[] | null): BrowseItem[] => {
   if (!dtoItems || dtoItems.length === 0) return [];
 
   const items: BrowseItem[] = [];
@@ -308,10 +258,7 @@ export const createBrowseItemsFromBrowseItemDTOs = (
   return items;
 };
 
-export const createBrowseGroupsFromBrowseItemDTOs = (
-  dtoItems?: BrowseItemDTO[] | null,
-  key = "flat:all",
-): BrowseGroup[] => {
+export const createBrowseGroupsFromBrowseItemDTOs = (dtoItems?: BrowseItemDTO[] | null, key = "flat:all"): BrowseGroup[] => {
   const items = createBrowseItemsFromBrowseItemDTOs(dtoItems);
   return items.length > 0 ? [{ key, items }] : [];
 };
@@ -322,11 +269,7 @@ export const createBrowseGroupsFromBrowseItemDTOs = (
  * through `asset_id` would drop or duplicate rows. Grouping keys come from the
  * representative's date, but row identity stays `BrowseItem.id`.
  */
-export const groupBrowseItemsBySort = (
-  items: BrowseItem[],
-  sortBy: SortByType,
-  now: Date = new Date(),
-): BrowseGroup[] => {
+export const groupBrowseItemsBySort = (items: BrowseItem[], sortBy: SortByType, now: Date = new Date()): BrowseGroup[] => {
   if (items.length === 0) return [];
 
   const groups: BrowseGroup[] = [];
@@ -361,31 +304,22 @@ export const mergeAdjacentBrowseGroups = (...groupCollections: BrowseGroup[][]):
   return merged;
 };
 
-export const browseGroupsFromQueryLikePage = (params: {
-  items?: BrowseItemDTO[] | null;
-  sortBy: SortByType;
-}): BrowseGroup[] => {
+export const browseGroupsFromQueryLikePage = (params: { items?: BrowseItemDTO[] | null; sortBy: SortByType }): BrowseGroup[] => {
   const fromDto = createBrowseItemsFromBrowseItemDTOs(params.items);
   return groupBrowseItemsBySort(fromDto, params.sortBy);
 };
 
-export const browseGroupsFromSearchTop = (params: {
-  topItems?: BrowseItemDTO[] | null;
-}): BrowseGroup[] => {
+export const browseGroupsFromSearchTop = (params: { topItems?: BrowseItemDTO[] | null }): BrowseGroup[] => {
   const fromDto = createBrowseItemsFromBrowseItemDTOs(params.topItems);
   return fromDto.length > 0 ? [{ key: "search:top_results", items: fromDto }] : [];
 };
 
-export const browseGroupsFromSearchResultsPage = (params: {
-  resultItems?: BrowseItemDTO[] | null;
-}): BrowseGroup[] => {
+export const browseGroupsFromSearchResultsPage = (params: { resultItems?: BrowseItemDTO[] | null }): BrowseGroup[] => {
   const fromDto = createBrowseItemsFromBrowseItemDTOs(params.resultItems);
   return fromDto.length > 0 ? [{ key: "search:results", items: fromDto }] : [];
 };
 
-export const countLoadedBrowseRowsFromPage = (params: {
-  items?: BrowseItemDTO[] | null;
-}): number => {
+export const countLoadedBrowseRowsFromPage = (params: { items?: BrowseItemDTO[] | null }): number => {
   const fromDto = createBrowseItemsFromBrowseItemDTOs(params.items);
   return fromDto.length;
 };

@@ -39,7 +39,9 @@ function NavRow(props: { target: NavKey; label: string; active: boolean; navigat
       feedback="none"
       class={`group relative h-8 flex-row items-center gap-2.5 rounded-md px-2 ${motion.colors} active:bg-active ${props.active ? "bg-accent-soft" : "hover:bg-hover"}`}
     >
-      <If when={props.active}><View class="absolute -left-2 top-1.5 h-5 w-0.5 rounded-sm bg-accent" /></If>
+      <If when={props.active}>
+        <View class="absolute -left-2 top-1.5 h-5 w-0.5 rounded-sm bg-accent" />
+      </If>
       <View class={props.active ? "text-accent-text" : "text-fg-muted group-hover:text-fg"}>
         <Icon name={icon} />
       </View>
@@ -53,9 +55,7 @@ const NavLabel = (props: { children: string }) => <LabelText class="px-2 pb-1 pt
 export function SideBar(props: { pathname: string; navigate: (path: string) => void; isAdmin: boolean }) {
   // A component body runs once: read the path and the labels where they are
   // shown, so a navigation or a language change updates the rows.
-  const row = (key: NavKey) => (
-    <NavRow target={key} label={labels()[key]} active={activeNavKey(props.pathname) === key} navigate={props.navigate} />
-  );
+  const row = (key: NavKey) => <NavRow target={key} label={labels()[key]} active={activeNavKey(props.pathname) === key} navigate={props.navigate} />;
   return (
     <View web={{ element: "nav" }} accessibilityLabel={t("shell.nav.label")} class="h-full w-56 border-r border-sidebar-border bg-sidebar">
       <Link href="/" label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class="h-12 flex-row items-center gap-2 px-4">

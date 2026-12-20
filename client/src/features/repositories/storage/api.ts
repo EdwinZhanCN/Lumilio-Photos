@@ -98,11 +98,7 @@ export async function assessOpen(directoryName: string): Promise<Assessment> {
 }
 
 /** Opens or resolves a candidate under the review's consent (web/'s candidate mutations). */
-export async function decideCandidate(
-  directoryName: string,
-  action: CandidateAction,
-  consent: { assessmentToken?: string; acknowledgedRisks?: readonly string[] },
-): Promise<{ id?: string }> {
+export async function decideCandidate(directoryName: string, action: CandidateAction, consent: { assessmentToken?: string; acknowledgedRisks?: readonly string[] }): Promise<{ id?: string }> {
   const consentBody = {
     directory_name: directoryName,
     assessment_token: consent.assessmentToken,
@@ -131,7 +127,10 @@ export async function cancelScan(repositoryId: string): Promise<void> {
   const { data } = await api.GET("/api/v1/storage/repositories/{id}/verifications/latest", { params: { path: { id: repositoryId } } });
   const run = data as Schemas["RepositoryScanRunDTO"] | undefined;
   if (!run?.operation_id || !ACTIVE_VERIFICATION_STATUSES.has(run.status ?? "")) throw new Error("No active verification operation.");
-  const { error, response } = await api.POST("/api/v1/storage/repositories/{id}/verifications/{operation_id}/cancel" as never, { params: { path: { id: repositoryId, operation_id: run.operation_id } } } as never);
+  const { error, response } = await api.POST(
+    "/api/v1/storage/repositories/{id}/verifications/{operation_id}/cancel" as never,
+    { params: { path: { id: repositoryId, operation_id: run.operation_id } } } as never,
+  );
   if (!(response as Response).ok) throw error ?? new Error("cancel failed");
 }
 

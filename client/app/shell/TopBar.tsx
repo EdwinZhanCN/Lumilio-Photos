@@ -17,13 +17,7 @@ import { MessageCenter } from "./MessageCenter";
 import { isMusicPath, searchTarget } from "./searchTarget";
 import { registerShortcuts } from "../../src/lib/shortcuts";
 
-export function TopBar(props: {
-  path: string;
-  title: (key: ReturnType<typeof activeNavKey>) => string;
-  navigate: (path: string) => void;
-  narrow?: boolean;
-  onOpenMenu?: () => void;
-}) {
+export function TopBar(props: { path: string; title: (key: ReturnType<typeof activeNavKey>) => string; navigate: (path: string) => void; narrow?: boolean; onOpenMenu?: () => void }) {
   const pathname = () => props.path.split(/[?#]/)[0];
   const searchExpanded = signal(false);
   // web/'s TopSearch: ⌘K / Ctrl+K focuses the island (its search, or the
@@ -47,7 +41,7 @@ export function TopBar(props: {
   const searchable = () => pathname() === "/" || pathname().startsWith("/assets") || isMusicPath(pathname());
   const urlQuery = () => new URLSearchParams(search()).get("q") ?? "";
   // The field shows the page's query, and follows it when the URL changes.
-  const value = linkedSignal(() => searchable() ? urlQuery() : "");
+  const value = linkedSignal(() => (searchable() ? urlQuery() : ""));
   const searchLabel = () => (isMusicPath(pathname()) ? t("shell.search.music") : t("shell.search.assets"));
   const submitSearch = (query: string) => {
     props.navigate(searchTarget(pathname(), search(), query));
@@ -81,7 +75,11 @@ export function TopBar(props: {
                   const last = i === list.length - 1;
                   return (
                     <View class="min-w-0 flex-row items-center gap-1">
-                      {i > 0 ? <View accessibilityElementsHidden class="text-fg-subtle"><Icon name="lucide/chevron-right" size={14} /></View> : null}
+                      {i > 0 ? (
+                        <View accessibilityElementsHidden class="text-fg-subtle">
+                          <Icon name="lucide/chevron-right" size={14} />
+                        </View>
+                      ) : null}
                       {crumb.to && !last ? (
                         <TextLink href={crumb.to!} label={crumb.label} tone="subtle" onPress={() => props.navigate(crumb.to!)} />
                       ) : (
@@ -96,10 +94,7 @@ export function TopBar(props: {
             )}
           </View>
         </If>
-        <If
-          when={islandOpen()}
-          else={<IconButton size="sm" label={searchLabel()} icon={<Icon name="lucide/search" />} onPress={() => searchExpanded.set(true)} />}
-        >
+        <If when={islandOpen()} else={<IconButton size="sm" label={searchLabel()} icon={<Icon name="lucide/search" />} onPress={() => searchExpanded.set(true)} />}>
           <If when={props.narrow} else={<IslandSlot class="w-90 max-w-full">{renderIsland()}</IslandSlot>}>
             <View class="min-w-0 flex-1 flex-row items-center gap-1">
               <IslandSlot class="min-w-0 flex-1">{renderIsland()}</IslandSlot>

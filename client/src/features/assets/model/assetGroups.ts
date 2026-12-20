@@ -77,9 +77,7 @@ const buildDateGroupKey = (assetDate: Date, now: Date, offsetMinutes?: number): 
   const today = createBoundaryDate(nowParts, useUTC);
   const yesterday = addDays(today, -1, useUTC);
   const thisWeekStart = addDays(today, -nowParts.weekday, useUTC);
-  const thisMonthStart = useUTC
-    ? new Date(Date.UTC(nowParts.year, nowParts.month - 1, 1))
-    : new Date(nowParts.year, nowParts.month - 1, 1);
+  const thisMonthStart = useUTC ? new Date(Date.UTC(nowParts.year, nowParts.month - 1, 1)) : new Date(nowParts.year, nowParts.month - 1, 1);
   const assetStamp = assetDay.getTime();
 
   switch (true) {
@@ -92,29 +90,18 @@ const buildDateGroupKey = (assetDate: Date, now: Date, offsetMinutes?: number): 
     case assetStamp >= thisMonthStart.getTime():
       return "date:this_month";
     default:
-      return `date:month:${assetParts.year.toString().padStart(4, "0")}-${assetParts.month
-        .toString()
-        .padStart(2, "0")}`;
+      return `date:month:${assetParts.year.toString().padStart(4, "0")}-${assetParts.month.toString().padStart(2, "0")}`;
   }
 };
 
-export const getAssetGroupKey = (
-  asset: Asset,
-  sortBy: SortByType,
-  now: Date = new Date(),
-): string => {
+export const getAssetGroupKey = (asset: Asset, sortBy: SortByType, now: Date = new Date()): string => {
   const sortDate = getSortDate(asset, sortBy);
-  const captureOffsetMinutes =
-    sortBy === "date_captured" ? asset.capture_offset_minutes : undefined;
+  const captureOffsetMinutes = sortBy === "date_captured" ? asset.capture_offset_minutes : undefined;
 
   return buildDateGroupKey(sortDate, now, captureOffsetMinutes);
 };
 
-export const groupAssetsBySort = (
-  assets: Asset[],
-  sortBy: SortByType,
-  now: Date = new Date(),
-): AssetGroup[] => {
+export const groupAssetsBySort = (assets: Asset[], sortBy: SortByType, now: Date = new Date()): AssetGroup[] => {
   if (assets.length === 0) {
     return [];
   }
@@ -165,8 +152,7 @@ export const flattenAssetGroups = (groups?: AssetGroup[]): Asset[] => {
   return groups.flatMap((group) => group.assets);
 };
 
-export const findAssetIndex = (assets: Asset[], assetId: string): number =>
-  assets.findIndex((asset) => asset.asset_id === assetId);
+export const findAssetIndex = (assets: Asset[], assetId: string): number => assets.findIndex((asset) => asset.asset_id === assetId);
 
 /**
  * The device's time zone. web/ asks `Intl.DateTimeFormat().resolvedOptions()`,

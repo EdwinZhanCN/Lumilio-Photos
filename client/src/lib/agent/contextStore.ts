@@ -46,9 +46,7 @@ export function exclude(id: string) {
 }
 
 /** The chips both composers show: what the next send carries. */
-export const activeContext = computed(() =>
-  [...contributions().values()].filter((item) => item.assetIds.length && !excluded().has(item.id)),
-);
+export const activeContext = computed(() => [...contributions().values()].filter((item) => item.assetIds.length && !excluded().has(item.id)));
 
 export function snapshotForSend() {
   return untracked(activeContext).map(({ type, label, assetIds }) => ({ type, label, asset_ids: [...assetIds] }));

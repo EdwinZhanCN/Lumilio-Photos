@@ -19,7 +19,10 @@ function EventPicker(props: { excludeId: string; multi: boolean; selected: strin
   const events = signal<EventSummary[] | null>(null);
   const failed = signal(false);
   const search = signal("");
-  void listEvents(true).then((page) => events.set(page.events), () => failed.set(true));
+  void listEvents(true).then(
+    (page) => events.set(page.events),
+    () => failed.set(true),
+  );
   const titleOf = (event: EventSummary) => eventTitle(event, effectiveLanguage(), t("events.undated"));
   const options = computed(() => {
     const needle = search().trim().toLowerCase();

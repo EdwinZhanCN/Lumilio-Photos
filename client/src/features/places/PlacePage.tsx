@@ -9,11 +9,11 @@ import { listPlaces, placeQualifier, type Place } from "./api";
 
 export function PlacePage(props: { placeKey: string; path: string; assetId?: string; navigate: (path: string, replace?: boolean) => void }) {
   const place = signal<Place | null>(null);
-  void listPlaces(0, 500).then((page) => place.set(page.places.find((p) => p.place_key === props.placeKey) ?? null), () => null);
-  useBreadcrumbs(() => [
-    { label: t("shell.nav.places"), to: "/collections/places" },
-    { label: place()?.name || t("shell.nav.places") },
-  ]);
+  void listPlaces(0, 500).then(
+    (page) => place.set(page.places.find((p) => p.place_key === props.placeKey) ?? null),
+    () => null,
+  );
+  useBreadcrumbs(() => [{ label: t("shell.nav.places"), to: "/collections/places" }, { label: place()?.name || t("shell.nav.places") }]);
   return (
     <AssetsPage
       path={props.path}
@@ -29,12 +29,20 @@ export function PlacePage(props: { placeKey: string; path: string; assetId?: str
             </View>
             {place() && placeQualifier(place()!) ? <Text class="text-sm text-fg-muted">{placeQualifier(place()!)}</Text> : null}
           </View>
-          <Button variant="ghost" size="sm" leadingIcon="lucide/map" label={t("collections.places.showOnMap")} onPress={() => {
-            const current = place();
-            props.navigate(current?.centroid_latitude != null && current.centroid_longitude != null
-              ? `/collections/map?lat=${current.centroid_latitude}&lng=${current.centroid_longitude}&zoom=12`
-              : "/collections/map");
-          }} />
+          <Button
+            variant="ghost"
+            size="sm"
+            leadingIcon="lucide/map"
+            label={t("collections.places.showOnMap")}
+            onPress={() => {
+              const current = place();
+              props.navigate(
+                current?.centroid_latitude != null && current.centroid_longitude != null
+                  ? `/collections/map?lat=${current.centroid_latitude}&lng=${current.centroid_longitude}&zoom=12`
+                  : "/collections/map",
+              );
+            }}
+          />
         </View>
       )}
     />

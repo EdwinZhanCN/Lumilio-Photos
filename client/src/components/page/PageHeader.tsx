@@ -33,18 +33,10 @@ export function PageHeader(props: PageHeaderProps) {
         <View class="min-w-0 flex-row items-baseline gap-2">
           <Heading level={1}>{props.title}</Heading>
           <If when={props.count !== undefined}>
-            <Text class="shrink-0 tabular-nums text-sm text-fg-muted">
-              {props.count!.toLocaleString()}
-            </Text>
+            <Text class="shrink-0 tabular-nums text-sm text-fg-muted">{props.count!.toLocaleString()}</Text>
           </If>
         </View>
-        <If when={Boolean(props.facts)}>
-          {typeof props.facts === "string" ? (
-            <Text class="text-sm text-fg-muted">{props.facts}</Text>
-          ) : (
-            props.facts
-          )}
-        </If>
+        <If when={Boolean(props.facts)}>{typeof props.facts === "string" ? <Text class="text-sm text-fg-muted">{props.facts}</Text> : props.facts}</If>
       </View>
       <If when={Boolean(props.actions)}>
         <View class="max-w-full shrink-0 flex-row flex-wrap items-center gap-1.5">{props.actions}</View>
