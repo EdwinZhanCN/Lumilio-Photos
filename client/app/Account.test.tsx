@@ -61,6 +61,8 @@ test("the profile saves, Security shows MFA, and a password change signs out", a
   // web/'s PasswordDialog: Change opens it, and it leads to the change.
   await app.press("label:Change");
   await app.press("role:dialog >> label:Change password");
+  // The dialog goes away first, then the page changes.
+  await app.waitFor("label:Current password");
   await app.type("label:Current password", "old-Password1");
   await app.type("label:New password", "New-Password-2");
   await app.type("label:Confirm new password", "New-Password-3");

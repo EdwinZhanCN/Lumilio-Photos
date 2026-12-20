@@ -6,7 +6,7 @@
 // enabling or disabling it, Passkeys lists and changes them. The photo is
 // chosen on the Assets wall, as an album cover is; the role's View
 // permissions opens PermissionsDialog.
-import { effect, signal, Text, untracked, View } from "nsh";
+import { cleanup, effect, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Field } from "lumilio-ui";
 import { Avatar } from "lumilio-ui/controls";
@@ -25,6 +25,9 @@ import { passkeySupportMessage, passkeySupportReason, type PasskeySupportReason 
 import { PermissionsDialog } from "./PermissionsDialog";
 
 type MFAStatus = { totp_enabled: boolean; passkey_count: number; recovery_codes_remaining: number };
+
+/** How long a closed dialog may take to report that it went away (its fade is 350 ms on the web). */
+const LEAVE_AFTER_MS = 700;
 
 /** web/'s DISPLAY_NAME_MAX_LENGTH. */
 const DISPLAY_NAME_MAX_LENGTH = 64;
@@ -177,17 +180,23 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
   // Both lead into the sign-in screens, which take the whole window. The
   // dialog goes away first and the page changes once it is gone: closed in
   // the moment the Shell hides its page, a dialog could stay behind on the
-  // web, unseen but still a dialog.
+  // web, unseen but still a dialog. Where no dismissal is reported (nsh's
+  // headless runner reports none for a dialog the app closed), the page
+  // changes after the fade anyway.
   let leavingTo: string | null = null;
-  const leave = (path: string) => {
-    leavingTo = path;
-    close();
-  };
+  let fallback: ReturnType<typeof setTimeout> | undefined;
   const closed = () => {
+    clearTimeout(fallback);
     const path = leavingTo;
     leavingTo = null;
     if (path) queueMicrotask(() => props.navigate(path));
   };
+  const leave = (path: string) => {
+    leavingTo = path;
+    close();
+    fallback = setTimeout(closed, LEAVE_AFTER_MS);
+  };
+  cleanup(() => clearTimeout(fallback));
   const failedBadge = () => <Badge tone="danger" variant="plain" icon="lucide/triangle-alert">{t("common.error")}</Badge>;
   const enabledBadge = () => <Badge variant="plain" icon="lucide/check">{t("settings.account.mfa.enabledBadge")}</Badge>;
   const quiet = (text: string) => <Text class="text-xs text-fg-muted">{text}</Text>;
