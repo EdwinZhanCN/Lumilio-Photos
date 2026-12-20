@@ -18982,16 +18982,6 @@
                         },
                         "description": "Unauthorized"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -19146,16 +19136,6 @@
                             }
                         },
                         "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -19552,16 +19532,6 @@
                             }
                         },
                         "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -20183,16 +20153,6 @@
                         },
                         "description": "Bad Request"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -20389,16 +20349,6 @@
                             }
                         },
                         "description": "Authentication required"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -21580,16 +21530,6 @@
                         },
                         "description": "Unauthorized"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -22128,16 +22068,6 @@
                             }
                         },
                         "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -22749,16 +22679,6 @@
                         },
                         "description": "Authentication required"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -22882,16 +22802,6 @@
                         },
                         "description": "Authentication required"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -22967,16 +22877,6 @@
                             }
                         },
                         "description": "Bad Request"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -23275,16 +23175,6 @@
                         },
                         "description": "Authentication required"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -23524,16 +23414,6 @@
                         },
                         "description": "Authentication required"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -23639,16 +23519,6 @@
                             }
                         },
                         "description": "Authentication required"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -24536,16 +24406,6 @@
                         },
                         "description": "Authentication required"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -24681,16 +24541,6 @@
                         },
                         "description": "Authentication required"
                     },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -24805,16 +24655,6 @@
                             }
                         },
                         "description": "Authentication required"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -24938,16 +24778,6 @@
                             }
                         },
                         "description": "Authentication required"
-                    },
-                    "403": {
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {

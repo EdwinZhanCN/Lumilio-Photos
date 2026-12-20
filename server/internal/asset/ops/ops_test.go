@@ -323,7 +323,7 @@ func TestAccessOrder(t *testing.T) {
 			if err := r.call(f, nobody, a1); problemCode(t, err) != problem.AuthAuthenticationRequired {
 				t.Errorf("anonymous: %v", err)
 			}
-			if err := r.call(f, other, a1); problemCode(t, err) != problem.AuthPermissionDenied {
+			if err := r.call(f, other, a1); problemCode(t, err) != problem.OutOfScope {
 				t.Errorf("another user: %v", err)
 			}
 			if len(f.calls) != 0 {

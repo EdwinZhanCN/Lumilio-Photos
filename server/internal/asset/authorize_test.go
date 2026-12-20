@@ -8,7 +8,7 @@ import (
 	"lumilio.dev/server/internal/kernel/problem"
 )
 
-// The order of the old ownerAccess: nobody is 401, a stranger is 403, the
+// Nobody is 401, a stranger is auth/out-of-scope (404, as an unknown id), the
 // owner and an administrator get the Asset's own partition.
 func TestAuthorize(t *testing.T) {
 	const alice, bob = owner.UserID(1), owner.UserID(2)
@@ -21,7 +21,7 @@ func TestAuthorize(t *testing.T) {
 	}{
 		{"nobody", Caller{}, problem.AuthAuthenticationRequired, "authentication required", 0},
 		{"nobody with an id and admin flag", Caller{User: alice, Admin: true}, problem.AuthAuthenticationRequired, "authentication required", 0},
-		{"stranger", Caller{User: bob, Signed: true}, problem.AuthPermissionDenied, "access denied", 0},
+		{"stranger", Caller{User: bob, Signed: true}, problem.OutOfScope, "another user's resource", 0},
 		{"owner", Caller{User: alice, Signed: true}, "", "", alice},
 		{"administrator", Caller{User: bob, Signed: true, Admin: true}, "", "", alice},
 		{"owner administrator", Caller{User: alice, Signed: true, Admin: true}, "", "", alice},

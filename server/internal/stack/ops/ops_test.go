@@ -117,7 +117,7 @@ func TestReadsAreAuthorizedAgainstTheAssetsOwner(t *testing.T) {
 			t.Errorf("read %d ran in scope %v, want alice's", i, sc)
 		}
 	}
-	if _, err := s.Stack(nil, dl, asUser(bob), a1); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.Stack(nil, dl, asUser(bob), a1); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if _, err := s.Stack(nil, dl, asset.Caller{}, a1); code(t, err) != problem.AuthAuthenticationRequired {
@@ -126,7 +126,7 @@ func TestReadsAreAuthorizedAgainstTheAssetsOwner(t *testing.T) {
 	if _, err := s.Stack(nil, dl, asUser(alice), unknown); code(t, err) != problem.AboutNotFound {
 		t.Errorf("an unknown asset: %v", err)
 	}
-	if _, err := s.MediaItem(nil, dl, asUser(bob), a1); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.MediaItem(nil, dl, asUser(bob), a1); code(t, err) != problem.OutOfScope {
 		t.Errorf("media item of another user's asset: %v", err)
 	}
 	for _, anyState := range f.sawAnyState {
@@ -163,7 +163,7 @@ func TestCreateChecksEveryAssetBeforeWriting(t *testing.T) {
 	f.owners[id.Nth(3)] = bob
 	s := svc(f)
 
-	if _, err := s.Create(dl, asUser(alice), []id.ID{a1, id.Nth(3)}); code(t, err) != problem.AuthPermissionDenied {
+	if _, err := s.Create(dl, asUser(alice), []id.ID{a1, id.Nth(3)}); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user's asset: %v", err)
 	}
 	if _, err := s.Create(dl, asUser(alice), []id.ID{a1, unknown}); code(t, err) != problem.AboutNotFound {
@@ -240,7 +240,7 @@ func TestRemoveAnswersSuccessWhateverWasThere(t *testing.T) {
 	if u, one := f.scopes[0].User(); !one || u != alice {
 		t.Errorf("scope %v", f.scopes[0])
 	}
-	if err := s.Remove(dl, asUser(bob), a1); code(t, err) != problem.AuthPermissionDenied {
+	if err := s.Remove(dl, asUser(bob), a1); code(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if err := s.Remove(dl, asUser(alice), unknown); code(t, err) != problem.AboutNotFound {
