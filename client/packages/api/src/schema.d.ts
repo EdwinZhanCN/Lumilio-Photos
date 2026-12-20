@@ -12804,6 +12804,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/shares/{token}/assets/{assetId}/web-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download public share asset web version
+         * @description Serve the web version of an asset that belongs to this share as a download: a photo's large WebP, a video's web MP4, an audio's web MP3. Requires allow_download; include_originals is not needed. An asset whose web version has not been produced answers 404: the original is never served in its place.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Share token */
+                    token: string;
+                    /** @description Asset ID */
+                    assetId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web version file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "audio/mpeg": string;
+                        "image/webp": string;
+                        "video/mp4": string;
+                    };
+                };
+                /** @description Downloads are not enabled for this share */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not found, or the asset has no web version yet */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/shares/{token}/assets/{assetId}/web-video": {
         parameters: {
             query?: never;
@@ -12887,7 +12951,7 @@ export interface paths {
         put?: never;
         /**
          * Download public share
-         * @description Serve the share's original files (optionally scoped to a subset via asset_ids) as a zip archive. Requires allow_download and include_originals to both be enabled.
+         * @description Serve the share's files (optionally scoped to a subset via asset_ids) as a zip archive. version picks what it holds: original (requires allow_download and include_originals) or web (requires allow_download): each asset's web version, as the web-version operation serves it. An asset whose web version has not been produced is left out of the archive, never replaced by its original. Without version the archive holds the originals when the share includes them and the web versions otherwise. No file to hold answers 404.
          */
         post: {
             parameters: {
@@ -12914,7 +12978,16 @@ export interface paths {
                         "application/zip": string;
                     };
                 };
-                /** @description Original downloads are not enabled for this share */
+                /** @description Unknown version */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Downloads, or original downloads, are not enabled for this share */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -20382,6 +20455,11 @@ export interface components {
         };
         PublicShareDownloadRequestDTO: {
             asset_ids?: string[];
+            /**
+             * @description What the archive holds: the originals or the web versions. Omitted: the originals when the share includes them, else the web versions.
+             * @enum {string}
+             */
+            version?: "original" | "web";
         };
         PublicShareMetadataDTO: {
             allow_download: boolean;
@@ -20392,7 +20470,7 @@ export interface components {
             description?: string;
             /** Format: date-time */
             expires_at: string;
-            /** @description Whether original downloads are available; the original and download operations require both this and allow_download. A policy flag, not sensitive. */
+            /** @description Whether original downloads are available; the original operation and a download of originals require both this and allow_download. With allow_download alone, downloads hold web versions. A policy flag, not sensitive. */
             include_originals: boolean;
             title: string;
         };

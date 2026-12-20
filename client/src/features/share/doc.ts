@@ -23,8 +23,12 @@
  * {@link createShareLink}, {@link shareEvent}, {@link listShareLinks},
  * {@link extendShareLink}, {@link revokeShareLink}, {@link deleteShareLink},
  * {@link loadPublicShare} and {@link loadPublicAssets}. The public page lays its
- * assets out in {@link justifiedRows}; its Download, offered when the link
- * allows downloads and originals, posts for the archive of originals.
+ * assets out in {@link justifiedRows}. Its downloads follow
+ * {@link shareDownloads}: a link that allows downloads and includes
+ * originals hands out originals (one by one and as an archive); one that
+ * allows downloads without originals hands out the web versions the Server
+ * made (a photo's WebP, a video's MP4, an audio's MP3), and an Asset without
+ * one is left out, never replaced by its original.
  *
  * @module
  */
@@ -33,5 +37,6 @@ import type { ShareDialog } from "./ShareDialog";
 import type { SharedLinksPage } from "./SharedLinksPage";
 import type { justifiedRows } from "./justifiedRows";
 import type { createShareLink, deleteShareLink, extendShareLink, listShareLinks, loadPublicAssets, loadPublicShare, revokeShareLink, shareEvent, shareLinkState } from "./api";
+import type { shareDownloads } from "./downloads";
 
 export {};

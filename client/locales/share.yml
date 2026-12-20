@@ -32,6 +32,9 @@ _version: 2
 "share.create.fields.expiry.label":
   en: "Expires in"
   zh: "有效期"
+"share.create.fields.includeOriginals.description":
+  en: "When off, people with the link download web versions instead of the originals."
+  zh: "关闭时，拿到链接的人下载的是网页版本，而不是原图。"
 "share.create.fields.includeOriginals.label":
   en: "Include originals"
   zh: "包含原图"
@@ -188,12 +191,18 @@ _version: 2
 "share.public.header.downloadError":
   en: "Download failed. Please try again."
   zh: "下载失败，请重试。"
+"share.public.header.downloadWebVersions":
+  en: "Download web versions"
+  zh: "下载网页版本"
 "share.public.header.expires":
   en: "This link expires on %{date}."
   zh: "此链接将于 %{date} 到期。"
 "share.public.lightbox.download":
   en: "Download"
   zh: "下载"
+"share.public.lightbox.downloadWebVersion":
+  en: "Download web version"
+  zh: "下载网页版本"
 "share.public.lightbox.label":
   en: "Viewer"
   zh: "查看器"

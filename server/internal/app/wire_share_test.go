@@ -43,9 +43,9 @@ func TestShareIsWiredAtItsBatch(t *testing.T) {
 	}
 }
 
-// Amendment 483: the wiring registers the thirteen operations through huma,
-// and adds no loop, step or source.
-func TestShareWiringRegistersTheThirteenOperations(t *testing.T) {
+// The wiring registers the fourteen operations through huma, and adds no
+// loop, step or source.
+func TestShareWiringRegistersTheFourteenOperations(t *testing.T) {
 	g := &Gen{Coordinator: access.New(clock.NewFake(time.Time{})), Catalog: &catalog.Catalog{}}
 	g.Config.Auth.SecretKeyFile = filepath.Join(t.TempDir(), "secret.key")
 	if err := wireShare(g); err != nil {
@@ -63,7 +63,8 @@ func TestShareWiringRegistersTheThirteenOperations(t *testing.T) {
 	const links, pub = "/api/v1/share-links", "/api/v1/public/shares/{token}"
 	want := []string{
 		"DELETE " + links + "/{id}", "GET " + pub, "GET " + pub + "/assets/{assetId}/original", "GET " + pub + "/assets/{assetId}/thumbnail",
-		"GET " + pub + "/assets/{assetId}/web-audio", "GET " + pub + "/assets/{assetId}/web-video", "GET " + links, "GET " + links + "/{id}",
+		"GET " + pub + "/assets/{assetId}/web-audio", "GET " + pub + "/assets/{assetId}/web-version", "GET " + pub + "/assets/{assetId}/web-video",
+		"GET " + links, "GET " + links + "/{id}",
 		"PATCH " + links + "/{id}", "POST " + pub + "/assets/list", "POST " + pub + "/download", "POST " + links, "POST " + links + "/{id}/revoke",
 	}
 	if !slices.Equal(got, want) {
@@ -175,6 +176,19 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	fix.Write(t, small, thumb, 0o644)
+	// photoA's web version: its large thumbnail; photoB has none.
+	if _, err := catalog.Transact(cat.Writer, wait.WriteForeground.Start(clk), pipelinestore.Thumbnails{}.Write(pipelinestore.Thumbnail{
+		Asset: photoA.Asset, Size: pipeline.Large, Fence: photoA.Content, Version: pipeline.Version, Name: "large.webp",
+		MimeType: "image/webp", Repository: fix.Repo.ID,
+	})); err != nil {
+		t.Fatal(err)
+	}
+	large, err := repofsArtifact(photoA.Content, "derivatives", "large.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const largeThumb = "RIFFxxxxWEBPlarge"
+	fix.Write(t, large, largeThumb, 0o644)
 
 	g := &Gen{Clock: clk, IDs: &id.Sequence{}, Catalog: cat, Foreground: cat.Writer, Background: cat.Writer.Background(),
 		Coordinator: access.New(clk), Reads: fix.Reads}
@@ -380,7 +394,8 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		{"/assets/nope/thumbnail", 404}, {"/assets/nope/original", 404},
 		{"/assets/" + id.Nth(777).String() + "/thumbnail", 404},
 		{a + "/web-video", 400}, {a + "/web-audio", 400}, {a + "/web-video?variant=original", 400},
-		{a + "/thumbnail?size=large", 404}, {a + "/thumbnail?size=huge", 400},
+		{"/assets/" + photoB.Asset.String() + "/thumbnail?size=large", 404}, {a + "/thumbnail?size=huge", 400},
+		{out + "/web-version", 404}, {"/assets/nope/web-version", 404},
 	} {
 		if code, _, _ := call("GET", pub+c.path, "", nil, nil); code != c.want {
 			t.Errorf("%s = %d, want %d", c.path, code, c.want)
@@ -441,21 +456,39 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 	}
 
 	// A share that allows downloads without originals hands out no original:
-	// not one by one, not in the zip, whole or a subset.
+	// not one by one, not in the zip, whole or a subset. It hands out web
+	// versions instead, and an Asset without one is left out, never replaced
+	// by its original.
 	_, noOriginals := create("alice", map[string]any{"title": "No originals", "source_kind": "asset_snapshot",
-		"asset_ids": []string{photoA.Asset.String()}, "allow_download": true, "include_originals": false})
+		"asset_ids": []string{photoA.Asset.String(), photoB.Asset.String()}, "allow_download": true, "include_originals": false})
 	noOriginalsPub := "/api/v1/public/shares/" + noOriginals["token"].(string)
 	for _, c := range []struct {
 		method, path string
 		body         any
 	}{
 		{"GET", noOriginalsPub + a + "/original", nil},
-		{"POST", noOriginalsPub + "/download", nil},
-		{"POST", noOriginalsPub + "/download", map[string]any{"asset_ids": []string{photoA.Asset.String()}}},
+		{"POST", noOriginalsPub + "/download", map[string]any{"version": "original"}},
+		{"POST", noOriginalsPub + "/download", map[string]any{"version": "original", "asset_ids": []string{photoA.Asset.String()}}},
 	} {
 		if code, _, b := call(c.method, c.path, "", nil, c.body); code != 403 {
 			t.Errorf("without originals: %s %s %v = %d %.40q, want 403", c.method, c.path, c.body, code, b)
 		}
+	}
+	if code, h, b := call("GET", noOriginalsPub+a+"/web-version", "", nil, nil); code != 200 || string(b) != largeThumb ||
+		h.Get("Content-Type") != "image/webp" || h.Get("Content-Disposition") != "attachment; filename=a.webp" {
+		t.Errorf("web version without originals = %d %v %.40q", code, h, b)
+	}
+	if code, _, b := call("GET", noOriginalsPub+"/assets/"+photoB.Asset.String()+"/web-version", "", nil, nil); code != 404 {
+		t.Errorf("a web version not produced = %d %.40q, want 404", code, b)
+	}
+	for _, body := range []any{nil, map[string]any{"version": "web"}} {
+		code, _, b := call("POST", noOriginalsPub+"/download", "", nil, body)
+		if names := zipNames(code, b); !slices.Equal(names, []string{"a.webp=RIFF"}) {
+			t.Errorf("download of web versions %v = %d %v, want a.webp only", body, code, names)
+		}
+	}
+	if code, _, _ := call("GET", viewPub+a+"/web-version", "", nil, nil); code != 403 {
+		t.Errorf("web version of a view-only share = %d, want 403", code)
 	}
 
 	// The lifecycle: an active link is not deleted; a revoked one is gone from the public side.

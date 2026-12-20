@@ -150,7 +150,14 @@ export function ShareDialog(props: {
             </View>
             <View class="gap-3 border-t border-border pt-4">
               <Switch label={t("share.create.fields.allowDownload.label")} checked={allowDownload()} onChange={(value) => allowDownload.set(value)} />
-              {allowDownload() ? <Switch label={t("share.create.fields.includeOriginals.label")} checked={includeOriginals()} onChange={(value) => includeOriginals.set(value)} /> : null}
+              {allowDownload() ? (
+                <Switch
+                  label={t("share.create.fields.includeOriginals.label")}
+                  description={t("share.create.fields.includeOriginals.description")}
+                  checked={includeOriginals()}
+                  onChange={(value) => includeOriginals.set(value)}
+                />
+              ) : null}
             </View>
           </View>
         )}

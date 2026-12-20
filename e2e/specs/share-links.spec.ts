@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import type { Download } from "playwright";
 import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
@@ -35,6 +37,41 @@ async function findAssetID(token: string, repositoryID: string, filename: string
     .find((asset) => asset?.original_filename === filename)?.asset_id;
 }
 
+/**
+ * The names of the files of a zip archive, read from its central directory
+ * (the suite has no zip library): the end record's offset, then each entry's
+ * name in order.
+ */
+function zipEntryNames(zip: Buffer): string[] {
+  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) throw new Error("not a zip archive");
+  const count = zip.readUInt16LE(end + 10);
+  let at = zip.readUInt32LE(end + 16);
+  const names: string[] = [];
+  for (let i = 0; i < count; i++) {
+    if (zip.readUInt32LE(at) !== 0x02014b50) throw new Error("bad central directory entry");
+    const nameLength = zip.readUInt16LE(at + 28);
+    const extraLength = zip.readUInt16LE(at + 30);
+    const commentLength = zip.readUInt16LE(at + 32);
+    names.push(zip.subarray(at + 46, at + 46 + nameLength).toString("utf8"));
+    at += 46 + nameLength + extraLength + commentLength;
+  }
+  return names;
+}
+
+/** The bytes a finished browser download saved. */
+async function downloaded(download: Download): Promise<Buffer> {
+  expect(await download.failure()).toBeNull();
+  const path = await download.path();
+  if (!path) throw new Error("the download saved no file");
+  return readFile(path);
+}
+
+/** A WebP file: a RIFF container of WEBP. */
+function isWebP(bytes: Buffer): boolean {
+  return bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
+}
+
 /** Status of an unauthenticated request, exactly as a link recipient would send it. */
 async function publicStatus(pathname: string) {
   const response = await fetch(`${baseURL}${pathname}`);
@@ -42,7 +79,7 @@ async function publicStatus(pathname: string) {
   return response.status;
 }
 
-test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke cuts access", async ({
+test("@smoke owner shares a photo, a logged-out recipient opens it and downloads its web version, and revoke cuts access", async ({
   page,
   browser,
   workspace,
@@ -91,6 +128,9 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
   const shareDialog = page.getByRole("dialog", { name: t("share.create.title") });
   await expect(shareDialog).toBeVisible();
   await shareDialog.getByPlaceholder(t("share.create.fields.title.placeholder")).fill(title);
+  // Allow download without Include originals: the recipient gets web versions.
+  await shareDialog.getByRole("switch", { name: t("share.create.fields.allowDownload.label") }).click();
+  await expect(shareDialog.getByRole("switch", { name: t("share.create.fields.includeOriginals.label") })).not.toBeChecked();
   const createdResponse = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === "/api/v1/share-links" &&
@@ -102,6 +142,8 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
   const created = (await createResponse.json()) as CreatedShare;
   if (!created.token || !created.share_id) throw new Error("share creation returned no token");
   expect(created.asset_count).toBe(1);
+  expect(created.allow_download).toBe(true);
+  expect(created.include_originals).toBe(false);
 
   // The one-time link the owner copies is the recipient's only capability.
   const createdDialog = page.getByRole("dialog", { name: t("share.create.createdTitle") });
@@ -140,6 +182,33 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
     // Thumbnail generation continues after ingest, so poll the recipient-side
     // endpoint rather than assume the media is ready.
     await expect.poll(() => publicStatus(thumbnailPath), { timeout: INGEST_TIMEOUT }).toBe(200);
+    expect(authorizedRequests).toEqual([]);
+
+    // The web version is the large WebP the Server made; the link hands out
+    // no original, one by one or in the archive.
+    const webVersionPath = `${metadataPath}/assets/${assetID}/web-version`;
+    await expect.poll(() => publicStatus(webVersionPath), { timeout: INGEST_TIMEOUT }).toBe(200);
+    expect(await publicStatus(`${metadataPath}/assets/${assetID}/original`)).toBe(403);
+    const webName = filename.replace(/\.jpg$/, ".webp");
+
+    // Download web versions: the archive holds the photo's WebP and not its original.
+    const archived = publicPage.waitForEvent("download");
+    await publicPage
+      .getByRole("button", { name: t("share.public.header.downloadWebVersions"), exact: true })
+      .click();
+    const archive = await downloaded(await archived);
+    expect(zipEntryNames(archive)).toEqual([webName]);
+
+    // The viewer's Download saves that one photo's web version.
+    await publicPage.getByRole("button", { name: t("share.public.grid.open", { position: 1 }), exact: true }).click();
+    const single = publicPage.waitForEvent("download");
+    await publicPage
+      .getByRole("button", { name: t("share.public.lightbox.downloadWebVersion"), exact: true })
+      .click();
+    const one = await single;
+    expect(one.suggestedFilename()).toBe(webName);
+    expect(isWebP(await downloaded(one))).toBe(true);
+    await publicPage.keyboard.press("Escape");
     expect(authorizedRequests).toEqual([]);
 
     // Revoke through the owner's Shared Links page.

@@ -60,7 +60,7 @@ export function shareLinkState(link: ShareLink, now: number = Date.now()): Share
 export const shareUrls = {
   publicShareUrl: (token: string) => `${origin}/s/${token}`,
   thumbnail: (token: string, assetId: string, size: "small" | "medium" | "large" = "medium") => `${origin}/api/v1/public/shares/${token}/assets/${assetId}/thumbnail?size=${size}`,
-  media: (token: string, assetId: string, variant: "web-audio" | "web-video" | "original") =>
+  media: (token: string, assetId: string, variant: "web-audio" | "web-video" | "original" | "web-version") =>
     `${origin}/api/v1/public/shares/${encodeURIComponent(token)}/assets/${encodeURIComponent(assetId)}/${variant}`,
   download: (token: string) => `${origin}/api/v1/public/shares/${token}/download`,
 };

@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"log/slog"
 	"mime"
+	"path"
+	"strings"
 	"time"
 
 	"lumilio.dev/server/internal/asset"
@@ -242,7 +244,7 @@ func (s *Reads) Web(r *catalog.Reader, streams Streams, dl wait.Deadline, token,
 	// anything is opened; the contract lists no 403 on these routes (DESIGN
 	// 9.5, amendment 566, B-566d). The old webMedia checked neither flag
 	// (legacy: public.go:240-258).
-	if variant == media.Original && !originalsAllowed(g.Link()) {
+	if variant == media.Original && !share.OriginalsAllowed(g.Link()) {
 		return Web{}, notFound(errors.New("original downloads are not enabled for this share"))
 	}
 	at := targets(sl)
@@ -311,8 +313,8 @@ func (s *Reads) Original(r *catalog.Reader, dl wait.Deadline, token, raw string)
 	if err != nil {
 		return Stream{}, err
 	}
-	if !originalsAllowed(g.Link()) {
-		return Stream{}, problem.Refuse(problem.AboutForbidden, errors.New("original downloads are not enabled for this share"))
+	if !share.OriginalsAllowed(g.Link()) {
+		return Stream{}, problem.Refuse(problem.AboutForbidden, share.ErrOriginalsDisabled)
 	}
 	aid, err := inShare(g, raw)
 	if err != nil {
@@ -330,46 +332,147 @@ func (s *Reads) Original(r *catalog.Reader, dl wait.Deadline, token, raw string)
 	}}, nil
 }
 
-// originalsAllowed is the rule of every original a share serves: the link
-// allows downloads and originals (legacy: public.go:307-309, DESIGN 9.5).
-func originalsAllowed(l share.Link) bool { return l.AllowDownload && l.IncludeOriginals }
+// WebVersion is GET /public/shares/{token}/assets/{assetId}/web-version: the
+// Asset's web version as a download, on any link that allows downloads (403
+// otherwise, before the Asset is looked at). A photo's is its large thumbnail
+// (WebP), a video's and an audio's the web file the transcode made. An Asset
+// whose web version has not been produced is not found: its original is
+// never served in its place.
+func (s *Reads) WebVersion(r *catalog.Reader, dl wait.Deadline, token, raw string) (Stream, error) {
+	g, err := s.grant(r, dl, token)
+	if err != nil {
+		return Stream{}, err
+	}
+	if !g.Link().AllowDownload {
+		return Stream{}, problem.Refuse(problem.AboutForbidden, share.ErrDownloadsDisabled)
+	}
+	aid, err := inShare(g, raw)
+	if err != nil {
+		return Stream{}, err
+	}
+	sl, err := s.cfg.Catalog.Locate(r, s.cfg.Stamper, dl, g, aid)
+	if err != nil {
+		return Stream{}, notFound(err)
+	}
+	return s.webVersion(r, dl, g, sl)
+}
 
-// Download is a share download's grant and the Assets it names, in the order
-// they will be written (DESIGN 9.5, amendment 531).
+// errNoWebVersion is an Asset whose web version has not been produced.
+var errNoWebVersion = errors.New("the asset has no web version")
+
+// webVersion is the Stream of the web version of the Asset sl located: the
+// large thumbnail of a photo, read under g, or the web file of a video or an
+// audio, opened under the handle of its original as the web route opens it.
+// It names the file as the original with the web version's extension.
+func (s *Reads) webVersion(r *catalog.Reader, dl wait.Deadline, g store.Grant, sl access.Stamped[mediastore.Located]) (Stream, error) {
+	l := sl.Value
+	switch l.Type {
+	case asset.Photo:
+		t, err := s.cfg.Catalog.Thumbnail(r, s.cfg.Stamper, dl, g, l.Asset, pipeline.Large)
+		st, err := thumbnail(t, err)
+		if err != nil {
+			return Stream{}, err
+		}
+		st.name = webName(l.OriginalFilename, ".webp")
+		st.headers = attachment(st.name, pipeline.Large.MimeType())
+		return st, nil
+	case asset.Video, asset.Audio:
+		kind := WebVideo
+		if l.Type == asset.Audio {
+			kind = WebAudio
+		}
+		if l.Content.IsZero() {
+			return Stream{}, notFound(errNoWebVersion)
+		}
+		derivative, err := repofs.ArtifactPath(repofs.ArtifactID{SourceFence: l.Content.String(), Stage: transcodeStage, PipelineVersion: pipeline.Version, Name: kind.fileName()})
+		if err != nil {
+			return Stream{}, err
+		}
+		name := webName(l.OriginalFilename, path.Ext(kind.fileName()))
+		contentType := media.WebVideoType
+		if kind == WebAudio {
+			contentType = media.WebAudioType
+		}
+		return Stream{at: targets(sl), whole: true, name: name, kind: kindWeb, derivative: derivative, web: true,
+			headers: attachment(name, contentType)}, nil
+	}
+	return Stream{}, notFound(errNoWebVersion)
+}
+
+// webName is the name of an original's web version: its base name with the
+// web version's extension.
+func webName(original, ext string) string {
+	base := strings.TrimSuffix(original, path.Ext(original))
+	if base == "" {
+		base = "web"
+	}
+	return base + ext
+}
+
+// attachment are the headers of a download of a file named name.
+func attachment(name, contentType string) []media.Field {
+	return []media.Field{
+		{Name: "Cache-Control", Value: noStore},
+		{Name: "Content-Type", Value: contentType},
+		{Name: "Content-Disposition", Value: mime.FormatMediaType("attachment", map[string]string{"filename": name})},
+	}
+}
+
+// Download is a share download's grant, the version it holds and the Assets
+// it names, in the order they will be written (DESIGN 9.5, amendment 531).
 type Download struct {
 	grant   store.Grant
+	Version string
 	Targets []id.ID
 }
 
 // ArchiveTargets is POST /public/shares/{token}/download up to its loop: the
-// grant read by the token, a share that does not allow originals refused
-// (403, originalsAllowed: the zip holds originals), and the Assets it names:
+// grant read by the token, the version the archive holds (share.DownloadVersion:
+// a link without Allow download is refused 403, and so is a request for
+// originals from a link without Include originals), and the Assets it names:
 // without a subset the whole snapshot in its own order; with one, the ids of
 // it that name an Asset of the share, in the order asked, each at most
 // maxTargetRepeats times (Targets; a malformed id or an id outside the share
 // is skipped) (amendment 569). dl bounds the grant's read only.
-func (s *Reads) ArchiveTargets(r *catalog.Reader, dl wait.Deadline, token string, subset []string) (Download, error) {
+func (s *Reads) ArchiveTargets(r *catalog.Reader, dl wait.Deadline, token string, subset []string, version string) (Download, error) {
 	g, err := s.grant(r, dl, token)
 	if err != nil {
 		return Download{}, err
 	}
-	if !originalsAllowed(g.Link()) {
-		return Download{}, problem.Refuse(problem.AboutForbidden, errors.New("original downloads are not enabled for this share"))
+	v, err := share.DownloadVersion(g.Link(), version)
+	switch {
+	case errors.Is(err, share.ErrUnknownVersion):
+		return Download{}, problem.Refuse(problem.AboutBadRequest, err)
+	case err != nil:
+		return Download{}, problem.Refuse(problem.AboutForbidden, err)
 	}
-	return Download{grant: g, Targets: Targets(g.Link(), subset)}, nil
+	return Download{grant: g, Version: v, Targets: Targets(g.Link(), subset)}, nil
 }
 
 // ArchiveEntry is one target's pre-check: its Locate under the grant and the
-// open of its original, which is let go at once, as the old loop opened and
-// closed it (legacy: public.go:372-381). ok is false when either fails, and
-// the target is left out, as the old loop's continue. dl bounds this target's
-// reads only: the handler runs the loop, one ReadSnapshot per target (DESIGN
-// 6.5, 9.5, amendment 531). The entry keeps the Stamped places its own Locate
-// read, and the archive opens the original again from them.
+// open of the file the archive will hold, which is let go at once, as the old
+// loop opened and closed it (legacy: public.go:372-381). ok is false when
+// either fails, and the target is left out, as the old loop's continue: in an
+// archive of web versions, an Asset whose web version has not been produced
+// is left out, never replaced by its original. dl bounds this target's reads
+// only: the handler runs the loop, one ReadSnapshot per target (DESIGN 6.5,
+// 9.5, amendment 531). The entry keeps the places its own reads found, and the
+// archive opens the file again from them.
 func (s *Reads) ArchiveEntry(r *catalog.Reader, streams Streams, dl wait.Deadline, d Download, aid id.ID) (Entry, bool) {
 	sl, err := s.cfg.Catalog.Locate(r, s.cfg.Stamper, dl, d.grant, aid)
 	if err != nil {
 		return Entry{}, false
+	}
+	if d.Version == share.VersionWeb {
+		st, err := s.webVersion(r, dl, d.grant, sl)
+		if err != nil {
+			return Entry{}, false
+		}
+		e := Entry{filename: st.name, located: sl, web: &st}
+		if err := e.each(streams, func(io.Reader) error { return nil }); err != nil {
+			return Entry{}, false
+		}
+		return e, true
 	}
 	if _, err := open(targets(sl), true, func(repo repofs.Repo, p repofs.Path, seen *media.Observed) error {
 		return streams.WithStream(repo, p, func(_ io.ReadSeeker, size, mtimeNs int64) error {

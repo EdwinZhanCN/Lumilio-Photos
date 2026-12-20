@@ -123,8 +123,8 @@ func (h *hookedAdmitter) Admit(repo repofs.Repo) (func(), error) {
 const shareToken = "the-token"
 
 // stampWorld is a Repository on disk with its row in a real catalog and, in it,
-// alice's photo a.jpg (with a small thumbnail) and her video c.mov (with its
-// web derivative), named by one share link of hers that allows downloads and
+// alice's photo a.jpg (with a small and a large thumbnail) and her video c.mov
+// (with its web derivative), named by one share link of hers that allows downloads and
 // originals, served by Reads whose handles a real access.Coordinator admits
 // and whose places are read with that Coordinator's Stamper.
 type stampWorld struct {
@@ -139,6 +139,8 @@ type stampWorld struct {
 	clip   id.ID
 	// content is the clip's content: the source fence of its web derivative.
 	content id.ID
+	// photoContent is the photo's content: the source fence of its thumbnails.
+	photoContent id.ID
 	// song is the audio d.mp3 (with its web derivative) of a world made with
 	// stampLink.audio; zero otherwise.
 	song id.ID
@@ -201,6 +203,13 @@ func newStampedWith(t *testing.T, sl stampLink) *stampWorld {
 		t.Fatal(err)
 	}
 	artifact(photo.Content, derivativesStage, pipeline.Small.FileName(), "thumb")
+	if _, err := catalogtest.Write(t, d, pipelinestore.Thumbnails{}.Write(pipelinestore.Thumbnail{
+		Asset: photo.Asset, Size: pipeline.Large, Fence: photo.Content, Version: pipeline.Version, Name: pipeline.Large.FileName(),
+		MimeType: pipeline.Large.MimeType(), Repository: fx.Repo.ID,
+	})); err != nil {
+		t.Fatal(err)
+	}
+	artifact(photo.Content, derivativesStage, pipeline.Large.FileName(), "large thumb")
 	artifact(clip.Content, transcodeStage, "web.mp4", "web video")
 	assets := []id.ID{photo.Asset, clip.Asset}
 	var song id.ID
@@ -219,7 +228,8 @@ func newStampedWith(t *testing.T, sl stampLink) *stampWorld {
 	}
 	cat := &stampCatalog{ReadCatalog: NewReadCatalog()}
 	reads := NewReads(ReadsConfig{Catalog: cat, Clock: clock.NewFake(epoch), HashKey: key, Stamper: coord.Stamper()})
-	return &stampWorld{t: t, d: d, fx: fx, coord: coord, admits: admits, cat: cat, reads: reads, photo: photo.Asset, clip: clip.Asset, content: clip.Content, song: song}
+	return &stampWorld{t: t, d: d, fx: fx, coord: coord, admits: admits, cat: cat, reads: reads, photo: photo.Asset, clip: clip.Asset, content: clip.Content,
+		photoContent: photo.Content, song: song}
 }
 
 // commitBarrier is a committed path or identity change of the Repository: a
@@ -303,7 +313,7 @@ var sites = []site{
 		return err
 	}},
 	{"archive entry", func(s *stampWorld) error {
-		d, err := s.reads.ArchiveTargets(s.d.Reader(), dl, shareToken, []string{s.photo.String()})
+		d, err := s.reads.ArchiveTargets(s.d.Reader(), dl, shareToken, []string{s.photo.String()}, "")
 		if err != nil {
 			return err
 		}
