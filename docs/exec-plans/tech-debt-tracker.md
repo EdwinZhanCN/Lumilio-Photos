@@ -81,6 +81,25 @@ deleted; its history is in git.
   offline or air-gapped server, or behind a strict CSP, `/api/docs` is blank;
   `/api/openapi.json` is unaffected.
 
+## Client
+
+- **Hashing and Studio's CPU develop run only in the web host, so a native
+  build cannot upload or export from Studio.** Owner:
+  `client/host/crates/blake3-wasm` and `client/host/crates/studio-wasm`,
+  behind the host calls `files.hash`, `studio.sample` and `studio.export`
+  (`client/src/platform/hash.ts`, `client/src/platform/download.ts`). Both are
+  wasm-bindgen crates that only the web host's workers load
+  (`client/host/src/host.js`); `hashFile` throws on any platform but web, and
+  no native host implements the two Studio calls. The fix follows
+  `client/crates/timeline-core` and `client/ext/lumilio-timeline`: move both
+  into `client/crates/` as core crates with no nsh or wasm-bindgen types, keep
+  thin wasm builds for the web host, and add `ext/` crates that answer the
+  same calls natively (hashing streams the file in Rust). The CPU develop has
+  no tests and nothing compares it with the preview shader
+  (`client/src/features/studio/develop.wgsl`); add a parity test when it
+  moves. Cost: the desktop app cannot ship upload or Studio export until this
+  lands.
+
 ## Browser E2E
 
 - **Video semantic E2E does not prove reprocess completion or persisted
