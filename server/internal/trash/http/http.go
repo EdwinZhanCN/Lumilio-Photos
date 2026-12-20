@@ -85,7 +85,12 @@ func write[I, O any](writes Writes, f func(Writes, *httpapi.Call, *I) (*O, error
 // nine others are Write, the preview too, a POST that changes nothing and
 // reads on the generation's reader (DESIGN 9.3: a Read route is a GET).
 func Register(api *httpapi.API, reads Reads, writes Writes) {
+	// A purge, a removal of missing entries and an empty trash may name a
+	// Repository, which needs an administrator (403); another user's Asset is
+	// 404 on every route, as an unknown one.
 	selectionProblems := statusText(nethttp.StatusBadRequest, nethttp.StatusUnauthorized, nethttp.StatusForbidden,
+		nethttp.StatusNotFound, nethttp.StatusConflict, nethttp.StatusInternalServerError)
+	assetsProblems := statusText(nethttp.StatusBadRequest, nethttp.StatusUnauthorized,
 		nethttp.StatusNotFound, nethttp.StatusConflict, nethttp.StatusInternalServerError)
 	oneAssetProblems := []httpapi.Problem{
 		documented(nethttp.StatusBadRequest, "Invalid asset ID format"),
@@ -98,7 +103,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Summary: "Check asset availability",
 		Tags:    assetsTags,
 		Access:  httpapi.Read,
-		Problems: append(statusText(nethttp.StatusBadRequest, nethttp.StatusForbidden, nethttp.StatusNotFound),
+		Problems: append(statusText(nethttp.StatusBadRequest, nethttp.StatusNotFound),
 			documented(nethttp.StatusConflict, "asset_missing, asset_offline, or asset_trashed")),
 	}, read(reads, availability))
 	httpapi.Register(api, httpapi.Operation{
@@ -107,7 +112,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Summary:  "Preview asset deletion",
 		Tags:     assetsTags,
 		Access:   httpapi.Write,
-		Problems: statusText(nethttp.StatusBadRequest, nethttp.StatusForbidden, nethttp.StatusNotFound, nethttp.StatusInternalServerError),
+		Problems: statusText(nethttp.StatusBadRequest, nethttp.StatusNotFound, nethttp.StatusInternalServerError),
 	}, write(writes, deleteImpact))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
@@ -116,7 +121,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Description: "Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.",
 		Tags:        assetsTags,
 		Access:      httpapi.Write,
-		Problems:    selectionProblems,
+		Problems:    assetsProblems,
 	}, write(writes, trashAssets))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
@@ -125,7 +130,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Description: "Restore selected trashed files without overwriting. Reports each renamed destination.",
 		Tags:        assetsTags,
 		Access:      httpapi.Write,
-		Problems:    selectionProblems,
+		Problems:    assetsProblems,
 	}, write(writes, restoreAssets))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
