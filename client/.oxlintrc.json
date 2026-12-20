@@ -1,0 +1,39 @@
+{
+  // oxlint over the client's TypeScript and JavaScript: the default plugins'
+  // correctness rules, as errors. `task client:lint` runs it.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    // A key destructured beside `...rest` keeps it out of the rest object.
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }]
+  },
+  "overrides": [
+    {
+      // A feature doc imports the types its {@link}s name, and ends in the
+      // `export {}` scripts/docs.mjs requires.
+      "files": ["src/features/*/doc.ts"],
+      "rules": {
+        "no-unused-vars": "off",
+        "typescript/no-useless-empty-export": "off"
+      }
+    }
+  ],
+  // Generated files are checked through their generators.
+  "ignorePatterns": [
+    "packages/api/src/schema.d.ts",
+    "packages/api/src/problemRecovery.ts",
+    "packages/ui/src/icons.generated.ts",
+    "host/host.js",
+    "host/wasm/**",
+    "assets/map/lumilio-map.js",
+    "src/features/studio/developWgsl.ts",
+    "src/features/studio/logoAssets.generated.ts",
+    "**/doc.md",
+    ".nsh/**",
+    "target/**",
+    "node_modules/**"
+  ]
+}
