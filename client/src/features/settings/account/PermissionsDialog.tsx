@@ -27,7 +27,9 @@ export function PermissionsDialog(props: { permissions: string[]; role: string; 
   const custom = () => props.permissions.filter((key) => !(PERMISSION_KEYS as readonly string[]).includes(key));
   const state = (isGranted: boolean) =>
     isGranted ? (
-      <Badge variant="plain" icon="lucide/check">{t("settings.account.permissions.granted")}</Badge>
+      <Badge variant="plain" icon="lucide/check">
+        {t("settings.account.permissions.granted")}
+      </Badge>
     ) : (
       <Text class="text-xs text-fg-faint">{t("settings.account.permissions.notGranted")}</Text>
     );

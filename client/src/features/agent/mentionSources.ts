@@ -39,10 +39,7 @@ export function createMentionSources(data: {
       type: "person",
       search: (q, limit = 20) =>
         data.people
-          .filter(
-            (p): p is { person_id: number; name: string } =>
-              p.person_id !== undefined && !!p.name && fuzzyMatch(q, p.name),
-          )
+          .filter((p): p is { person_id: number; name: string } => p.person_id !== undefined && !!p.name && fuzzyMatch(q, p.name))
           .slice(0, limit)
           .map((p) => ({
             id: String(p.person_id),
@@ -54,10 +51,7 @@ export function createMentionSources(data: {
       type: "album",
       search: (q, limit = 20) =>
         data.albums
-          .filter(
-            (a): a is { album_id: number; album_name: string } =>
-              a.album_id !== undefined && !!a.album_name && fuzzyMatch(q, a.album_name),
-          )
+          .filter((a): a is { album_id: number; album_name: string } => a.album_id !== undefined && !!a.album_name && fuzzyMatch(q, a.album_name))
           .slice(0, limit)
           .map((a) => ({
             id: String(a.album_id),

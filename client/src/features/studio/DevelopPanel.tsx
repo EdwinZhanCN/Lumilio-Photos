@@ -56,8 +56,18 @@ export function DevelopSections(props: {
         <View class="flex-row gap-2">
           <GeometryButton label={t("studio.develop.rotateLeft")} icon="lucide/rotate-ccw" onPress={() => props.onGeometryChange({ rotation: (a().rotation + 270) % 360 })} />
           <GeometryButton label={t("studio.develop.rotateRight")} icon="lucide/rotate-cw" onPress={() => props.onGeometryChange({ rotation: (a().rotation + 90) % 360 })} />
-          <GeometryButton label={t("studio.develop.flipHorizontal")} icon="lucide/flip-horizontal-2" pressed={a().flipHorizontal} onPress={() => props.onGeometryChange({ flipHorizontal: !a().flipHorizontal })} />
-          <GeometryButton label={t("studio.develop.flipVertical")} icon="lucide/flip-vertical-2" pressed={a().flipVertical} onPress={() => props.onGeometryChange({ flipVertical: !a().flipVertical })} />
+          <GeometryButton
+            label={t("studio.develop.flipHorizontal")}
+            icon="lucide/flip-horizontal-2"
+            pressed={a().flipHorizontal}
+            onPress={() => props.onGeometryChange({ flipHorizontal: !a().flipHorizontal })}
+          />
+          <GeometryButton
+            label={t("studio.develop.flipVertical")}
+            icon="lucide/flip-vertical-2"
+            pressed={a().flipVertical}
+            onPress={() => props.onGeometryChange({ flipVertical: !a().flipVertical })}
+          />
         </View>
         <View class="mt-2 flex-row items-center justify-between">
           <Text class="text-xs text-fg-subtle">{t("studio.develop.rotation")}</Text>

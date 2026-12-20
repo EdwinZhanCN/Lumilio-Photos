@@ -11,13 +11,6 @@ export {
   type RepositoryNameError,
   type StorageStrategy,
 } from "./model";
-export {
-  loadRepositoryOptions,
-  normalizeRepositoryOptions,
-  repositoryDisplayName,
-  type AdmissionDecision,
-  type RepositoryOption,
-  type RepositoryRole,
-} from "./options";
+export { loadRepositoryOptions, normalizeRepositoryOptions, repositoryDisplayName, type AdmissionDecision, type RepositoryOption, type RepositoryRole } from "./options";
 export { StoragePage } from "./storage/StoragePage";
 export { ScopeSelect } from "./ScopeSelect";

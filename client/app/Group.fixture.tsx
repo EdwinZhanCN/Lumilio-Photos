@@ -10,20 +10,17 @@ function App() {
   return (
     <View class="flex-1 bg-bg p-6">
       <View style={{ width: 720 }}>
-        <Group
-          nameLabel="Repository"
-          columns={[
-            { label: "Assets", align: "right", width: 72 },
-            { label: "Role" },
-            { label: "Last scan", width: 132 },
-          ]}
-        >
+        <Group nameLabel="Repository" columns={[{ label: "Assets", align: "right", width: 72 }, { label: "Role" }, { label: "Last scan", width: 132 }]}>
           <Row testID="row-a" name="Family" cells={["1,240", "Primary", "Today"]} />
           <Row
             testID="row-b"
             name="Archive NAS"
             cells={["8,412", "Read-only mirror", "Yesterday"]}
-            state={<Badge tone="warning" icon="lucide/triangle-alert">Offline</Badge>}
+            state={
+              <Badge tone="warning" icon="lucide/triangle-alert">
+                Offline
+              </Badge>
+            }
             action={<Button size="sm" label="Reconnect" onPress={() => {}} />}
           />
           <Row testID="row-c" name="Phone" cells={["37", "Imports", null]} />

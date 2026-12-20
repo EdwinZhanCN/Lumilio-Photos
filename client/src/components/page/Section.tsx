@@ -19,11 +19,7 @@ export function Section(props: SectionProps) {
   const wide = computed(() => windowSize().width >= 1024);
 
   return (
-    <View
-      role="group"
-      accessibilityLabel={props.label}
-      class={wide() ? "flex-row items-start gap-8" : "gap-2"}
-    >
+    <View role="group" accessibilityLabel={props.label} class={wide() ? "flex-row items-start gap-8" : "gap-2"}>
       <View testID="ledger-section-lead" class={wide() ? "w-60 shrink-0 gap-0.5" : "gap-0.5"}>
         <Text role="header" accessibilityLevel={2} class="text-sm font-medium text-fg">
           {props.label}

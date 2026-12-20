@@ -81,27 +81,14 @@ export function createDefaultCropRect(bounds: CropBounds, aspect: number | null)
     height = bounds.height;
     width = height * aspect;
   }
-  return normalizeRect(
-    { x: (bounds.width - width) / 2, y: (bounds.height - height) / 2, width, height },
-    bounds,
-  );
+  return normalizeRect({ x: (bounds.width - width) / 2, y: (bounds.height - height) / 2, width, height }, bounds);
 }
 
-export function moveCropRect(
-  rect: CropRect,
-  bounds: CropBounds,
-  deltaX: number,
-  deltaY: number,
-): CropRect {
+export function moveCropRect(rect: CropRect, bounds: CropBounds, deltaX: number, deltaY: number): CropRect {
   return normalizeRect({ ...rect, x: rect.x + deltaX, y: rect.y + deltaY }, bounds);
 }
 
-function resizeFreeCropRect(
-  rect: CropRect,
-  handle: CropHandle,
-  point: CropPoint,
-  bounds: CropBounds,
-): CropRect {
+function resizeFreeCropRect(rect: CropRect, handle: CropHandle, point: CropPoint, bounds: CropBounds): CropRect {
   let left = rect.x;
   let top = rect.y;
   let right = rect.x + rect.width;
@@ -115,24 +102,14 @@ function resizeFreeCropRect(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-function fitCornerRect(
-  anchor: CropPoint,
-  point: CropPoint,
-  bounds: CropBounds,
-  aspect: number,
-  directionX: number,
-  directionY: number,
-): CropRect {
+function fitCornerRect(anchor: CropPoint, point: CropPoint, bounds: CropBounds, aspect: number, directionX: number, directionY: number): CropRect {
   const minSize = minDimensionsForAspect(aspect);
   const maxWidth = directionX > 0 ? bounds.width - anchor.x : anchor.x;
   const maxHeight = directionY > 0 ? bounds.height - anchor.y : anchor.y;
 
   let width = Math.max(minSize.width, directionX > 0 ? point.x - anchor.x : anchor.x - point.x);
   let height = width / aspect;
-  const pointerHeight = Math.max(
-    minSize.height,
-    directionY > 0 ? point.y - anchor.y : anchor.y - point.y,
-  );
+  const pointerHeight = Math.max(minSize.height, directionY > 0 ? point.y - anchor.y : anchor.y - point.y);
   if (height > pointerHeight) {
     height = pointerHeight;
     width = height * aspect;
@@ -153,13 +130,7 @@ function fitCornerRect(
   return normalizeRect({ x, y, width, height }, bounds);
 }
 
-function fitVerticalEdgeRect(
-  rect: CropRect,
-  point: CropPoint,
-  bounds: CropBounds,
-  aspect: number,
-  edge: "n" | "s",
-): CropRect {
+function fitVerticalEdgeRect(rect: CropRect, point: CropPoint, bounds: CropBounds, aspect: number, edge: "n" | "s"): CropRect {
   const minSize = minDimensionsForAspect(aspect);
   const centerX = rect.x + rect.width / 2;
   const anchorY = edge === "n" ? rect.y + rect.height : rect.y;
@@ -179,19 +150,10 @@ function fitVerticalEdgeRect(
   width = Math.max(minSize.width, width);
   height = Math.max(minSize.height, height);
 
-  return normalizeRect(
-    { x: centerX - width / 2, y: edge === "n" ? anchorY - height : anchorY, width, height },
-    bounds,
-  );
+  return normalizeRect({ x: centerX - width / 2, y: edge === "n" ? anchorY - height : anchorY, width, height }, bounds);
 }
 
-function fitHorizontalEdgeRect(
-  rect: CropRect,
-  point: CropPoint,
-  bounds: CropBounds,
-  aspect: number,
-  edge: "w" | "e",
-): CropRect {
+function fitHorizontalEdgeRect(rect: CropRect, point: CropPoint, bounds: CropBounds, aspect: number, edge: "w" | "e"): CropRect {
   const minSize = minDimensionsForAspect(aspect);
   const centerY = rect.y + rect.height / 2;
   const anchorX = edge === "w" ? rect.x + rect.width : rect.x;
@@ -211,23 +173,12 @@ function fitHorizontalEdgeRect(
   width = Math.max(minSize.width, width);
   height = Math.max(minSize.height, height);
 
-  return normalizeRect(
-    { x: edge === "w" ? anchorX - width : anchorX, y: centerY - height / 2, width, height },
-    bounds,
-  );
+  return normalizeRect({ x: edge === "w" ? anchorX - width : anchorX, y: centerY - height / 2, width, height }, bounds);
 }
 
-function resizeFixedCropRect(
-  rect: CropRect,
-  handle: CropHandle,
-  point: CropPoint,
-  bounds: CropBounds,
-  aspect: number,
-): CropRect {
-  if (handle === "n" || handle === "s")
-    return fitVerticalEdgeRect(rect, point, bounds, aspect, handle);
-  if (handle === "w" || handle === "e")
-    return fitHorizontalEdgeRect(rect, point, bounds, aspect, handle);
+function resizeFixedCropRect(rect: CropRect, handle: CropHandle, point: CropPoint, bounds: CropBounds, aspect: number): CropRect {
+  if (handle === "n" || handle === "s") return fitVerticalEdgeRect(rect, point, bounds, aspect, handle);
+  if (handle === "w" || handle === "e") return fitHorizontalEdgeRect(rect, point, bounds, aspect, handle);
 
   const anchors: Record<string, { x: number; y: number; dx: number; dy: number }> = {
     nw: { x: rect.x + rect.width, y: rect.y + rect.height, dx: -1, dy: -1 },
@@ -241,13 +192,7 @@ function resizeFixedCropRect(
 }
 
 /** Resize `rect` by dragging `handle` toward `point`, free or aspect-locked. */
-export function resizeCropRect(
-  rect: CropRect,
-  handle: CropHandle,
-  point: CropPoint,
-  bounds: CropBounds,
-  aspect: number | null,
-): CropRect {
+export function resizeCropRect(rect: CropRect, handle: CropHandle, point: CropPoint, bounds: CropBounds, aspect: number | null): CropRect {
   if (!aspect) return resizeFreeCropRect(rect, handle, point, bounds);
   return resizeFixedCropRect(rect, handle, point, bounds, aspect);
 }

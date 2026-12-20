@@ -17,7 +17,10 @@ export function TrashHoldNotice(props: { repositoryId?: string; version: number 
     void api
       .GET("/api/v1/assets/trash-holds", { params: { query: props.repositoryId ? { repository_id: props.repositoryId } : {} } } as never)
       // Unknown holds show no notice.
-      .then(({ data }) => count.set((data as { count?: number } | undefined)?.count ?? 0), () => count.set(0));
+      .then(
+        ({ data }) => count.set((data as { count?: number } | undefined)?.count ?? 0),
+        () => count.set(0),
+      );
   load();
   async function acceptAll() {
     try {

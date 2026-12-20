@@ -118,12 +118,14 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
       open={props.open}
       title={t("manage.repositories.createTitle")}
       step={t("auth.bootstrap.stepCount", { current: step() + 1, total: 4 })}
-      description={[
-        t("manage.repositories.createWizard.detailsDescription"),
-        t("manage.repositories.createWizard.locationDescription"),
-        t("manage.repositories.createWizard.layoutDescription"),
-        t("manage.repositories.createWizard.reviewDescription"),
-      ][step()]}
+      description={
+        [
+          t("manage.repositories.createWizard.detailsDescription"),
+          t("manage.repositories.createWizard.locationDescription"),
+          t("manage.repositories.createWizard.layoutDescription"),
+          t("manage.repositories.createWizard.reviewDescription"),
+        ][step()]
+      }
       dismissible={!pending()}
       error={error() || undefined}
       onClose={close}
@@ -206,7 +208,10 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
               items={[
                 { label: t("manage.repositories.createNameLabel"), value: name() },
                 { label: t("manage.repositories.createDirectoryLabel"), value: <Text class="font-mono text-xs text-fg">{directory()}</Text> },
-                { label: t("manage.repositories.storageLocationLabel"), value: props.locations.find((group) => group.id === location()) ? locationName(props.locations.find((group) => group.id === location())!) : null },
+                {
+                  label: t("manage.repositories.storageLocationLabel"),
+                  value: props.locations.find((group) => group.id === location()) ? locationName(props.locations.find((group) => group.id === location())!) : null,
+                },
                 { label: t("manage.repositories.storageStrategy.label"), value: strategyLabel(strategy()) },
               ]}
             />
@@ -216,18 +221,16 @@ export function AddRepositoryWizard(props: { open: boolean; locations: StorageLo
                 <Text class="text-sm text-fg-muted">{t("manage.repositories.review.assessing")}</Text>
               </View>
             ) : null}
-            {assessment()?.problem ? (
-              <Alert tone="warning">{localizeProblemType(`https://lumilio.org/problems/${assessment()!.problem}`, t("manage.repositories.createFailed"))}</Alert>
-            ) : null}
+            {assessment()?.problem ? <Alert tone="warning">{localizeProblemType(`https://lumilio.org/problems/${assessment()!.problem}`, t("manage.repositories.createFailed"))}</Alert> : null}
             {risks().length > 0 ? (
               <View class="gap-2 rounded-lg border border-border bg-bg-sunken p-3">
-                {risks().map((risk) => <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>)}
+                {risks().map((risk) => (
+                  <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>
+                ))}
                 <Checkbox label={t("manage.repositories.createRiskConfirmationTitle")} checked={acknowledged()} disabled={pending()} onChange={(value) => acknowledged.set(value)} />
               </View>
             ) : null}
-            {error() ? (
-              <Button size="sm" variant="secondary" leadingIcon="lucide/refresh-cw" label={t("manage.repositories.review.retry")} onPress={() => void review()} />
-            ) : null}
+            {error() ? <Button size="sm" variant="secondary" leadingIcon="lucide/refresh-cw" label={t("manage.repositories.review.retry")} onPress={() => void review()} /> : null}
           </View>
         )}
       </View>

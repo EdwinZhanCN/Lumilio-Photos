@@ -197,8 +197,16 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
     fallback = setTimeout(closed, LEAVE_AFTER_MS);
   };
   cleanup(() => clearTimeout(fallback));
-  const failedBadge = () => <Badge tone="danger" variant="plain" icon="lucide/triangle-alert">{t("common.error")}</Badge>;
-  const enabledBadge = () => <Badge variant="plain" icon="lucide/check">{t("settings.account.mfa.enabledBadge")}</Badge>;
+  const failedBadge = () => (
+    <Badge tone="danger" variant="plain" icon="lucide/triangle-alert">
+      {t("common.error")}
+    </Badge>
+  );
+  const enabledBadge = () => (
+    <Badge variant="plain" icon="lucide/check">
+      {t("settings.account.mfa.enabledBadge")}
+    </Badge>
+  );
   const quiet = (text: string) => <Text class="text-xs text-fg-muted">{text}</Text>;
   return (
     <Section label={t("settings.account.securityTitle")}>
@@ -225,13 +233,7 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
         <Row
           name={t("settings.account.mfa.passkeyTitle")}
           description={
-            loading()
-              ? t("common.loading")
-              : mfaFailed()
-                ? t("settings.account.mfa.passkeyLoadError")
-                : support()
-                  ? passkeySupportMessage(support()!)
-                  : t("settings.account.mfa.passkeyDescription")
+            loading() ? t("common.loading") : mfaFailed() ? t("settings.account.mfa.passkeyLoadError") : support() ? passkeySupportMessage(support()!) : t("settings.account.mfa.passkeyDescription")
           }
           state={mfaFailed() ? failedBadge() : loading() ? null : (mfa()?.passkey_count ?? 0) > 0 ? enabledBadge() : quiet(t("settings.account.mfa.notEnrolled"))}
           action={<Button size="sm" label={t("settings.account.manage")} disabled={loading() || mfaFailed()} onPress={() => open.set("passkeys")} />}
@@ -275,20 +277,11 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
         }
       >
         <If when={totpEnabled()}>
-          <DefinitionList
-            labelWidth={160}
-            items={[{ label: t("settings.account.mfa.recoveryCodesTitle"), value: tn("settings.account.mfa.remainingCodes", mfa()?.recovery_codes_remaining ?? 0) }]}
-          />
+          <DefinitionList labelWidth={160} items={[{ label: t("settings.account.mfa.recoveryCodesTitle"), value: tn("settings.account.mfa.remainingCodes", mfa()?.recovery_codes_remaining ?? 0) }]} />
         </If>
       </Dialog>
       <If when={open() === "passkeys"}>
-        <PasskeysDialog
-          open
-          totpEnabled={totpEnabled()}
-          unsupported={support() ? passkeySupportMessage(support()!) : null}
-          onClose={close}
-          onChanged={loadMFA}
-        />
+        <PasskeysDialog open totpEnabled={totpEnabled()} unsupported={support() ? passkeySupportMessage(support()!) : null} onClose={close} onChanged={loadMFA} />
       </If>
     </Section>
   );

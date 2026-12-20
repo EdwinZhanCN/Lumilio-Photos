@@ -5,33 +5,13 @@
 // running agent draws a comet around the rim; a pending approval breathes amber.
 import { compositionGuard } from "../composition";
 import { Button as BaseButton, Input } from "nsh/base";
-import {
-  computed,
-  untracked,
-  type ViewRef,
-  effect,
-  keymap,
-  reduceMotion,
-  Scroll,
-  signal,
-  Text,
-  View,
-  type InputRef,
-} from "nsh";
+import { computed, untracked, type ViewRef, effect, keymap, reduceMotion, Scroll, signal, Text, View, type InputRef } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Button, Icon, LabelText } from "../index";
 import { motion, motionSpring } from "../motion";
 import { AgentPicker } from "./AgentPicker";
 import { FoldChips, type FoldChipItem } from "./FoldChips";
-import {
-  traceIcon,
-  type AgentContextItem,
-  type AgentModeOption,
-  type IslandMention,
-  type IslandPhase,
-  type IslandTraceBlock,
-  type TraceView,
-} from "./model";
+import { traceIcon, type AgentContextItem, type AgentModeOption, type IslandMention, type IslandPhase, type IslandTraceBlock, type TraceView } from "./model";
 import { RimLight, type RimMode } from "./RimLight";
 import { useAgentStrings } from "./strings";
 import { TraceStage } from "./TraceStage";
@@ -148,9 +128,7 @@ export function AgentIsland(props: AgentIslandProps) {
     },
   });
 
-  const currentSearch = computed(() =>
-    props.onSearchChange ? (props.searchQuery ?? "") : localSearch(),
-  );
+  const currentSearch = computed(() => (props.onSearchChange ? (props.searchQuery ?? "") : localSearch()));
   const setSearch = (next: string) => {
     if (props.onSearchChange) props.onSearchChange(next);
     else localSearch.set(next);
@@ -164,47 +142,26 @@ export function AgentIsland(props: AgentIslandProps) {
   const expanded = computed(() => Boolean(props.expanded));
   const isAgentActive = computed(() => props.phase !== "search");
 
-  const activeTraceId = computed(
-    () => props.selectedTraceId ?? localSelectedId() ?? blocks()[blocks().length - 1]?.id ?? null,
-  );
+  const activeTraceId = computed(() => props.selectedTraceId ?? localSelectedId() ?? blocks()[blocks().length - 1]?.id ?? null);
   const selectTrace = (id: string) => {
     localSelectedId.set(id);
     props.onSelectTrace?.(id);
   };
 
-  const canTypePrompt = computed(
-    () => props.phase === "agent" || (props.phase === "done" && expanded()),
-  );
-  const trigger = computed(() =>
-    canTypePrompt() ? activeTrigger(prompt()) : { kind: null as TriggerKind, query: "" },
-  );
+  const canTypePrompt = computed(() => props.phase === "agent" || (props.phase === "done" && expanded()));
+  const trigger = computed(() => (canTypePrompt() ? activeTrigger(prompt()) : { kind: null as TriggerKind, query: "" }));
 
-  const isExpanded = computed(
-    () =>
-      props.phase === "approval" ||
-      Boolean(trigger().kind) ||
-      (expanded() && (props.phase === "done" || props.phase === "running")),
-  );
+  const isExpanded = computed(() => props.phase === "approval" || Boolean(trigger().kind) || (expanded() && (props.phase === "done" || props.phase === "running")));
 
   const filteredModes = computed(() => {
     const query = trigger().query;
-    return modes().filter(
-      (item) =>
-        !query ||
-        item.label.toLowerCase().includes(query) ||
-        item.id.toLowerCase().includes(query),
-    );
+    return modes().filter((item) => !query || item.label.toLowerCase().includes(query) || item.id.toLowerCase().includes(query));
   });
 
   const filteredMentions = computed(() => {
     const query = trigger().query;
     return mentionOptions()
-      .filter(
-        (item) =>
-          !query ||
-          item.label.toLowerCase().includes(query) ||
-          (item.kindLabel ?? item.kind).toLowerCase().includes(query),
-      )
+      .filter((item) => !query || item.label.toLowerCase().includes(query) || (item.kindLabel ?? item.kind).toLowerCase().includes(query))
       .slice(0, 40);
   });
 
@@ -216,14 +173,8 @@ export function AgentIsland(props: AgentIslandProps) {
   });
   const pickIndex = computed(() => (pickerCount() > 0 ? Math.min(pick(), pickerCount() - 1) : 0));
 
-  const selectedTrace = computed(
-    () => blocks().find((b) => b.id === activeTraceId()) ?? blocks()[blocks().length - 1] ?? null,
-  );
-  const approvalBlock = computed(
-    () =>
-      blocks().find((b) => b.kind === "approval" && b.status === "pending") ??
-      (selectedTrace()?.kind === "approval" ? selectedTrace() : null),
-  );
+  const selectedTrace = computed(() => blocks().find((b) => b.id === activeTraceId()) ?? blocks()[blocks().length - 1] ?? null);
+  const approvalBlock = computed(() => blocks().find((b) => b.kind === "approval" && b.status === "pending") ?? (selectedTrace()?.kind === "approval" ? selectedTrace() : null));
 
   // Spring-driven shell height & corner radius (pill 36px <-> expanded 256px).
   let shell: ViewRef | undefined;
@@ -239,9 +190,7 @@ export function AgentIsland(props: AgentIslandProps) {
     previous = open;
   });
 
-  const glowMode = computed<RimMode>(() =>
-    props.phase === "running" ? "run" : props.phase === "approval" ? "wait" : "off",
-  );
+  const glowMode = computed<RimMode>(() => (props.phase === "running" ? "run" : props.phase === "approval" ? "wait" : "off"));
 
   // Actions
   const handleToggle = () => {
@@ -274,9 +223,7 @@ export function AgentIsland(props: AgentIslandProps) {
 
   const toggleMention = (item: IslandMention) => {
     const cur = mentions();
-    mentions.set(
-      cur.some((m) => m.id === item.id) ? cur.filter((m) => m.id !== item.id) : [...cur, item],
-    );
+    mentions.set(cur.some((m) => m.id === item.id) ? cur.filter((m) => m.id !== item.id) : [...cur, item]);
   };
 
   const pickMode = (index: number) => {
@@ -331,27 +278,11 @@ export function AgentIsland(props: AgentIslandProps) {
   };
 
   // Slot discriminators
-  const leftKey = computed<"status" | "toggle" | "glyph">(() =>
-    props.phase === "running" || props.phase === "approval"
-      ? "status"
-      : agentAvailable()
-        ? "toggle"
-        : "glyph",
-  );
-  const statusBlock = computed(() =>
-    props.phase === "approval" ? approvalBlock() : (props.runningStep ?? null),
-  );
+  const leftKey = computed<"status" | "toggle" | "glyph">(() => (props.phase === "running" || props.phase === "approval" ? "status" : agentAvailable() ? "toggle" : "glyph"));
+  const statusBlock = computed(() => (props.phase === "approval" ? approvalBlock() : (props.runningStep ?? null)));
 
   const middleKey = computed<MiddleKey>(() =>
-    props.phase === "search"
-      ? "search"
-      : props.phase === "running"
-        ? "running"
-        : props.phase === "approval"
-          ? "approval"
-          : props.phase === "done" && !expanded()
-            ? "done"
-            : "prompt",
+    props.phase === "search" ? "search" : props.phase === "running" ? "running" : props.phase === "approval" ? "approval" : props.phase === "done" && !expanded() ? "done" : "prompt",
   );
 
   const rightKey = computed<RightKey>(() =>
@@ -429,7 +360,13 @@ export function AgentIsland(props: AgentIslandProps) {
   });
 
   return (
-    <View class="relative w-full" ref={(node) => { shell = node; }} style={{ height: isExpanded() ? H_EXPANDED : H_PILL }}>
+    <View
+      class="relative w-full"
+      ref={(node) => {
+        shell = node;
+      }}
+      style={{ height: isExpanded() ? H_EXPANDED : H_PILL }}
+    >
       <RimLight mode={glowMode()} radius={isExpanded() ? R_EXPANDED : R_PILL} />
       <View
         class={`flex-1 overflow-hidden border ${surfaceTone()} ${isExpanded() ? "shadow-md" : ""}`}
@@ -440,15 +377,10 @@ export function AgentIsland(props: AgentIslandProps) {
         }}
       >
         {/* Top 34 px pill bar */}
-        <View
-          role={props.phase === "search" ? "search" : undefined}
-          class="h-[34px] shrink-0 flex-row items-center gap-2 px-1"
-        >
+        <View role={props.phase === "search" ? "search" : undefined} class="h-[34px] shrink-0 flex-row items-center gap-2 px-1">
           {/* Left slot */}
           <If when={leftKey() === "status"}>
-            <View class="size-7 shrink-0 items-center justify-center rounded-full border border-border bg-bg">
-              {traceIcon(statusBlock(), true, strings().working)}
-            </View>
+            <View class="size-7 shrink-0 items-center justify-center rounded-full border border-border bg-bg">{traceIcon(statusBlock(), true, strings().working)}</View>
           </If>
           <If when={leftKey() === "glyph"}>
             <View accessibilityElementsHidden class="size-7 shrink-0 items-center justify-center text-fg-subtle">
@@ -463,9 +395,7 @@ export function AgentIsland(props: AgentIslandProps) {
               tooltip={<Text>{isAgentActive() ? strings().deactivate : strings().activate}</Text>}
               onPress={handleToggle}
               class={`size-7 shrink-0 items-center justify-center rounded-full border ${motion.colors} ${
-                isAgentActive()
-                  ? "border-accent bg-accent-soft text-accent-text"
-                  : "border-border bg-bg-sunken text-fg-muted hover:border-border-strong hover:bg-hover hover:text-fg active:bg-active"
+                isAgentActive() ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-bg-sunken text-fg-muted hover:border-border-strong hover:bg-hover hover:text-fg active:bg-active"
               } ${focusRing}`}
             >
               <View class={isAgentActive() ? "text-accent-text" : "text-fg-muted"}>
@@ -490,34 +420,28 @@ export function AgentIsland(props: AgentIslandProps) {
                 returnKeyType="search"
                 class="text-sm text-fg placeholder:text-fg-faint"
                 onChange={({ value }) => setSearch(value)}
-                onSubmit={() => { if (!ime.blocked()) handleSubmit(); }}
+                onSubmit={() => {
+                  if (!ime.blocked()) handleSubmit();
+                }}
               />
             </If>
 
             <If when={middleKey() === "running"}>
               <BaseButton
-                accessibilityLabel={
-                  props.runningStep?.meta ?? props.runningStep?.label ?? strings().working
-                }
+                accessibilityLabel={props.runningStep?.meta ?? props.runningStep?.label ?? strings().working}
                 expanded={expanded()}
                 onPress={() => props.onExpandedChange?.(!expanded())}
                 class={`min-w-0 flex-1 flex-row items-center gap-2 ${focusRing}`}
               >
-                <Text class="min-w-0 flex-1 truncate text-sm font-medium text-fg">
-                  {props.runningStep?.meta ?? props.runningStep?.label ?? strings().working}
-                </Text>
+                <Text class="min-w-0 flex-1 truncate text-sm font-medium text-fg">{props.runningStep?.meta ?? props.runningStep?.label ?? strings().working}</Text>
                 <If when={Boolean(props.stepProgress)}>
-                  <Text class="shrink-0 tabular-nums text-xs text-fg-subtle">
-                    {`${props.stepProgress!.current} / ${props.stepProgress!.total}`}
-                  </Text>
+                  <Text class="shrink-0 tabular-nums text-xs text-fg-subtle">{`${props.stepProgress!.current} / ${props.stepProgress!.total}`}</Text>
                 </If>
               </BaseButton>
             </If>
 
             <If when={middleKey() === "approval"}>
-              <Text class="truncate text-sm font-medium text-fg">
-                {strings().approvalRequired}
-              </Text>
+              <Text class="truncate text-sm font-medium text-fg">{strings().approvalRequired}</Text>
             </If>
 
             <If when={middleKey() === "done"}>
@@ -528,9 +452,7 @@ export function AgentIsland(props: AgentIslandProps) {
               >
                 <Text class="shrink-0 text-sm font-medium text-fg">{strings().done}</Text>
                 <If when={Boolean(selectedTrace()?.meta)}>
-                  <Text class="min-w-0 flex-1 truncate text-xs text-fg-subtle">
-                    {selectedTrace()!.meta!}
-                  </Text>
+                  <Text class="min-w-0 flex-1 truncate text-xs text-fg-subtle">{selectedTrace()!.meta!}</Text>
                 </If>
               </BaseButton>
             </If>
@@ -539,9 +461,7 @@ export function AgentIsland(props: AgentIslandProps) {
               <View class="min-w-0 flex-1 flex-row items-center gap-1.5 overflow-hidden">
                 <FoldChips items={chipItems()} />
                 <If when={overflow() > 0}>
-                  <Text class="shrink-0 tabular-nums text-xs text-fg-subtle">
-                    {`+${overflow()}`}
-                  </Text>
+                  <Text class="shrink-0 tabular-nums text-xs text-fg-subtle">{`+${overflow()}`}</Text>
                 </If>
                 <View class="min-w-0 flex-1">
                   <Input
@@ -552,9 +472,7 @@ export function AgentIsland(props: AgentIslandProps) {
                       promptInput = node;
                     }}
                     value={prompt()}
-                    accessibilityLabel={
-                      props.phase === "done" ? strings().followUp : strings().prompt
-                    }
+                    accessibilityLabel={props.phase === "done" ? strings().followUp : strings().prompt}
                     placeholder={props.phase === "done" ? strings().followUp : strings().prompt}
                     class="text-sm text-fg placeholder:text-fg-faint"
                     onChange={({ value }) => {
@@ -644,10 +562,7 @@ export function AgentIsland(props: AgentIslandProps) {
               onPress={() => (expanded() ? props.onExpandedChange?.(false) : openTrace())}
               class={`size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg-sunken ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
             >
-              <View
-                class="text-fg-muted"
-                style={{ transform: [{ rotate: expanded() ? "180deg" : "0deg" }] }}
-              >
+              <View class="text-fg-muted" style={{ transform: [{ rotate: expanded() ? "180deg" : "0deg" }] }}>
                 <Icon name="lucide/chevron-down" size={14} />
               </View>
             </BaseButton>
@@ -659,9 +574,7 @@ export function AgentIsland(props: AgentIslandProps) {
               disabled={!promptReady()}
               onPress={handleSubmit}
               class={`size-7 shrink-0 items-center justify-center rounded-full border ${motion.colors} ${
-                promptReady()
-                  ? "border-primary bg-primary hover:bg-primary-hover active:bg-primary-active"
-                  : "border-border bg-bg-sunken"
+                promptReady() ? "border-primary bg-primary hover:bg-primary-hover active:bg-primary-active" : "border-border bg-bg-sunken"
               } ${focusRing}`}
             >
               <View class={promptReady() ? "text-primary-foreground" : "text-fg-faint"}>
@@ -673,11 +586,7 @@ export function AgentIsland(props: AgentIslandProps) {
 
         {/* Hairline + expanded body */}
         <If when={bodyKey() !== "none"}>
-          <View
-            accessibilityElementsHidden
-            class="h-px shrink-0 bg-border"
-            style={{ opacity: isExpanded() ? 1 : 0 }}
-          />
+          <View accessibilityElementsHidden class="h-px shrink-0 bg-border" style={{ opacity: isExpanded() ? 1 : 0 }} />
           <View class="min-h-0 flex-1">
             <If when={bodyKey() === "mode"}>
               <AgentPicker
@@ -729,9 +638,7 @@ export function AgentIsland(props: AgentIslandProps) {
               />
             </If>
 
-            <If when={bodyKey() === "approval" ? approvalBlock() : null}>
-              {(block) => <ApprovalView block={block()} onApprove={props.onApprove} />}
-            </If>
+            <If when={bodyKey() === "approval" ? approvalBlock() : null}>{(block) => <ApprovalView block={block()} onApprove={props.onApprove} />}</If>
 
             <If when={bodyKey() === "trace"}>
               <TraceStage
@@ -751,10 +658,7 @@ export function AgentIsland(props: AgentIslandProps) {
   );
 }
 
-function ApprovalView(props: {
-  block: IslandTraceBlock;
-  onApprove?: (blockId: string, approved: boolean) => void;
-}) {
+function ApprovalView(props: { block: IslandTraceBlock; onApprove?: (blockId: string, approved: boolean) => void }) {
   const strings = useAgentStrings();
   return (
     <If when={props.block.approval}>
@@ -770,18 +674,8 @@ function ApprovalView(props: {
             </View>
           </Scroll>
           <View class="flex-row items-center justify-end gap-2 pt-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              label={strings().cancel}
-              onPress={() => props.onApprove?.(props.block.id, false)}
-            />
-            <Button
-              size="sm"
-              variant="primary"
-              label={approval().confirmLabel || strings().approve}
-              onPress={() => props.onApprove?.(props.block.id, true)}
-            />
+            <Button size="sm" variant="secondary" label={strings().cancel} onPress={() => props.onApprove?.(props.block.id, false)} />
+            <Button size="sm" variant="primary" label={approval().confirmLabel || strings().approve} onPress={() => props.onApprove?.(props.block.id, true)} />
           </View>
         </View>
       )}

@@ -34,12 +34,31 @@ function photo(n: number) {
       media_item_id: id,
       media_kind: "photo",
       composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
-      primary_asset: { asset_id: id, content_id: id, type: "PHOTO", original_filename: `IMG_${n}.jpg`, taken_time: `2025-03-1${n}T10:00:00Z`, width: 3, height: 2, mime_type: "image/jpeg", file_size: 1 },
+      primary_asset: {
+        asset_id: id,
+        content_id: id,
+        type: "PHOTO",
+        original_filename: `IMG_${n}.jpg`,
+        taken_time: `2025-03-1${n}T10:00:00Z`,
+        width: 3,
+        height: 2,
+        mime_type: "image/jpeg",
+        file_size: 1,
+      },
     },
   };
 }
 const album = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
-  album_id: id, album_name: name, album_type: "default", asset_count: 2, cover_asset_id: assetId(1), created_at: "2025-03-01T10:00:00Z", description: null, updated_at: "2025-03-01T10:00:00Z", user_id: 1, ...extra,
+  album_id: id,
+  album_name: name,
+  album_type: "default",
+  asset_count: 2,
+  cover_asset_id: assetId(1),
+  created_at: "2025-03-01T10:00:00Z",
+  description: null,
+  updated_at: "2025-03-01T10:00:00Z",
+  user_id: 1,
+  ...extra,
 });
 
 test("New album picks a cover from the wall, then the album page removes assets and deletes the album", async () => {
@@ -139,8 +158,7 @@ test("Native back restores the album index and lets the same album open again", 
     network: {
       ...signedIn,
       [`POST ${base}/api/v1/assets/list`]: { body: { items: [photo(1), photo(2)], limit: 50, offset: 0, total_visible: 2 } },
-      [`GET ${base}/api/v1/albums*`]: (request: { url: string }) =>
-        /\/albums\/\d+/.test(request.url) ? { body: album(1, "Summer") } : { body: { albums: [album(1, "Summer")], total: 1 } },
+      [`GET ${base}/api/v1/albums*`]: (request: { url: string }) => (/\/albums\/\d+/.test(request.url) ? { body: album(1, "Summer") } : { body: { albums: [album(1, "Summer")], total: 1 } }),
     },
   });
   await app.press("label:Albums");

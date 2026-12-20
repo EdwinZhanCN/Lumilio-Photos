@@ -26,9 +26,7 @@ export function createQueryClient() {
 }
 
 /** `queryOptions` as an identity helper that keeps the key and data types together. */
-export function queryOptions<TData, TKey extends QueryKey = QueryKey>(
-  options: QueryObserverOptions<TData, DefaultError, TData, TData, TKey>,
-) {
+export function queryOptions<TData, TKey extends QueryKey = QueryKey>(options: QueryObserverOptions<TData, DefaultError, TData, TData, TKey>) {
   return options;
 }
 
@@ -53,10 +51,7 @@ export function createInfiniteQuery<TData, TKey extends QueryKey = QueryKey, TPa
   return result;
 }
 
-export function createMutation<TData, TVariables = void>(
-  client: QueryClient,
-  options: MutationObserverOptions<TData, DefaultError, TVariables>,
-) {
+export function createMutation<TData, TVariables = void>(client: QueryClient, options: MutationObserverOptions<TData, DefaultError, TVariables>) {
   const observer = new MutationObserver<TData, DefaultError, TVariables>(client, options);
   const result = signal<MutationObserverResult<TData, DefaultError, TVariables>>(observer.getCurrentResult(), { equals: false });
   cleanup(observer.subscribe((next) => result.set(next)));

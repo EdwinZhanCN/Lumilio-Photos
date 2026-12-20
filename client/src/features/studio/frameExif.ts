@@ -34,7 +34,10 @@ function firstString(exif: RawExif, keys: string[]): string | undefined {
   const value = firstValue(exif, keys);
   if (value === undefined) return undefined;
   if (Array.isArray(value)) {
-    const joined = value.map((v) => scalarToString(v) ?? "").filter(Boolean).join(", ");
+    const joined = value
+      .map((v) => scalarToString(v) ?? "")
+      .filter(Boolean)
+      .join(", ");
     return joined || undefined;
   }
   return scalarToString(value);
@@ -108,13 +111,9 @@ export function extractFrameExif(exif: RawExif): FrameExif {
     lensModel: firstString(exif, ["LensModel", "Lens", "EXIF:LensModel", "Exif.Photo.LensModel"]),
     focalLength: formatFocalLength(firstValue(exif, ["FocalLength", "EXIF:FocalLength", "Exif.Photo.FocalLength"])),
     aperture: formatAperture(firstValue(exif, ["FNumber", "Aperture", "EXIF:FNumber", "Exif.Photo.FNumber"])),
-    shutter: formatShutter(
-      firstValue(exif, ["ExposureTime", "ShutterSpeed", "ShutterSpeedValue", "EXIF:ExposureTime", "Exif.Photo.ExposureTime"]),
-    ),
+    shutter: formatShutter(firstValue(exif, ["ExposureTime", "ShutterSpeed", "ShutterSpeedValue", "EXIF:ExposureTime", "Exif.Photo.ExposureTime"])),
     iso: formatIso(firstValue(exif, ["ISO", "ISOSpeed", "ISOSpeedRatings", "EXIF:ISO", "Exif.Photo.ISOSpeedRatings"])),
-    dateTime: formatDateTime(
-      firstValue(exif, ["DateTimeOriginal", "CreateDate", "EXIF:DateTimeOriginal", "Exif.Photo.DateTimeOriginal"]),
-    ),
+    dateTime: formatDateTime(firstValue(exif, ["DateTimeOriginal", "CreateDate", "EXIF:DateTimeOriginal", "Exif.Photo.DateTimeOriginal"])),
   };
 }
 

@@ -52,8 +52,7 @@ export function AddToPlaylistDialog(props: { open: boolean; trackId?: string; on
       })
       .then((ok) => ok && props.onClose());
   };
-  const choose = (playlist: MusicPlaylist) =>
-    void feedback.run(() => add(playlist.playlist_id, playlist.revision)).then((ok) => ok && props.onClose());
+  const choose = (playlist: MusicPlaylist) => void feedback.run(() => add(playlist.playlist_id, playlist.revision)).then((ok) => ok && props.onClose());
   return (
     <Dialog
       open={props.open}

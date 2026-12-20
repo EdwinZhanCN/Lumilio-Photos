@@ -34,11 +34,12 @@ export function ViewerStack(props: { children?: JSX.Element }) {
   return (
     <NavStack state={stack} class="min-h-0 flex-1">
       {(page) => {
-        if (!page) return (
-          <NavPage animation="none" class="min-h-0 flex-1">
-            <Present.Provider value={show}>{props.children}</Present.Provider>
-          </NavPage>
-        );
+        if (!page)
+          return (
+            <NavPage animation="none" class="min-h-0 flex-1">
+              <Present.Provider value={show}>{props.children}</Present.Provider>
+            </NavPage>
+          );
         const entering = signal(!reduceMotion());
         return (
           <NavPage

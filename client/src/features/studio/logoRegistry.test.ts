@@ -41,11 +41,7 @@ describe("studio logoRegistry", () => {
   });
 
   test("collects unique export logo assets from layers", () => {
-    const logos = collectExportLogos([
-      createTextLayer({ text: "hi" }),
-      createLogoLayer("apple", "symbol", { color: "#ffffff" }),
-      createLogoLayer("apple", "symbol", { color: "#ffffff" }),
-    ]);
+    const logos = collectExportLogos([createTextLayer({ text: "hi" }), createLogoLayer("apple", "symbol", { color: "#ffffff" }), createLogoLayer("apple", "symbol", { color: "#ffffff" })]);
     expect(logos).toHaveLength(1);
     expect(logos[0]!.key).toBe("apple:symbol:#ffffff");
     expect(logos[0]!.svg).toContain("viewBox=");

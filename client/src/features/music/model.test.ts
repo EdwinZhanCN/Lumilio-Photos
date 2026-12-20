@@ -1,12 +1,6 @@
 // Copied from web/ (contract 1).
 import { describe, expect, test as it } from "nsh/test";
-import {
-  musicTrack,
-  nextQueueIndex,
-  playbackEntryToQueueItem,
-  trackArtist,
-  trackTitle,
-} from "./model";
+import { musicTrack, nextQueueIndex, playbackEntryToQueueItem, trackArtist, trackTitle } from "./model";
 
 describe("music model helpers", () => {
   it("keeps explicit artist credits ordered without splitting names", () => {

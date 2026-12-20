@@ -46,7 +46,9 @@ export function MusicLyrics(props: { trackId?: string; editable?: boolean; curre
       </If>
       <If when={Boolean(lyrics.error())}>
         <View class="flex-row items-center gap-3">
-          <Text role="alert" class="text-sm text-danger">{t("music.lyrics.loadError")}</Text>
+          <Text role="alert" class="text-sm text-danger">
+            {t("music.lyrics.loadError")}
+          </Text>
           <Button size="sm" label={t("common.retry")} onPress={() => lyrics.refetch()} />
         </View>
       </If>

@@ -2,22 +2,7 @@
 import type { IconName } from "lumilio-ui";
 
 /** Every sidebar destination. */
-export type NavKey =
-  | "assets"
-  | "events"
-  | "people"
-  | "places"
-  | "map"
-  | "albums"
-  | "folders"
-  | "tags"
-  | "favourites"
-  | "pinboard"
-  | "music"
-  | "lumen"
-  | "utilities"
-  | "trash"
-  | "settings";
+export type NavKey = "assets" | "events" | "people" | "places" | "map" | "albums" | "folders" | "tags" | "favourites" | "pinboard" | "music" | "lumen" | "utilities" | "trash" | "settings";
 
 export interface NavTarget {
   key: NavKey;
@@ -60,8 +45,7 @@ const collectionSections: Record<string, NavKey> = {
   trash: "trash",
 };
 
-const isUnder = (pathname: string, root: string) =>
-  pathname === root || pathname.startsWith(`${root}/`);
+const isUnder = (pathname: string, root: string) => pathname === root || pathname.startsWith(`${root}/`);
 
 /**
  * The sidebar row a path belongs to, or null when no row does (Upload, Studio,

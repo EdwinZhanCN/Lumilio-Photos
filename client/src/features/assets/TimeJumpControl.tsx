@@ -35,9 +35,7 @@ const SWATCH: Record<TimelineDensityLevel, string> = {
 export function formatMonth(month: string, compact = false): string {
   const parsed = parseMonthKey(month);
   if (!parsed) return month;
-  return new Intl.DateTimeFormat(effectiveLanguage(), { month: compact ? "short" : "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(parsed.year, parsed.monthNumber - 1, 1)),
-  );
+  return new Intl.DateTimeFormat(effectiveLanguage(), { month: compact ? "short" : "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(parsed.year, parsed.monthNumber - 1, 1)));
 }
 
 type Hovered = { kind: "month"; cell: TimelineMonthCell } | { kind: "year"; year: number; total: number; activeMonths: number } | null;
@@ -66,9 +64,7 @@ export function TimeJumpControl(props: {
     setOpen(false);
     props.onJump({ month: cell.month, count: cell.count, offset: cell.offset });
   };
-  registerShortcuts([
-    { id: "assets.timeJump", keys: "g", label: () => t("assets.timeJump.buttonLabel"), when: "notEditing", run: () => matrix().rows.length > 0 && setOpen(!open()) },
-  ]);
+  registerShortcuts([{ id: "assets.timeJump", keys: "g", label: () => t("assets.timeJump.buttonLabel"), when: "notEditing", run: () => matrix().rows.length > 0 && setOpen(!open()) }]);
   return (
     <If when={matrix().latest}>
       <Popover
@@ -128,7 +124,9 @@ export function TimeJumpControl(props: {
             <LabelText class="w-12 shrink-0">{t("assets.timeJump.year")}</LabelText>
             <View class="flex-1 flex-row gap-1">
               {MONTH_NUMBERS.map((month) => (
-                <LabelText numeric class="flex-1 text-center">{String(month)}</LabelText>
+                <LabelText numeric class="flex-1 text-center">
+                  {String(month)}
+                </LabelText>
               ))}
             </View>
           </View>

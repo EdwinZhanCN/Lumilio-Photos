@@ -19,18 +19,12 @@ export interface TimestampProps {
 export function Timestamp(props: TimestampProps) {
   const date = () => toDate(props.value);
   const lang = () => effectiveLanguage();
-  const exact = () =>
-    date()
-      ? new Intl.DateTimeFormat(lang(), { dateStyle: "medium", timeStyle: "short" }).format(date()!)
-      : "";
+  const exact = () => (date() ? new Intl.DateTimeFormat(lang(), { dateStyle: "medium", timeStyle: "short" }).format(date()!) : "");
   const relative = () => (date() ? formatRelativeTime(date()!, lang()) : "");
   const type = () => (props.size === "caption" ? "text-xs" : "text-sm");
 
   return (
-    <If
-      when={date()}
-      else={<Text class={`${type()} text-fg-faint`}>{props.absent ?? "—"}</Text>}
-    >
+    <If when={date()} else={<Text class={`${type()} text-fg-faint`}>{props.absent ?? "—"}</Text>}>
       <Tooltip text={exact()}>
         <Text class={`tabular-nums ${type()} ${(props.tone ?? (props.size === "caption" ? "subtle" : "muted")) === "subtle" ? "text-fg-subtle" : "text-fg-muted"}`}>{relative()}</Text>
       </Tooltip>

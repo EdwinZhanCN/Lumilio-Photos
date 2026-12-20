@@ -10,26 +10,9 @@ import { user } from "../../src/features/auth";
 import { useBreadcrumbs } from "../../src/lib/breadcrumbs";
 import { StoragePage } from "../../src/features/repositories";
 import { ProcessingPage } from "../../src/features/monitor";
-import {
-  AboutSection,
-  AccountSection,
-  AISection,
-  AppearanceSection,
-  CloudSection,
-  ServerSection,
-  UsersSection,
-} from "../../src/features/settings";
+import { AboutSection, AccountSection, AISection, AppearanceSection, CloudSection, ServerSection, UsersSection } from "../../src/features/settings";
 
-export type SettingsSection =
-  | "account"
-  | "appearance"
-  | "storage"
-  | "processing"
-  | "ai"
-  | "cloud-import"
-  | "users"
-  | "server"
-  | "about";
+export type SettingsSection = "account" | "appearance" | "storage" | "processing" | "ai" | "cloud-import" | "users" | "server" | "about";
 
 interface Item {
   section: SettingsSection;
@@ -129,13 +112,7 @@ export function SettingsArea(props: { section: SettingsSection | null; navigate:
     );
 
   return (
-    <AreaNavLayout
-      label={t("routes.settings")}
-      groups={navGroups()}
-      activeId={props.section}
-      atIndex={props.section === null}
-      onNavigate={props.navigate}
-    >
+    <AreaNavLayout label={t("routes.settings")} groups={navGroups()} activeId={props.section} atIndex={props.section === null} onNavigate={props.navigate}>
       {renderSection()}
     </AreaNavLayout>
   );

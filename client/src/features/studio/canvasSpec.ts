@@ -167,16 +167,7 @@ export function normalizeCanvasSpec(input: unknown): CanvasSpec {
 export function isCanvasActive(canvas: CanvasSpec | null): boolean {
   if (!canvas) return false;
   const { pad } = canvas;
-  return (
-    pad.top > 0 ||
-    pad.right > 0 ||
-    pad.bottom > 0 ||
-    pad.left > 0 ||
-    canvas.outerRadius > 0 ||
-    canvas.innerRadius > 0 ||
-    canvas.vignette > 0 ||
-    canvas.scrim !== null
-  );
+  return pad.top > 0 || pad.right > 0 || pad.bottom > 0 || pad.left > 0 || canvas.outerRadius > 0 || canvas.innerRadius > 0 || canvas.vignette > 0 || canvas.scrim !== null;
 }
 
 /**

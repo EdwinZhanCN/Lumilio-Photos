@@ -150,7 +150,9 @@ export function MFAPage(props: { path: string; navigate: (path: string) => void 
   const factorFields = () => (
     <>
       <View class="gap-1.5">
-        <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">{t("auth.mfa.existingFactor")}</Text>
+        <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+          {t("auth.mfa.existingFactor")}
+        </Text>
         <SegmentedControl
           label={t("auth.mfa.existingFactor")}
           value={method()}
@@ -188,12 +190,7 @@ export function MFAPage(props: { path: string; navigate: (path: string) => void 
       </If>
       <If when={status() !== null && codes().length > 0}>
         <EntryShell title={t("settings.account.mfa.recoveryCodesTitle")} description={t("auth.mfa.recoverySubtitle")}>
-          <RecoveryCodes
-            codes={codes()}
-            confirmLabel={t("common.done")}
-            checkboxLabel={t("auth.register.recoverySavedConfirm")}
-            onConfirm={() => props.navigate(backTo)}
-          />
+          <RecoveryCodes codes={codes()} confirmLabel={t("common.done")} checkboxLabel={t("auth.register.recoverySavedConfirm")} onConfirm={() => props.navigate(backTo)} />
         </EntryShell>
       </If>
       <If when={status() !== null && codes().length === 0 && action() === "setup"}>

@@ -11,15 +11,7 @@ import { DefinitionList } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem, localizeProblemType } from "../../../lib/problem";
-import {
-  repositoryNameErrorMessage,
-  STORAGE_STRATEGIES,
-  storageRiskLabel,
-  strategyDescription,
-  strategyLabel,
-  validateRepositoryName,
-  type StorageStrategy,
-} from "../../repositories";
+import { repositoryNameErrorMessage, STORAGE_STRATEGIES, storageRiskLabel, strategyDescription, strategyLabel, validateRepositoryName, type StorageStrategy } from "../../repositories";
 import { adoptPrimary, createPrimary, loadPrimaryTarget, reviewChanged, type PrimaryReview, type PrimaryTarget } from "../bootstrap/flow";
 
 export type PrimarySetupOutcome = "created" | "adopted";
@@ -131,16 +123,20 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
   );
   const freshElsewhere = () => (
     <View class="gap-1">
-      <Text role="header" accessibilityLevel={2} class="text-sm font-medium text-fg">{t("auth.primarySetup.freshElsewhere.title")}</Text>
-      <Text class="text-sm text-fg-muted">
-        {target()?.native_host ? t("auth.primarySetup.freshElsewhere.desktop") : t("auth.primarySetup.freshElsewhere.server")}
+      <Text role="header" accessibilityLevel={2} class="text-sm font-medium text-fg">
+        {t("auth.primarySetup.freshElsewhere.title")}
       </Text>
+      <Text class="text-sm text-fg-muted">{target()?.native_host ? t("auth.primarySetup.freshElsewhere.desktop") : t("auth.primarySetup.freshElsewhere.server")}</Text>
     </View>
   );
   const riskConfirmation = () =>
     risks().length === 0 ? null : (
       <View class="gap-3 rounded-lg border border-border bg-bg-sunken p-3">
-        <View class="gap-1">{risks().map((risk) => <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>)}</View>
+        <View class="gap-1">
+          {risks().map((risk) => (
+            <Text class="text-sm text-fg">{storageRiskLabel(risk)}</Text>
+          ))}
+        </View>
         <Checkbox
           label={t("manage.repositories.createRiskConfirmationTitle")}
           description={t("manage.repositories.createRiskConfirmationDescription")}

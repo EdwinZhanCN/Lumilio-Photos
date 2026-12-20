@@ -2,12 +2,7 @@
 // with i18next replaced by nsh/i18n: every key is checked against
 // client/locales by nsh check. Normalization lives in lumilio-api.
 import { t } from "nsh/i18n";
-import {
-  isKnownType,
-  normalizeProblem,
-  normalizeProblemReference,
-  type KnownProblemType,
-} from "lumilio-api";
+import { isKnownType, normalizeProblem, normalizeProblemReference, type KnownProblemType } from "lumilio-api";
 import { tn } from "./i18n";
 
 export function localizeProblem(value: unknown, operationFallback: string): string {
@@ -17,19 +12,13 @@ export function localizeProblem(value: unknown, operationFallback: string): stri
   return localizeKnownProblem(normalized.type, normalized, operationFallback);
 }
 
-export function localizeProblemReference(
-  value: unknown,
-  operationFallback: string,
-): string {
+export function localizeProblemReference(value: unknown, operationFallback: string): string {
   const normalized = normalizeProblemReference(value);
   if (!normalized || !isKnownType(normalized.type)) return operationFallback;
   return localizeKnownProblem(normalized.type, normalized, operationFallback);
 }
 
-export function localizeAPIProblem(
-  value: unknown,
-  operationFallback: string,
-): string {
+export function localizeAPIProblem(value: unknown, operationFallback: string): string {
   const normalized = normalizeProblem(value);
   if (normalized.kind === "problem") return localizeProblem(normalized, operationFallback);
   return localizeProblemReference(value, operationFallback);
@@ -39,10 +28,7 @@ export function localizeAPIProblem(
  * Localize a Problem type the Server reported outside a response, such as the
  * `problem` code of a storage assessment. Unknown types use the fallback.
  */
-export function localizeProblemType(
-  problemType: string,
-  operationFallback: string,
-): string {
+export function localizeProblemType(problemType: string, operationFallback: string): string {
   if (!isKnownType(problemType)) return operationFallback;
   return localizeKnownProblem(problemType, {}, operationFallback);
 }
@@ -74,9 +60,7 @@ function localizeKnownProblem(
     case "https://lumilio.org/problems/auth/untrusted-origin":
       return t("apiErrors.auth.untrustedOrigin");
     case "https://lumilio.org/problems/auth/rate-limited":
-      return facts.retryAfterSeconds
-        ? tn("apiErrors.auth.rateLimitedWithDelay", facts.retryAfterSeconds)
-        : t("apiErrors.auth.rateLimited");
+      return facts.retryAfterSeconds ? tn("apiErrors.auth.rateLimitedWithDelay", facts.retryAfterSeconds) : t("apiErrors.auth.rateLimited");
     case "https://lumilio.org/problems/bootstrap/app-not-initialized":
       return t("apiErrors.bootstrap.appNotInitialized");
     case "https://lumilio.org/problems/backup/restore-failed":
@@ -158,9 +142,7 @@ function localizeKnownProblem(
  * rather than rendering a raw identifier. Exported so menus can explain a
  * withheld entry with the same copy the refused command would show.
  */
-export function localizeStorageActionBlockers(
-  blockers: readonly string[] | undefined,
-): string {
+export function localizeStorageActionBlockers(blockers: readonly string[] | undefined): string {
   return localizeStorageActionUnavailable(blockers);
 }
 
@@ -170,9 +152,7 @@ export function localizeStorageActionBlockers(
  * storage view's withheld entries). Every alternative code the policy emits
  * has a literal case here; an empty list reads as nothing.
  */
-export function localizeStorageActionAlternatives(
-  alternatives: readonly string[] | undefined,
-): string {
+export function localizeStorageActionAlternatives(alternatives: readonly string[] | undefined): string {
   return (alternatives ?? [])
     .map((alternative) => localizeStorageActionAlternative(alternative))
     .filter(Boolean)
@@ -194,9 +174,7 @@ function localizeStorageActionAlternative(alternative: string): string {
   }
 }
 
-function localizeStorageActionUnavailable(
-  blockers: readonly string[] | undefined,
-): string {
+function localizeStorageActionUnavailable(blockers: readonly string[] | undefined): string {
   switch (blockers?.[0]) {
     case "primary_protected":
       return t("apiErrors.storage.actionUnavailable.primaryProtected");

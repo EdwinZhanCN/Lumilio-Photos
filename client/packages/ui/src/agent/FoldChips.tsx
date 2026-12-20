@@ -26,11 +26,7 @@ export function FoldChips(props: { items: FoldChipItem[] }) {
           onPress={() => item().onRemove()}
           class={`h-6 shrink-0 flex-row items-center gap-1 rounded-full border bg-bg-sunken px-2 ${motion.colors} hover:bg-hover active:bg-active ${item().strong ? "border-border-strong" : "border-border"} ${focusRing}`}
         >
-          <Text
-            class={`max-w-32 truncate text-xs text-fg ${item().strong ? "font-medium" : ""}`}
-          >
-            {item().label}
-          </Text>
+          <Text class={`max-w-32 truncate text-xs text-fg ${item().strong ? "font-medium" : ""}`}>{item().label}</Text>
           <View class="text-fg-subtle">
             <Icon name="lucide/x" size={12} />
           </View>

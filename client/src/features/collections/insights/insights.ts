@@ -32,7 +32,12 @@ export function cameraRows(combinations: Combination[]): InsightRow[] {
   const unknown = t("collections.insights.unknown");
   return combinations
     .filter((combination) => (combination.count ?? 0) > 0)
-    .map((combination) => ({ key: `${combination.camera_model}:${combination.lens_model}`, name: combination.camera_model || unknown, qualifier: combination.lens_model || unknown, value: combination.count ?? 0 }));
+    .map((combination) => ({
+      key: `${combination.camera_model}:${combination.lens_model}`,
+      name: combination.camera_model || unknown,
+      qualifier: combination.lens_model || unknown,
+      value: combination.count ?? 0,
+    }));
 }
 
 export function hourRows(hours: Hour[], language: string): InsightRow[] {
@@ -59,8 +64,7 @@ async function get<T>(path: string, query: Record<string, unknown>, signal?: Abo
 }
 
 // `signal` aborts a load the page no longer wants (a newer scope's replaced it).
-export const loadFocal = async (repositoryId: string | null, signal?: AbortSignal) =>
-  focalRows((await get<{ data?: Bucket[] }>("/api/v1/stats/focal-length", scope(repositoryId), signal)).data ?? []);
+export const loadFocal = async (repositoryId: string | null, signal?: AbortSignal) => focalRows((await get<{ data?: Bucket[] }>("/api/v1/stats/focal-length", scope(repositoryId), signal)).data ?? []);
 export const loadCameras = async (repositoryId: string | null, signal?: AbortSignal) =>
   cameraRows((await get<{ data?: Combination[] }>("/api/v1/stats/camera-lens", { limit: CAMERA_LENS_LIMIT, ...scope(repositoryId) }, signal)).data ?? []);
 export const loadHours = async (repositoryId: string | null, language: string, signal?: AbortSignal) =>

@@ -78,10 +78,7 @@ export const defaultAgentStrings: AgentStrings = {
 
 const AgentStringsContext = context<Accessor<AgentStrings>>(() => defaultAgentStrings);
 
-export function AgentStringsProvider(props: {
-  strings: Partial<AgentStrings> | Accessor<Partial<AgentStrings>>;
-  children?: JSX.Element;
-}) {
+export function AgentStringsProvider(props: { strings: Partial<AgentStrings> | Accessor<Partial<AgentStrings>>; children?: JSX.Element }) {
   const merged = computed<AgentStrings>(() => {
     const partial = typeof props.strings === "function" ? props.strings() : props.strings;
     return { ...defaultAgentStrings, ...partial };

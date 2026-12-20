@@ -219,7 +219,10 @@ test("Appearance switches the language and keeps the choice", async () => {
 
 test("a fresh install opens first-run setup and walks to the library", async () => {
   const calls: string[] = [];
-  const log = (name: string, body: unknown) => () => { calls.push(name); return { body }; };
+  const log = (name: string, body: unknown) => () => {
+    calls.push(name);
+    return { body };
+  };
   const app = await open("./App.tsx", {
     platform: "web",
     width: 1280,
@@ -234,7 +237,12 @@ test("a fresh install opens first-run setup and walks to the library", async () 
       [`POST ${base}/api/v1/auth/security/verify`]: log("verify", { security_token: "s", expires_at: "" }),
       [`POST ${base}/api/v1/auth/mfa/totp/setup`]: log("totpSetup", { secret: "ABC", otpauth_uri: "otpauth://totp/x?secret=ABC", setup_token: "st", account_name: "a", issuer: "i", expires_at: "" }),
       [`GET ${base}/api/v1/setup/primary-target`]: {
-        body: { default_storage: { state: "ready", path: "/data", registered: true }, native_host: false, setup_complete: false, target: { state: "creatable", actions: ["create"], assessment: { risks: [], can_create: true, token: "tok" } } },
+        body: {
+          default_storage: { state: "ready", path: "/data", registered: true },
+          native_host: false,
+          setup_complete: false,
+          target: { state: "creatable", actions: ["create"], assessment: { risks: [], can_create: true, token: "tok" } },
+        },
       },
       [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { passkey_available: false } },
       [`POST ${base}/api/v1/setup/primary-repository`]: log("primary", { repository: { id: "r" } }),
@@ -345,7 +353,12 @@ test("a signed-in install without a Primary Repository stays behind the gate unt
       ...signedIn,
       [`GET ${base}/api/v1/setup/status`]: () => ({ body: { admin_initialized: true, primary_repository_initialized: created.length > 0, runtime_state: "ready" } }),
       [`GET ${base}/api/v1/setup/primary-target`]: {
-        body: { default_storage: defaultStorage, native_host: false, setup_complete: false, target: { state: "creatable", actions: ["create"], assessment: { risks: ["removable_storage"], can_create: true, token: "tok" } } },
+        body: {
+          default_storage: defaultStorage,
+          native_host: false,
+          setup_complete: false,
+          target: { state: "creatable", actions: ["create"], assessment: { risks: ["removable_storage"], can_create: true, token: "tok" } },
+        },
       },
       [`POST ${base}/api/v1/setup/primary-repository`]: (request: { body?: string | null }) => {
         created.push(request.body ?? "");

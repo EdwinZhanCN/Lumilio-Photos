@@ -116,9 +116,7 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
         step.set("passkey");
         return;
       }
-      goToPassword(
-        !options.passkey ? "" : !environment ? passkeyEnvironmentReason(capabilities?.passkey_unavailable_reason) : !browser ? t("auth.passkeySupport.browserOnly") : "",
-      );
+      goToPassword(!options.passkey ? "" : !environment ? passkeyEnvironmentReason(capabilities?.passkey_unavailable_reason) : !browser ? t("auth.passkeySupport.browserOnly") : "");
     } catch (failure) {
       error.set(localizeAPIProblem(failure, t("auth.login.optionsError")));
     } finally {
@@ -137,9 +135,7 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
     if (newPassword() !== confirmPassword()) return mismatch.set(true);
     void run(() => completePasswordChange(changeToken(), newPassword()), t("auth.requiredPasswordChange.error"));
   };
-  const backToUsername = () => (
-    <Button variant="ghost" fullWidth leadingIcon="lucide/arrow-left" label={t("auth.login.backToUsername")} onPress={goToIdentify} />
-  );
+  const backToUsername = () => <Button variant="ghost" fullWidth leadingIcon="lucide/arrow-left" label={t("auth.login.backToUsername")} onPress={goToIdentify} />;
 
   return (
     <View class="min-h-0 flex-1">
@@ -221,7 +217,9 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
                   autoComplete="one-time-code"
                   autoFocus
                   onChange={(value) => code.set(value)}
-                  onSubmit={() => { if (codeReady()) submitCode(); }}
+                  onSubmit={() => {
+                    if (codeReady()) submitCode();
+                  }}
                 />
               }
             >
@@ -231,7 +229,9 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
                 autoFocus
                 onValueChange={(value) => code.set(value)}
                 onComplete={(value) => submitCode(value)}
-                onSubmit={() => { if (codeReady()) submitCode(); }}
+                onSubmit={() => {
+                  if (codeReady()) submitCode();
+                }}
               />
             </If>
             {errorAlert()}

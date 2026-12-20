@@ -48,20 +48,25 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
   const edge = () => `absolute ${motion.opacity} ${windowSize().width < 640 ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`;
   return (
     <MediaOverlay label={t("share.public.lightbox.label")} onClose={props.close}>
-      <WorkbenchPage surround="black" bar={
-        <View class="h-12 flex-row items-center justify-between px-2">
-          <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={props.close} />
-          <If when={props.downloads !== "none"}>
-            <IconButton onMedia icon={<Icon name="lucide/download" />}
-              label={props.downloads === "web" ? t("share.public.lightbox.downloadWebVersion") : t("share.public.lightbox.download")}
-              onPress={() => void download(shareUrls.media(props.token, asset().asset_id, props.downloads === "web" ? "web-version" : "original"))} />
-          </If>
-        </View>
-      }>
+      <WorkbenchPage
+        surround="black"
+        bar={
+          <View class="h-12 flex-row items-center justify-between px-2">
+            <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={props.close} />
+            <If when={props.downloads !== "none"}>
+              <IconButton
+                onMedia
+                icon={<Icon name="lucide/download" />}
+                label={props.downloads === "web" ? t("share.public.lightbox.downloadWebVersion") : t("share.public.lightbox.download")}
+                onPress={() => void download(shareUrls.media(props.token, asset().asset_id, props.downloads === "web" ? "web-version" : "original"))}
+              />
+            </If>
+          </View>
+        }
+      >
         <View class="group relative h-full w-full items-center justify-center p-2">
           <If when={asset().type === "PHOTO"}>
-            <Image src={shareUrls.thumbnail(props.token, asset().asset_id, "large")} accessibilityElementsHidden
-              style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+            <Image src={shareUrls.thumbnail(props.token, asset().asset_id, "large")} accessibilityElementsHidden style={{ width: "100%", height: "100%", objectFit: "contain" }} />
           </If>
           <If when={asset().type === "VIDEO"}>
             <Video controls paused={false} src={shareUrls.media(props.token, asset().asset_id, "web-video")} class="h-full w-full" />
@@ -90,14 +95,7 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
  * asset, a duration on video and audio. A row to a cell of a `TileList`; the
  * next page loads as the end nears.
  */
-function PublicShareGrid(props: {
-  token: string;
-  assets: PublicAsset[];
-  onOpen: (index: number) => void;
-  hasMore: boolean;
-  moreStatus: LoadMoreProps["status"];
-  onLoadMore: () => void;
-}) {
+function PublicShareGrid(props: { token: string; assets: PublicAsset[]; onOpen: (index: number) => void; hasMore: boolean; moreStatus: LoadMoreProps["status"]; onLoadMore: () => void }) {
   const width = signal(0);
   const target = () => (width() < 640 ? 120 : width() < 1024 ? 170 : 220);
   const rows = computed(() => justifiedRows(props.assets, width(), target(), GAP));
@@ -239,12 +237,16 @@ export function PublicSharePage(props: { token: string }) {
                   }
                   actions={
                     shareDownloads(current()) !== "none" ? (
-                      <Button variant="primary" leadingIcon="lucide/download" pending={downloading()}
+                      <Button
+                        variant="primary"
+                        leadingIcon="lucide/download"
+                        pending={downloading()}
                         label={shareDownloads(current()) === "web" ? t("share.public.header.downloadWebVersions") : t("share.public.header.downloadAll")}
                         onPress={() => {
                           const downloads = shareDownloads(current());
                           if (downloads !== "none") void downloadAll(downloads);
-                        }} />
+                        }}
+                      />
                     ) : undefined
                   }
                 />
@@ -270,8 +272,7 @@ export function PublicSharePage(props: { token: string }) {
           <ShareFooter />
         </TablePage>
         <If when={selected() !== null && share()}>
-          <Lightbox token={props.token} assets={assets()} start={selected()!}
-            downloads={share() ? shareDownloads(share()!) : "none"} close={() => selected.set(null)} />
+          <Lightbox token={props.token} assets={assets()} start={selected()!} downloads={share() ? shareDownloads(share()!) : "none"} close={() => selected.set(null)} />
         </If>
       </If>
       {/* The public page is outside the Shell, which mounts the app's toaster. */}

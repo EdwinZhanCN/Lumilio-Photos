@@ -184,10 +184,11 @@ export function createHost(player) {
     for (const [key, bitmap] of entries) if (key && bitmap) out[key] = bitmap;
     return out;
   };
-  const ask = (key, message) => new Promise((resolve, reject) => {
-    waiting.set(key, { resolve, reject });
-    getWorker().postMessage(message);
-  });
+  const ask = (key, message) =>
+    new Promise((resolve, reject) => {
+      waiting.set(key, { resolve, reject });
+      getWorker().postMessage(message);
+    });
 
   const describe = (file, path) => {
     const fileId = id();
@@ -220,40 +221,48 @@ export function createHost(player) {
   }
 
   const functions = {
-    "location.availability": () => !globalThis.isSecureContext ? "insecure" : navigator.geolocation ? "available" : "unsupported",
-    "location.current": () => new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
-        () => reject(new Error("Location unavailable")),
-        { enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 },
-      );
-    }),
+    "location.availability": () => (!globalThis.isSecureContext ? "insecure" : navigator.geolocation ? "available" : "unsupported"),
+    "location.current": () =>
+      new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
+          () => reject(new Error("Location unavailable")),
+          { enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 },
+        );
+      }),
     "keyboard.apple": () => /Mac|iPhone|iPad|iPod/.test(navigator.platform),
-    "locks.acquire": (name) => new Promise((granted, failed) => {
-      const lockId = id();
-      navigator.locks
-        .request(String(name), { mode: "exclusive" }, () => new Promise((release) => {
-          locks.set(lockId, release);
-          granted(lockId);
-        }))
-        .catch(failed);
-    }),
+    "locks.acquire": (name) =>
+      new Promise((granted, failed) => {
+        const lockId = id();
+        navigator.locks
+          .request(
+            String(name),
+            { mode: "exclusive" },
+            () =>
+              new Promise((release) => {
+                locks.set(lockId, release);
+                granted(lockId);
+              }),
+          )
+          .catch(failed);
+      }),
     "locks.release": (lockId) => {
       locks.get(String(lockId))?.();
       locks.delete(String(lockId));
       return null;
     },
     // Runs from the app's press handler, so the browser sees user activation (S6).
-    "files.pick": ({ kind = "files", accept = "" } = {}) => new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.multiple = true;
-      if (kind === "folder") input.webkitdirectory = true;
-      if (accept) input.accept = accept;
-      input.addEventListener("change", () => resolve({ files: Array.from(input.files ?? [], (file) => describe(file)) }));
-      input.addEventListener("cancel", () => resolve({ files: [] }));
-      input.click();
-    }),
+    "files.pick": ({ kind = "files", accept = "" } = {}) =>
+      new Promise((resolve) => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.multiple = true;
+        if (kind === "folder") input.webkitdirectory = true;
+        if (accept) input.accept = accept;
+        input.addEventListener("change", () => resolve({ files: Array.from(input.files ?? [], (file) => describe(file)) }));
+        input.addEventListener("cancel", () => resolve({ files: [] }));
+        input.click();
+      }),
     "files.release": ({ ids = [] } = {}) => {
       for (const fileId of ids) files.delete(String(fileId));
       return null;
@@ -279,34 +288,43 @@ export function createHost(player) {
     // The Server's multipart upload (web/'s batchUploadFiles): text fields,
     // then each part a picked file or a byte range of one (a chunk). Progress
     // goes out as upload.progress; resolves with the status and JSON body.
-    "upload.form": ({ uploadId, url, headers = {}, fields = {}, parts = [] }) => new Promise((resolve, reject) => {
-      const form = new FormData();
-      for (const [name, value] of Object.entries(fields)) form.append(name, String(value));
-      for (const part of parts) {
-        const file = files.get(String(part.id));
-        if (!file) return reject(new Error("unknown file"));
-        const body = part.start !== undefined ? file.slice(part.start, part.end) : file;
-        form.append(part.name, body, part.filename || file.name);
-      }
-      const xhr = new XMLHttpRequest();
-      forms.set(String(uploadId), xhr);
-      xhr.open("POST", new URL(url, location.href).href);
-      xhr.withCredentials = true;
-      for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) player.hostEvent("upload.progress", { uploadId: String(uploadId), sent: event.loaded, total: event.total });
-      };
-      const done = () => forms.delete(String(uploadId));
-      xhr.onload = () => {
-        done();
-        let body = null;
-        try { body = JSON.parse(xhr.responseText); } catch {}
-        resolve({ status: xhr.status, body });
-      };
-      xhr.onerror = () => { done(); reject(new Error("network request failed")); };
-      xhr.onabort = () => { done(); reject(new Error("aborted")); };
-      xhr.send(form);
-    }),
+    "upload.form": ({ uploadId, url, headers = {}, fields = {}, parts = [] }) =>
+      new Promise((resolve, reject) => {
+        const form = new FormData();
+        for (const [name, value] of Object.entries(fields)) form.append(name, String(value));
+        for (const part of parts) {
+          const file = files.get(String(part.id));
+          if (!file) return reject(new Error("unknown file"));
+          const body = part.start !== undefined ? file.slice(part.start, part.end) : file;
+          form.append(part.name, body, part.filename || file.name);
+        }
+        const xhr = new XMLHttpRequest();
+        forms.set(String(uploadId), xhr);
+        xhr.open("POST", new URL(url, location.href).href);
+        xhr.withCredentials = true;
+        for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) player.hostEvent("upload.progress", { uploadId: String(uploadId), sent: event.loaded, total: event.total });
+        };
+        const done = () => forms.delete(String(uploadId));
+        xhr.onload = () => {
+          done();
+          let body = null;
+          try {
+            body = JSON.parse(xhr.responseText);
+          } catch {}
+          resolve({ status: xhr.status, body });
+        };
+        xhr.onerror = () => {
+          done();
+          reject(new Error("network request failed"));
+        };
+        xhr.onabort = () => {
+          done();
+          reject(new Error("aborted"));
+        };
+        xhr.send(form);
+      }),
     "download.text": ({ text, filename }) => {
       const link = document.createElement("a");
       const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -365,10 +383,8 @@ export function createHost(player) {
       return null;
     },
     // WebAuthn JSON in and out (the Server's options and responses are JSON).
-    "webauthn.create": async ({ publicKey }) =>
-      (await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(publicKey) })).toJSON(),
-    "webauthn.get": async ({ publicKey, mediation }) =>
-      (await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(publicKey), mediation })).toJSON(),
+    "webauthn.create": async ({ publicKey }) => (await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(publicKey) })).toJSON(),
+    "webauthn.get": async ({ publicKey, mediation }) => (await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(publicKey), mediation })).toJSON(),
   };
 
   return {

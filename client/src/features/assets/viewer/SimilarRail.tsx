@@ -22,7 +22,9 @@ export function SimilarRail(props: { assetId: string; onOpen: (hitId: string) =>
       .catch(() => ({ data: undefined }));
     if (!data) return failed.set(true);
     // web/'s rail reads the page's result_items (best matches are not asked for).
-    const items = ((data as { result_items?: { media_item?: { primary_asset?: Hit } }[] }).result_items ?? []).map((item) => item.media_item?.primary_asset).filter((hit): hit is Hit => Boolean(hit?.asset_id) && hit!.asset_id !== props.assetId);
+    const items = ((data as { result_items?: { media_item?: { primary_asset?: Hit } }[] }).result_items ?? [])
+      .map((item) => item.media_item?.primary_asset)
+      .filter((hit): hit is Hit => Boolean(hit?.asset_id) && hit!.asset_id !== props.assetId);
     hits.set(items.slice(0, PREVIEW_LIMIT));
   })();
   return (

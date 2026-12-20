@@ -3,7 +3,11 @@ import { expect, open, test } from "nsh/test";
 test("theme utilities resolve the design radii and type scale", async () => {
   for (const colorScheme of ["light", "dark"] as const) {
     const app = await open("./ThemeHost.tsx", { platform: "web", colorScheme });
-    for (const [id, radius] of [["small", 4], ["medium", 6], ["large", 10]] as const) {
+    for (const [id, radius] of [
+      ["small", 4],
+      ["medium", 6],
+      ["large", 10],
+    ] as const) {
       const style = app.viewStyle(`id:${id}`);
       expect(style?.cornerRadii).toEqual([radius, radius, radius, radius]);
       expect(style?.borderWidths).toEqual([1, 1, 1, 1]);

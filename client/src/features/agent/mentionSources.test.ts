@@ -3,7 +3,11 @@ import { expect, test } from "nsh/test";
 import { createMentionSources } from "./mentionSources";
 
 const sources = createMentionSources({
-  people: [{ person_id: 1, name: "Ada" }, { person_id: 2, name: null }, { person_id: 3, name: "Adam" }],
+  people: [
+    { person_id: 1, name: "Ada" },
+    { person_id: 2, name: null },
+    { person_id: 3, name: "Adam" },
+  ],
   albums: [{ album_id: 9, album_name: "Kyoto" }],
   pins: [{ pin_id: "p1", title: null, summary: "filter(x) → 2" }],
   cameras: ["X100V"],

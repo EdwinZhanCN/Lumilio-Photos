@@ -149,14 +149,7 @@ function groupOffsets(template: FrameTemplate, exif: FrameExif): Map<number, num
   return offsets;
 }
 
-function buildTextLayer(
-  text: string,
-  style: TemplateTextStyle,
-  anchor: ResolvedAnchor,
-  geom: Geometry,
-  ctx: ExpandContext,
-  isOverlay: boolean,
-): TextLayer {
+function buildTextLayer(text: string, style: TemplateTextStyle, anchor: ResolvedAnchor, geom: Geometry, ctx: ExpandContext, isOverlay: boolean): TextLayer {
   const fontPx = style.size * geom.wref;
 
   let color = style.color ?? "#141414";
@@ -288,11 +281,7 @@ type Region = { x: number; y: number; width: number; height: number };
 
 /** Batch all caption samples into a single render. Only overlay text needs
  * a second pass. If the preview is unavailable, keep the light ink. */
-export async function expandWithInk(
-  template: FrameTemplate,
-  ctx: ExpandContext,
-  sample: (canvas: CanvasSpec, regions: Region[]) => Promise<number[]>,
-): Promise<ExpandedTemplate> {
+export async function expandWithInk(template: FrameTemplate, ctx: ExpandContext, sample: (canvas: CanvasSpec, regions: Region[]) => Promise<number[]>): Promise<ExpandedTemplate> {
   const { outWidth, outHeight } = geometryFor(template, ctx);
   const regions: Region[] = [];
   const first = expandTemplate(template, {

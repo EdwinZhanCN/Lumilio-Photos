@@ -21,7 +21,11 @@ import { formatDateTime } from "./time";
 export function RecoveryDialog(props: { repositoryId: string; name: string; navigate: (path: string) => void; onClose: () => void }) {
   const inventory = signal<RepositoryRecovery | null>(null);
   const error = signal("");
-  const load = () => void loadRecovery(props.repositoryId).then((value) => inventory.set(value), (failure) => error.set(localizeAPIProblem(failure, t("storagePanel.recovery.loadFailed"))));
+  const load = () =>
+    void loadRecovery(props.repositoryId).then(
+      (value) => inventory.set(value),
+      (failure) => error.set(localizeAPIProblem(failure, t("storagePanel.recovery.loadFailed"))),
+    );
   load();
   const held = () => inventory()?.trash?.held_count ?? 0;
   const receipts = () => inventory()?.receipts ?? [];
@@ -55,18 +59,44 @@ export function RecoveryDialog(props: { repositoryId: string; name: string; navi
   }
 
   return (
-    <Dialog open size="lg" title={t("storagePanel.recovery.title")} description={t("storagePanel.recovery.intro", { name: props.name })} onClose={props.onClose} footer={<Button label={t("common.close")} onPress={props.onClose} />}>
-      <If when={!error()} else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{error()}</Alert>}>
-        <If when={inventory()} else={<View accessibilityState={{ busy: true }} class="gap-2"><Skeleton width={192} height={16} /><Skeleton height={44} /><Skeleton height={44} /></View>}>
+    <Dialog
+      open
+      size="lg"
+      title={t("storagePanel.recovery.title")}
+      description={t("storagePanel.recovery.intro", { name: props.name })}
+      onClose={props.onClose}
+      footer={<Button label={t("common.close")} onPress={props.onClose} />}
+    >
+      <If
+        when={!error()}
+        else={
+          <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+            {error()}
+          </Alert>
+        }
+      >
+        <If
+          when={inventory()}
+          else={
+            <View accessibilityState={{ busy: true }} class="gap-2">
+              <Skeleton width={192} height={16} />
+              <Skeleton height={44} />
+              <Skeleton height={44} />
+            </View>
+          }
+        >
           <View class="gap-4">
             <DefinitionList
               labelWidth={128}
               items={[
                 {
                   label: t("storagePanel.recovery.heldTrash"),
-                  value: held() > 0
-                    ? <TextLink label={tn("storagePanel.recovery.heldTrashValue", held())} class="self-start" onPress={() => props.navigate(`/storage/${props.repositoryId}/trash`)} />
-                    : t("storagePanel.recovery.none"),
+                  value:
+                    held() > 0 ? (
+                      <TextLink label={tn("storagePanel.recovery.heldTrashValue", held())} class="self-start" onPress={() => props.navigate(`/storage/${props.repositoryId}/trash`)} />
+                    ) : (
+                      t("storagePanel.recovery.none")
+                    ),
                 },
                 ...receipts().map((receipt, index) => ({
                   label: receipts().length > 1 ? t("storagePanel.recovery.receiptNumbered", { number: index + 1 }) : t("storagePanel.recovery.receipt"),
@@ -92,9 +122,11 @@ export function RecoveryDialog(props: { repositoryId: string; name: string; navi
                         name={name()}
                         description={[recoveryClassLabel(item().class), item().detail].filter(Boolean).join(". ")}
                         cells={[recoveryDispositionLabel(item().disposition), item().size ? formatBytes(item().size!, 1) : null]}
-                        action={actions().includes("export")
-                          ? <Button size="sm" leadingIcon="lucide/download" label={t("storagePanel.recovery.export")} pending={exporting() === item().id} onPress={() => void runExport(item())} />
-                          : null}
+                        action={
+                          actions().includes("export") ? (
+                            <Button size="sm" leadingIcon="lucide/download" label={t("storagePanel.recovery.export")} pending={exporting() === item().id} onPress={() => void runExport(item())} />
+                          ) : null
+                        }
                         menuLabel={t("storagePanel.actionsFor", { name: name() })}
                         menu={actions().includes("delete") ? [{ id: "delete", label: t("storagePanel.recovery.deleteItem", { name: name() }), icon: "lucide/trash-2", destructive: true }] : undefined}
                         onMenuSelect={() => {

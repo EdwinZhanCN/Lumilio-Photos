@@ -11,9 +11,7 @@ describe("searchTarget", () => {
   });
 
   it("searches music inside Music and keeps the tab", () => {
-    expect(searchTarget("/music", "?view=albums&offset=40", "jazz")).toBe(
-      "/music?view=albums&q=jazz",
-    );
+    expect(searchTarget("/music", "?view=albums&offset=40", "jazz")).toBe("/music?view=albums&q=jazz");
   });
 
   it("starts a plain music search from a music detail page", () => {

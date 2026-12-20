@@ -45,9 +45,7 @@ export function AreaNavLayout(props: AreaNavLayoutProps) {
   // content without adding a history entry to either column's stack.
   const detailStack = createNavStack(["detail"]);
 
-  const columnVisibility = computed<ColumnVisibility>(() =>
-    compact() ? (props.atIndex ? "automatic" : "detailOnly") : "doubleColumn",
-  );
+  const columnVisibility = computed<ColumnVisibility>(() => (compact() ? (props.atIndex ? "automatic" : "detailOnly") : "doubleColumn"));
 
   const renderRail = () => (
     <View
@@ -75,33 +73,15 @@ export function AreaNavLayout(props: AreaNavLayoutProps) {
                         class={
                           compact()
                             ? "min-h-11 flex-row items-center gap-2.5 rounded-md px-2 py-1.5"
-                            : `group min-h-8 flex-row items-center gap-2.5 rounded-md px-2 py-1.5 ${motion.colors} ${
-                                active() ? "bg-accent-soft" : "hover:bg-hover active:bg-active"
-                              }`
+                            : `group min-h-8 flex-row items-center gap-2.5 rounded-md px-2 py-1.5 ${motion.colors} ${active() ? "bg-accent-soft" : "hover:bg-hover active:bg-active"}`
                         }
                       >
                         <If when={Boolean(item().icon)}>
-                          <View
-                            class={`shrink-0 ${
-                              compact()
-                                ? "text-fg-muted"
-                                : active()
-                                  ? "text-accent-text"
-                                  : "text-fg-muted group-hover:text-fg"
-                            }`}
-                          >
+                          <View class={`shrink-0 ${compact() ? "text-fg-muted" : active() ? "text-accent-text" : "text-fg-muted group-hover:text-fg"}`}>
                             <Icon name={item().icon!} size={16} />
                           </View>
                         </If>
-                        <Text
-                          class={
-                            compact()
-                              ? "min-w-0 flex-1 text-sm text-fg"
-                              : `min-w-0 flex-1 truncate text-sm ${
-                                  active() ? "font-medium text-fg" : "text-fg-muted group-hover:text-fg"
-                                }`
-                          }
-                        >
+                        <Text class={compact() ? "min-w-0 flex-1 text-sm text-fg" : `min-w-0 flex-1 truncate text-sm ${active() ? "font-medium text-fg" : "text-fg-muted group-hover:text-fg"}`}>
                           {item().label}
                         </Text>
                         <If when={compact()}>
@@ -145,9 +125,7 @@ export function AreaNavLayout(props: AreaNavLayoutProps) {
           <NavStack state={detailStack} class="min-h-0 flex-1">
             {() => (
               <NavPage contentBackground={false} class="min-h-0 flex-1 bg-bg">
-                <If when={!props.atIndex}>
-                  {props.children}
-                </If>
+                <If when={!props.atIndex}>{props.children}</If>
               </NavPage>
             )}
           </NavStack>

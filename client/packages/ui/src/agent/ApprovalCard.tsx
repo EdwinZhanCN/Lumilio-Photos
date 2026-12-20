@@ -7,14 +7,7 @@ import { motion } from "../motion";
 import { RimLight } from "./RimLight";
 import { useAgentStrings } from "./strings";
 
-export type ApprovalState =
-  | "pending"
-  | "submitting_approval"
-  | "submitting_rejection"
-  | "committed"
-  | "rejected"
-  | "failed"
-  | "cancelled";
+export type ApprovalState = "pending" | "submitting_approval" | "submitting_rejection" | "committed" | "rejected" | "failed" | "cancelled";
 
 export interface ApprovalCardProps {
   /** The card's heading, a short question ("Confirm action"). */
@@ -37,9 +30,7 @@ export interface ApprovalCardProps {
 export function ApprovalCard(props: ApprovalCardProps) {
   const strings = useAgentStrings();
   const waiting = computed(() => props.state === "pending" || props.state === "failed");
-  const submitting = computed(
-    () => props.state === "submitting_approval" || props.state === "submitting_rejection",
-  );
+  const submitting = computed(() => props.state === "submitting_approval" || props.state === "submitting_rejection");
   const lit = computed(() => props.state === "pending");
 
   const statusIcon = () => {
@@ -73,29 +64,14 @@ export function ApprovalCard(props: ApprovalCardProps) {
   };
 
   return (
-    <View
-      accessibilityLabel={props.heading}
-      class="relative my-1.5 rounded-lg"
-    >
+    <View accessibilityLabel={props.heading} class="relative my-1.5 rounded-lg">
       <RimLight mode={lit() ? "wait" : "off"} radius={10} />
-      <View
-        class={`gap-2 rounded-lg border bg-bg-sunken p-3 ${motion.colorsSlow} ${
-          lit() ? "border-transparent" : "border-border-strong"
-        }`}
-      >
+      <View class={`gap-2 rounded-lg border bg-bg-sunken p-3 ${motion.colorsSlow} ${lit() ? "border-transparent" : "border-border-strong"}`}>
         <View class="flex-row items-center gap-2">
-          <View class="size-6 shrink-0 items-center justify-center rounded-full border border-border bg-bg">
-            {statusIcon()}
-          </View>
+          <View class="size-6 shrink-0 items-center justify-center rounded-full border border-border bg-bg">{statusIcon()}</View>
           <Text class="min-w-0 flex-1 text-sm font-medium text-fg">{props.heading}</Text>
         </View>
-        <If when={Boolean(props.message)}>
-          {typeof props.message === "string" ? (
-            <Text class="text-sm text-fg">{props.message}</Text>
-          ) : (
-            props.message
-          )}
-        </If>
+        <If when={Boolean(props.message)}>{typeof props.message === "string" ? <Text class="text-sm text-fg">{props.message}</Text> : props.message}</If>
         {props.children ?? null}
         <If when={props.state === "failed" && Boolean(props.error)}>
           <Alert tone="danger">{props.error}</Alert>
@@ -105,27 +81,14 @@ export function ApprovalCard(props: ApprovalCardProps) {
           else={
             <If when={Boolean(props.outcome)}>
               <View accessibilityLiveRegion="polite">
-                {typeof props.outcome === "string" ? (
-                  <Text
-                    class={`text-xs ${props.state === "committed" ? "text-fg" : "text-fg-muted"}`}
-                  >
-                    {props.outcome}
-                  </Text>
-                ) : (
-                  props.outcome
-                )}
+                {typeof props.outcome === "string" ? <Text class={`text-xs ${props.state === "committed" ? "text-fg" : "text-fg-muted"}`}>{props.outcome}</Text> : props.outcome}
               </View>
             </If>
           }
         >
           <View class="flex-row flex-wrap gap-2 pt-1">
             <Button size="sm" variant="primary" label={props.confirmLabel} onPress={props.onConfirm} />
-            <Button
-              size="sm"
-              variant="secondary"
-              label={props.cancelLabel ?? strings().cancel}
-              onPress={props.onCancel}
-            />
+            <Button size="sm" variant="secondary" label={props.cancelLabel ?? strings().cancel} onPress={props.onCancel} />
           </View>
         </If>
       </View>

@@ -15,11 +15,33 @@ test("queueStatus treats finished history as settled and an empty queue as idle"
 });
 test("buildDiagnosticText emits the operator block copied into reports", () => {
   expect(buildDiagnosticText("catalog_macro", { job_id: 42, kind: "generate_asset_derivatives", state: "retryable", attempt: 3, max_attempts: 50, last_error: "decode error" })).toBe(
-    ["queue=catalog_macro", "job_id=42", "kind=generate_asset_derivatives", "state=retryable", "attempt=3/50", "created_at=", "scheduled_at=", "attempted_at=", "finalized_at=", "", "decode error"].join("\n"),
+    [
+      "queue=catalog_macro",
+      "job_id=42",
+      "kind=generate_asset_derivatives",
+      "state=retryable",
+      "attempt=3/50",
+      "created_at=",
+      "scheduled_at=",
+      "attempted_at=",
+      "finalized_at=",
+      "",
+      "decode error",
+    ].join("\n"),
   );
 });
 test("buildDiagnosticText keeps every field present when the sample is sparse", () => {
-  expect(buildDiagnosticText("catalog_macro", {}).split("\n").slice(0, 9)).toEqual(["queue=catalog_macro", "job_id=", "kind=", "state=", "attempt=0/0", "created_at=", "scheduled_at=", "attempted_at=", "finalized_at="]);
+  expect(buildDiagnosticText("catalog_macro", {}).split("\n").slice(0, 9)).toEqual([
+    "queue=catalog_macro",
+    "job_id=",
+    "kind=",
+    "state=",
+    "attempt=0/0",
+    "created_at=",
+    "scheduled_at=",
+    "attempted_at=",
+    "finalized_at=",
+  ]);
 });
 test("formatDuration returns null while the server reports no sample", () => {
   expect(formatDuration(undefined)).toBe(null);

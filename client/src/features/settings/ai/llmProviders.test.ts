@@ -4,16 +4,7 @@ import { LLM_PROVIDER_IDS, normalizeProvider, normalizeProviderDescriptors } fro
 
 describe("LLM provider model", () => {
   it("keeps the expected product-supported provider IDs in stable order", () => {
-    expect(LLM_PROVIDER_IDS).toEqual([
-      "ark",
-      "openai",
-      "deepseek",
-      "ollama",
-      "claude",
-      "gemini",
-      "qwen",
-      "openrouter",
-    ]);
+    expect(LLM_PROVIDER_IDS).toEqual(["ark", "openai", "deepseek", "ollama", "claude", "gemini", "qwen", "openrouter"]);
   });
 
   it("normalizes the server contract in its advertised order", () => {

@@ -13,9 +13,7 @@ import { t } from "nsh/i18n";
 export function activitySentence(action: string, name: string | null): string {
   switch (action) {
     case "create_repository":
-      return name
-        ? t("storagePanel.activity.createRepository", { name })
-        : t("storagePanel.activity.createRepositoryPlain");
+      return name ? t("storagePanel.activity.createRepository", { name }) : t("storagePanel.activity.createRepositoryPlain");
     case "create_storage_location":
       return name
         ? t("storagePanel.activity.createStorageLocation", {
@@ -23,9 +21,7 @@ export function activitySentence(action: string, name: string | null): string {
           })
         : t("storagePanel.activity.createStorageLocationPlain");
     case "authorize_storage_location":
-      return name
-        ? t("storagePanel.activity.authorizeStorageLocation", { name })
-        : t("storagePanel.activity.authorizeStorageLocationPlain");
+      return name ? t("storagePanel.activity.authorizeStorageLocation", { name }) : t("storagePanel.activity.authorizeStorageLocationPlain");
     case "open_repository":
       return name
         ? t("storagePanel.activity.openRepository", {
@@ -33,22 +29,14 @@ export function activitySentence(action: string, name: string | null): string {
           })
         : t("storagePanel.activity.openRepositoryPlain");
     case "register_repository_copy":
-      return name
-        ? t("storagePanel.activity.registerRepositoryCopy", { name })
-        : t("storagePanel.activity.registerRepositoryCopyPlain");
+      return name ? t("storagePanel.activity.registerRepositoryCopy", { name }) : t("storagePanel.activity.registerRepositoryCopyPlain");
     case "update_repository_location":
-      return name
-        ? t("storagePanel.activity.updateRepositoryLocation", { name })
-        : t("storagePanel.activity.updateRepositoryLocationPlain");
+      return name ? t("storagePanel.activity.updateRepositoryLocation", { name }) : t("storagePanel.activity.updateRepositoryLocationPlain");
     case "switch_default_storage_location":
-      return name
-        ? t("storagePanel.activity.switchDefaultStorageLocation", { name })
-        : t("storagePanel.activity.switchDefaultStorageLocationPlain");
+      return name ? t("storagePanel.activity.switchDefaultStorageLocation", { name }) : t("storagePanel.activity.switchDefaultStorageLocationPlain");
     case "reconnect_storage_location":
     case "locate_storage_location":
-      return name
-        ? t("storagePanel.activity.reconnectStorageLocation", { name })
-        : t("storagePanel.activity.reconnectStorageLocationPlain");
+      return name ? t("storagePanel.activity.reconnectStorageLocation", { name }) : t("storagePanel.activity.reconnectStorageLocationPlain");
     case "reconnect_repository":
     case "locate_repository":
       return name
@@ -57,22 +45,14 @@ export function activitySentence(action: string, name: string | null): string {
           })
         : t("storagePanel.activity.reconnectRepositoryPlain");
     case "rename_repository":
-      return name
-        ? t("storagePanel.activity.renameRepository", { name })
-        : t("storagePanel.activity.renameRepositoryPlain");
+      return name ? t("storagePanel.activity.renameRepository", { name }) : t("storagePanel.activity.renameRepositoryPlain");
     case "detach_repository":
     case "remove_repository":
-      return name
-        ? t("storagePanel.activity.removeRepository", { name })
-        : t("storagePanel.activity.removeRepositoryPlain");
+      return name ? t("storagePanel.activity.removeRepository", { name }) : t("storagePanel.activity.removeRepositoryPlain");
     case "remove_storage_location":
-      return name
-        ? t("storagePanel.activity.removeStorageLocation", { name })
-        : t("storagePanel.activity.removeStorageLocationPlain");
+      return name ? t("storagePanel.activity.removeStorageLocation", { name }) : t("storagePanel.activity.removeStorageLocationPlain");
     case "adopt_primary_repository":
-      return name
-        ? t("storagePanel.activity.adoptPrimaryRepository", { name })
-        : t("storagePanel.activity.adoptPrimaryRepositoryPlain");
+      return name ? t("storagePanel.activity.adoptPrimaryRepository", { name }) : t("storagePanel.activity.adoptPrimaryRepositoryPlain");
     case "trash_assets":
       return t("storagePanel.activity.trashAssets");
     case "restore_assets":

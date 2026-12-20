@@ -8,8 +8,7 @@ for (const [allow, originals, want] of [
   [true, false, "web"],
   [true, true, "originals"],
 ] as const) {
-  test(`allow_download ${allow}, include_originals ${originals}: ${want}`, () =>
-    expect(shareDownloads({ allow_download: allow, include_originals: originals })).toBe(want));
+  test(`allow_download ${allow}, include_originals ${originals}: ${want}`, () => expect(shareDownloads({ allow_download: allow, include_originals: originals })).toBe(want));
 }
 test("the archive asks for the version the link offers", () => {
   expect(archiveVersion("web")).toBe("web");

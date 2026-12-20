@@ -35,7 +35,17 @@ test("Lumen Intelligence states what Lumen has read and reindexes a capability",
         body: {
           discovery_state: "healthy",
           nodes: [
-            { id: "studio", endpoint: "studio:50051", transport: "ready", compatibility: "compatible", sources: [], tasks: [{ task: "semantic_image_embed", model: "m" }, { task: "face_recognition", model: "f" }] },
+            {
+              id: "studio",
+              endpoint: "studio:50051",
+              transport: "ready",
+              compatibility: "compatible",
+              sources: [],
+              tasks: [
+                { task: "semantic_image_embed", model: "m" },
+                { task: "face_recognition", model: "f" },
+              ],
+            },
             { id: "garage", endpoint: "garage:50051", transport: "unavailable", compatibility: "pending", sources: [], tasks: [], error_code: "transport_unavailable" },
           ],
         },

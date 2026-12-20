@@ -48,9 +48,7 @@ export function TurnView(props: { turn: Turn; showQuery?: boolean }) {
       <If when={props.showQuery}>
         <View class="items-end gap-1">
           <View class="rounded-lg bg-bg-sunken px-3 py-2" style={{ maxWidth: "80%" }}>
-            <Text class="text-sm text-fg">
-              {props.turn.query}
-            </Text>
+            <Text class="text-sm text-fg">{props.turn.query}</Text>
           </View>
           <If when={props.turn.mode !== "free" || props.turn.mentions.length > 0 || Boolean(props.turn.context?.length)}>
             {/* web/'s turn scope: exactly what this turn was sent with. */}
@@ -88,10 +86,7 @@ export function TurnView(props: { turn: Turn; showQuery?: boolean }) {
         {(thread) => (
           <Each of={props.turn.widgets} key={(widget) => widget.refId}>
             {(widget) => (
-              <If
-                when={widget().widget === "music_tracks"}
-                else={<ChatWidget refId={widget().refId} threadId={thread()} widget={widget().widget} title={widget().title} />}
-              >
+              <If when={widget().widget === "music_tracks"} else={<ChatWidget refId={widget().refId} threadId={thread()} widget={widget().widget} title={widget().title} />}>
                 <MusicSelection refId={widget().refId} threadId={thread()} title={widget().title} disabled={generating() || props.turn.status === "awaiting"} onSend={sendSelection(widget().title)} />
               </If>
             )}
@@ -120,9 +115,7 @@ export function TurnView(props: { turn: Turn; showQuery?: boolean }) {
                   <MusicSelection refId={String(info().ref_id)} threadId={currentThreadId()!} />
                 </If>
                 <If when={current() === "committed" && playlistId()}>
-                  {(id) => (
-                    <TextLink label={t("music.agent.openPlaylist")} class="self-start" onPress={() => agentNavigate(`/music/playlists/${id()}`)} />
-                  )}
+                  {(id) => <TextLink label={t("music.agent.openPlaylist")} class="self-start" onPress={() => agentNavigate(`/music/playlists/${id()}`)} />}
                 </If>
               </View>
             </If>
@@ -136,11 +129,7 @@ export function TurnView(props: { turn: Turn; showQuery?: boolean }) {
           </View>
         )}
       </Each>
-      <If when={!props.turn.confirm && playlistId()}>
-        {(id) => (
-          <TextLink label={t("music.agent.openPlaylist")} class="self-start" onPress={() => agentNavigate(`/music/playlists/${id()}`)} />
-        )}
-      </If>
+      <If when={!props.turn.confirm && playlistId()}>{(id) => <TextLink label={t("music.agent.openPlaylist")} class="self-start" onPress={() => agentNavigate(`/music/playlists/${id()}`)} />}</If>
       <If when={props.turn.status === "stopped"}>
         <Text class="text-xs text-fg-subtle">{t("lumilio.messages.stopped")}</Text>
       </If>

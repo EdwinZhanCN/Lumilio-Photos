@@ -12,17 +12,7 @@ type StorageCapacityGroupDTO = components["schemas"]["StorageCapacityGroupDTO"];
  * the page shows one dominant state per row; the Inspector keeps the write
  * policy detail.
  */
-export type RepositoryState =
-  | "available"
-  | "scanning"
-  | "importing"
-  | "low_space"
-  | "paused"
-  | "read_only"
-  | "offline"
-  | "identity_error"
-  | "recovery_required"
-  | "maintenance";
+export type RepositoryState = "available" | "scanning" | "importing" | "low_space" | "paused" | "read_only" | "offline" | "identity_error" | "recovery_required" | "maintenance";
 
 export type VerificationState = "never" | "verified" | "partial" | "failed";
 
@@ -94,9 +84,7 @@ export type StorageLocationActionBlock = {
 const STORAGE_LOCATION_ACTIONS: readonly StorageLocationAction[] = ["reconnect", "detach"];
 
 function isStorageLocationAction(value: unknown): value is StorageLocationAction {
-  return (
-    typeof value === "string" && (STORAGE_LOCATION_ACTIONS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (STORAGE_LOCATION_ACTIONS as readonly string[]).includes(value);
 }
 
 export type StorageLocationGroup = {
@@ -133,9 +121,7 @@ export const EMPTY_STORAGE_VIEW: StorageView = {
   attentionCount: 0,
 };
 
-function mapVerification(
-  verification: StorageRepositoryViewDTO["verification"],
-): VerificationState {
+function mapVerification(verification: StorageRepositoryViewDTO["verification"]): VerificationState {
   switch (verification?.status) {
     case undefined:
     case "":
@@ -171,9 +157,7 @@ function mapRepositoryState(repository: StorageRepositoryViewDTO): RepositorySta
 
 type CapacityFacts = Omit<RepositoryCapacity, "capacityGroupId">;
 
-function mapCapacityGroups(
-  groups: StorageCapacityGroupDTO[] | undefined,
-): Map<string, CapacityFacts> {
+function mapCapacityGroups(groups: StorageCapacityGroupDTO[] | undefined): Map<string, CapacityFacts> {
   const byId = new Map<string, CapacityFacts>();
   for (const group of groups ?? []) {
     const id = group.id;
@@ -188,10 +172,7 @@ function mapCapacityGroups(
   return byId;
 }
 
-function mapRepositoryRow(
-  repository: StorageRepositoryViewDTO,
-  capacityGroups: Map<string, CapacityFacts>,
-): RepositoryRow | null {
+function mapRepositoryRow(repository: StorageRepositoryViewDTO, capacityGroups: Map<string, CapacityFacts>): RepositoryRow | null {
   const id = repository.id;
   if (!id) return null;
 
@@ -242,9 +223,7 @@ export function buildStorageView(data?: StorageViewResponse): StorageView {
   if (!data) return EMPTY_STORAGE_VIEW;
 
   const capacityGroups = mapCapacityGroups(data.capacity_groups);
-  const rows = (data.repositories ?? [])
-    .map((repository) => mapRepositoryRow(repository, capacityGroups))
-    .filter((row): row is RepositoryRow => row != null);
+  const rows = (data.repositories ?? []).map((repository) => mapRepositoryRow(repository, capacityGroups)).filter((row): row is RepositoryRow => row != null);
 
   const locationsById = new Map<string, StorageLocationViewDTO>();
   for (const location of data.storage_locations ?? []) {

@@ -1,9 +1,6 @@
 // Copied from web/src/lib/photo-export/model.ts (contract 1).
 export type PhotoExportFormat = "jpeg" | "png" | "webp" | "avif";
-export type PhotoExportSize =
-  | { kind: "original" }
-  | { kind: "percent"; percent: number }
-  | { kind: "longEdge"; longEdge: number };
+export type PhotoExportSize = { kind: "original" } | { kind: "percent"; percent: number } | { kind: "longEdge"; longEdge: number };
 export type PhotoExportSettings = {
   format: PhotoExportFormat;
   quality: number;
@@ -52,12 +49,7 @@ export function photoExportFilename(settings: PhotoExportSettings): string {
 }
 export function exportLongEdge(mode: PhotoExportSize, nativeLongEdge: number): number {
   const native = Math.max(1, Math.round(nativeLongEdge));
-  const requested =
-    mode.kind === "percent"
-      ? (native * Math.min(100, Math.max(1, mode.percent))) / 100
-      : mode.kind === "longEdge"
-        ? mode.longEdge
-        : native;
+  const requested = mode.kind === "percent" ? (native * Math.min(100, Math.max(1, mode.percent))) / 100 : mode.kind === "longEdge" ? mode.longEdge : native;
   return Math.min(native, Math.max(1, Math.round(Number.isFinite(requested) ? requested : native)));
 }
 export function exportDimensions(width: number, height: number, mode: PhotoExportSize) {

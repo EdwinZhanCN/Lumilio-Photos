@@ -4,14 +4,7 @@ import type { FileLike } from "../types";
  * Matches backend validation logic from server/internal/media/file/validator.go
  */
 
-import {
-  acceptFileExtensions,
-  getFileExtension,
-  isSupportedExtension,
-  getAssetTypeFromExtension,
-  getCanonicalMimeTypeForFilename,
-  supportedRAWExtensions,
-} from "./accept-file-extensions";
+import { acceptFileExtensions, getFileExtension, isSupportedExtension, getAssetTypeFromExtension, getCanonicalMimeTypeForFilename, supportedRAWExtensions } from "./accept-file-extensions";
 
 /**
  * Validation result interface
@@ -58,9 +51,7 @@ export const validateFile = (file: FileLike): FileValidationResult => {
     };
   }
 
-  const isRAW =
-    assetType === "photo" &&
-    supportedRAWExtensions.includes(extension as (typeof supportedRAWExtensions)[number]);
+  const isRAW = assetType === "photo" && supportedRAWExtensions.includes(extension as (typeof supportedRAWExtensions)[number]);
 
   return {
     valid: true,
@@ -86,21 +77,7 @@ const isValidFileType = (file: FileLike): boolean => {
  * @returns {string[]} Array of supported RAW file extensions
  */
 export const getSupportedRawExtensions = (): string[] => {
-  return [
-    ".cr2",
-    ".cr3",
-    ".nef",
-    ".arw",
-    ".dng",
-    ".orf",
-    ".rw2",
-    ".pef",
-    ".raf",
-    ".mrw",
-    ".srw",
-    ".rwl",
-    ".x3f",
-  ];
+  return [".cr2", ".cr3", ".nef", ".arw", ".dng", ".orf", ".rw2", ".pef", ".raf", ".mrw", ".srw", ".rwl", ".x3f"];
 };
 
 /**
@@ -127,9 +104,7 @@ export const getValidationErrorMessage = (result: FileValidationResult): string 
     return "";
   }
 
-  return (
-    result.errorReason || "File validation failed for unknown reason. Please check the file format."
-  );
+  return result.errorReason || "File validation failed for unknown reason. Please check the file format.";
 };
 
 // Default export for backward compatibility

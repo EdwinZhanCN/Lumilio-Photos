@@ -25,13 +25,17 @@ export async function uploadFile(file: PickedFile, options: UploadOptions): Prom
   const abort = () => void host.call("upload.abort", { uploadId }).catch(() => null);
   options.signal?.addEventListener("abort", abort, { once: true });
   try {
-    await host.call("upload.send", {
-      uploadId,
-      id: file.id,
-      url: options.url,
-      headers: options.headers,
-      chunkSize: options.chunkSize,
-    }, { timeout: 0 });
+    await host.call(
+      "upload.send",
+      {
+        uploadId,
+        id: file.id,
+        url: options.url,
+        headers: options.headers,
+        chunkSize: options.chunkSize,
+      },
+      { timeout: 0 },
+    );
   } finally {
     stop();
     options.signal?.removeEventListener("abort", abort);

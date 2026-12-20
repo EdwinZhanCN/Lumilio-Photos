@@ -224,12 +224,7 @@ export function IconButton(props: IconButtonProps) {
 /** Joins adjacent buttons into one horizontal group. */
 export function ButtonGroup(props: { label?: string; children?: JSX.Element; testID?: string }) {
   return (
-    <View
-      role="group"
-      accessibilityLabel={props.label}
-      testID={props.testID}
-      class="flex-row items-center gap-0.5 rounded-md border border-border bg-bg-sunken p-0.5"
-    >
+    <View role="group" accessibilityLabel={props.label} testID={props.testID} class="flex-row items-center gap-0.5 rounded-md border border-border bg-bg-sunken p-0.5">
       {props.children}
     </View>
   );
@@ -318,9 +313,13 @@ export function Field(props: FieldProps) {
       <If when={!props.hideLabel}>
         <View class={horizontal() ? "w-32 pt-1.5 flex-row items-center gap-1" : "flex-row items-center gap-1"}>
           {/* web/'s Field label: body-strong in `fg` (`fg-faint` disabled); the required mark is a quiet asterisk. */}
-          <Text accessibilityElementsHidden class={`text-sm font-medium ${props.disabled ? "text-fg-faint" : "text-fg"}`}>{props.label}</Text>
+          <Text accessibilityElementsHidden class={`text-sm font-medium ${props.disabled ? "text-fg-faint" : "text-fg"}`}>
+            {props.label}
+          </Text>
           <If when={props.required}>
-            <Text accessibilityElementsHidden class="text-sm text-fg-subtle">*</Text>
+            <Text accessibilityElementsHidden class="text-sm text-fg-subtle">
+              *
+            </Text>
           </If>
         </View>
       </If>
@@ -354,7 +353,9 @@ export function Field(props: FieldProps) {
               testID={props.testID}
               class="text-sm text-fg placeholder:text-fg-faint"
               onChange={({ value }) => props.onChange(value)}
-              onSubmit={() => { if (!ime.blocked()) props.onSubmit?.(); }}
+              onSubmit={() => {
+                if (!ime.blocked()) props.onSubmit?.();
+              }}
             />
           </View>
           {props.trailing}
@@ -366,8 +367,12 @@ export function Field(props: FieldProps) {
         <If when={props.error}>
           {/* web/'s error line: an alert icon, then the words, in `danger`. */}
           <View class="flex-row items-start gap-1 text-danger">
-            <View class="pt-px"><Icon name="lucide/circle-alert" size={14} /></View>
-            <Text ref={(node) => errorLine.set(node)} role="alert" class="min-w-0 flex-1 text-xs text-danger">{props.error}</Text>
+            <View class="pt-px">
+              <Icon name="lucide/circle-alert" size={14} />
+            </View>
+            <Text ref={(node) => errorLine.set(node)} role="alert" class="min-w-0 flex-1 text-xs text-danger">
+              {props.error}
+            </Text>
           </View>
         </If>
       </View>
@@ -584,9 +589,7 @@ export function TextLink(props: {
 }) {
   return (
     <Link href={props.href} openWith={props.openWith} label={props.label} onPress={props.onPress} testID={props.testID} class={`min-w-0 ${props.class ?? ""}`}>
-      <Text class={`truncate ${props.size === "xs" ? "text-xs" : "text-sm"} ${props.strong ? "font-medium" : ""} ${textLinkTone[props.tone ?? "accent"]}`}>
-        {props.label}
-      </Text>
+      <Text class={`truncate ${props.size === "xs" ? "text-xs" : "text-sm"} ${props.strong ? "font-medium" : ""} ${textLinkTone[props.tone ?? "accent"]}`}>{props.label}</Text>
     </Link>
   );
 }
@@ -645,11 +648,7 @@ export function Kbd(props: { children: string }) {
 /** A formatted numeric count with tabular figures (web/'s Count). */
 export function Count(props: { value: number; format?: (value: number) => string; zeroMuted?: boolean; class?: string }) {
   const text = () => (props.format ? props.format(props.value) : props.value.toLocaleString());
-  return (
-    <Text class={`tabular-nums text-sm ${props.zeroMuted && props.value === 0 ? "text-fg-faint" : "text-fg"} ${props.class ?? ""}`}>
-      {text()}
-    </Text>
-  );
+  return <Text class={`tabular-nums text-sm ${props.zeroMuted && props.value === 0 ? "text-fg-faint" : "text-fg"} ${props.class ?? ""}`}>{text()}</Text>;
 }
 
 export function Separator(props: { vertical?: boolean }) {
@@ -694,10 +693,7 @@ export function ListItem(props: ListItemProps) {
     <If
       when={props.onPress}
       else={
-        <View
-          testID={props.testID}
-          class={`flex-row items-center gap-3 rounded-md px-3 py-2 ${props.selected ? "bg-hover" : ""}`}
-        >
+        <View testID={props.testID} class={`flex-row items-center gap-3 rounded-md px-3 py-2 ${props.selected ? "bg-hover" : ""}`}>
           {body()}
         </View>
       }
@@ -782,15 +778,7 @@ const alertIcon: Record<AlertTone, { name: IconName; class: string }> = {
  * icon carries the status colour. Danger and warning are alerts; a note or a
  * success is a polite live region (nsh has no `status` role).
  */
-export function Alert(props: {
-  tone?: AlertTone;
-  title?: string;
-  children?: JSX.Element | string | null;
-  action?: JSX.Element;
-  onDismiss?: () => void;
-  dismissLabel?: string;
-  testID?: string;
-}) {
+export function Alert(props: { tone?: AlertTone; title?: string; children?: JSX.Element | string | null; action?: JSX.Element; onDismiss?: () => void; dismissLabel?: string; testID?: string }) {
   const tone = () => props.tone ?? "neutral";
   return (
     <View
@@ -810,12 +798,7 @@ export function Alert(props: {
       </View>
       {props.action ?? null}
       <If when={props.onDismiss && props.dismissLabel}>
-        <IconButton
-          size="sm"
-          label={props.dismissLabel!}
-          icon={<Icon name="lucide/x" size={14} />}
-          onPress={() => props.onDismiss?.()}
-        />
+        <IconButton size="sm" label={props.dismissLabel!} icon={<Icon name="lucide/x" size={14} />} onPress={() => props.onDismiss?.()} />
       </If>
     </View>
   );
@@ -890,7 +873,9 @@ export function SearchField(props: {
           ref={(node) => props.inputRef?.(node)}
           class="text-sm text-fg placeholder:text-fg-faint"
           onChange={({ value }) => props.onChange(value)}
-          onSubmit={() => { if (!ime.blocked()) props.onSubmit(props.value); }}
+          onSubmit={() => {
+            if (!ime.blocked()) props.onSubmit(props.value);
+          }}
         />
       </View>
       {props.trailing}
@@ -906,7 +891,9 @@ export function SelectionBar(props: { label: string; countLabel: string; clearLa
   return (
     <View role="toolbar" accessibilityLabel={props.label} class="min-h-8 flex-row flex-wrap items-center gap-2">
       <IconButton size="sm" label={props.clearLabel} icon={<Icon name="lucide/x" />} onPress={props.onClose} />
-      <Text accessibilityLiveRegion="polite" class="text-sm font-medium text-fg">{props.countLabel}</Text>
+      <Text accessibilityLiveRegion="polite" class="text-sm font-medium text-fg">
+        {props.countLabel}
+      </Text>
       <If when={props.actions}>
         <View class="ml-auto flex-row flex-wrap items-center gap-1.5">{props.actions}</View>
       </If>
@@ -958,7 +945,9 @@ export function TextArea(props: {
         />
       </View>
       <If when={props.error}>
-        <Text ref={(node) => errorLine.set(node)} role="alert" class="text-xs text-danger">{props.error}</Text>
+        <Text ref={(node) => errorLine.set(node)} role="alert" class="text-xs text-danger">
+          {props.error}
+        </Text>
       </If>
     </View>
   );
@@ -1039,9 +1028,7 @@ export function InlineEdit(props: InlineEditProps) {
           onPress={begin}
           class={`h-8 flex-row items-center rounded-md border border-transparent px-2 ${motion.colors} hover:bg-hover active:bg-active ${focusRing} disabled:opacity-50`}
         >
-          <Text class={`min-w-0 flex-1 truncate text-sm ${props.value ? "text-fg" : "text-fg-faint"}`}>
-            {props.value || props.placeholder || ""}
-          </Text>
+          <Text class={`min-w-0 flex-1 truncate text-sm ${props.value ? "text-fg" : "text-fg-faint"}`}>{props.value || props.placeholder || ""}</Text>
         </BaseButton>
       }
     >
@@ -1052,7 +1039,9 @@ export function InlineEdit(props: InlineEditProps) {
               onCompositionChange={ime.onCompositionChange}
               onKeyDown={ime.onKeyDown}
               onKeyUp={ime.onKeyUp}
-              ref={(node) => { input = node; }}
+              ref={(node) => {
+                input = node;
+              }}
               value={draft()}
               disabled={pending()}
               placeholder={props.placeholder}
@@ -1068,8 +1057,12 @@ export function InlineEdit(props: InlineEditProps) {
                 if (ime.blocked()) return;
                 if (key === "Escape") cancel();
               }}
-              onSubmit={() => { if (!ime.blocked()) void commit(); }}
-              onBlur={() => { if (!ime.blocked()) void commit(); }}
+              onSubmit={() => {
+                if (!ime.blocked()) void commit();
+              }}
+              onBlur={() => {
+                if (!ime.blocked()) void commit();
+              }}
             />
           </View>
           <If when={pending()}>
@@ -1077,7 +1070,9 @@ export function InlineEdit(props: InlineEditProps) {
           </If>
         </View>
         <If when={error()}>
-          <Text ref={(node) => errorLine.set(node)} role="alert" class="text-xs text-danger">{error()}</Text>
+          <Text ref={(node) => errorLine.set(node)} role="alert" class="text-xs text-danger">
+            {error()}
+          </Text>
         </If>
       </View>
     </If>

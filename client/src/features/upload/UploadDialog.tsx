@@ -34,7 +34,9 @@ function SupportedFormats() {
       <View class="gap-3 pt-1">
         {getFormatGroups().map((group) => (
           <View role="group" accessibilityLabel={labels[group.category]?.() ?? group.category} class="gap-1">
-            <LabelText role="header" accessibilityLevel={3}>{labels[group.category]?.() ?? group.category}</LabelText>
+            <LabelText role="header" accessibilityLevel={3}>
+              {labels[group.category]?.() ?? group.category}
+            </LabelText>
             <Text class="font-mono text-xs text-fg-muted">{group.formats.map((format) => format.ext).join(" ")}</Text>
           </View>
         ))}
@@ -56,9 +58,7 @@ export function UploadDialog() {
       repositories.set([]);
     },
   );
-  const target = () =>
-    (repositories() ?? []).find((repository) => repository.id === (chosen() ?? lastRepositoryId())) ??
-    (repositories() ?? []).find((repository) => repository.role === "primary");
+  const target = () => (repositories() ?? []).find((repository) => repository.id === (chosen() ?? lastRepositoryId())) ?? (repositories() ?? []).find((repository) => repository.role === "primary");
   // The Server unreachable reads as web/'s offline: neither can take a file.
   const blocked = (): Blocked | undefined => (repositoriesFailed() ? "unavailable" : blockedReasonFor({ online: reachability() !== "unreachable", target: target() }));
 
@@ -121,9 +121,7 @@ export function UploadDialog() {
           <Alert tone="warning">{repositoriesFailed() ? t("navbar.repository.unavailable") : blockedSentence[blocked()!]()}</Alert>
         </If>
         <View class="gap-3 rounded-lg border border-border-strong bg-bg-sunken p-4">
-          <Text class="text-sm text-fg">
-            {files().length > 0 ? tn("upload.dialog.staged", files().length, { size: formatBytes(total(), 1) }) : t("upload.dialog.drop")}
-          </Text>
+          <Text class="text-sm text-fg">{files().length > 0 ? tn("upload.dialog.staged", files().length, { size: formatBytes(total(), 1) }) : t("upload.dialog.drop")}</Text>
           <If when={leftOut() > 0}>
             <Text class="text-xs text-fg-muted">{tn("upload.dialog.leftOut", leftOut())}</Text>
           </If>

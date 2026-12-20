@@ -16,16 +16,9 @@ export interface JustifiedTile {
  * The last row keeps the target height instead of stretching when it is short.
  * Missing dimensions count as 3:2.
  */
-export function justifiedRows(
-  boxes: JustifiedBox[],
-  containerWidth: number,
-  targetHeight: number,
-  gap: number,
-): JustifiedTile[][] {
+export function justifiedRows(boxes: JustifiedBox[], containerWidth: number, targetHeight: number, gap: number): JustifiedTile[][] {
   if (containerWidth <= 0) return [];
-  const ratios = boxes.map((box) =>
-    box.width && box.height && box.width > 0 && box.height > 0 ? box.width / box.height : 1.5,
-  );
+  const ratios = boxes.map((box) => (box.width && box.height && box.width > 0 && box.height > 0 ? box.width / box.height : 1.5));
   const rows: JustifiedTile[][] = [];
   let start = 0;
   let sum = 0;
@@ -51,22 +44,14 @@ export function justifiedRows(
   return rows;
 }
 
-function fitRow(
-  ratios: number[],
-  from: number,
-  to: number,
-  containerWidth: number,
-  gap: number,
-): JustifiedTile[] {
+function fitRow(ratios: number[], from: number, to: number, containerWidth: number, gap: number): JustifiedTile[] {
   const sum = ratios.slice(from, to).reduce((a, b) => a + b, 0);
   const height = (containerWidth - gap * (to - from - 1)) / sum;
   const tiles: JustifiedTile[] = [];
   let used = 0;
   for (let i = from; i < to; i += 1) {
     const last = i === to - 1;
-    const width = last
-      ? containerWidth - used - gap * (to - from - 1)
-      : Math.floor(ratios[i] * height);
+    const width = last ? containerWidth - used - gap * (to - from - 1) : Math.floor(ratios[i] * height);
     tiles.push({ index: i, width, height: Math.floor(height) });
     used += width;
   }

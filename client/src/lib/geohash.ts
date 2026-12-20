@@ -3,15 +3,7 @@ const BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz";
 
 /** Encodes a latitude/longitude pair as a base32 geohash. */
 export function encodeGeohash(latitude: number, longitude: number, precision = 7): string | null {
-  if (
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180 ||
-    precision <= 0
-  ) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || precision <= 0) {
     return null;
   }
 

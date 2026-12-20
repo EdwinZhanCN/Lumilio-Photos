@@ -17,14 +17,16 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "features");
 const check = process.argv.includes("--check");
 const problems = [];
-let stale = 0;
 
 const resolve = (dir, specifier) => {
   for (const candidate of [specifier, `${specifier}.ts`, `${specifier}.tsx`, `${specifier}/index.ts`]) if (existsSync(join(dir, candidate))) return candidate;
   return null;
 };
 
-for (const name of (await readdir(root, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()) {
+for (const name of (await readdir(root, { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort()) {
   const dir = join(root, name);
   const file = join(dir, "doc.ts");
   const where = relative(join(root, "..", ".."), file);
@@ -47,7 +49,14 @@ for (const name of (await readdir(root, { withFileTypes: true })).filter((entry)
     .trim();
   const imports = new Map();
   for (const match of source.matchAll(/import type (?:\{([^}]*)\}|(\w+)) from "([^"]+)";/g)) {
-    const names = match[1] ? match[1].split(",").map((part) => part.trim().split(/\s+as\s+/).pop()) : [match[2]];
+    const names = match[1]
+      ? match[1].split(",").map((part) =>
+          part
+            .trim()
+            .split(/\s+as\s+/)
+            .pop(),
+        )
+      : [match[2]];
     for (const symbol of names.filter(Boolean)) imports.set(symbol, match[3]);
   }
   for (const specifier of new Set(imports.values())) if (!resolve(dir, specifier)) problems.push(`${where}: import "${specifier}" does not resolve`);
@@ -57,7 +66,8 @@ for (const name of (await readdir(root, { withFileTypes: true })).filter((entry)
   const sections = headings.filter((line) => line.startsWith("## "));
   if (sections.join("|") !== "## State|## Flows|## Data") problems.push(`${where}: sections must be exactly ## State, ## Flows, ## Data (found ${sections.join(", ") || "none"})`);
   const flows = body.slice(body.indexOf("## Flows"), body.indexOf("## Data"));
-  if ((flows.match(/```mermaid/g) ?? []).length !== 1 || (body.match(/```mermaid/g) ?? []).length !== 1) problems.push(`${where}: ## Flows holds exactly one Mermaid diagram (and no other section does)`);
+  if ((flows.match(/```mermaid/g) ?? []).length !== 1 || (body.match(/```mermaid/g) ?? []).length !== 1)
+    problems.push(`${where}: ## Flows holds exactly one Mermaid diagram (and no other section does)`);
   // Links and code-like Mermaid labels need imports.
   for (const [, symbol] of body.matchAll(/\{@link\s+([\w.]+)\s*\}/g)) if (!imports.has(symbol.split(".")[0])) problems.push(`${where}: {@link ${symbol}} has no import type`);
   // A bare node id is also its label, so ids count too (a labelled node's id
@@ -74,10 +84,8 @@ for (const name of (await readdir(root, { withFileTypes: true })).filter((entry)
   const out = join(dir, "doc.md");
   const current = existsSync(out) ? await readFile(out, "utf8") : null;
   if (current !== rendered) {
-    if (check) {
-      stale++;
-      problems.push(`${relative(join(root, "..", ".."), out)}: stale (run node scripts/docs.mjs)`);
-    } else await writeFile(out, rendered);
+    if (check) problems.push(`${relative(join(root, "..", ".."), out)}: stale (run node scripts/docs.mjs)`);
+    else await writeFile(out, rendered);
   }
 }
 

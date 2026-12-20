@@ -62,7 +62,10 @@ export function BackupSection() {
   }
   // After this body: refresh marks itself pending, and a body writes no signal.
   void Promise.resolve().then(refresh);
-  void loadBackupSettings().then((value) => settings.set(value), () => null);
+  void loadBackupSettings().then(
+    (value) => settings.set(value),
+    () => null,
+  );
 
   // A restore in flight survives a reload: from the saved receipt, else the latest.
   void readRestoreId().then(async (saved) => {
@@ -170,10 +173,7 @@ export function BackupSection() {
     <>
       <Section label={t("settings.serverSettings.backup.title")} description={t("settings.serverSettings.backup.description")}>
         <Group>
-          <Row
-            name={enabledLabel()}
-            action={<Switch hideLabel label={enabledLabel()} checked={settings()?.enabled ?? true} disabled={disabled()} onChange={(enabled) => void patch({ enabled })} />}
-          />
+          <Row name={enabledLabel()} action={<Switch hideLabel label={enabledLabel()} checked={settings()?.enabled ?? true} disabled={disabled()} onChange={(enabled) => void patch({ enabled })} />} />
           <Row
             name={intervalLabel()}
             action={
@@ -233,7 +233,11 @@ export function BackupSection() {
           </If>
           <If
             when={!listFailed()}
-            else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void refresh()} />}>{t("settings.serverSettings.backup.listFailed")}</Alert>}
+            else={
+              <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={() => void refresh()} />}>
+                {t("settings.serverSettings.backup.listFailed")}
+              </Alert>
+            }
           >
             <If
               when={backups()}
@@ -266,7 +270,9 @@ export function BackupSection() {
                             formatBytes(entry().size_bytes ?? 0),
                             entry().app_version ? <Text class="font-mono text-xs text-fg-muted">{entry().app_version!}</Text> : null,
                           ]}
-                          action={<Button size="sm" label={t("settings.serverSettings.backup.restore")} disabled={restoring()} onPress={() => confirming.set({ name: entry().name, action: "restore" })} />}
+                          action={
+                            <Button size="sm" label={t("settings.serverSettings.backup.restore")} disabled={restoring()} onPress={() => confirming.set({ name: entry().name, action: "restore" })} />
+                          }
                           menu={[
                             { id: "download", label: t("settings.serverSettings.backup.download"), icon: "lucide/download" },
                             { id: "delete", label: t("settings.serverSettings.backup.delete"), destructive: true, separatorBefore: true, disabled: deleting() },

@@ -10,7 +10,6 @@ import { tn } from "../../src/lib/i18n";
 import { Timestamp } from "../../src/components/ledger";
 import { clearNotifications, markAllNotificationsRead, notifications } from "../../src/lib/notifications";
 
-
 export function MessageCenter(props: { navigate: (path: string) => void }) {
   const open = signal(false);
   const unread = () => notifications().filter((item) => !item.read).length;
@@ -31,7 +30,9 @@ export function MessageCenter(props: { navigate: (path: string) => void }) {
               <If when={unread() > 0}>
                 {/* web/'s badge: 4 px outside the 32 px button's corner (the 16 px icon sits 8 px in). */}
                 <View accessibilityElementsHidden class="h-4 min-w-4 items-center justify-center rounded-full bg-fg px-1" style={{ position: "absolute", top: -12, right: -12 }}>
-                  <LabelText tone="ink" numeric>{unread() > 99 ? "99+" : String(unread())}</LabelText>
+                  <LabelText tone="ink" numeric>
+                    {unread() > 99 ? "99+" : String(unread())}
+                  </LabelText>
                 </View>
               </If>
             </View>
@@ -43,14 +44,13 @@ export function MessageCenter(props: { navigate: (path: string) => void }) {
     >
       <View accessibilityLabel={t("notifications.title")} class="w-80 gap-1">
         <View class="h-8 flex-row items-center gap-2">
-          <Text role="header" accessibilityLevel={3} class="min-w-0 flex-1 text-sm font-medium text-fg">{t("notifications.title")}</Text>
+          <Text role="header" accessibilityLevel={3} class="min-w-0 flex-1 text-sm font-medium text-fg">
+            {t("notifications.title")}
+          </Text>
           <IconButton size="sm" label={t("notifications.markAllRead")} icon={<Icon name="lucide/check-check" />} disabled={unread() === 0} onPress={markAllNotificationsRead} />
           <IconButton size="sm" label={t("notifications.clear")} icon={<Icon name="lucide/trash-2" />} disabled={notifications().length === 0} onPress={clearNotifications} />
         </View>
-        <If
-          when={notifications().length > 0}
-          else={<Text class="py-6 text-sm text-fg-muted">{t("notifications.empty")}</Text>}
-        >
+        <If when={notifications().length > 0} else={<Text class="py-6 text-sm text-fg-muted">{t("notifications.empty")}</Text>}>
           {/* web/'s list bleeds to the popover's edges; the outline hides the last row's hairline. */}
           <Scroll class="-mx-3 mt-1 max-h-80 border-y border-border">
             <View web={{ element: "ul" }} style={{ marginBottom: -1 }}>

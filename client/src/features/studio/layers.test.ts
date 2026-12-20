@@ -1,13 +1,7 @@
 // Copied from web/ (contract 1).
 // Its hex colours are image content colours (contract 6): drawn into the photo, not UI.
 import { describe, expect, test as it } from "nsh/test";
-import {
-  createLogoLayer,
-  createTextLayer,
-  displayText,
-  normalizeLayers,
-  type TextLayer,
-} from "./layers";
+import { createLogoLayer, createTextLayer, displayText, normalizeLayers, type TextLayer } from "./layers";
 
 describe("createTextLayer", () => {
   it("centers a new layer and leaves it unstyled", () => {
@@ -25,8 +19,7 @@ describe("createTextLayer", () => {
 });
 
 describe("displayText", () => {
-  const layer = (overrides: Partial<TextLayer>) =>
-    createTextLayer({ text: "hello world", ...overrides });
+  const layer = (overrides: Partial<TextLayer>) => createTextLayer({ text: "hello world", ...overrides });
 
   it("applies the case transform", () => {
     expect(displayText(layer({ textCase: "upper" }))).toBe("HELLO WORLD");
@@ -72,9 +65,7 @@ describe("normalizeLayers", () => {
   });
 
   it("clamps hostile numbers", () => {
-    const [layer] = normalizeLayers([
-      { type: "text", text: "x", opacity: 42, rotation: 1e9, font: { size: -3, weight: 5000 } },
-    ]);
+    const [layer] = normalizeLayers([{ type: "text", text: "x", opacity: 42, rotation: 1e9, font: { size: -3, weight: 5000 } }]);
     if (layer.type !== "text") throw new Error("expected a text layer");
     expect(layer.opacity).toBe(1);
     expect(layer.rotation).toBe(360);

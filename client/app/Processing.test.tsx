@@ -56,8 +56,26 @@ test("a failing stage retries, and the pipeline shows each stage's counts", asyn
       },
       [`GET ${base}/api/v1/admin/processing/diagnostics*`]: {
         body: {
-          available: 1, scheduled: 0, running: 1, retryable: 1, completed: 120, discarded: 2, cancelled: 0,
-          queues: [{ name: "catalog_macro", remaining_jobs: 3, attention_jobs: 1, running_jobs: 1, total_jobs: 125, latest_activity_at: "2026-12-01T10:00:00Z", average_runtime_ms: 1500, average_latency_ms: 250, error_samples: [{ job_id: 42, kind: "generate_asset_derivatives", state: "retryable", attempt: 3, max_attempts: 50, last_error: "decode error" }] }],
+          available: 1,
+          scheduled: 0,
+          running: 1,
+          retryable: 1,
+          completed: 120,
+          discarded: 2,
+          cancelled: 0,
+          queues: [
+            {
+              name: "catalog_macro",
+              remaining_jobs: 3,
+              attention_jobs: 1,
+              running_jobs: 1,
+              total_jobs: 125,
+              latest_activity_at: "2026-12-01T10:00:00Z",
+              average_runtime_ms: 1500,
+              average_latency_ms: 250,
+              error_samples: [{ job_id: 42, kind: "generate_asset_derivatives", state: "retryable", attempt: 3, max_attempts: 50, last_error: "decode error" }],
+            },
+          ],
         },
       },
       [`POST ${base}/api/v1/admin/processing/stages/thumbnails/retry`]: () => {

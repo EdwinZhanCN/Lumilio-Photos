@@ -1,7 +1,6 @@
 // Browse types (web/src/features/assets/types.ts, the browse part).
 import type { Asset } from "../../lib/assets";
 
-
 // ===== Core Types =====
 export type AssetMediaType = "photos" | "videos" | "audios";
 export type SortByType = "date_captured" | "recently_added";
@@ -61,4 +60,3 @@ export interface BrowseGroup {
   key: string;
   items: BrowseItem[];
 }
-

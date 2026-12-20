@@ -1,11 +1,6 @@
 import { describe, expect, test as it } from "nsh/test";
 
-import {
-  countActiveAssetUserFilters,
-  getConstrainedFilterKeys,
-  mergeAssetFilters,
-  normalizeAssetUserFilter,
-} from "./filter";
+import { countActiveAssetUserFilters, getConstrainedFilterKeys, mergeAssetFilters, normalizeAssetUserFilter } from "./filter";
 
 describe("asset filter model", () => {
   it("preserves meaningful false and zero values", () => {
@@ -68,9 +63,7 @@ describe("asset filter model", () => {
   });
 
   it("lets the page constraint override user-controlled fields", () => {
-    expect(
-      mergeAssetFilters({ liked: false, type: "VIDEO", rating: 4 }, { liked: true, album_id: 42 }),
-    ).toEqual({ liked: true, type: "VIDEO", rating: 4, album_id: 42 });
+    expect(mergeAssetFilters({ liked: false, type: "VIDEO", rating: 4 }, { liked: true, album_id: 42 })).toEqual({ liked: true, type: "VIDEO", rating: 4, album_id: 42 });
   });
 
   it("derives locked user fields from active constraints", () => {

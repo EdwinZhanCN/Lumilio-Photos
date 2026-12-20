@@ -46,15 +46,7 @@ export interface Option {
   count?: number;
 }
 
-export function Checkbox(props: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  indeterminate?: boolean;
-  invalid?: boolean;
-}) {
+export function Checkbox(props: { label: string; description?: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; indeterminate?: boolean; invalid?: boolean }) {
   return (
     <BaseCheckbox
       accessibilityLabel={props.label}
@@ -76,9 +68,13 @@ export function Checkbox(props: {
       }
     >
       <View class="min-w-0 gap-0.5">
-        <Text accessibilityElementsHidden class="text-sm text-fg">{props.label}</Text>
+        <Text accessibilityElementsHidden class="text-sm text-fg">
+          {props.label}
+        </Text>
         <If when={props.description}>
-          <Text accessibilityElementsHidden class="text-xs text-fg-muted">{props.description}</Text>
+          <Text accessibilityElementsHidden class="text-xs text-fg-muted">
+            {props.description}
+          </Text>
         </If>
       </View>
     </BaseCheckbox>
@@ -106,9 +102,13 @@ export function Switch(props: {
     >
       <If when={!props.hideLabel}>
         <View class="min-w-0 gap-0.5">
-          <Text accessibilityElementsHidden class="text-sm text-fg">{props.label}</Text>
+          <Text accessibilityElementsHidden class="text-sm text-fg">
+            {props.label}
+          </Text>
           <If when={props.description}>
-            <Text accessibilityElementsHidden class="text-xs text-fg-muted">{props.description}</Text>
+            <Text accessibilityElementsHidden class="text-xs text-fg-muted">
+              {props.description}
+            </Text>
           </If>
         </View>
       </If>
@@ -180,10 +180,7 @@ export function Combobox(props: {
   disabled?: boolean;
   removeLabel?: (title: string) => string;
 }) {
-  const chosenOptions = () =>
-    props.value
-      .map((val) => props.options.find((opt) => opt.value === val))
-      .filter((opt): opt is Option => Boolean(opt));
+  const chosenOptions = () => props.value.map((val) => props.options.find((opt) => opt.value === val)).filter((opt): opt is Option => Boolean(opt));
   const remove = (val: string) => props.onChange(props.value.filter((entry) => entry !== val));
   return (
     <BaseCombobox
@@ -237,12 +234,7 @@ export function Tabs(props: { label: string; options: Option[]; value: string; o
   // with an ink underline over the hairline; hover darkens the word, nothing
   // else. A count follows a title only when it is above zero.
   return (
-    <BaseTabs
-      accessibilityLabel={props.label}
-      orientation="horizontal"
-      class="flex-row gap-5 border-b border-border"
-      indicatorClass="-bottom-px h-0.5 bg-fg"
-    >
+    <BaseTabs accessibilityLabel={props.label} orientation="horizontal" class="flex-row gap-5 border-b border-border" indicatorClass="-bottom-px h-0.5 bg-fg">
       <Each of={props.options} key={(option) => option.value}>
         {(option) => (
           <Tab
@@ -252,11 +244,7 @@ export function Tabs(props: { label: string; options: Option[]; value: string; o
             onPress={() => props.onChange(option().value)}
             class={`group h-8 cursor-pointer flex-row items-center gap-1.5 rounded-sm ${focusRing} disabled:cursor-default`}
           >
-            <Text
-              class={`text-sm font-medium ${motion.colors} ${
-                option().disabled ? "text-fg-faint" : option().value === props.value ? "text-fg" : "text-fg-muted group-hover:text-fg"
-              }`}
-            >
+            <Text class={`text-sm font-medium ${motion.colors} ${option().disabled ? "text-fg-faint" : option().value === props.value ? "text-fg" : "text-fg-muted group-hover:text-fg"}`}>
               {option().title}
             </Text>
             <If when={(option().count ?? 0) > 0}>
@@ -272,19 +260,10 @@ export function Tabs(props: { label: string; options: Option[]; value: string; o
 const segmentedTrackSize = { sm: "h-7", md: "h-8" } as const;
 
 /** A segmented choice of one value (layout, sort direction). */
-export function ToggleGroup(props: {
-  label: string;
-  options: Option[];
-  value: string;
-  onChange: (value: string) => void;
-  size?: "sm" | "md";
-}) {
+export function ToggleGroup(props: { label: string; options: Option[]; value: string; onChange: (value: string) => void; size?: "sm" | "md" }) {
   const size = () => props.size ?? "md";
   return (
-    <BaseToggleGroup
-      accessibilityLabel={props.label}
-      class={`flex-row items-center gap-0.5 self-start rounded-md border border-border bg-bg-sunken p-0.5 ${segmentedTrackSize[size()]}`}
-    >
+    <BaseToggleGroup accessibilityLabel={props.label} class={`flex-row items-center gap-0.5 self-start rounded-md border border-border bg-bg-sunken p-0.5 ${segmentedTrackSize[size()]}`}>
       <Each of={props.options} key={(option) => option.value}>
         {(option) => (
           <Toggle
@@ -314,7 +293,13 @@ function normalizeProgress(value: number | undefined, max?: number): number | un
   return Math.max(0, Math.min(100, percent));
 }
 
-export function Progress(props: { label: string; value?: number; max?: number; tone?: ProgressTone; /** On a `bg-sunken` surface the track takes the border colour to stay visible. */ onSunken?: boolean }) {
+export function Progress(props: {
+  label: string;
+  value?: number;
+  max?: number;
+  tone?: ProgressTone;
+  /** On a `bg-sunken` surface the track takes the border colour to stay visible. */ onSunken?: boolean;
+}) {
   const tone = () => props.tone ?? "accent";
   const normalized = () => normalizeProgress(props.value, props.max);
   const scale = follow(() => (normalized() === undefined ? 0.35 : normalized()! / 100), { duration: motionDuration.base });
@@ -335,15 +320,7 @@ export function Progress(props: { label: string; value?: number; max?: number; t
  * when the change is done (the pointer lifted, the key's step taken): what
  * should happen once per gesture (an undo step, a write) goes there.
  */
-export function Slider(props: {
-  label: string;
-  value: number;
-  min?: number;
-  max?: number;
-  step?: number;
-  onChange: (value: number) => void;
-  onChangeEnd?: (value: number) => void;
-}) {
+export function Slider(props: { label: string; value: number; min?: number; max?: number; step?: number; onChange: (value: number) => void; onChangeEnd?: (value: number) => void }) {
   return (
     <BaseSlider
       accessibilityLabel={props.label}
@@ -394,7 +371,11 @@ export function SegmentedControl(props: {
     <RadioGroup
       accessibilityLabel={props.label}
       axis="horizontal"
-      class={underline() ? "flex-row items-center gap-1 border-b border-border" : `flex-row items-center gap-0.5 self-start rounded-md border border-border bg-bg-sunken p-0.5 ${segmentedTrackSize[size()]} ${props.disabled ? "opacity-50" : ""}`}
+      class={
+        underline()
+          ? "flex-row items-center gap-1 border-b border-border"
+          : `flex-row items-center gap-0.5 self-start rounded-md border border-border bg-bg-sunken p-0.5 ${segmentedTrackSize[size()]} ${props.disabled ? "opacity-50" : ""}`
+      }
     >
       <Each of={props.options} key={(option) => option.value}>
         {(option) => (
@@ -402,10 +383,14 @@ export function SegmentedControl(props: {
             accessibilityLabel={option().title}
             checked={option().value === props.value}
             disabled={props.disabled || option().disabled}
-            onChange={({ checked }) => { if (checked) props.onChange(option().value); }}
-            class={underline()
-              ? `justify-center border-b-2 border-transparent px-2 py-2 hover:bg-hover active:bg-active checked:border-fg ${focusRing} disabled:opacity-50`
-              : `self-stretch flex-row items-center justify-center rounded-sm border border-transparent px-2.5 ${motion.colors} hover:bg-hover checked:border-border checked:bg-bg-raised active:bg-active ${focusRing} disabled:opacity-50`}
+            onChange={({ checked }) => {
+              if (checked) props.onChange(option().value);
+            }}
+            class={
+              underline()
+                ? `justify-center border-b-2 border-transparent px-2 py-2 hover:bg-hover active:bg-active checked:border-fg ${focusRing} disabled:opacity-50`
+                : `self-stretch flex-row items-center justify-center rounded-sm border border-transparent px-2.5 ${motion.colors} hover:bg-hover checked:border-border checked:bg-bg-raised active:bg-active ${focusRing} disabled:opacity-50`
+            }
           >
             <Text class={`text-sm font-medium ${option().value === props.value ? "text-fg" : "text-fg-muted"}`}>{option().title}</Text>
           </Radio>
@@ -422,7 +407,9 @@ export function SegmentedControl(props: {
 export function RadioList(props: { label: string; options: Option[]; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   return (
     <View class="gap-2">
-      <Text class="text-sm font-medium text-fg" accessible={false}>{props.label}</Text>
+      <Text class="text-sm font-medium text-fg" accessible={false}>
+        {props.label}
+      </Text>
       <RadioGroup accessibilityLabel={props.label} class="gap-1">
         <Each of={props.options} key={(option) => option.value}>
           {(option) => (
@@ -430,7 +417,9 @@ export function RadioList(props: { label: string; options: Option[]; value: stri
               accessibilityLabel={option().title}
               checked={option().value === props.value}
               disabled={props.disabled || option().disabled}
-              onChange={({ checked }) => { if (checked) props.onChange(option().value); }}
+              onChange={({ checked }) => {
+                if (checked) props.onChange(option().value);
+              }}
               class={`flex-row items-start gap-3 rounded-md border border-border p-3 ${motion.colors} hover:bg-hover checked:border-accent checked:bg-accent-soft ${focusRing} disabled:opacity-50`}
             >
               <View class={`mt-0.5 size-4 items-center justify-center rounded-full border ${option().value === props.value ? "border-accent" : "border-border-strong"}`}>
@@ -453,13 +442,7 @@ export function RadioList(props: { label: string; options: Option[]; value: stri
 }
 
 /** A titled section the user can fold away (web/'s Disclosure). */
-export function Disclosure(props: {
-  title: string;
-  defaultOpen?: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: JSX.Element;
-}) {
+export function Disclosure(props: { title: string; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; children?: JSX.Element }) {
   const internal = signal(Boolean(props.defaultOpen));
   const isOpen = () => (props.open !== undefined ? props.open : internal());
   const toggle = () => {
@@ -468,11 +451,7 @@ export function Disclosure(props: {
     props.onOpenChange?.(next);
   };
   return (
-    <BaseCollapsible
-      open={isOpen()}
-      reveal
-      content={<View class="pt-1.5">{props.children}</View>}
-    >
+    <BaseCollapsible open={isOpen()} reveal content={<View class="pt-1.5">{props.children}</View>}>
       <BaseButton
         accessibilityLabel={props.title}
         expanded={isOpen()}
@@ -509,11 +488,7 @@ const textAlign: Record<TableAlign, string> = {
 export function Table(props: { label: string; density?: TableDensity; bare?: boolean; children?: JSX.Element; testID?: string }) {
   return (
     <TableDensityContext.Provider value={() => props.density ?? "comfortable"}>
-      <BaseTable
-        accessibilityLabel={props.label}
-        testID={props.testID}
-        class={props.bare ? "w-full" : "w-full overflow-hidden rounded-lg border border-border bg-bg"}
-      >
+      <BaseTable accessibilityLabel={props.label} testID={props.testID} class={props.bare ? "w-full" : "w-full overflow-hidden rounded-lg border border-border bg-bg"}>
         {props.children}
       </BaseTable>
     </TableDensityContext.Provider>
@@ -565,13 +540,7 @@ export function TableSectionRow(props: { children: string }) {
   );
 }
 
-export function TableHeaderCell(props: {
-  children: string;
-  align?: TableAlign;
-  width?: number;
-  sort?: TableSort;
-  onSort?: () => void;
-}) {
+export function TableHeaderCell(props: { children: string; align?: TableAlign; width?: number; sort?: TableSort; onSort?: () => void }) {
   const align = () => props.align ?? "left";
   const boxStyle = () => (props.width ? { width: props.width } : undefined);
   const grow = () => (props.width ? "shrink-0" : "min-w-0 flex-1");
@@ -579,20 +548,16 @@ export function TableHeaderCell(props: {
   // `fg-subtle`; a sortable head is a button whose arrow keeps its place
   // (an invisible one while unsorted), so the column does not shift.
   return (
-    <BaseTableHead
-      style={boxStyle()}
-      class={`justify-center px-3 py-2 ${grow()} ${cellAlign[align()]}`}
-    >
-      <If
-        when={props.onSort}
-        else={<LabelText class={`truncate ${textAlign[align()]}`}>{props.children}</LabelText>}
-      >
+    <BaseTableHead style={boxStyle()} class={`justify-center px-3 py-2 ${grow()} ${cellAlign[align()]}`}>
+      <If when={props.onSort} else={<LabelText class={`truncate ${textAlign[align()]}`}>{props.children}</LabelText>}>
         <BaseButton
           accessibilityLabel={props.children}
           onPress={props.onSort}
           class={`group cursor-pointer flex-row items-center gap-1 rounded-sm ${align() === "right" ? "flex-row-reverse" : ""} ${focusRing}`}
         >
-          <LabelText tone={props.sort ? "fg" : "subtle"} class="group-hover:text-fg">{props.children}</LabelText>
+          <LabelText tone={props.sort ? "fg" : "subtle"} class="group-hover:text-fg">
+            {props.children}
+          </LabelText>
           <View class={props.sort ? "text-fg" : "text-fg-subtle opacity-0"}>
             <Icon name={props.sort === "asc" ? "lucide/chevron-up" : "lucide/chevron-down"} size={12} />
           </View>
@@ -626,16 +591,9 @@ export function TableCell(props: {
   const height = () => (density() === "compact" ? "min-h-8 py-1.5" : "min-h-11 py-1.5");
   const tone = () => (props.zero ? "text-fg-faint" : props.muted ? "text-fg-muted" : "text-fg");
   return (
-    <BaseTableCell
-      style={boxStyle()}
-      class={`justify-center px-3 ${grow()} ${height()} ${cellAlign[align()]}`}
-    >
+    <BaseTableCell style={boxStyle()} class={`justify-center px-3 ${grow()} ${height()} ${cellAlign[align()]}`}>
       {typeof props.children === "string" ? (
-        <Text
-          class={`text-sm ${props.numeric ? "tabular-nums" : ""} ${props.mono ? "font-mono text-xs" : ""} ${tone()} ${textAlign[align()]}`}
-        >
-          {props.children}
-        </Text>
+        <Text class={`text-sm ${props.numeric ? "tabular-nums" : ""} ${props.mono ? "font-mono text-xs" : ""} ${tone()} ${textAlign[align()]}`}>{props.children}</Text>
       ) : (
         props.children
       )}

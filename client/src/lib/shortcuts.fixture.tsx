@@ -12,9 +12,15 @@ function App() {
   const open = signal(true);
   return (
     <View>
-      <Text>{`Runs ${runs()} bound ${shortcuts().map((s) => s.id).join(",") || "none"}`}</Text>
+      <Text>{`Runs ${runs()} bound ${
+        shortcuts()
+          .map((s) => s.id)
+          .join(",") || "none"
+      }`}</Text>
       {open() ? <Panel onRun={() => runs.set(runs() + 1)} /> : null}
-      <View role="button" accessibilityLabel="Close panel" onPress={() => open.set(false)}><Text>Close panel</Text></View>
+      <View role="button" accessibilityLabel="Close panel" onPress={() => open.set(false)}>
+        <Text>Close panel</Text>
+      </View>
     </View>
   );
 }

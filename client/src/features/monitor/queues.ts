@@ -7,7 +7,16 @@ import { t } from "nsh/i18n";
 export type QueueSummary = components["schemas"]["QueueSummaryDTO"];
 export type QueueErrorSample = components["schemas"]["QueueErrorSampleDTO"];
 
-export const MACRO_JOB_KINDS = ["ingest_asset", "scan_repository_batch", "analyze_asset", "generate_asset_derivatives", "transcode_media", "enrich_asset", "rebuild_projection_batch", "backup_catalog"] as const;
+export const MACRO_JOB_KINDS = [
+  "ingest_asset",
+  "scan_repository_batch",
+  "analyze_asset",
+  "generate_asset_derivatives",
+  "transcode_media",
+  "enrich_asset",
+  "rebuild_projection_batch",
+  "backup_catalog",
+] as const;
 type MacroJobKind = (typeof MACRO_JOB_KINDS)[number];
 
 export function kindLabel(kind: string | undefined): string {

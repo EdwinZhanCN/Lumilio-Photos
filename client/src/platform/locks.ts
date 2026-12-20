@@ -21,5 +21,4 @@ const hostLock: Lock = async (name, operation) => {
   }
 };
 
-export const lock: Lock = (name, operation) =>
-  host.available() && hostServesLocks ? hostLock(name, operation) : inProcessLock(name, operation);
+export const lock: Lock = (name, operation) => (host.available() && hostServesLocks ? hostLock(name, operation) : inProcessLock(name, operation));

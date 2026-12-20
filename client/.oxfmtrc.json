@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 200,
+  "ignorePatterns": [
+    "packages/api/src/schema.d.ts",
+    "packages/api/src/problemRecovery.ts",
+    "packages/ui/src/icons.generated.ts",
+    "host/host.js",
+    "host/wasm/**",
+    "assets/map/lumilio-map.js",
+    "src/features/studio/developWgsl.ts",
+    "src/features/studio/logoAssets.generated.ts",
+    "**/doc.md",
+    ".nsh/**",
+    "target/**",
+    "*.json",
+    "*.jsonc",
+    "*.yml",
+    "*.yaml",
+    "*.md",
+    "*.toml",
+    "*.css",
+    "*.html"
+  ]
+}
