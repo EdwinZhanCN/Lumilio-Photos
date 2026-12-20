@@ -235,8 +235,7 @@ func deletePasskey(writes Writes, c *httpapi.Call, in *DeletePasskeyInput) (*Pas
 	case is(err, auth.ErrInvalidSecurityProof):
 		return nil, problem.Refuse(problem.AboutUnauthorized, err)
 	case is(err, auth.ErrPasskeyNotConfigured):
-		// BUG(port): the old server answered a delete when the account has no
-		// passkey with a 500 (B7; auth-passkeys-unavailable).
+		// The account has no passkey at all: the one named is not found.
 		return nil, problem.Refuse(problem.AuthPasskeyNotFound, err)
 	case err != nil:
 		return nil, err

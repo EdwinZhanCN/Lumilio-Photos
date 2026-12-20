@@ -212,18 +212,17 @@ func TestCreateMapsItsRefusals(t *testing.T) {
 		}
 	}
 	// a committed create whose normalize dissolved the stack answers an Info
-	// of no kind: the old answer of that commit (B7)
+	// of no kind: stack/owners-differ
 	f.writeEr, f.info = nil, store.Info{ID: id.Nth(900)}
 	if _, err := s.Create(dl, asUser(alice), []id.ID{a1, a2}); code(t, err) != problem.StackOwnersDiffer || !errors.Is(err, stack.ErrScopeDiffers) {
 		t.Errorf("a dissolved create: %v", err)
 	}
 	f.info = store.Info{ID: id.Nth(900), Kind: stack.KindManual}
-	// the old server answered a plain error, a 500, for these
+	// fewer than two media items, or an Asset with none, is the client's error
 	for _, e := range []error{stack.ErrTooFew, stack.ErrNoMediaItem} {
 		f.writeEr = e
 		_, err := s.Create(dl, asUser(alice), []id.ID{a1, a2})
-		var r problem.Refusal
-		if !errors.Is(err, e) || errors.As(err, &r) {
+		if code(t, err) != problem.AboutBadRequest || !errors.Is(err, e) {
 			t.Errorf("%v: %v", e, err)
 		}
 	}

@@ -163,16 +163,13 @@ func (s *Service) MediaItem(r *catalog.Reader, dl wait.Deadline, who asset.Calle
 // Create answers POST /api/v1/assets/stacks: every Asset must be the caller's
 // (an administrator may stack any), in the order asked, before anything is
 // written. The scope of the write is the caller's: an administrator's is
-// everyone's, which is what lets stacking two owners' Assets reach the
-// answer of the old server (stack/owners-differ, 500, B7): its normalize
-// dissolves the stack, the write commits, and the answer is the refusal. An
-// Asset already in a stack is about/conflict. Fewer than two distinct media
-// items, and an Asset with no media item, are internal errors, as the old
-// server's.
-// TODO(port): no registry row names these two client errors answered 500
-// (an administrator's stack of two owners has one, B7); they stay plain errors
-// until the designer adds rows. MatchLivePhotoStack and DeleteStack of the old
-// service have no caller there and are not built (E53).
+// everyone's. Media items of different owners or Repositories are detached
+// by the normalize after the create; when fewer than two remain it dissolves
+// the stack, the write commits with nothing stacked, and the answer is
+// stack/owners-differ (400). An Asset already in a stack is about/conflict;
+// fewer than two distinct media items, or an Asset with no media item, is
+// about/bad-request. MatchLivePhotoStack and DeleteStack of the old service
+// have no caller there and are not built (E53).
 func (s *Service) Create(dl wait.Deadline, who asset.Caller, assets []id.ID) (store.Info, error) {
 	for _, a := range assets {
 		if _, err := s.authorize(s.cfg.Reader, dl, who, a, false); err != nil {
@@ -188,10 +185,11 @@ func (s *Service) Create(dl wait.Deadline, who asset.Caller, assets []id.ID) (st
 	switch {
 	case errors.Is(err, stack.ErrAlreadyStacked):
 		return store.Info{}, problem.Refuse(problem.AboutConflict, err)
+	case errors.Is(err, stack.ErrTooFew), errors.Is(err, stack.ErrNoMediaItem):
+		return store.Info{}, problem.Refuse(problem.AboutBadRequest, err)
 	case err == nil && !info.Kind.Valid():
-		// The normalize after the create dissolved the stack: committed,
-		// as the old transaction was, and then the old answer, which failed
-		// to read the stack (service.go:813-816, B7).
+		// The normalize after the create dissolved the stack: the write
+		// committed with nothing left stacked.
 		return store.Info{}, problem.Refuse(problem.StackOwnersDiffer, stack.ErrScopeDiffers)
 	}
 	return info, err

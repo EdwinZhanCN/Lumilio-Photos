@@ -127,8 +127,6 @@ func updateUser(writes Writes, c *httpapi.Call, in *UpdateUserInput) (*UserOutpu
 	case is(err, auth.ErrInsufficientPermissions):
 		return nil, problem.Refuse(problem.AboutForbidden, err)
 	case is(err, compose.ErrAvatarInvalid, compose.ErrAvatarNotPhoto):
-		// BUG(port): the old server answered a bad avatar of the administrator's
-		// PATCH with a 500 (B7).
 		return nil, problem.Refuse(problem.UserAvatarInvalid, err)
 	case err != nil:
 		return nil, err

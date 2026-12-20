@@ -21,7 +21,11 @@
       "path": "packages/ui",
       "exports": {
         "lumilio-ui": "src/index.tsx",
+        "lumilio-ui/agent": "src/agent/index.tsx",
+        "lumilio-ui/carousel": "src/carousel.tsx",
         "lumilio-ui/controls": "src/controls.tsx",
+        "lumilio-ui/layout": "src/layout.ts",
+        "lumilio-ui/motion": "src/motion.ts",
         "lumilio-ui/overlays": "src/overlays.tsx",
         "lumilio-ui/toast": "src/toast.tsx"
       }

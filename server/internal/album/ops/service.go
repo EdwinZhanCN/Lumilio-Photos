@@ -223,8 +223,6 @@ func notFound(err error) error { return problem.Refuse(problem.AboutNotFound, er
 func refuse(err error) error {
 	switch {
 	case errors.Is(err, album.ErrInvalid):
-		// BUG(port): the old server answered an empty album type and a cover that
-		// names no Asset with a plain 500 (B7, scenario albums-validation-refusals).
 		return problem.Refuse(problem.AlbumInvalid, err)
 	case errors.Is(err, album.ErrNotFound):
 		return notFound(err)
@@ -284,7 +282,7 @@ func checkCover(raw *string) error {
 // Create answers POST /api/v1/albums: the type and the cover are checked before
 // anything is read (400), the album is made for the caller, an administrator
 // too, and a type the catalog refuses (the empty one) or a cover that names no
-// Asset is album/invalid (500, B7).
+// Asset is album/invalid (400).
 func (s *Service) Create(dl wait.Deadline, who asset.Caller, n NewAlbum) (album.Summary, error) {
 	sc, err := callerScope(who)
 	if err != nil {

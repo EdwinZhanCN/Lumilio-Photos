@@ -204,8 +204,7 @@ func fail(err error) error {
 
 // failCorrection is fail for merge, split, add and remove: an absorbed event
 // is event/absorbed and a trigger's refusal, or a merge that leaves the
-// survivor empty, event/operation-failed, each the recorded 500 (QUESTIONS
-// E103, E105; legacy: events.go:604-606).
+// survivor empty, event/operation-failed, each a 409 with nothing written.
 func failCorrection(err error) error {
 	switch {
 	case errors.Is(err, event.ErrAbsorbed):
@@ -432,7 +431,7 @@ func shareEvent(writes Writes, c *httpapi.Call, in *ShareInput) (*ShareOutput, e
 
 // failShare is fail for an Event share: a snapshot over share.MaxAssets is a
 // 409 (legacy: events.go:458-460) and one of no Asset, every member trashed,
-// share/event-all-trashed, the recorded 500 (QUESTIONS E261).
+// share/event-all-trashed (400).
 func failShare(err error) error {
 	switch {
 	case errors.Is(err, share.ErrTooLarge):

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/backup"
+	"lumilio.dev/server/internal/backup/ops"
 	"lumilio.dev/server/internal/statefs"
 )
 
@@ -68,8 +69,8 @@ func TestResolvePathTakesOnlySnapshotNames(t *testing.T) {
 	}
 }
 
-// Delete removes the snapshot, then its manifest; a missing file is an error
-// (500 in the old server) and an invalid name the 400 one.
+// Delete removes the snapshot, then its manifest; a snapshot that is not
+// there is ErrNoBackup and an invalid name ErrInvalidName.
 func TestDelete(t *testing.T) {
 	r := newRig(t)
 	name := r.backup()
@@ -81,7 +82,7 @@ func TestDelete(t *testing.T) {
 			t.Errorf("%s still there: %v", p, err)
 		}
 	}
-	if err := r.svc.Delete(name); err == nil || errors.Is(err, backup.ErrInvalidName) {
+	if err := r.svc.Delete(name); !errors.Is(err, ops.ErrNoBackup) || errors.Is(err, backup.ErrInvalidName) {
 		t.Errorf("second delete: %v", err)
 	}
 	if err := r.svc.Delete("../x"); !errors.Is(err, backup.ErrInvalidName) {

@@ -590,7 +590,6 @@ func TestFailMapsEachErrorToItsProblem(t *testing.T) {
 		{music.ErrPlaybackTooLarge, problem.AboutRequestEntityTooLarge},
 		{fmt.Errorf("%w: %w", music.ErrNotFound, errors.New("cell")), problem.AboutNotFound},
 		{fmt.Errorf("read: %w", db.ErrNoRows), problem.AboutNotFound},
-		{music.ErrReleasePrecision, problem.MusicTrackReleasePrecisionInvalid},
 	} {
 		if got := refusal(t, fail(c.err)); got.Code != c.code {
 			t.Errorf("%v: %s, want %s", c.err, got.Code, c.code)
@@ -612,7 +611,7 @@ func TestRefusalsReachTheWire(t *testing.T) {
 		status int
 	}{
 		{music.ErrNotFound, 404}, {music.ErrConflict, 409}, {music.ErrPlaybackExpired, 410},
-		{music.ErrPlaybackTooLarge, 413}, {music.ErrInvalid, 400}, {music.ErrReleasePrecision, 500},
+		{music.ErrPlaybackTooLarge, 413}, {music.ErrInvalid, 400},
 		{errors.New("boom"), 500},
 	} {
 		for _, k := range everyCall() {

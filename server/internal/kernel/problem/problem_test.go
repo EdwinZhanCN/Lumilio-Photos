@@ -47,9 +47,8 @@ func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
 	}
 	wantUntyped := []Code{
 		CatalogBusy, BootstrapNotImplemented, AssetForbidden, CloudCredentialNotFound,
-		AuthPasskeyNotFound, AuthRefreshUserInactive, UserAvatarInvalid, AssetDetachImpactIDInvalid,
-		StackOwnersDiffer, AlbumInvalid, ShareAgentPinUnknown, AgentContextAssetForeign,
-		BackupNameUnknown, BackupRestoreIDInvalid, EventAbsorbed, EventOperationFailed, MusicTrackReleasePrecisionInvalid,
+		AuthPasskeyNotFound, UserAvatarInvalid, StackOwnersDiffer, AlbumInvalid,
+		BackupNameUnknown, BackupRestoreIDInvalid, EventAbsorbed, EventOperationFailed,
 		ShareEventAllTrashed, SearchRepositoryIDInvalid, PersonMergeIntoSelf, PersonMergeTargetUnknown,
 		SettingsLLMProviderUnsupported, SettingsLLMAgentIncomplete, SettingsLLMProviderNotStored, BrowseEventFilterNoOwner,
 		AboutBadRequest, AboutUnauthorized, AboutForbidden, AboutNotFound, AboutRequestTimeout,
@@ -114,7 +113,6 @@ func TestRecordedStatusesAndRetryAfter(t *testing.T) {
 		AuthRateLimited:            {429, RetryAfter{Kind: RetryMember, Member: "retry_after_seconds"}},
 		BootstrapNotImplemented:    {501, RetryAfter{}},
 		AssetForbidden:             {403, RetryAfter{}},
-		CloudCredentialNotFound:    {500, RetryAfter{}},
 		AuthInvalidCredentials:     {401, RetryAfter{}},
 		AuthPasskeyUnavailable:     {400, RetryAfter{}},
 		MediaInvalidRequest:        {422, RetryAfter{}},
@@ -131,14 +129,25 @@ func TestRecordedStatusesAndRetryAfter(t *testing.T) {
 		AboutInternalServerError:   {500, RetryAfter{}},
 		AboutServiceUnavailable:    {503, RetryAfter{}},
 		AboutInsufficientStorage:   {507, RetryAfter{}},
-		// B7 untyped rows answer 500 (amendment 438 item 3).
-		EventAbsorbed:                     {500, RetryAfter{}},
-		EventOperationFailed:              {500, RetryAfter{}},
-		MusicTrackReleasePrecisionInvalid: {500, RetryAfter{}},
-		SettingsLLMProviderUnsupported:    {500, RetryAfter{}},
-		SettingsLLMAgentIncomplete:        {500, RetryAfter{}},
-		SettingsLLMProviderNotStored:      {500, RetryAfter{}},
-		BrowseEventFilterNoOwner:          {500, RetryAfter{}},
+		// The client errors of one site each answer 4xx; a known provider the
+		// settings cannot store is still the internal error.
+		CloudCredentialNotFound:        {404, RetryAfter{}},
+		AuthPasskeyNotFound:            {404, RetryAfter{}},
+		UserAvatarInvalid:              {400, RetryAfter{}},
+		StackOwnersDiffer:              {400, RetryAfter{}},
+		AlbumInvalid:                   {400, RetryAfter{}},
+		BackupNameUnknown:              {404, RetryAfter{}},
+		BackupRestoreIDInvalid:         {404, RetryAfter{}},
+		EventAbsorbed:                  {409, RetryAfter{}},
+		EventOperationFailed:           {409, RetryAfter{}},
+		ShareEventAllTrashed:           {400, RetryAfter{}},
+		SearchRepositoryIDInvalid:      {400, RetryAfter{}},
+		SettingsLLMProviderUnsupported: {400, RetryAfter{}},
+		SettingsLLMAgentIncomplete:     {400, RetryAfter{}},
+		SettingsLLMProviderNotStored:   {500, RetryAfter{}},
+		BrowseEventFilterNoOwner:       {400, RetryAfter{}},
+		PersonMergeIntoSelf:            {400, RetryAfter{}},
+		PersonMergeTargetUnknown:       {400, RetryAfter{}},
 	}
 	for code, w := range want {
 		r, _ := Lookup(code)

@@ -28,6 +28,7 @@ import (
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/llm"
 	llmops "lumilio.dev/server/internal/llm/ops"
+	"lumilio.dev/server/internal/share"
 	"lumilio.dev/server/internal/storage"
 	storagestore "lumilio.dev/server/internal/storage/store"
 )
@@ -233,8 +234,8 @@ func TestAgentRefCounterAfterRestart(t *testing.T) {
 	if err := w.attach(first, "viewing", w.photos[0]); !errors.Is(err, errNoLLM) {
 		t.Fatalf("viewing attachment: %v", err)
 	}
-	if err := w.attach(first, "selection", w.photos[0], id.Nth(4242)); err == nil || errors.Is(err, errNoLLM) {
-		t.Fatalf("an unknown asset was attached: %v", err)
+	if err := w.attach(first, "selection", w.photos[0], id.Nth(4242)); !errors.Is(err, ops.ErrNotFound) || errors.Is(err, errNoLLM) {
+		t.Fatalf("an unknown asset was attached, or not refused as not found: %v", err)
 	}
 	for _, ref := range []string{"r1_selected", "r2_viewing"} {
 		if !w.hydrates(first, "th-refs", ref) {
@@ -321,6 +322,18 @@ func TestAgentShareResolverTouchesLivePin(t *testing.T) {
 	}
 	if !got.LastRefresh.Equal(w.clk.Now()) {
 		t.Fatalf("refresh %v, want %v", got.LastRefresh, w.clk.Now())
+	}
+}
+
+// TestAgentShareResolverRefusesAnUnknownPin: a pin the user does not hold,
+// unknown or another user's, is share.ErrNotFound to the share-link create,
+// which answers it 404 (not the internal error), and nothing is written.
+func TestAgentShareResolverRefusesAnUnknownPin(t *testing.T) {
+	w := newAgentWorld(t)
+	svc := w.generation()
+	_, err := svc.AssetIDs(w.cat.Reader, wait.Cleanup.Start(w.clk), w.user, id.Nth(4242))
+	if !errors.Is(err, share.ErrNotFound) {
+		t.Fatalf("an unknown pin: %v, want share.ErrNotFound", err)
 	}
 }
 

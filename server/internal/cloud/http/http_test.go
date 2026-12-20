@@ -386,8 +386,8 @@ func TestCreateCredential(t *testing.T) {
 }
 
 // The credential operations parse the id before anything else (a 400), then map
-// the operation's refusals: another user's credential is 403, an unknown one the
-// recorded 500.
+// the operation's refusals: another user's credential is 403, an unknown one
+// 404.
 func TestCredentialOperations(t *testing.T) {
 	f := &fake{out: ops.AuthOut{Credential: aCredential(), AuthStatus: "connected"}}
 	h := newHandler(t, f)
@@ -414,7 +414,7 @@ func TestCredentialOperations(t *testing.T) {
 		}
 		f.err = fmt.Errorf("credential not found: %w", cloud.ErrNotFound)
 		rec = do(h, c.method, base+credID.String()+c.suffix, "alice", c.body)
-		if status, typ := problemOf(t, rec); status != 500 || typ != "about:blank" {
+		if status, typ := problemOf(t, rec); status != 404 || typ != "about:blank" {
 			t.Errorf("%s %s unknown: %d %s", c.method, c.suffix, status, rec.Body)
 		}
 	}
@@ -653,7 +653,7 @@ func TestBindSource(t *testing.T) {
 		}
 	}
 	f.err = cloud.ErrNotFound
-	if rec := do(h, "POST", path, "admin", `{"credential_id":"`+credID.String()+`","remote_scope":{}}`); rec.Code != 500 {
+	if rec := do(h, "POST", path, "admin", `{"credential_id":"`+credID.String()+`","remote_scope":{}}`); rec.Code != 404 {
 		t.Errorf("unknown credential: %d", rec.Code)
 	}
 }
