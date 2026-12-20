@@ -100,6 +100,7 @@ func registerLinks(api *httpapi.API, reads Reads, writes Writes) {
 		Problems: []httpapi.Problem{
 			{Status: nethttp.StatusBadRequest, Description: "Invalid request or source"},
 			unauthorized,
+			{Status: nethttp.StatusNotFound, Description: "Source pin not found"},
 			{Status: nethttp.StatusInternalServerError, Description: "Failed to create share link"},
 		},
 	}, write(writes, createLink))

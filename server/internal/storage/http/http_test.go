@@ -383,9 +383,9 @@ func TestDetachLocationAndImpact(t *testing.T) {
 	}
 }
 
-// The malformed id of each command is the old handler's own answer, not one
-// shared 400 (legacy: repositories.go 184-186 and 214-220, locations.go 42-44).
-func TestMalformedIDsAnswerAsTheOldRoutesDid(t *testing.T) {
+// A malformed id of a detach or a detach preview names nothing: 404, as an
+// unknown one.
+func TestMalformedIDsAnswerNotFound(t *testing.T) {
 	h := newHandler(t, &fakeAPI{})
 	for _, c := range []struct {
 		path string
@@ -393,8 +393,7 @@ func TestMalformedIDsAnswerAsTheOldRoutesDid(t *testing.T) {
 	}{
 		{"/api/v1/storage/repositories/nope/detach-impact", 404},
 		{"/api/v1/storage/repositories/nope/detach", 404},
-		// BUG(port): the old location preview answered 500 for a malformed id.
-		{"/api/v1/storage/locations/nope/detach-impact", 500},
+		{"/api/v1/storage/locations/nope/detach-impact", 404},
 	} {
 		if rec := do(h, "POST", c.path, "admin", `{"confirmation_name":"x"}`); rec.Code != c.code {
 			t.Errorf("%s: %d %s", c.path, rec.Code, rec.Body)

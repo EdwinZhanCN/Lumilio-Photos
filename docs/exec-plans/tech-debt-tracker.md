@@ -14,50 +14,22 @@ deleted; its history is in git.
   written). Risk: high is security or the loss of originals, catalog or
   sidecars (none is left); medium is a wrong result or API answer; low is
   cosmetic, unreachable or internal.
-  - B7, a client error answered 500 (the registry rows'
-    `kernel/problem/rows.go:55`, `:73`, `:347`):
-    - medium: a deactivated user's refresh is a 500 that keeps the cookie,
-      not `auth/session-expired` (`auth/http/http.go:483`,
-      `auth/http/http_test.go:237`).
-    - medium: deleting a passkey on an account with none
-      (`auth/http/passkeys.go:238`).
-    - medium: an administrator's `PATCH /users/{id}` with a bad avatar
-      (`auth/http/users.go:130`, `auth/http/http_test.go:425`).
-    - medium: an empty album type, or a cover that names no Asset
-      (`album/ops/service.go:226`).
-    - medium: an event merge into or from an absorbed event, or one that
-      leaves the survivor empty; nothing is written (`event/event.go:68`,
-      `:73`, `event/store/events.go:707`, `:721`,
-      `kernel/table/tabletest/machines/event-status.md:63`, `:64`).
-    - medium: an unknown cloud credential (`kernel/problem/rows.go:69`).
-    - medium: a track `release_precision` that is valid in another case or
-      blank ("DAY", " ") passes validation and fails the column's CHECK
-      (`kernel/problem/rows.go:107`, `music/music.go:301`,
-      `music/store/tracks.go:354`, `:399`).
-    - medium: an unsupported LLM provider, or enabling the Agent without
-      provider, model and key; and claude, gemini, qwen and openrouter pass
-      validation but the settings column cannot store them, so four of the
-      eight providers cannot be chosen (INV-65) (`kernel/problem/rows.go:116`,
-      `:120`, `:124`, `settings/http/http.go:211`, `settings/settings.go:27`,
-      `settings/store/schema.sql:11`, `settings/store/settings.go:135`,
-      `settings/store/settings_test.go:163`).
-    - medium: an administrator's list, timeline or search filtered by
-      `event_id` without an owner (`kernel/problem/rows.go:128`).
-    - medium: a person merge whose only source is the target
-      (`kernel/problem/rows.go:134`, `people/people.go:73`,
-      `people/store/clusters_test.go:229`, `people/tables_test.go:191`).
-    - medium: a Storage Location detach-impact with a malformed id; its
-      siblings answer 404 (`storage/http/http.go:527`,
-      `storage/http/http_test.go:396`).
+  - B7, a client error the server does not answer with its 4xx:
+    - medium: claude, gemini, qwen and openrouter pass validation but the
+      settings column cannot store them, so four of the eight providers
+      cannot be chosen and the PATCH answers 500 (INV-65)
+      (`kernel/problem/rows.go:106`, `settings/http/http.go:211`,
+      `settings/settings.go:26`, `settings/store/schema.sql:11`,
+      `settings/store/settings.go:135`, `settings/store/settings_test.go:163`).
     - low: a face result for an Asset with no active occurrence is a plain
-      delivery error, retried until terminal (`people/people.go:80`).
+      delivery error, retried until terminal (`people/people.go:77`).
     - low: a rebuild that names no known task is a plain error the handler
       never lets through (`search/search.go:75`).
   - medium (B8): another user's Asset answers 403 `auth/permission-denied`
     from `asset.Authorize` where an unknown id answers 404, so a caller
     learns that an id exists (ids are random UUIDs; nothing else is
     disclosed); the `asset/forbidden` row is registered but unused
-    (`kernel/problem/rows.go:66`).
+    (`kernel/problem/rows.go:62`).
   - medium: an Asset's detail never carries its albums, even with
     `include_albums=true` (`asset/compose/detail.go:111`).
   - medium: duplicate detection's 16-bit chunk filter misses photos at
@@ -80,6 +52,17 @@ deleted; its history is in git.
   `server/internal/httpapi/api.go` (`huma.DocsRendererSwaggerUI`). On an
   offline or air-gapped server, or behind a strict CSP, `/api/docs` is blank;
   `/api/openapi.json` is unaffected.
+
+## Documentation
+
+- **The user manual does not explain trusted proxies.** Owner: `site/docs`
+  (frozen; change it when the freeze ends). The server believes `Forwarded`
+  and `X-Forwarded-*` only from `server.proxy.trusted_cidrs`, so a
+  `docker-http` install behind its own HTTPS reverse proxy must list that
+  proxy (`lumilio-server config init --trusted-proxy <cidr>`) or sign-in is
+  refused. The installation pages and the HTTPS / reverse-proxy pages, in
+  `en` and `zh-cn`, must say so; until then only `server/README.md` and the
+  release notes (`docs/releases/unreleased*.md`) do.
 
 ## Browser E2E
 

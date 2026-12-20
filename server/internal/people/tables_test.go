@@ -188,7 +188,7 @@ func TestDecideMerge(t *testing.T) {
 		t.Errorf("no source into an absent target: %v", err)
 	}
 	if errors.Is(ErrMergeNoSource, ErrInvalid) {
-		t.Error("a BUG(port) sentinel must not wrap ErrInvalid")
+		t.Error("the merge-into-self sentinel must not wrap ErrInvalid")
 	}
 	if !errors.Is(ErrCrossOwner, ErrInvalid) {
 		t.Error("a cross-owner merge is a 400")

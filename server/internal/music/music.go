@@ -295,15 +295,6 @@ func ClampPage(limit, offset int) (int, int) {
 	return limit, offset
 }
 
-// ErrReleasePrecision is a track PATCH naming a release precision outside the
-// CHECK of music_tracks. It does not wrap ErrInvalid.
-//
-// BUG(port): legacy stores the trimmed value raw (service.go:908-913), the
-// CHECK (migration 000001:988-989) fails and the unmapped error answers 500
-// with nothing written. music-svc maps it to the row
-// music/track-release-precision-invalid (amendment 438).
-var ErrReleasePrecision = errors.New("music: release precision is not unknown, year, month, or day")
-
 // ReleasePrecision normalizes a release precision: empty is unknown, and a
 // value outside the four is ErrInvalid (validateMusicReleasePrecision).
 func ReleasePrecision(v string) (string, error) {

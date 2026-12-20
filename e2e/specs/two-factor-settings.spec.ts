@@ -9,7 +9,6 @@ import { nextTOTPCode, totpCode } from "../support/totp";
 import { t } from "../support/i18n";
 
 test("@account two-factor turns on, adds and removes a passkey, regenerates its codes and turns off", async ({ page, workspace }) => {
-  test.fail(true, "client bug: Settings → Account keeps showing Authenticator App as Disabled after TOTP is enabled, until a reload");
   test.setTimeout(150_000);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("WebAuthn.enable");
@@ -59,7 +58,7 @@ test("@account two-factor turns on, adds and removes a passkey, regenerates its 
   await passkeys.getByRole("button", { name: t("settings.account.mfa.addPasskey") }).click();
   await expect(passkeys.getByText(t("settings.account.passkeys.added"))).toBeVisible();
   expect(registered).toEqual(["added"]);
-  await expect(passkeys.getByRole("list", { name: t("settings.account.mfa.enrolledPasskeys") }).getByRole("group")).toHaveCount(1);
+  await expect(passkeys.getByRole("list", { name: t("settings.account.mfa.enrolledPasskeys") }).getByRole("listitem")).toHaveCount(1);
   await confirm(codes[2]!);
   await passkeys.getByRole("list", { name: t("settings.account.mfa.enrolledPasskeys") }).getByRole("button", { name: t("common.remove") }).click();
   await expect(passkeys.getByText(t("settings.account.passkeys.removed"))).toBeVisible();

@@ -42,7 +42,8 @@ const tokenBytes = 32
 const HashScope = "share.token.hash.v1"
 
 // Pins resolves a pin's current membership for its owner (legacy:
-// pins.Service.AssetIDs); agent-svc registers it.
+// pins.Service.AssetIDs); agent-svc registers it. A pin the owner does not
+// hold is share.ErrNotFound.
 type Pins interface {
 	AssetIDs(r *catalog.Reader, dl wait.Deadline, user owner.UserID, pin id.ID) ([]id.ID, error)
 }

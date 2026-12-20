@@ -20,12 +20,11 @@ import (
 	"lumilio.dev/server/internal/place"
 )
 
-// Errors of a PATCH. ErrInvalid is the old ErrInvalidSettings and is answered
-// 400. The other three were plain errors of the old service, answered 500: the
-// old handler mapped only ErrInvalidSettings (system/settings.go:233-236,
-// :344-353, :359, :450; api/system/settings.go:120-126). Each is its own
-// BUG(port) row (amendment 457): settings/llm-provider-unsupported,
-// settings/llm-agent-incomplete, settings/llm-provider-not-stored.
+// Errors of a PATCH. ErrInvalid is answered 400 about/bad-request,
+// ErrUnsupportedProvider and ErrAgentIncomplete 400 with rows of their own
+// (settings/llm-provider-unsupported, settings/llm-agent-incomplete).
+// ErrProviderNotStored is a BUG(port) row, settings/llm-provider-not-stored,
+// answered 500.
 var (
 	ErrInvalid             = errors.New("invalid system settings")
 	ErrUnsupportedProvider = errors.New("unsupported llm provider")

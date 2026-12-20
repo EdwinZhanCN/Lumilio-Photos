@@ -69,6 +69,9 @@ var (
 	unauthorized = httpapi.Problem{Status: nethttp.StatusUnauthorized, Description: "Unauthorized"}
 	internal     = httpapi.Problem{Status: nethttp.StatusInternalServerError, Description: "Internal server error"}
 	notOwner     = httpapi.Problem{Status: nethttp.StatusForbidden, Description: "Credential belongs to another user"}
+	notFound     = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Credential not found"}
+	runNotFound  = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Import run not found"}
+	repoNotFound = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Repository or credential not found"}
 )
 
 // Register adds the fourteen operations to api, in the old registration
@@ -114,7 +117,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        cloudTags,
 		Access:      httpapi.Write,
 		Success:     "Challenge verified successfully",
-		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, internal},
+		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, notFound, internal},
 	}, write(writes, authChallenge))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
@@ -124,7 +127,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        cloudTags,
 		Access:      httpapi.Write,
 		Success:     "Credential disconnected",
-		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, internal},
+		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, notFound, internal},
 	}, write(writes, disconnect))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
@@ -134,7 +137,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        cloudTags,
 		Access:      httpapi.Write,
 		Success:     "Reconnect result",
-		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, internal},
+		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, notFound, internal},
 	}, write(writes, reconnect))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodDelete,
@@ -144,7 +147,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        cloudTags,
 		Access:      httpapi.Write,
 		Success:     "Credential removed",
-		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, internal},
+		Problems:    []httpapi.Problem{invalid, unauthorized, notOwner, notFound, internal},
 	}, write(writes, removeCredential))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
@@ -170,7 +173,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Problems: []httpapi.Problem{
 			invalid, unauthorized,
 			{Status: nethttp.StatusForbidden, Description: "Import run belongs to another user"},
-			internal,
+			runNotFound, internal,
 		},
 	}, read(reads, getRun))
 	httpapi.Register(api, httpapi.Operation{
@@ -198,7 +201,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        cloudTags,
 		Access:      httpapi.Read,
 		Success:     "Repository cloud status",
-		Problems:    []httpapi.Problem{invalid, unauthorized, internal},
+		Problems:    []httpapi.Problem{invalid, unauthorized, repoNotFound, internal},
 	}, read(reads, repositoryStatus))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
@@ -217,7 +220,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        cloudTags,
 		Access:      httpapi.Write,
 		Success:     "Import started",
-		Problems:    []httpapi.Problem{invalid, unauthorized, internal},
+		Problems:    []httpapi.Problem{invalid, unauthorized, repoNotFound, internal},
 	}, write(writes, startImport))
 }
 
@@ -251,9 +254,9 @@ func parseID(text string) (id.ID, error) {
 // fail is the refusal a cloud operation's error is (legacy: accessFailure and
 // admissionFailure): another user's credential or run is 403 (the cells' owner
 // refusal, amendments 525, 526), a Repository that cannot take an import 409
-// (a busy one repository/busy), an unknown credential or run the recorded 500
-// (questions.md E71), a run that cannot be cancelled or resumed 409 (E77);
-// everything else is the old plain error.
+// (a busy one repository/busy), an unknown credential, run or Repository 404
+// (cloud/credential-not-found), a run that cannot be cancelled or resumed 409
+// (E77); everything else is the old plain error.
 func fail(err error) error {
 	var refusal problem.Refusal
 	switch {

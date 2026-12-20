@@ -3,7 +3,8 @@
 // account pages and the administrator's management of them. Every transaction
 // body is a function of auth/store or auth/compose; this package decides what
 // is read before and what is issued after it (DESIGN 3.2). The memories that
-// cannot wait (the rate limiter, the spent challenges) are cells (DESIGN 6.4),
+// cannot wait (the rate limiter, the spent challenges, the peers warned about
+// for ignored forwarded headers) are cells (DESIGN 6.4),
 // and their writers (RateLimiter, Challenges, Ceremonies) step every change
 // through the machine's table.
 package ops
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -64,6 +66,7 @@ type Service struct {
 	limiter    *RateLimiter
 	challenges *Challenges
 	ceremonies *Ceremonies
+	forwarded  *ForwardedNotices
 }
 
 // New returns the service. It refuses a configuration the old server refused:
@@ -99,6 +102,7 @@ func New(cfg Config) (*Service, error) {
 		limiter:           limiter,
 		challenges:        challenges,
 		ceremonies:        NewCeremonies(challenges),
+		forwarded:         NewForwardedNotices(log),
 	}, nil
 }
 
@@ -116,6 +120,13 @@ func (s *Service) Now() time.Time { return s.cfg.Clock.Now() }
 // revoke of a logout and the cookie installs whose failure must undo a session
 // (amendment 132; legacy: server/internal/auth/service.go:474-477).
 func (s *Service) Cleanup() wait.Deadline { return wait.Cleanup.Start(s.cfg.Clock) }
+
+// NoteIgnoredForwarded tells the operator, once per peer, that the forwarded
+// headers of a peer outside the trusted proxies were ignored, and how to
+// trust it (ForwardedNotices).
+func (s *Service) NoteIgnoredForwarded(peer netip.Addr, headers []string) {
+	s.forwarded.Note(peer, headers)
+}
 
 // PasskeyAvailability is the origin policy's answer for a browser origin.
 func (s *Service) PasskeyAvailability(browserOrigin string) (bool, auth.PasskeyUnavailableReason) {

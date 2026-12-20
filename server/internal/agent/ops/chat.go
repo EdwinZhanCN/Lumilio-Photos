@@ -156,7 +156,14 @@ func (s *Service) contextRef(dl wait.Deadline, sc owner.Scope, item ContextItem)
 		return pendingRef{}, false, nil
 	}
 	ids, err := view(s.cfg.Reader, dl, agentstore.Membership{}.Authorized(sc, ordered))
-	if err != nil {
+	switch {
+	case errors.Is(err, agent.ErrUnauthorized):
+		// An Asset that is not the user's active one, unknown or another
+		// user's alike: not found.
+		return pendingRef{}, false, notFound(fmt.Errorf("authorize attached assets: %w", err))
+	case errors.Is(err, agent.ErrInvalid):
+		return pendingRef{}, false, badRequest(fmt.Errorf("attached assets: %w", err))
+	case err != nil:
 		return pendingRef{}, false, fmt.Errorf("authorize attached assets: %w", err)
 	}
 	op, hint := "context.selection", "selected"

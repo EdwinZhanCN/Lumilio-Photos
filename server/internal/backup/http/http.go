@@ -184,12 +184,16 @@ func Register(api *httpapi.API, o Ops, log *slog.Logger) {
 		Summary:     "Delete a database backup",
 		Description: "Delete one SQLite snapshot and its manifest from the backups directory.",
 		Tags:        settingsTags, Access: httpapi.Write,
-		Success:  "Backup deleted",
-		Problems: []httpapi.Problem{documented(400, "Invalid backup name"), documented(401, "Unauthorized"), documented(500, "Internal server error")},
+		Success: "Backup deleted",
+		Problems: []httpapi.Problem{documented(400, "Invalid backup name"), documented(401, "Unauthorized"),
+			documented(404, "Backup not found"), documented(500, "Internal server error")},
 	}, func(_ *httpapi.Call, in *BackupNamePath) (*messageOutput, error) {
 		if err := o.Delete(in.Name); err != nil {
-			if errors.Is(err, backup.ErrInvalidName) {
+			switch {
+			case errors.Is(err, backup.ErrInvalidName):
 				return nil, problem.Refuse(problem.AboutBadRequest, err)
+			case errors.Is(err, ops.ErrNoBackup):
+				return nil, problem.Refuse(problem.BackupNameUnknown, err)
 			}
 			return nil, err
 		}
@@ -203,7 +207,8 @@ func Register(api *httpapi.API, o Ops, log *slog.Logger) {
 		Tags:        settingsTags, Access: httpapi.Write,
 		Status: nethttp.StatusAccepted, Success: "Restore accepted", StreamJSON: RestoreOperationDTO{},
 		Problems: []httpapi.Problem{documented(400, "Invalid backup name"), documented(401, "Unauthorized"),
-			documented(409, "Another restore is already in progress"), documented(500, "Restore could not be staged")},
+			documented(404, "Backup not found"), documented(409, "Another restore is already in progress"),
+			documented(500, "Restore could not be staged")},
 	}, func(c *httpapi.Call, in *BackupNamePath) (*huma.StreamResponse, error) {
 		// TODO(port): the old restore ran on the request's context with no
 		// bound; the validation reads the whole snapshot as a backup job does.
@@ -212,6 +217,8 @@ func Register(api *httpapi.API, o Ops, log *slog.Logger) {
 			switch {
 			case errors.Is(err, backup.ErrInvalidName):
 				return nil, problem.Refuse(problem.AboutBadRequest, err)
+			case errors.Is(err, ops.ErrNoBackup):
+				return nil, problem.Refuse(problem.BackupNameUnknown, err)
 			case errors.Is(err, backup.ErrRestoreInProgress):
 				return nil, problem.Refuse(problem.AboutConflict, err)
 			}
@@ -260,10 +267,14 @@ func Register(api *httpapi.API, o Ops, log *slog.Logger) {
 }
 
 // readFailure is the 404 of a record that does not exist (legacy:
-// restoreReadFailure, backup.go:212-218); any other error is a 500.
+// restoreReadFailure, backup.go:212-218), an id that is not one included; any
+// other error is a 500.
 func readFailure(err error) error {
-	if errors.Is(err, ops.ErrNoOperation) {
+	switch {
+	case errors.Is(err, ops.ErrNoOperation):
 		return problem.Refuse(problem.AboutNotFound, err)
+	case errors.Is(err, ops.ErrInvalidOperationID):
+		return problem.Refuse(problem.BackupRestoreIDInvalid, err)
 	}
 	return err
 }

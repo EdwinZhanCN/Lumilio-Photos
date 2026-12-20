@@ -286,7 +286,7 @@ func TestRefusalsAreTheirRows(t *testing.T) {
 		{problem.Refuse(problem.AboutNotFound, errors.New("no")), 404},
 		{problem.Refuse(problem.AuthPermissionDenied, errors.New("no")), 403},
 		{problem.Refuse(problem.AboutConflict, errors.New("stacked")), 409},
-		{problem.Refuse(problem.StackOwnersDiffer, errors.New("owners")), 500},
+		{problem.Refuse(problem.StackOwnersDiffer, errors.New("owners")), 400},
 		{errors.New("boom"), 500},
 	} {
 		a := id.Nth(5).String()

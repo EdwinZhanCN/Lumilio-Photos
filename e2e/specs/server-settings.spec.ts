@@ -4,7 +4,6 @@
 // lists the runtime configuration the Server reports.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
-import { fact } from "../support/facts";
 import { t } from "../support/i18n";
 
 test("@settings the status line opens Processing, and Server settings save and show the Server's facts", async ({ page, request, workspace }) => {
@@ -42,7 +41,7 @@ test("@settings the status line opens Processing, and Server settings save and s
     await request.patch("/api/v1/settings/system", { headers: auth, data: { geocoding: { language: before } } });
   }
 
-  const facts = page.getByRole("group", { name: t("settings.serverSettings.runtimeInfoTitle") });
-  await expect(fact(facts, t("settings.serverSettings.runtimeFields.environment"))).toContainText(runtime.environment);
-  await expect(fact(facts, t("settings.serverSettings.runtimeFields.log_level"))).toContainText(runtime.log_level);
+  const facts = page.getByRole("list", { name: t("settings.serverSettings.runtimeInfoTitle") });
+  await expect(facts.getByRole("listitem").filter({ hasText: t("settings.serverSettings.runtimeFields.environment") })).toContainText(runtime.environment);
+  await expect(facts.getByRole("listitem").filter({ hasText: t("settings.serverSettings.runtimeFields.log_level") })).toContainText(runtime.log_level);
 });

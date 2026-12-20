@@ -233,9 +233,10 @@ func TestPatchRefusedByTheContractNeverReachesTheOperations(t *testing.T) {
 	}
 }
 
-// ErrInvalid is a 400 about/bad-request; the three sentinels the old service
-// answered 500 are each their own row (amendment 457); anything else is the
-// plain about/internal-server-error.
+// ErrInvalid is a 400 about/bad-request; an unsupported provider and an
+// incomplete Agent are 400s of their own rows; a provider the settings cannot
+// store is its own 500 row; anything else is the plain
+// about/internal-server-error.
 func TestPatchRefusals(t *testing.T) {
 	for _, c := range []struct {
 		err    error
@@ -243,8 +244,8 @@ func TestPatchRefusals(t *testing.T) {
 		code   problem.Code
 	}{
 		{fmt.Errorf("%w: %w", settings.ErrInvalid, place.ErrInvalid), 400, problem.AboutBadRequest},
-		{fmt.Errorf("%w %q", settings.ErrUnsupportedProvider, "skynet"), 500, problem.SettingsLLMProviderUnsupported},
-		{settings.ErrAgentIncomplete, 500, problem.SettingsLLMAgentIncomplete},
+		{fmt.Errorf("%w %q", settings.ErrUnsupportedProvider, "skynet"), 400, problem.SettingsLLMProviderUnsupported},
+		{settings.ErrAgentIncomplete, 400, problem.SettingsLLMAgentIncomplete},
 		{fmt.Errorf("%w: %q", settings.ErrProviderNotStored, "claude"), 500, problem.SettingsLLMProviderNotStored},
 		{errors.New("disk"), 500, problem.AboutInternalServerError},
 	} {
