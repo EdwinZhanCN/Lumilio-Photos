@@ -16,7 +16,6 @@ import { t } from "../support/i18n";
 type Pin = { pin_id: string; title: string; widget: string };
 
 test("@agent-runtime a found asset set pins to the Pinboard, renames, changes view and is removed", async ({ page, workspace }) => {
-  test.fail(true, "client bug: in the Agent panel the @ mention picker's option list is covered by the transcript, so its option cannot be clicked");
   test.setTimeout(150_000);
   const fixture = await prepareAgentAlbumFixture(workspace, `${Date.now()}`);
   await new LoginPage(page).signIn(workspace.username, workspace.password);
@@ -51,9 +50,7 @@ test("@agent-runtime a found asset set pins to the Pinboard, renames, changes vi
   // `@` offers the pin among the mention kinds; picked, it rides the next chat.
   const field = panel.root.getByRole("textbox", { name: t("lumilio.input.label") });
   await field.fill("@Found");
-  // A bounded click: a covered option fails the step instead of the test's
-  // time budget.
-  await panel.root.getByRole("option", { name: "Found", exact: true }).click({ timeout: 15_000 });
+  await panel.root.getByRole("option", { name: "Found", exact: true }).click();
   await expect(panel.root.getByRole("button", { name: t("lumilio.mention.remove", { label: "Found" }), exact: true })).toBeVisible();
   const mentioned = agentPost(page, "/api/v1/agent/chat");
   await field.fill(agentScenarioPrompt({ name: "plain" }));

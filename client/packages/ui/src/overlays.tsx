@@ -153,6 +153,8 @@ export interface DialogProps {
   title: string;
   open: boolean;
   onClose: () => void;
+  /** It went away: closed and done animating out (nsh's dialog `onClose`). */
+  onClosed?: () => void;
   description?: string;
   /** Optional step indicator shown above the title (e.g. "Step 1 of 3"). */
   step?: string;
@@ -186,6 +188,7 @@ export function Dialog(props: DialogProps) {
       accessibilityLabel={props.title}
       accessibilityDescription={props.description}
       onOpenChange={({ open }) => { if (!open) props.onClose(); }}
+      onClose={props.onClosed}
       backdropClass={modalBackdrop()}
       class="m-auto w-full gap-3 rounded-lg border border-border bg-bg-raised p-5 shadow-lg"
       style={{ maxHeight: "85%", maxWidth: dialogWidth[size()] }}
