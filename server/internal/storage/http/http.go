@@ -524,10 +524,9 @@ func supportBundle(reads Reads, c *httpapi.Call, _ *struct{}) (*SupportBundleOut
 func locationImpact(writes Writes, c *httpapi.Call, in *LocationPathInput) (*LocationImpactOutput, error) {
 	lid, err := pathID(in.ID)
 	if err != nil {
-		// BUG(port): the old preview looked the text up as a uuid column and
-		// answered 500 for a malformed id (legacy: api/storage/locations.go
-		// notFoundOr(err, 500)); DESIGN 9.4 keeps the status.
-		return nil, problem.Refuse(problem.AboutInternalServerError, err)
+		// No Storage Location has a malformed id, as the Repository previews
+		// answer.
+		return nil, problem.Refuse(problem.AboutNotFound, err)
 	}
 	imp, err := writes.LocationDetachImpact(nil, c.Deadline(wait.ReadSnapshot), lid)
 	if err != nil {

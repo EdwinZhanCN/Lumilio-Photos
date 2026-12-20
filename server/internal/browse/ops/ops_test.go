@@ -177,14 +177,6 @@ func code(t *testing.T, err error) problem.Code {
 	return r.Code
 }
 
-func notRefusal(t *testing.T, err error) {
-	t.Helper()
-	var r problem.Refusal
-	if err == nil || errors.As(err, &r) {
-		t.Fatalf("want a plain error (answered 500), got %v", err)
-	}
-}
-
 func str(s string) *string { return &s }
 
 func TestListPassesTheParametersAndTheScope(t *testing.T) {
@@ -235,19 +227,30 @@ func TestListRefusals(t *testing.T) {
 	if len(f.calls) != 0 {
 		t.Errorf("a refused request reached the catalog: %v", f.calls)
 	}
-	// A Repository that is not a UUID, and a place key that is not one, are answered 500.
-	_, err := s.List(nil, dl, sc, browse.Request{Filter: browse.Filter{RepositoryID: str("primary")}})
-	notRefusal(t, err)
-	_, err = s.List(nil, dl, sc, browse.Request{Filter: browse.Filter{PlaceKey: str("%%%")}})
-	notRefusal(t, err)
-	_, err = s.Timeline(nil, dl, sc, browse.Request{Filter: browse.Filter{RepositoryID: str("primary")}})
-	notRefusal(t, err)
+	// A Repository that is not a UUID (a padded one too), and a place key that
+	// is not one, are bad requests.
+	for name, req := range map[string]browse.Request{
+		"repository": {Filter: browse.Filter{RepositoryID: str("primary")}},
+		"padded":     {Filter: browse.Filter{RepositoryID: str(" 550e8400-e29b-41d4-a716-446655440000")}},
+		"place_key":  {Filter: browse.Filter{PlaceKey: str("%%%")}},
+	} {
+		if _, err := s.List(nil, dl, sc, req); code(t, err) != problem.AboutBadRequest {
+			t.Errorf("list %s: %v", name, err)
+		}
+		if _, err := s.Timeline(nil, dl, sc, req); code(t, err) != problem.AboutBadRequest {
+			t.Errorf("timeline %s: %v", name, err)
+		}
+	}
+	if _, err := s.Featured(nil, dl, sc, ops.FeaturedInput{Repository: "nope"}, time.Unix(0, 0)); code(t, err) != problem.AboutBadRequest {
+		t.Errorf("featured: %v", err)
+	}
 	if len(f.calls) != 0 {
 		t.Errorf("a refused request reached the catalog: %v", f.calls)
 	}
-	// Only the empty Repository is none: a blank one is not a UUID (B7; legacy: assetquery/params.go:166).
-	_, err = s.List(nil, dl, sc, browse.Request{Filter: browse.Filter{RepositoryID: str("  ")}})
-	notRefusal(t, err)
+	// Only the empty Repository is none: a blank one is not a UUID.
+	if _, err := s.List(nil, dl, sc, browse.Request{Filter: browse.Filter{RepositoryID: str("  ")}}); code(t, err) != problem.AboutBadRequest {
+		t.Errorf("blank repository: %v", err)
+	}
 	if len(f.calls) != 0 {
 		t.Errorf("a refused request reached the catalog: %v", f.calls)
 	}
@@ -702,10 +705,8 @@ func TestStats(t *testing.T) {
 	if _, err := s.DailyActivity(nil, dl, sc, browse.HeatmapInput{Year: 2024, StartDate: "2024-01-01"}, "nope", now); err == nil || code(t, err) != problem.AboutBadRequest {
 		t.Errorf("range: %v", err)
 	}
-	if _, err := s.DailyActivity(nil, dl, sc, browse.HeatmapInput{}, "nope", now); err == nil {
-		t.Error("repository")
-	} else {
-		notRefusal(t, err)
+	if _, err := s.DailyActivity(nil, dl, sc, browse.HeatmapInput{}, "nope", now); code(t, err) != problem.AboutBadRequest {
+		t.Errorf("repository: %v", err)
 	}
 	f.calls = nil
 	if _, err := s.DailyActivity(nil, dl, sc, browse.HeatmapInput{Year: 2024}, "", now); err != nil || f.start.Year() != 2024 || f.end.Year() != 2024 || f.repo != nil {

@@ -68,11 +68,8 @@ var (
 	// belong to different owners (legacy: ErrCrossOwner, 400).
 	ErrCrossOwner = fmt.Errorf("%w: people belong to different owners", ErrInvalid)
 	// ErrMergeNoSource is a merge whose source list holds, once the target
-	// and repeats are dropped, no person.
-	//
-	// BUG(port): the old service answered a plain error here that no handler
-	// mapped, a 500 (service.go:785-787, people.go:603-610). It is a typed
-	// refusal of its own, not ErrInvalid, so the caller chooses its answer.
+	// and repeats are dropped, no person. It is a typed refusal of its own,
+	// not ErrInvalid; the route answers it person/merge-into-self (400).
 	ErrMergeNoSource = errors.New("people: merge requires at least one source person")
 	// ErrNoActiveLocation is a face result for an Asset with no active
 	// occurrence (trashed, say): there is no Repository to hold its crops.

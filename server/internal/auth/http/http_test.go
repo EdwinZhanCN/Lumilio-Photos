@@ -224,8 +224,9 @@ func TestRefreshRefusals(t *testing.T) {
 			t.Fatalf("%s: a refusal of the request cleared the cookie", name)
 		}
 	}
-	// A credential the store refused answers session-expired and clears the cookie.
-	for i, err := range []error{auth.ErrTokenNotFound, auth.ErrInvalidToken, auth.ErrExpiredToken, auth.ErrPasswordChangeRequired} {
+	// A credential the store refused, a deactivated user's included, answers
+	// session-expired and clears the cookie.
+	for i, err := range []error{auth.ErrTokenNotFound, auth.ErrInvalidToken, auth.ErrExpiredToken, auth.ErrPasswordChangeRequired, auth.ErrUserNotFound} {
 		api.err = err
 		tok := "tok" + string(rune('a'+i))
 		rec := do(h, "POST", "/api/v1/auth/refresh", "", "", "Cookie", tok, "X-CSRF-Token", "v1.proof-"+tok)
@@ -233,12 +234,6 @@ func TestRefreshRefusals(t *testing.T) {
 		if rec.Code != 401 || problemType(t, rec) != typeSessionExpired || len(cs) != 1 || cs[0].MaxAge >= 0 || cs[0].Value != "" {
 			t.Fatalf("%v: %d %s %v", err, rec.Code, rec.Body, cs)
 		}
-	}
-	// BUG(port): a deactivated user's refresh is a 500.
-	api.err = auth.ErrUserNotFound
-	rec := do(h, "POST", "/api/v1/auth/refresh", "", "", "Cookie", "tok-inactive", "X-CSRF-Token", "v1.proof-tok-inactive")
-	if rec.Code != 500 || problemType(t, rec) != typeAbout {
-		t.Fatalf("inactive user: %d %s", rec.Code, rec.Body)
 	}
 }
 
@@ -371,7 +366,7 @@ func TestDeletePasskeyRefusals(t *testing.T) {
 	api := &fakeAPI{}
 	h := newHandler(t, api)
 	for err, want := range map[error]int{
-		auth.ErrPasskeyCredentialNotFound: 404, auth.ErrInvalidSecurityProof: 401, auth.ErrPasskeyNotConfigured: 500,
+		auth.ErrPasskeyCredentialNotFound: 404, auth.ErrInvalidSecurityProof: 401, auth.ErrPasskeyNotConfigured: 404,
 	} {
 		api.err = err
 		rec := do(h, "DELETE", "/api/v1/auth/mfa/passkeys/9", "alice", `{"security_token":"t"}`)
@@ -400,8 +395,8 @@ func TestAdminUpdateRefusals(t *testing.T) {
 		auth.ErrUserNotFound:            {404, typeAbout},
 		auth.ErrUserAlreadyExists:       {409, typeAbout},
 		auth.ErrInsufficientPermissions: {403, typeAbout},
-		compose.ErrAvatarInvalid:        {500, typeAbout},
-		compose.ErrAvatarNotPhoto:       {500, typeAbout},
+		compose.ErrAvatarInvalid:        {400, typeAbout},
+		compose.ErrAvatarNotPhoto:       {400, typeAbout},
 	} {
 		api.err = err
 		rec := do(h, "PATCH", "/api/v1/users/7", "admin", `{"display_name":"x"}`)
@@ -422,7 +417,7 @@ func TestAdminUpdateRefusals(t *testing.T) {
 // The refusals of a PATCH of the only active admin come from the cell of
 // AdminDisableLastActiveAdmin (amendment 510) and answer what the old
 // handler answered for each, whatever is_active the PATCH sets
-// (legacy api/auth/users.go:200-209; an avatar refusal keeps BUG(port) B7).
+// (legacy api/auth/users.go:200-209); a bad avatar is a 400.
 func TestLastAdminRefusalsOnTheWire(t *testing.T) {
 	api := &fakeAPI{}
 	h := newHandler(t, api)
@@ -440,7 +435,7 @@ func TestLastAdminRefusalsOnTheWire(t *testing.T) {
 			{func(f *auth.AdminUpdateFacts) { f.Actor = nonAdmin }, 403},
 			{func(f *auth.AdminUpdateFacts) { f.Edit.Username = str("a") }, 400},
 			{func(f *auth.AdminUpdateFacts) { f.Edit.DisplayName = str("x\ty") }, 400},
-			{func(f *auth.AdminUpdateFacts) { f.Edit.AvatarRefusal = compose.ErrAvatarInvalid }, 500},
+			{func(f *auth.AdminUpdateFacts) { f.Edit.AvatarRefusal = compose.ErrAvatarInvalid }, 400},
 			{func(f *auth.AdminUpdateFacts) {
 				f.Edit.Username = str("dave")
 				f.UsernameTaken, f.UsernameTakenBy = true, 9

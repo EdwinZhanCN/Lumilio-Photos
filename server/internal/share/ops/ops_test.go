@@ -269,17 +269,23 @@ func TestSourcesReadInTheCallersScopeAndThePinInTheOwners(t *testing.T) {
 	if last := f.created[len(f.created)-1]; *last.SourceRef != ref {
 		t.Errorf("source_ref is kept as it was given: %q", *last.SourceRef)
 	}
+	// A pin the user does not hold is not found.
+	pins.err = fmt.Errorf("pin: %w", share.ErrNotFound)
+	if _, _, err := s.Create(rq, 2, admin, NewShare{SourceKind: "pin", SourceRef: &ref}); code(t, err) != problem.AboutNotFound {
+		t.Errorf("an unknown pin: %v", err)
+	}
 }
 
 type fakePins struct {
 	ids  []id.ID
+	err  error
 	user owner.UserID
 	pin  id.ID
 }
 
 func (p *fakePins) AssetIDs(_ *catalog.Reader, _ wait.Deadline, user owner.UserID, pin id.ID) ([]id.ID, error) {
 	p.user, p.pin = user, pin
-	return p.ids, nil
+	return p.ids, p.err
 }
 
 func TestTheLinkIdOfAnOwnerRouteMustBeAnIdentifier(t *testing.T) {
