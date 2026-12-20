@@ -63,10 +63,6 @@ deleted; its history is in git.
   - medium: duplicate detection's 16-bit chunk filter misses photos at
     Hamming distance 4 to 6 whose differing bits fall in all four chunks:
     fewer groups, never a wrong one (`duplicate/detect.go:96`).
-  - medium: search's place channel fails whenever a matching place holds an
-    Asset the filter lets through (SQLite flattens the CTE and refuses
-    `bm25`), so search answers without places; `AS MATERIALIZED` would fix
-    it (`search/compose/search.go:477`, `search/compose/compose_test.go:327`).
   - low (B14): cancelling a finished scan sets its cancel flag
     (`scan/ops/service.go:272`,
     `server/specs/repository-scan/RepositoryScan.tla:223`).
