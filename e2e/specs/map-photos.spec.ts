@@ -11,7 +11,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
-import { fact } from "../support/facts";
 import { withExif } from "../support/exif";
 import { t } from "../support/i18n";
 
@@ -79,7 +78,7 @@ test("@library located photos show as clustered photo markers that open the phot
   await page.getByRole("button", { name: t("assets.basicInfo.viewExif"), exact: true }).click();
   const exif = page.getByRole("dialog", { name: t("studio.exif.title") });
   await expect(exif).toBeVisible();
-  await expect(fact(exif, /^GPSLatitude$/)).toBeVisible();
+  await expect(exif.getByRole("list", { name: t("studio.exif.title") }).getByRole("listitem").filter({ hasText: /GPSLatitude/ }).first()).toBeVisible();
   await exif.getByRole("button", { name: t("common.close"), exact: true }).first().click();
 
   // More actions: Retry Processing posts the chosen stage; Add to album adds
@@ -103,7 +102,7 @@ test("@library located photos show as clustered photo markers that open the phot
   // Each album is a row named by the album, with its own Add.
   await page
     .getByRole("dialog", { name: t("assets.assetsPageHeader.addToAlbumModal.title") })
-    .getByRole("group")
+    .getByRole("listitem")
     .filter({ hasText: `Map ${stamp}` })
     .getByRole("button", { name: t("assets.viewer.addToAlbum"), exact: true })
     .click();
@@ -146,8 +145,7 @@ test("@library located photos show as clustered photo markers that open the phot
   await page.getByRole("menuitem", { name: t("delete.confirm"), exact: true }).click();
   const trash = page.getByRole("alertdialog");
   await expect(trash.getByText(/can be restored for \d+ days/)).toBeVisible();
-  // The preview's facts set their labels in capitals.
-  await expect(fact(trash, new RegExp(`^${t("assets.lifecycle.impactFiles")}$`, "i"))).toContainText("1");
+  await expect(trash.getByRole("list").getByRole("listitem").filter({ hasText: t("assets.lifecycle.impactFiles") })).toContainText("1");
   await trash.getByRole("button", { name: t("delete.confirm"), exact: true }).click();
   await expect(trash).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Photo: kyoto-/ })).toHaveCount(2);

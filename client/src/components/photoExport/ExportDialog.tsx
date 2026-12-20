@@ -148,6 +148,7 @@ export function ExportDialog(props: {
       </View>
       <View accessibilityLiveRegion="polite" class="mt-1 gap-2">
         <DefinitionList
+          label={t("photoExport.output")}
           labelWidth={128}
           items={[
             { label: t("photoExport.output"), value: dimensions() ? `${dimensions()!.width} × ${dimensions()!.height}` : t("photoExport.sourceSize") },
