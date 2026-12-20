@@ -6,12 +6,12 @@
 // enabling or disabling it, Passkeys lists and changes them. The photo is
 // chosen on the Assets wall, as an album cover is; the role's View
 // permissions opens PermissionsDialog.
-import { signal, Text, View } from "nsh";
+import { cleanup, effect, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Field } from "lumilio-ui";
 import { Avatar } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
-import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { LedgerPage, PageActive, PageHeader, Section } from "../../../components/page";
 import { DefinitionList, Group, Row } from "../../../components/ledger";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
@@ -25,6 +25,9 @@ import { passkeySupportMessage, passkeySupportReason, type PasskeySupportReason 
 import { PermissionsDialog } from "./PermissionsDialog";
 
 type MFAStatus = { totp_enabled: boolean; passkey_count: number; recovery_codes_remaining: number };
+
+/** How long a closed dialog may take to report that it went away (its fade is 350 ms on the web). */
+const LEAVE_AFTER_MS = 700;
 
 /** web/'s DISPLAY_NAME_MAX_LENGTH. */
 const DISPLAY_NAME_MAX_LENGTH = 64;
@@ -154,7 +157,6 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
   const mfa = signal<MFAStatus | null>(null);
   const mfaFailed = signal(false);
   const open = signal<"password" | "authenticator" | "passkeys" | null>(null);
-  const leaving = signal(false);
   const support = signal<PasskeySupportReason | null>(null);
   const loadMFA = () =>
     void api.GET("/api/v1/auth/mfa", {}).then(
@@ -164,17 +166,37 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
       },
       () => mfaFailed.set(true),
     );
-  loadMFA();
+  // The Shell keeps this page mounted, hidden, while the two-factor page
+  // (/mfa) changes the status: read it whenever the page shows, the first
+  // time included. The last answer stays on screen until the next arrives.
+  const shown = PageActive();
+  effect(() => {
+    if (shown()) untracked(loadMFA);
+  });
   void passkeySupportReason().then(support.set, () => null);
   const loading = () => !mfa() && !mfaFailed();
   const totpEnabled = () => Boolean(mfa()?.totp_enabled);
   const close = () => open.set(null);
-  // Both lead into the sign-in screens, which take the whole window.
-  const leave = (path: string) => {
-    leaving.set(true);
-    close();
-    props.navigate(path);
+  // Both lead into the sign-in screens, which take the whole window. The
+  // dialog goes away first and the page changes once it is gone: closed in
+  // the moment the Shell hides its page, a dialog could stay behind on the
+  // web, unseen but still a dialog. Where no dismissal is reported (nsh's
+  // headless runner reports none for a dialog the app closed), the page
+  // changes after the fade anyway.
+  let leavingTo: string | null = null;
+  let fallback: ReturnType<typeof setTimeout> | undefined;
+  const closed = () => {
+    clearTimeout(fallback);
+    const path = leavingTo;
+    leavingTo = null;
+    if (path) queueMicrotask(() => props.navigate(path));
   };
+  const leave = (path: string) => {
+    leavingTo = path;
+    close();
+    fallback = setTimeout(closed, LEAVE_AFTER_MS);
+  };
+  cleanup(() => clearTimeout(fallback));
   const failedBadge = () => <Badge tone="danger" variant="plain" icon="lucide/triangle-alert">{t("common.error")}</Badge>;
   const enabledBadge = () => <Badge variant="plain" icon="lucide/check">{t("settings.account.mfa.enabledBadge")}</Badge>;
   const quiet = (text: string) => <Text class="text-xs text-fg-muted">{text}</Text>;
@@ -220,13 +242,14 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
         open={open() === "password"}
         size="sm"
         onClose={close}
+        onClosed={closed}
         closeLabel={t("common.close")}
         title={t("settings.account.passwordTitle")}
         description={t("settings.account.passwordDescription")}
         footer={
           <>
             <Button label={t("common.cancel")} onPress={close} />
-            <Button variant="primary" label={t("settings.account.passwordContinue")} pending={leaving()} onPress={() => leave("/change-password")} />
+            <Button variant="primary" label={t("settings.account.passwordContinue")} onPress={() => leave("/change-password")} />
           </>
         }
       />
@@ -235,6 +258,7 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
         open={open() === "authenticator"}
         size="sm"
         onClose={close}
+        onClosed={closed}
         closeLabel={t("common.close")}
         title={t("settings.account.mfa.authenticatorAppTitle")}
         description={totpEnabled() ? t("settings.account.mfa.enabledDescription") : t("settings.account.mfa.notConfigured")}
@@ -244,7 +268,6 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
             <Button
               variant={totpEnabled() ? "danger" : "primary"}
               label={totpEnabled() ? t("settings.account.mfa.disableButton") : t("settings.account.mfa.enableButton")}
-              pending={leaving()}
               disabled={!mfa()}
               onPress={() => leave(totpEnabled() ? "/mfa?action=disable" : "/mfa?mfa=setup")}
             />

@@ -214,6 +214,7 @@ export function ExifButton(props: { assetId: string; disabled?: boolean }) {
           <Text class="text-sm text-fg-muted">{t("studio.exif.empty")}</Text>
         ) : (
           <DefinitionList
+            label={t("studio.exif.title")}
             labelWidth={160}
             items={entries().map(([key, value]) => ({
               label: key,
