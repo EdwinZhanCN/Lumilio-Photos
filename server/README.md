@@ -54,7 +54,8 @@ setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the pri
 The listener serves plain HTTP only. Where HTTPS is wanted, a reverse proxy in front of it terminates TLS and forwards
 the request-facing host and scheme in standard headers; `server.proxy.trusted_cidrs` names the proxies whose
 `Forwarded` and `X-Forwarded-*` headers (host, scheme and client address) the server believes. From any other peer
-those headers are ignored.
+those headers are ignored, and the server logs a warning, once per peer, that names the peer and the fix (`config init
+--trusted-proxy <cidr>`); a sign-in refused because of it says the same in its log line.
 
 | Profile | `config init` | Shape |
 | --- | --- | --- |
