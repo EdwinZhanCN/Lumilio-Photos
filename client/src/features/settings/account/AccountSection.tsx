@@ -154,7 +154,6 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
   const mfa = signal<MFAStatus | null>(null);
   const mfaFailed = signal(false);
   const open = signal<"password" | "authenticator" | "passkeys" | null>(null);
-  const leaving = signal(false);
   const support = signal<PasskeySupportReason | null>(null);
   const loadMFA = () =>
     void api.GET("/api/v1/auth/mfa", {}).then(
@@ -177,7 +176,6 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
   const close = () => open.set(null);
   // Both lead into the sign-in screens, which take the whole window.
   const leave = (path: string) => {
-    leaving.set(true);
     close();
     props.navigate(path);
   };
@@ -221,57 +219,61 @@ function SecuritySection(props: { navigate: (path: string) => void }) {
           action={<Button size="sm" label={t("settings.account.manage")} disabled={loading() || mfaFailed()} onPress={() => open.set("passkeys")} />}
         />
       </Group>
-      {/* web/'s PasswordDialog: the change happens on the sign-in screens and signs the person out. */}
-      <Dialog
-        open={open() === "password"}
-        size="sm"
-        onClose={close}
-        closeLabel={t("common.close")}
-        title={t("settings.account.passwordTitle")}
-        description={t("settings.account.passwordDescription")}
-        footer={
-          <>
-            <Button label={t("common.cancel")} onPress={close} />
-            <Button variant="primary" label={t("settings.account.passwordContinue")} pending={leaving()} onPress={() => leave("/change-password")} />
-          </>
-        }
-      />
-      {/* web/'s AuthenticatorDialog. */}
-      <Dialog
-        open={open() === "authenticator"}
-        size="sm"
-        onClose={close}
-        closeLabel={t("common.close")}
-        title={t("settings.account.mfa.authenticatorAppTitle")}
-        description={totpEnabled() ? t("settings.account.mfa.enabledDescription") : t("settings.account.mfa.notConfigured")}
-        footer={
-          <>
-            <Button label={t("common.cancel")} onPress={close} />
-            <Button
-              variant={totpEnabled() ? "danger" : "primary"}
-              label={totpEnabled() ? t("settings.account.mfa.disableButton") : t("settings.account.mfa.enableButton")}
-              pending={leaving()}
-              disabled={!mfa()}
-              onPress={() => leave(totpEnabled() ? "/mfa?action=disable" : "/mfa?mfa=setup")}
+      {/* The dialogs live only while the page shows. One closed as its page
+          is hidden (an action that leads to /mfa) would never finish going
+          away: unseen, it would stay in the page as a dialog. */}
+      <If when={shown()}>
+        {/* web/'s PasswordDialog: the change happens on the sign-in screens and signs the person out. */}
+        <Dialog
+          open={open() === "password"}
+          size="sm"
+          onClose={close}
+          closeLabel={t("common.close")}
+          title={t("settings.account.passwordTitle")}
+          description={t("settings.account.passwordDescription")}
+          footer={
+            <>
+              <Button label={t("common.cancel")} onPress={close} />
+              <Button variant="primary" label={t("settings.account.passwordContinue")} onPress={() => leave("/change-password")} />
+            </>
+          }
+        />
+        {/* web/'s AuthenticatorDialog. */}
+        <Dialog
+          open={open() === "authenticator"}
+          size="sm"
+          onClose={close}
+          closeLabel={t("common.close")}
+          title={t("settings.account.mfa.authenticatorAppTitle")}
+          description={totpEnabled() ? t("settings.account.mfa.enabledDescription") : t("settings.account.mfa.notConfigured")}
+          footer={
+            <>
+              <Button label={t("common.cancel")} onPress={close} />
+              <Button
+                variant={totpEnabled() ? "danger" : "primary"}
+                label={totpEnabled() ? t("settings.account.mfa.disableButton") : t("settings.account.mfa.enableButton")}
+                disabled={!mfa()}
+                onPress={() => leave(totpEnabled() ? "/mfa?action=disable" : "/mfa?mfa=setup")}
+              />
+            </>
+          }
+        >
+          <If when={totpEnabled()}>
+            <DefinitionList
+              labelWidth={160}
+              items={[{ label: t("settings.account.mfa.recoveryCodesTitle"), value: tn("settings.account.mfa.remainingCodes", mfa()?.recovery_codes_remaining ?? 0) }]}
             />
-          </>
-        }
-      >
-        <If when={totpEnabled()}>
-          <DefinitionList
-            labelWidth={160}
-            items={[{ label: t("settings.account.mfa.recoveryCodesTitle"), value: tn("settings.account.mfa.remainingCodes", mfa()?.recovery_codes_remaining ?? 0) }]}
+          </If>
+        </Dialog>
+        <If when={open() === "passkeys"}>
+          <PasskeysDialog
+            open
+            totpEnabled={totpEnabled()}
+            unsupported={support() ? passkeySupportMessage(support()!) : null}
+            onClose={close}
+            onChanged={loadMFA}
           />
         </If>
-      </Dialog>
-      <If when={open() === "passkeys"}>
-        <PasskeysDialog
-          open
-          totpEnabled={totpEnabled()}
-          unsupported={support() ? passkeySupportMessage(support()!) : null}
-          onClose={close}
-          onChanged={loadMFA}
-        />
       </If>
     </Section>
   );
