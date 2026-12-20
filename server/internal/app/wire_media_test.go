@@ -281,16 +281,17 @@ func TestMediaWiringServesAnAssetsBytes(t *testing.T) {
 		t.Errorf("administrator = %d", rec.Code)
 	}
 
-	// Who may read it: the media token stands in for a session.
+	// Who may read it: the media token stands in for a session. Another user's
+	// Asset answers 404, as an unknown one, so its existence is not disclosed.
 	for _, c := range []struct {
 		name, query, as string
 		want            int
 	}{
 		{"no credentials", "", "", 401},
-		{"another user", "", "bob", 403},
+		{"another user", "", "bob", 404},
 		{"owner's token", "?mt=" + token(alice), "", 200},
 		{"admin's token", "?mt=" + token(administrator), "", 200},
-		{"other user's token", "?mt=" + token(bob), "", 403},
+		{"other user's token", "?mt=" + token(bob), "", 404},
 		{"junk token", "?mt=junk", "", 401},
 		{"blank token", "?mt=%20", "", 401},
 		{"access token as media token", "?mt=alice", "", 401},
@@ -316,8 +317,8 @@ func TestMediaWiringServesAnAssetsBytes(t *testing.T) {
 	edit(carol.ID, role(auth.RoleAdmin))
 	carolToken := token(auth.User{ID: carol.ID}) // minted while carol is an administrator
 	edit(carol.ID, role(auth.RoleUser))
-	if rec := serveWith(h, "GET", path+"/original?mt="+carolToken, "", nil, ""); rec.Code != 403 {
-		t.Errorf("a token minted as admin, demoted since = %d, want 403", rec.Code)
+	if rec := serveWith(h, "GET", path+"/original?mt="+carolToken, "", nil, ""); rec.Code != 404 {
+		t.Errorf("a token minted as admin, demoted since = %d, want 404", rec.Code)
 	}
 	daveToken := token(auth.User{ID: dave.ID}) // minted while dave is a user
 	edit(dave.ID, role(auth.RoleAdmin))
@@ -415,7 +416,7 @@ func TestMediaWiringServesAnAssetsBytes(t *testing.T) {
 	if rec := serveWith(h, "GET", path+"/export?format=png", "alice", nil, ""); rec.Code != 422 {
 		t.Errorf("export of bytes that are no image = %d", rec.Code)
 	}
-	if rec := serveWith(h, "GET", path+"/export?format=png", "bob", nil, ""); rec.Code != 403 {
+	if rec := serveWith(h, "GET", path+"/export?format=png", "bob", nil, ""); rec.Code != 404 {
 		t.Errorf("export as another user = %d", rec.Code)
 	}
 	body := `{"asset_ids":["` + photo.Asset.String() + `","` + clip.Asset.String() + `"]}`
@@ -436,7 +437,7 @@ func TestMediaWiringServesAnAssetsBytes(t *testing.T) {
 		as, body string
 		want     int
 	}{
-		{"alice", `{"asset_ids":[]}`, 400}, {"alice", `{"asset_ids":["nope"]}`, 400}, {"bob", body, 403},
+		{"alice", `{"asset_ids":[]}`, 400}, {"alice", `{"asset_ids":["nope"]}`, 400}, {"bob", body, 404},
 		{"", body, 401}, {"alice", `{"asset_ids":["` + id.Nth(777).String() + `"]}`, 404},
 	} {
 		if rec := serveWith(h, "POST", "/api/v1/assets/download", c.as, nil, c.body); rec.Code != c.want {

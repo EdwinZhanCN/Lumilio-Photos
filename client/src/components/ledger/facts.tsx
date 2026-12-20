@@ -15,19 +15,29 @@ export interface SpecStripProps {
   items: SpecStripItem[];
   /** Drawn in a `black` Workbench panel. */
   onMedia?: boolean;
+  /** The list's accessible name. */
+  label?: string;
 }
 
-/** Several measurements of one object: equal slots on one line (web/'s `minmax(0, 120px)` grid). */
+/**
+ * Several measurements of one object: equal slots on one line (web/'s
+ * `minmax(0, 120px)` grid), a list of label-and-value items.
+ */
 export function SpecStrip(props: SpecStripProps) {
   const onMedia = () => Boolean(props.onMedia);
   return (
-    // web/'s strip: one row of equal slots up to 120 px each, which give way
-    // (and truncate) in a narrow panel rather than wrap.
-    <View style={{ display: "grid", gridTemplateColumns: `repeat(${props.items.length}, minmax(0, 120px))`, columnGap: 16 }}>
+    // One row of equal slots up to 120 px each, which give way in a narrow
+    // panel. A label longer than its slot wraps rather than losing its end,
+    // and the values stay on one line at the foot of the row.
+    <View
+      web={{ element: "ul" }}
+      accessibilityLabel={props.label}
+      style={{ display: "grid", gridTemplateColumns: `repeat(${props.items.length}, minmax(0, 120px))`, columnGap: 16 }}
+    >
       <Each of={props.items} key={(item) => item.label}>
         {(item) => (
-          <View class="min-w-0 gap-0.5">
-            <LabelText tone={onMedia() ? "onMedia" : "subtle"} class="truncate">{item().label}</LabelText>
+          <View web={{ element: "li" }} class="min-w-0 justify-between gap-0.5">
+            <LabelText tone={onMedia() ? "onMedia" : "subtle"}>{item().label}</LabelText>
             <If
               when={item().value !== null && item().value !== undefined}
               else={
@@ -63,17 +73,23 @@ export interface DefinitionListProps {
   /** Width of the label column in px. Default 96. */
   labelWidth?: number;
   onMedia?: boolean;
+  /** The list's accessible name. */
+  label?: string;
 }
 
-/** Properties and their values: a label column in `fg-subtle`, a value column. */
+/**
+ * Properties and their values: a label column in `fg-subtle`, a value column.
+ * nsh has no term and definition roles, so it is a list whose items each hold
+ * one property and its value.
+ */
 export function DefinitionList(props: DefinitionListProps) {
   const labelWidth = () => props.labelWidth ?? 96;
   const onMedia = () => Boolean(props.onMedia);
   return (
-    <View class="gap-1.5">
+    <View web={{ element: "ul" }} accessibilityLabel={props.label} class="gap-1.5">
       <Each of={props.items} key={(item) => item.label}>
         {(item) => (
-          <View class="flex-row items-baseline gap-3">
+          <View web={{ element: "li" }} class="flex-row items-baseline gap-3">
             <Text
               class={`shrink-0 text-sm ${onMedia() ? "text-on-media-muted" : "text-fg-subtle"}`}
               style={{ width: labelWidth() }}

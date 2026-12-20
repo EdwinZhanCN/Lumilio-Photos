@@ -44,12 +44,13 @@ func Admit(who asset.Caller, token string) (Admission, error) {
 }
 
 // Permit is the second half: the owner of the Asset and an administrator may
-// read its media, any other user is 403 (untyped).
+// read its media; any other user is auth/out-of-scope, a 404 as an unknown
+// Asset answers, so the answer does not say that the Asset exists.
 func Permit(assetOwner owner.UserID, s Subject) error {
 	if s.Admin || s.User == assetOwner {
 		return nil
 	}
-	return problem.Refuse(problem.AboutForbidden, errors.New("access denied"))
+	return problem.Refuse(problem.OutOfScope, errors.New("another user's asset"))
 }
 
 // ErrNoTokenCheck is the answer of a server built with no way to check a media

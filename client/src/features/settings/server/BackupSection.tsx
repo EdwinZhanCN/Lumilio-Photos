@@ -1,7 +1,8 @@
 // Settings → Server: database backups (web/'s BackupSection), as two Ledger
 // Sections. The automatic schedule (on, every N hours, keep the last N) in a
-// Group, then the list as a tabular Group (Back up now,
-// Refresh; per backup Restore, and Download and Delete in its menu). Restore is
+// Group, then the list as a tabular Group whose rows stack where the name
+// column would be narrower than 160 px (Back up now, Refresh; per backup
+// Restore, and Download and Delete in its menu). Restore is
 // confirmed, then followed as a durable operation across the Server's restart;
 // a completed restore reloads the page, whose every cached fact changed.
 import { effect, signal, Text, View } from "nsh";
@@ -248,6 +249,7 @@ export function BackupSection() {
                   <Group
                     label={t("settings.serverSettings.backup.listTitle")}
                     nameLabel={t("settings.serverSettings.backup.nameColumn")}
+                    nameMinWidth={160}
                     columns={[
                       { label: t("settings.serverSettings.backup.createdColumn"), width: 110 },
                       { label: t("settings.serverSettings.backup.sizeColumn"), align: "right", width: 72 },

@@ -57,17 +57,17 @@ func TestAccessCells(t *testing.T) {
 	}{
 		{"owner", session(alice), aid, "", ""},
 		{"administrator", administrator(), aid, "", ""},
-		{"other user", session(bob), aid, problem.AboutForbidden, ""},
+		{"other user", session(bob), aid, problem.OutOfScope, ""},
 		{"nobody", ops.Request{}, aid, problem.AboutUnauthorized, ""},
 		{"nobody with a blank token", ops.Request{Token: "  "}, aid, problem.AboutUnauthorized, ""},
 		{"unknown asset, nobody", ops.Request{}, missing, problem.AboutNotFound, ""},
 		{"unknown asset, other user", session(bob), missing, problem.AboutNotFound, ""},
 		{"owner's token", ops.Request{Token: " alice-token "}, aid, "", "alice-token"},
 		{"admin's token", ops.Request{Token: "admin-token"}, aid, "", "admin-token"},
-		{"other user's token", ops.Request{Token: "bob-token"}, aid, problem.AboutForbidden, "bob-token"},
+		{"other user's token", ops.Request{Token: "bob-token"}, aid, problem.OutOfScope, "bob-token"},
 		{"token claiming admin for another user's original", ops.Request{Token: "promoted-token"}, aid, "", "promoted-token"},
 		{"junk token", ops.Request{Token: "junk"}, aid, problem.AboutUnauthorized, "junk"},
-		{"a session beats a token", ops.Request{Caller: asset.Caller{Signed: true, User: bob}, Token: "alice-token"}, aid, problem.AboutForbidden, ""},
+		{"a session beats a token", ops.Request{Caller: asset.Caller{Signed: true, User: bob}, Token: "alice-token"}, aid, problem.OutOfScope, ""},
 	} {
 		w.checked, w.cat.scopes = nil, nil
 		_, err := w.reads.Original(nil, dl, c.req, c.asset)
@@ -408,7 +408,7 @@ func TestThumbnailRefusals(t *testing.T) {
 		t.Errorf("unknown asset: %v", err)
 	}
 	w.thumbnail(aid, pipeline.Small, []byte("x"))
-	if _, err := w.reads.Thumbnail(nil, dl, session(bob), aid, pipeline.Small, ""); refusal(t, err) != problem.AboutForbidden {
+	if _, err := w.reads.Thumbnail(nil, dl, session(bob), aid, pipeline.Small, ""); refusal(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if _, err := w.reads.Thumbnail(nil, dl, session(alice), aid, pipeline.Medium, ""); refusal(t, err) != problem.AboutNotFound {
@@ -555,7 +555,7 @@ func TestWebMediaPinning(t *testing.T) {
 		}
 	}
 	// Access comes before the kind, availability before the files.
-	if _, err := call(photo, ops.WebVideo, media.Unpinned, session(bob)); refusal(t, err) != problem.AboutForbidden {
+	if _, err := call(photo, ops.WebVideo, media.Unpinned, session(bob)); refusal(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	w.with(clip, func(l *store.Located) { l.Lifecycle = asset.LifecycleTrashed })
@@ -664,7 +664,7 @@ func TestExportRefusals(t *testing.T) {
 		{"bytes that are no image", text, session(alice), problem.AboutUnprocessableEntity},
 		{"an empty file", empty, session(alice), problem.AboutUnprocessableEntity},
 		{"unknown", id.Nth(9999), session(alice), problem.AboutNotFound},
-		{"another user", text, session(bob), problem.AboutForbidden},
+		{"another user", text, session(bob), problem.OutOfScope},
 		{"nobody", text, ops.Request{}, problem.AboutUnauthorized},
 	} {
 		if _, err := w.reads.Export(nil, w.streams(), dl, c.req, c.aid, x); refusal(t, err) != c.want {
@@ -753,7 +753,7 @@ func TestArchiveRefusesBeforeItWritesAnything(t *testing.T) {
 		{"malformed", []string{a.String(), "nope"}, problem.AboutBadRequest},
 		{"blank", []string{a.String(), " "}, problem.AboutBadRequest},
 		{"unknown", []string{a.String(), id.Nth(9999).String()}, problem.AboutNotFound},
-		{"another user's", []string{a.String(), b.String()}, problem.AboutForbidden},
+		{"another user's", []string{a.String(), b.String()}, problem.OutOfScope},
 		{"trashed", []string{a.String(), gone.String()}, problem.AssetTrashed},
 	} {
 		if _, err := w.archive(session(alice), c.ids); refusal(t, err) != c.want {

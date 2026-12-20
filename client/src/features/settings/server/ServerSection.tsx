@@ -231,6 +231,7 @@ export function ServerSection() {
         >
           <If when={runtime()} else={<Text class="text-sm text-fg-muted">{t("common.loading")}</Text>}>
             <DefinitionList
+              label={t("settings.serverSettings.runtimeInfoTitle")}
               labelWidth={240}
               items={fields().map(({ label, value }) => ({
                 label,

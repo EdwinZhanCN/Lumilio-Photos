@@ -23,6 +23,10 @@ Nothing yet.
   not support, restoring a backup that is no longer there and similar
   requests are refused with an explanation instead of an internal server
   error.
+- **Another user's photos and albums are not found.** Asking for a photo,
+  its file or an album that belongs to someone else answers "not found", as
+  for one that does not exist, instead of "permission denied", which told
+  that it existed.
 - **Every LLM provider can be chosen.** Claude, Gemini, Qwen and OpenRouter
   were offered in AI settings but saving them failed; all eight providers
   are now saved.
