@@ -31,6 +31,9 @@ type Origin struct {
 	BrowserOrigin      string
 	IsSecureContext    bool
 	IsSecureForPasskey bool
+	// ForwardedIgnored: the request's forwarded headers came from a peer that
+	// is not a trusted proxy and were ignored.
+	ForwardedIgnored bool
 }
 
 // OriginPolicy is the origin policy as the router uses it.

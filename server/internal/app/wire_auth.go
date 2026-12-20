@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"net/netip"
 
 	"lumilio.dev/server/internal/auth"
 	authhttp "lumilio.dev/server/internal/auth/http"
@@ -47,7 +48,7 @@ func wireAuth(g *Gen) error {
 	if err := Provide(g, svc); err != nil {
 		return err
 	}
-	g.SetOriginPolicy(originPolicy(origin))
+	g.SetOriginPolicy(originPolicy(origin, svc.NoteIgnoredForwarded))
 	g.SetAuthenticate(func(dl wait.Deadline, token string) (httpapi.Principal, error) {
 		u, err := svc.Authenticate(dl, token)
 		if err != nil {
@@ -70,12 +71,18 @@ func originConfig(cfg config.Config) auth.OriginConfig {
 }
 
 // originPolicy is auth.Origin, auth.TrustedSessionOrigin and the CORS list with
-// the configuration bound. The facts and the context of httpapi have the
-// fields of the auth types, so each converts by a plain conversion.
-func originPolicy(oc auth.OriginConfig) httpapi.OriginPolicy {
+// the configuration bound. A request whose forwarded headers were ignored is
+// reported to ignored (nil reports nothing). The facts and the context of
+// httpapi have the fields of the auth types, so each converts by a plain
+// conversion.
+func originPolicy(oc auth.OriginConfig, ignored func(peer netip.Addr, headers []string)) httpapi.OriginPolicy {
 	return httpapi.OriginPolicy{
 		Resolve: func(f httpapi.Facts) (httpapi.Origin, error) {
-			o, err := auth.Origin(auth.RequestFacts(f), oc)
+			r := auth.RequestFacts(f)
+			o, err := auth.Origin(r, oc)
+			if o.ForwardedIgnored && ignored != nil {
+				ignored(o.PeerIP, auth.ForwardedHeaders(r))
+			}
 			return httpapi.Origin(o), err
 		},
 		Trusted: func(f httpapi.Facts, resolved *httpapi.Origin) error {

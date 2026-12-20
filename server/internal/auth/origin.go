@@ -13,7 +13,9 @@ import (
 // whether the refresh cookie is Secure and which site it is for, which
 // forwarded headers are believed, and whether a session-changing request
 // comes from a trusted origin. One pure function reads every one of them.
-// Forwarded headers are believed only from a peer inside the trusted proxies.
+// Forwarded headers are believed only from a peer inside the trusted proxies;
+// from any other peer they are ignored, and the context says so, so the
+// server can tell the operator how to trust a proxy (IgnoredForwardedAdvice).
 
 var (
 	ErrInvalidPeerAddress   = errors.New("invalid immediate peer address")
@@ -61,6 +63,9 @@ type OriginContext struct {
 	BrowserOrigin      string
 	IsSecureContext    bool
 	IsSecureForPasskey bool
+	// ForwardedIgnored: the request carried Forwarded or X-Forwarded-*
+	// headers and its peer is not a trusted proxy, so they were ignored.
+	ForwardedIgnored bool
 }
 
 // PasskeyUnavailableReason says why passkeys are not offered.
@@ -85,11 +90,12 @@ func Origin(r RequestFacts, c OriginConfig) (OriginContext, error) {
 		return OriginContext{}, fmt.Errorf("%w: %w", ErrInvalidPeerAddress, err)
 	}
 	proxied := c.trusted(peer)
+	ignored := !proxied && len(ForwardedHeaders(r)) > 0
 	target, err := targetOrigin(r, proxied, c)
 	if err != nil {
-		return OriginContext{PeerIP: peer, ClientIP: peer}, err
+		return OriginContext{PeerIP: peer, ClientIP: peer, ForwardedIgnored: ignored}, err
 	}
-	ctx := OriginContext{PeerIP: peer, ClientIP: peer, TargetOrigin: target}
+	ctx := OriginContext{PeerIP: peer, ClientIP: peer, TargetOrigin: target, ForwardedIgnored: ignored}
 	if proxied {
 		ctx.ClientIP = forwardedClientIP(r.XForwardedFor, peer, c)
 	}
@@ -140,6 +146,35 @@ func PasskeyAvailability(browserOrigin string, c OriginConfig) (bool, PasskeyUna
 		return true, ""
 	}
 	return false, PasskeyUnavailableSecureOriginRequired
+}
+
+// ForwardedHeaders names the forwarded headers a request carries with a
+// value, in a fixed order: Forwarded, X-Forwarded-Proto, X-Forwarded-Host,
+// X-Forwarded-For.
+func ForwardedHeaders(r RequestFacts) []string {
+	var names []string
+	present := func(name string, values ...string) {
+		for _, v := range values {
+			if strings.TrimSpace(v) != "" {
+				names = append(names, name)
+				return
+			}
+		}
+	}
+	present("Forwarded", r.Forwarded...)
+	present("X-Forwarded-Proto", r.XForwardedProto...)
+	present("X-Forwarded-Host", r.XForwardedHost...)
+	present("X-Forwarded-For", r.XForwardedFor)
+	return names
+}
+
+// IgnoredForwardedAdvice is the operator's diagnosis of forwarded headers
+// ignored from peer: what was ignored, why, and how to trust the peer if it
+// is the reverse proxy in front of the server.
+func IgnoredForwardedAdvice(peer netip.Addr, headers []string) string {
+	return fmt.Sprintf("the %s headers from %s were ignored because it is not a trusted proxy; "+
+		"if it is your reverse proxy, add its address to server.proxy.trusted_cidrs "+
+		"(lumilio-server config init --trusted-proxy <cidr>)", strings.Join(headers, ", "), peer)
 }
 
 // IsCORSAllowed reports whether a browser origin is on the credentialed list.
@@ -198,7 +233,10 @@ var ErrUntrustedOrigin = errors.New("request origin is not trusted")
 // browser session: a request with no Origin and no Referer passes unless the
 // browser says it is cross-site; one that has either must be from the target
 // origin or from a configured credentialed origin. resolved is nil when the
-// origin policy could not resolve the request.
+// origin policy could not resolve the request. When the origin is not the
+// target and the request's forwarded headers were ignored, the refusal names
+// both origins and carries IgnoredForwardedAdvice: an HTTPS proxy that is not
+// trusted is the usual cause.
 func TrustedSessionOrigin(r RequestFacts, resolved *OriginContext, c OriginConfig) error {
 	origin := ""
 	if len(r.Origin) > 0 {
@@ -224,6 +262,10 @@ func TrustedSessionOrigin(r RequestFacts, resolved *OriginContext, c OriginConfi
 		return ErrUntrustedOrigin
 	}
 	if normalized != resolved.TargetOrigin && !c.IsCORSAllowed(normalized) {
+		if resolved.ForwardedIgnored {
+			return fmt.Errorf("%w: origin %s is not the target origin %s; %s", ErrUntrustedOrigin,
+				normalized, resolved.TargetOrigin, IgnoredForwardedAdvice(resolved.PeerIP, ForwardedHeaders(r)))
+		}
 		return ErrUntrustedOrigin
 	}
 	return nil
