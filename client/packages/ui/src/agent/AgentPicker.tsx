@@ -25,15 +25,24 @@ export interface AgentPickerProps {
   onHover: (index: number) => void;
   onPick: (index: number) => void;
   footer?: JSX.Element;
+  /**
+   * With a height, the picker is as tall as its rows up to it (the composer's,
+   * in a column sized by its content); without one it fills the height its
+   * host gives it (the island's body).
+   */
   maxHeight?: number;
 }
 
 export function AgentPicker(props: AgentPickerProps) {
+  // `flex-1` in a column whose height comes from its content resolves to no
+  // height at all: the rows would overflow a zero-height scroll view, drawn
+  // under the field and out of reach of the pointer.
+  const fill = () => props.maxHeight === undefined;
   return (
-    <View class="min-h-0 flex-1">
+    <View class={fill() ? "min-h-0 flex-1" : "min-h-0"}>
       <Scroll
-        class="min-h-0 flex-1"
-        style={props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : undefined}
+        class={fill() ? "min-h-0 flex-1" : "min-h-0"}
+        style={props.maxHeight === undefined ? undefined : { maxHeight: props.maxHeight }}
       >
         <View role="listbox" accessibilityLabel={props.label} class="gap-0.5 p-2">
           <LabelText class="px-2 pb-1">{props.label}</LabelText>
