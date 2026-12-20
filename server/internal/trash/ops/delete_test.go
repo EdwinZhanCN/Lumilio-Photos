@@ -118,7 +118,7 @@ func TestDeleteAuthorizesEveryAssetBeforeAnySideEffect(t *testing.T) {
 	own, other := r.photo(r.bob, "d/own.jpg"), r.photo(r.alice, "d/other.jpg")
 	_, err := r.svc.Delete(r.dl(), r.bobCaller(), []id.ID{own.Asset, other.Asset}, "")
 	var refusal problem.Refusal
-	if !errors.As(err, &refusal) || refusal.Code != problem.AuthPermissionDenied {
+	if !errors.As(err, &refusal) || refusal.Code != problem.OutOfScope {
 		t.Fatalf("another user's Asset: %v", err)
 	}
 	if !r.exists("d/own.jpg") {

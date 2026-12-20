@@ -15,21 +15,10 @@ deleted; its history is in git.
   sidecars (none is left); medium is a wrong result or API answer; low is
   cosmetic, unreachable or internal.
   - B7, a client error the server does not answer with its 4xx:
-    - medium: claude, gemini, qwen and openrouter pass validation but the
-      settings column cannot store them, so four of the eight providers
-      cannot be chosen and the PATCH answers 500 (INV-65)
-      (`kernel/problem/rows.go:106`, `settings/http/http.go:211`,
-      `settings/settings.go:26`, `settings/store/schema.sql:11`,
-      `settings/store/settings.go:135`, `settings/store/settings_test.go:163`).
     - low: a face result for an Asset with no active occurrence is a plain
       delivery error, retried until terminal (`people/people.go:77`).
     - low: a rebuild that names no known task is a plain error the handler
       never lets through (`search/search.go:75`).
-  - medium (B8): another user's Asset answers 403 `auth/permission-denied`
-    from `asset.Authorize` where an unknown id answers 404, so a caller
-    learns that an id exists (ids are random UUIDs; nothing else is
-    disclosed); the `asset/forbidden` row is registered but unused
-    (`kernel/problem/rows.go:62`).
   - medium: an Asset's detail never carries its albums, even with
     `include_albums=true` (`asset/compose/detail.go:111`).
   - medium: duplicate detection's 16-bit chunk filter misses photos at

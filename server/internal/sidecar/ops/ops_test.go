@@ -667,7 +667,7 @@ func TestStudioLocateRefusals(t *testing.T) {
 		want problem.Code
 	}{
 		{"anonymous", asset.Caller{}, problem.AuthAuthenticationRequired},
-		{"another user", asset.Caller{Signed: true, User: bob}, problem.AuthPermissionDenied},
+		{"another user", asset.Caller{Signed: true, User: bob}, problem.OutOfScope},
 	} {
 		if _, err := w.svc.Locate(nil, w.originals, w.dl(), tc.who, asset1); refusalCode(t, err) != tc.want {
 			t.Errorf("%s: %v", tc.name, err)
@@ -795,7 +795,7 @@ func TestLocateOrdersNotFoundBeforeUnauthorizedBeforeForbidden(t *testing.T) {
 	if _, err := w.svc.Locate(nil, w.originals, w.dl(), nobody, asset1); refusalCode(t, err) != problem.AuthAuthenticationRequired {
 		t.Errorf("nobody: %v", err)
 	}
-	if _, err := w.svc.Locate(nil, w.originals, w.dl(), other, asset1); refusalCode(t, err) != problem.AuthPermissionDenied {
+	if _, err := w.svc.Locate(nil, w.originals, w.dl(), other, asset1); refusalCode(t, err) != problem.OutOfScope {
 		t.Errorf("another user: %v", err)
 	}
 	if len(w.cat.scopes) != 0 {

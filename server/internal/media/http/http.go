@@ -60,7 +60,6 @@ func documented(status int, description string) httpapi.Problem {
 var (
 	invalidID    = documented(nethttp.StatusBadRequest, "Invalid asset ID")
 	unauthorized = documented(nethttp.StatusUnauthorized, "Authentication required")
-	forbidden    = documented(nethttp.StatusForbidden, "Forbidden")
 	unavailable  = documented(nethttp.StatusConflict, "asset_missing, asset_offline, or asset_trashed")
 	internal     = documented(nethttp.StatusInternalServerError, "Internal server error")
 )
@@ -177,7 +176,7 @@ func registerThumbnail(api *httpapi.API, reads Reads, method string) {
 		Responses:   []httpapi.Response{{Status: nethttp.StatusNotModified, Description: "Cached thumbnail is current"}},
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid asset ID or size parameter"),
-			unauthorized, forbidden,
+			unauthorized,
 			documented(nethttp.StatusNotFound, "Asset or thumbnail not found"),
 			documented(nethttp.StatusConflict, "Repository offline"),
 			internal,
@@ -208,7 +207,7 @@ func registerOriginal(api *httpapi.API, reads Reads, method string) {
 		Success:     "Original file content",
 		Stream:      []string{"application/octet-stream"},
 		Problems: []httpapi.Problem{
-			invalidID, unauthorized, forbidden,
+			invalidID, unauthorized,
 			documented(nethttp.StatusNotFound, "Asset not found"),
 			unavailable, internal,
 		},
@@ -248,7 +247,7 @@ func registerWeb(api *httpapi.API, reads Reads, method string, h func(Reads, *ht
 		Responses:   []httpapi.Response{{Status: nethttp.StatusTemporaryRedirect, Description: "Redirect to the pinned representation"}},
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid asset ID, variant, or not "+article+kind),
-			unauthorized, forbidden,
+			unauthorized,
 			documented(nethttp.StatusNotFound, "Asset or representation not found"),
 			unavailable, internal,
 		},
@@ -302,7 +301,7 @@ func registerExport(api *httpapi.API, reads Reads) {
 		Stream:      []string{"image/jpeg", "image/png", "image/webp", "image/avif"},
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid request"),
-			unauthorized, forbidden,
+			unauthorized,
 			documented(nethttp.StatusNotFound, "Asset or original file not found"),
 			documented(nethttp.StatusConflict, "Repository offline"),
 			documented(nethttp.StatusUnprocessableEntity, "Source image could not be encoded"),
@@ -348,7 +347,7 @@ func registerDownload(api *httpapi.API, reads Reads) {
 		Stream:      []string{"application/zip"},
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid request"),
-			unauthorized, forbidden,
+			unauthorized,
 			documented(nethttp.StatusNotFound, "Asset or original file not found"),
 			unavailable, internal,
 		},

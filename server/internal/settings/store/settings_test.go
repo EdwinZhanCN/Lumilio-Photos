@@ -160,14 +160,9 @@ func TestKeyIsSealedAndLifecycle(t *testing.T) {
 	}
 }
 
-// BUG(port): four of the eight providers pass the domain and are refused
-// before the INSERT, as the old column's CHECK refused them (a 500, nothing
-// written); the schema's CHECK and settings.StoredProviders are one list.
-func TestProvidersTheColumnRefusesAreNamedAndWriteNothing(t *testing.T) {
-	stored := map[string]bool{}
-	for _, p := range settings.StoredProviders {
-		stored[p] = true
-	}
+// Every provider of llm.Providers is stored with its model, base URL and key,
+// and read back as written (INV-65).
+func TestEveryProviderIsStored(t *testing.T) {
 	for _, d := range llm.Providers() {
 		w := newWorld(t)
 		_, err := w.update(settings.Patch{
@@ -175,43 +170,32 @@ func TestProvidersTheColumnRefusesAreNamedAndWriteNothing(t *testing.T) {
 			ML:        &settings.MLPatch{FaceEnabled: ptr(true)},
 			Geocoding: &settings.GeocodingPatch{Provider: ptr("nominatim"), Language: ptr("de")},
 		})
-		if stored[d.ID] {
-			if err != nil {
-				t.Errorf("%s: %v", d.ID, err)
-			}
+		if err != nil {
+			t.Errorf("%s: %v", d.ID, err)
 			continue
 		}
-		if !errors.Is(err, settings.ErrProviderNotStored) || errors.Is(err, settings.ErrInvalid) {
-			t.Errorf("%s: %v", d.ID, err)
-		}
-		if g := w.get(); !same(g.Settings, settings.Seed()) || g.Geocoding != place.DefaultGeocoding() || g.Sealed != nil {
-			t.Errorf("%s: a refused write left %+v", d.ID, g)
+		g := w.get()
+		if g.Settings.LLM.Provider != d.ID || g.Settings.LLM.ModelName != "m" || !g.Settings.LLM.KeyConfigured || g.Sealed == nil || !g.Settings.ML.FaceEnabled {
+			t.Errorf("%s: stored %+v", d.ID, g.Settings.LLM)
 		}
 	}
 }
 
-// The schema's CHECK and the domain's list are the same set: a raw write of
-// each provider passes the column exactly when the domain stores it.
-func TestColumnCheckEqualsStoredProviders(t *testing.T) {
-	stored := map[string]bool{"": true}
-	for _, p := range settings.StoredProviders {
-		stored[p] = true
-	}
-	ids := []string{"", "skynet"}
+// The schema's CHECK is the set of llm.Providers and none: a raw write of
+// each passes the column, and one outside it does not.
+func TestColumnCheckIsTheProviders(t *testing.T) {
+	ids := map[string]bool{"": true, "skynet": false}
 	for _, d := range llm.Providers() {
-		ids = append(ids, d.ID)
+		ids[d.ID] = true
 	}
-	for _, id := range ids {
+	for id, stored := range ids {
 		d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, receiptstore.Schema, assetstore.Schema, placestore.Schema, store.Schema)
 		_, err := catalogtest.Write(t, d, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
 			_, err := tx.Exec(`INSERT INTO settings (id, llm_provider, updated_at) VALUES (1, ?1, 0)`, id)
 			return struct{}{}, err
 		}))
-		if (err == nil) != stored[id] {
-			t.Errorf("%q: column accepts=%v, domain stores=%v (%v)", id, err == nil, stored[id], err)
-		}
-		if stored[id] != (settings.CheckStoredProvider(id) == nil) {
-			t.Errorf("%q: CheckStoredProvider disagrees", id)
+		if (err == nil) != stored {
+			t.Errorf("%q: column accepts=%v, want %v (%v)", id, err == nil, stored, err)
 		}
 	}
 }

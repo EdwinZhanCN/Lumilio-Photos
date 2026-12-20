@@ -46,11 +46,11 @@ func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
 		t.Fatalf("%d typed rows, want the contract's 43", typed)
 	}
 	wantUntyped := []Code{
-		CatalogBusy, BootstrapNotImplemented, AssetForbidden, CloudCredentialNotFound,
+		CatalogBusy, BootstrapNotImplemented, OutOfScope, CloudCredentialNotFound,
 		AuthPasskeyNotFound, UserAvatarInvalid, StackOwnersDiffer, AlbumInvalid,
 		BackupNameUnknown, BackupRestoreIDInvalid, EventAbsorbed, EventOperationFailed,
 		ShareEventAllTrashed, SearchRepositoryIDInvalid, PersonMergeIntoSelf, PersonMergeTargetUnknown,
-		SettingsLLMProviderUnsupported, SettingsLLMAgentIncomplete, SettingsLLMProviderNotStored, BrowseEventFilterNoOwner,
+		SettingsLLMProviderUnsupported, SettingsLLMAgentIncomplete, BrowseEventFilterNoOwner,
 		AboutBadRequest, AboutUnauthorized, AboutForbidden, AboutNotFound, AboutRequestTimeout,
 		AboutConflict, AboutGone, AboutRequestEntityTooLarge, AboutUnsupportedMediaType, AboutUnprocessableEntity, AboutInternalServerError, AboutServiceUnavailable, AboutInsufficientStorage,
 	}
@@ -112,7 +112,7 @@ func TestRecordedStatusesAndRetryAfter(t *testing.T) {
 		CatalogBusy:                {503, RetryAfter{Kind: RetryFixed, Seconds: 5}},
 		AuthRateLimited:            {429, RetryAfter{Kind: RetryMember, Member: "retry_after_seconds"}},
 		BootstrapNotImplemented:    {501, RetryAfter{}},
-		AssetForbidden:             {403, RetryAfter{}},
+		OutOfScope:                 {404, RetryAfter{}},
 		AuthInvalidCredentials:     {401, RetryAfter{}},
 		AuthPasskeyUnavailable:     {400, RetryAfter{}},
 		MediaInvalidRequest:        {422, RetryAfter{}},
@@ -144,7 +144,6 @@ func TestRecordedStatusesAndRetryAfter(t *testing.T) {
 		SearchRepositoryIDInvalid:      {400, RetryAfter{}},
 		SettingsLLMProviderUnsupported: {400, RetryAfter{}},
 		SettingsLLMAgentIncomplete:     {400, RetryAfter{}},
-		SettingsLLMProviderNotStored:   {500, RetryAfter{}},
 		BrowseEventFilterNoOwner:       {400, RetryAfter{}},
 		PersonMergeIntoSelf:            {400, RetryAfter{}},
 		PersonMergeTargetUnknown:       {400, RetryAfter{}},
@@ -370,7 +369,7 @@ func TestInstances(t *testing.T) {
 	if s1 == StableInstance(StorageBusy, "op-2") || s1 == StableInstance(RepositoryBusy, "op-1") {
 		t.Fatal("stable instances collide")
 	}
-	if u := StableInstance(CatalogBusy, "op-1"); !instanceRe.MatchString(u) || u == StableInstance(AssetForbidden, "op-1") {
+	if u := StableInstance(CatalogBusy, "op-1"); !instanceRe.MatchString(u) || u == StableInstance(OutOfScope, "op-1") {
 		t.Fatalf("untyped stable: %s", u)
 	}
 	if strings.Contains(s1, "op-1") {
