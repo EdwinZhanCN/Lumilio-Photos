@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumilio.org/schema/lumilio-server-v1.schema.json",
+  "title": "Lumilio Photos server manifest, schema v1",
+  "description": "The complete runtime configuration of lumilio-server. Every key is required: the server has no defaults, reads no environment variables and searches for no file. `lumilio-server config validate --config <file>` checks what this schema cannot.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Manifest format version. This server reads exactly 1.",
+      "type": "integer",
+      "const": 1
+    },
+    "environment": {
+      "description": "Deployment environment, shown in the server settings.",
+      "type": "string",
+      "enum": [
+        "development",
+        "production",
+        "test"
+      ]
+    },
+    "database": {
+      "description": "The SQLite catalog.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Catalog file. A relative path resolves from the manifest's directory. Must be outside storage.path and storage.backups_path; \":memory:\" is refused.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "server": {
+      "description": "The HTTP listener and the browser origins it trusts.",
+      "type": "object",
+      "properties": {
+        "listen": {
+          "description": "Address the HTTP listener binds, as host:port (not a URL). The server speaks plain HTTP; put a reverse proxy in front of it for HTTPS.",
+          "type": "string"
+        },
+        "cors_allowed_origins": {
+          "description": "Extra browser origins allowed to make credentialed cross-origin requests, each an exact http(s) origin with no path. Leave empty when the web client is served by this server.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "proxy": {
+          "description": "The reverse proxies in front of the server.",
+          "type": "object",
+          "properties": {
+            "trusted_cidrs": {
+              "description": "Address ranges of the reverse proxies whose Forwarded, X-Forwarded-Proto, X-Forwarded-Host and X-Forwarded-For headers are believed. Those headers from any other peer are ignored and logged. A range covering a whole address family (0.0.0.0/0, ::/0) is refused.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "trusted_cidrs"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "listen",
+        "cors_allowed_origins",
+        "proxy"
+      ],
+      "additionalProperties": false
+    },
+    "logging": {
+      "description": "Log output to stdout and to files.",
+      "type": "object",
+      "properties": {
+        "level": {
+          "description": "Lowest level written to both outputs.",
+          "type": "string",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        "dir": {
+          "description": "Directory of the log files. A relative path resolves from the manifest's directory. Must be outside storage.path.",
+          "type": "string"
+        },
+        "console_format": {
+          "description": "Encoding of the stdout log.",
+          "type": "string",
+          "enum": [
+            "console",
+            "json"
+          ]
+        },
+        "file_format": {
+          "description": "Encoding of the log files.",
+          "type": "string",
+          "enum": [
+            "console",
+            "json"
+          ]
+        },
+        "repository_audit_verbose": {
+          "description": "Accepted and currently has no effect.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "level",
+        "dir",
+        "console_format",
+        "file_format",
+        "repository_audit_verbose"
+      ],
+      "additionalProperties": false
+    },
+    "storage": {
+      "description": "Where media and the server's private state live.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The default Storage Location: the directory that holds Repositories and their originals. A relative path resolves from the manifest's directory.",
+          "type": "string"
+        },
+        "cloud_state_path": {
+          "description": "Directory of cloud provider sessions (iCloud import). Must be outside storage.path.",
+          "type": "string"
+        },
+        "backups_path": {
+          "description": "Directory of catalog backups. Must be outside storage.path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "cloud_state_path",
+        "backups_path"
+      ],
+      "additionalProperties": false
+    },
+    "repository_scan": {
+      "description": "Repository scanning.",
+      "type": "object",
+      "properties": {
+        "interval_seconds": {
+          "description": "Seconds between scans of each Repository.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "settle_seconds": {
+          "description": "Seconds a file must stay unchanged before a scan takes it.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "interval_seconds",
+        "settle_seconds"
+      ],
+      "additionalProperties": false
+    },
+    "repository_trash": {
+      "description": "The trash inside each Repository.",
+      "type": "object",
+      "properties": {
+        "retention_days": {
+          "description": "Days a deleted file stays in its Repository's trash before it is removed for good.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "retention_days"
+      ],
+      "additionalProperties": false
+    },
+    "auth": {
+      "description": "Sign-in, tokens and rate limits.",
+      "type": "object",
+      "properties": {
+        "secret_key_file": {
+          "description": "Path of the file that holds the token-signing key; the key itself never goes in the manifest. A relative path resolves from the manifest's directory. Must be outside storage.path.",
+          "type": "string"
+        },
+        "access_token_ttl": {
+          "description": "Access token lifetime, as a Go duration such as \"15m\".",
+          "type": "string"
+        },
+        "refresh_token_ttl": {
+          "description": "Refresh token lifetime, and so how long a session lasts without sign-in, as a Go duration such as \"168h\".",
+          "type": "string"
+        },
+        "media_token_ttl": {
+          "description": "Lifetime of the short-lived tokens in media URLs, as a Go duration.",
+          "type": "string"
+        },
+        "passkey": {
+          "description": "Passkeys (WebAuthn).",
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "Offer passkeys. The server offers them only to a browser origin that is https on a domain name, or http://localhost.",
+              "type": "boolean"
+            },
+            "name": {
+              "description": "Name the browser shows in its passkey prompt.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "enabled",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "rate_limit": {
+          "description": "Limits on failed sign-in attempts.",
+          "type": "object",
+          "properties": {
+            "ip_attempts": {
+              "description": "Failed attempts allowed from one client address within one window.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "subject_attempts": {
+              "description": "Failed attempts allowed for one account within one window.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "window": {
+              "description": "Window over which failed attempts are counted, as a Go duration.",
+              "type": "string"
+            },
+            "lockout": {
+              "description": "How long an address or account stays locked once it runs out of attempts, as a Go duration.",
+              "type": "string"
+            },
+            "max_entries": {
+              "description": "Most addresses and accounts the limiter tracks in memory.",
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "ip_attempts",
+            "subject_attempts",
+            "window",
+            "lockout",
+            "max_entries"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "secret_key_file",
+        "access_token_ttl",
+        "refresh_token_ttl",
+        "media_token_ttl",
+        "passkey",
+        "rate_limit"
+      ],
+      "additionalProperties": false
+    },
+    "transcode": {
+      "description": "Video transcoding.",
+      "type": "object",
+      "properties": {
+        "hardware_accel": {
+          "description": "Hardware video acceleration. \"auto\" picks VideoToolbox on macOS, VA-API when a render node exists, and software otherwise.",
+          "type": "string",
+          "enum": [
+            "auto",
+            "vaapi",
+            "nvenc",
+            "qsv",
+            "videotoolbox",
+            "none"
+          ]
+        }
+      },
+      "required": [
+        "hardware_accel"
+      ],
+      "additionalProperties": false
+    },
+    "lumen": {
+      "description": "Discovery of the Lumen Intelligence nodes that run inference.",
+      "type": "object",
+      "properties": {
+        "discovery_enabled": {
+          "description": "Look for Lumen Intelligence nodes at all. When true, at least one of mDNS, a hub URL or a static node is required.",
+          "type": "boolean"
+        },
+        "discovery_mdns_enabled": {
+          "description": "Find nodes with mDNS on the local network. Containers usually need host networking for it.",
+          "type": "boolean"
+        },
+        "discovery_hub_url": {
+          "description": "Absolute http(s) URL of a discovery hub, or empty for none.",
+          "type": "string"
+        },
+        "discovery_static_nodes": {
+          "description": "Nodes to use whatever discovery finds, each as host:port.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "discovery_service_type": {
+          "description": "DNS-SD service type to browse, such as \"_homenative._tcp\".",
+          "type": "string"
+        },
+        "discovery_domain": {
+          "description": "mDNS domain to browse, usually \"local\".",
+          "type": "string"
+        },
+        "deployment_id": {
+          "description": "Name of this deployment in node logs and node selection.",
+          "type": "string"
+        },
+        "resolve_timeout": {
+          "description": "Timeout of one mDNS query, as a Go duration.",
+          "type": "string"
+        },
+        "connect_timeout": {
+          "description": "How long the server waits for a node to describe what it offers, as a Go duration.",
+          "type": "string"
+        },
+        "scan_interval": {
+          "description": "Interval between mDNS scans, as a Go duration.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "discovery_enabled",
+        "discovery_mdns_enabled",
+        "discovery_hub_url",
+        "discovery_static_nodes",
+        "discovery_service_type",
+        "discovery_domain",
+        "deployment_id",
+        "resolve_timeout",
+        "connect_timeout",
+        "scan_interval"
+      ],
+      "additionalProperties": false
+    },
+    "tools": {
+      "description": "External programs.",
+      "type": "object",
+      "properties": {
+        "exiftool_path": {
+          "description": "exiftool. A bare name is looked up on PATH; a path relative to the manifest's directory or an absolute path is used as is.",
+          "type": "string"
+        },
+        "ffmpeg_path": {
+          "description": "ffmpeg, found by the same rule as tools.exiftool_path.",
+          "type": "string"
+        },
+        "ffprobe_path": {
+          "description": "ffprobe, found by the same rule as tools.exiftool_path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exiftool_path",
+        "ffmpeg_path",
+        "ffprobe_path"
+      ],
+      "additionalProperties": false
+    },
+    "execution": {
+      "description": "Budgets of background processing. At least one of cpu, image_codec, video_codec and inference must be positive.",
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "description": "Concurrent CPU-heavy processing steps. 0 leaves CPU unbounded.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "disk_io": {
+          "description": "Concurrent disk-heavy processing steps. 0 leaves disk IO unbounded.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "image_codec": {
+          "description": "Concurrent image decodes and encodes. 0 leaves them unbounded.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "video_codec": {
+          "description": "Concurrent video decodes and transcodes. 0 leaves them unbounded.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inference": {
+          "description": "Concurrent inference requests. 0 leaves them unbounded.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_mib": {
+          "description": "Memory, in MiB, that running processing steps may claim together.",
+          "type": "integer",
+          "minimum": 64
+        },
+        "macro_workers": {
+          "description": "Background workers. The server derives a width from the budgets when this is below 2, but the manifest must give at least 2.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "max_waiting": {
+          "description": "Most admitted steps waiting for a budget at once.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "ffmpeg_threads": {
+          "description": "Threads of one ffmpeg process. Must not exceed execution.cpu when cpu is positive.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "ffmpeg_software_preset": {
+          "description": "libx264 preset of software transcodes, listed from fastest to slowest.",
+          "type": "string",
+          "enum": [
+            "ultrafast",
+            "superfast",
+            "veryfast",
+            "faster",
+            "fast",
+            "medium"
+          ]
+        }
+      },
+      "required": [
+        "cpu",
+        "disk_io",
+        "image_codec",
+        "video_codec",
+        "inference",
+        "memory_mib",
+        "macro_workers",
+        "max_waiting",
+        "ffmpeg_threads",
+        "ffmpeg_software_preset"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "environment",
+    "database",
+    "server",
+    "logging",
+    "storage",
+    "repository_scan",
+    "repository_trash",
+    "auth",
+    "transcode",
+    "lumen",
+    "tools",
+    "execution"
+  ],
+  "additionalProperties": false
+}

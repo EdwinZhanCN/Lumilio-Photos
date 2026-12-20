@@ -103,3 +103,8 @@ tasks:
     desc: Render the Problem registry into the site's /problems pages and the client's recovery table
     cmds:
       - go run ./tools/problemcatalog ../site/docs/public/problems ../client/packages/api/src/problemRecovery.ts
+
+  config:schema:
+    desc: Write the manifest's JSON Schema into the site, which publishes it at the manifest's `#:schema` URL
+    cmds:
+      - go run ./tools/configschema ../site/docs/public/schema/lumilio-server-v1.schema.json
