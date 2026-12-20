@@ -132,7 +132,9 @@ export function PasskeysDialog(props: {
         </If>
         <View class="gap-3">
           <View class="gap-0.5">
-            <Text role="header" accessibilityLevel={3} class="text-sm font-medium text-fg">{t("settings.account.mfa.passkeySecurityTitle")}</Text>
+            <Text role="header" accessibilityLevel={3} class="text-sm font-medium text-fg">
+              {t("settings.account.mfa.passkeySecurityTitle")}
+            </Text>
             <Text class="text-xs text-fg-muted">{t("settings.account.mfa.passkeySecurityHint")}</Text>
           </View>
           <PasswordInput

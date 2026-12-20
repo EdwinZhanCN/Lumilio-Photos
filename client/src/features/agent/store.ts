@@ -90,9 +90,7 @@ function update(id: number, change: (turn: Turn) => Turn) {
 
 /** A run that ended or was stopped leaves no tool step working (web/'s cancelActiveBlocks). */
 const settleTools = (turn: Turn): Turn =>
-  turn.tools.some((tool) => tool.status === "running")
-    ? { ...turn, tools: turn.tools.map((tool) => (tool.status === "running" ? { ...tool, status: "cancelled" as const } : tool)) }
-    : turn;
+  turn.tools.some((tool) => tool.status === "running") ? { ...turn, tools: turn.tools.map((tool) => (tool.status === "running" ? { ...tool, status: "cancelled" as const } : tool)) } : turn;
 
 function callbacks(id: number) {
   return {
@@ -174,8 +172,7 @@ export async function send(query: string, scope: { mode?: Mode; mentions?: Menti
 /** Only an empty failed response is safe to retry. Preserve the original
  * scope even if the user has since selected or opened different assets. */
 export function canRetry(turn: Turn) {
-  return lastTurn()?.id === turn.id && !generating() && turn.status === "failed" && !!turn.error &&
-    !turn.text && !turn.tools.length && !turn.widgets.length && !turn.receipts.length && !turn.confirm;
+  return lastTurn()?.id === turn.id && !generating() && turn.status === "failed" && !!turn.error && !turn.text && !turn.tools.length && !turn.widgets.length && !turn.receipts.length && !turn.confirm;
 }
 
 export function retry(turn: Turn) {
@@ -247,7 +244,6 @@ export function reset() {
 /** A music selection's follow-up: refine or save, with the selected tracks attached (web/'s WidgetBlockView). */
 export const sendSelection = (title: string | undefined) => (prompt: string, ids: string[]) =>
   void send(prompt, { mode: "curate", context: [{ type: "selection", label: title || t("music.title"), asset_ids: ids }] });
-
 
 export function closePanel() {
   maximised.set(false);

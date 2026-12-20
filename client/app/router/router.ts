@@ -7,10 +7,12 @@ export type Route = {
 };
 
 // At equal depth, prefer the route with more literal segments.
-const candidates = paths.map((pattern) => {
-  const parts = pattern.split("/");
-  return { pattern, parts, parameters: parts.filter((p) => p.startsWith(":")).length };
-}).sort((a, b) => a.parameters - b.parameters);
+const candidates = paths
+  .map((pattern) => {
+    const parts = pattern.split("/");
+    return { pattern, parts, parameters: parts.filter((p) => p.startsWith(":")).length };
+  })
+  .sort((a, b) => a.parameters - b.parameters);
 
 export function parse(input: string): Route | undefined {
   if (!input.startsWith("/")) return;
@@ -38,9 +40,11 @@ export function parse(input: string): Route | undefined {
 }
 
 export function urlOf(route: Route) {
-  return route.pattern.replace(/:([^/]+)/g, (_, key) => {
-    const value = route.params[key];
-    if (!value) throw new Error("Missing route parameter " + key);
-    return encodeURIComponent(value);
-  }) + route.suffix;
+  return (
+    route.pattern.replace(/:([^/]+)/g, (_, key) => {
+      const value = route.params[key];
+      if (!value) throw new Error("Missing route parameter " + key);
+      return encodeURIComponent(value);
+    }) + route.suffix
+  );
 }

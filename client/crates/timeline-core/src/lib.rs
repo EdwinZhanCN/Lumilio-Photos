@@ -293,7 +293,7 @@ mod tests {
         for (n, (index, _)) in rows.iter().enumerate() {
             let height = grid.heights[*index] - GAP;
             if n + 1 < rows.len() {
-                assert!(height <= 220.0 * 1.3 + 0.01 && height >= 220.0 * 0.7, "row {n}: {height}");
+                assert!((220.0 * 0.7..=220.0 * 1.3 + 0.01).contains(&height), "row {n}: {height}");
             } else {
                 assert!(height <= 220.0 + 0.01);
             }

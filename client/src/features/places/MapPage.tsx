@@ -100,15 +100,18 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
 
   // Every page of the scope's named places: the first is where the map
   // starts, and they name a selection.
-  const clusters = resource(() => browseRepositoryId() ?? "all", async (scope) => {
-    const result: Cluster[] = [];
-    for (;;) {
-      const { data, error } = await api.GET("/api/v1/locations/clusters", { params: { query: { limit: 500, offset: result.length, repository_id: scope === "all" ? undefined : scope } } });
-      if (!data) throw new Error(localizeAPIProblem(error, t("collections.places.clustersError")));
-      result.push(...data.clusters);
-      if (!data.clusters.length || result.length >= (data.total ?? result.length)) return result;
-    }
-  });
+  const clusters = resource(
+    () => browseRepositoryId() ?? "all",
+    async (scope) => {
+      const result: Cluster[] = [];
+      for (;;) {
+        const { data, error } = await api.GET("/api/v1/locations/clusters", { params: { query: { limit: 500, offset: result.length, repository_id: scope === "all" ? undefined : scope } } });
+        if (!data) throw new Error(localizeAPIProblem(error, t("collections.places.clustersError")));
+        result.push(...data.clusters);
+        if (!data.clusters.length || result.length >= (data.total ?? result.length)) return result;
+      }
+    },
+  );
   const located = computed(() => clusters()?.reduce((sum, p) => sum + (p.photo_count ?? 0), 0) ?? 0);
   const failure = computed(() => {
     const err = clusters.error();
@@ -125,9 +128,15 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
 
   const loadMore = () => viewport && void showPhotos(viewport, photos().length);
   const placeName = (area: MapSelection) => {
-    const matches = (clusters() ?? []).filter((p) => p.geocode_status === "resolved" && (p.city || p.label) &&
-      p.centroid_latitude >= area.south - 0.02 && p.centroid_latitude <= area.north + 0.02 &&
-      p.centroid_longitude >= area.west - 0.02 && p.centroid_longitude <= area.east + 0.02);
+    const matches = (clusters() ?? []).filter(
+      (p) =>
+        p.geocode_status === "resolved" &&
+        (p.city || p.label) &&
+        p.centroid_latitude >= area.south - 0.02 &&
+        p.centroid_latitude <= area.north + 0.02 &&
+        p.centroid_longitude >= area.west - 0.02 &&
+        p.centroid_longitude <= area.east + 0.02,
+    );
     return (matches.length === 1 && (matches[0].city || matches[0].label)) || t("collections.places.panel.selectionChip");
   };
   function zoomSelection() {
@@ -143,30 +152,40 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
       <If when={selection()}>
         {(area) => <FilterChips chips={[{ key: "selection", label: placeName(area()), onRemove: () => selection.set(null), removeLabel: t("collections.places.panel.clearSelection") }]} />}
       </If>
-      <DefinitionList items={[
-        { label: t("collections.places.panel.assets"), value: selection() ? visible().length : total() },
-        ...(selection() ? [
-          { label: t("collections.places.panel.latitude"), value: ((selection()!.south + selection()!.north) / 2).toFixed(5) },
-          { label: t("collections.places.panel.longitude"), value: ((selection()!.west + selection()!.east) / 2).toFixed(5) },
-        ] : []),
-      ]} />
+      <DefinitionList
+        items={[
+          { label: t("collections.places.panel.assets"), value: selection() ? visible().length : total() },
+          ...(selection()
+            ? [
+                { label: t("collections.places.panel.latitude"), value: ((selection()!.south + selection()!.north) / 2).toFixed(5) },
+                { label: t("collections.places.panel.longitude"), value: ((selection()!.west + selection()!.east) / 2).toFixed(5) },
+              ]
+            : []),
+        ]}
+      />
       <If when={visible().length === 0}>
-        <If when={pending()}><Spinner label={t("common.loading")} /></If>
+        <If when={pending()}>
+          <Spinner label={t("common.loading")} />
+        </If>
         <If when={problem()}>
-          <Alert tone="danger" action={<Button label={t("common.retry")} onPress={loadMore} />}>{problem()}</Alert>
+          <Alert tone="danger" action={<Button label={t("common.retry")} onPress={loadMore} />}>
+            {problem()}
+          </Alert>
         </If>
         <If when={!pending() && !problem()}>
-          <EmptyState icon="places"
+          <EmptyState
+            icon="places"
             action={selection() ? <Button size="sm" label={t("collectionState.filteredEmpty.clear")} onPress={() => selection.set(null)} /> : undefined}
-            title={selection() ? t("collections.places.panel.filteredTitle") : t("collections.places.panel.emptyTitle")} sentence={selection() ? t("collections.places.panel.filteredSentence") : t("collections.places.panel.emptySentence")} />
+            title={selection() ? t("collections.places.panel.filteredTitle") : t("collections.places.panel.emptyTitle")}
+            sentence={selection() ? t("collections.places.panel.filteredSentence") : t("collections.places.panel.emptySentence")}
+          />
         </If>
       </If>
       <View class="flex-row flex-wrap">
         <Each of={visible()} key={(photo) => photo.id}>
           {(photo) => (
             <View class={props.narrow ? "w-1/2 p-px" : "w-1/4 p-px"} style={{ aspectRatio: 1 }}>
-              <Link label={photo().title || photo().id} feedback="opacity" class="flex-1 bg-bg-sunken"
-                onPress={() => props.navigate(`/assets/${photo().id}`)}>
+              <Link label={photo().title || photo().id} feedback="opacity" class="flex-1 bg-bg-sunken" onPress={() => props.navigate(`/assets/${photo().id}`)}>
                 <Image src={photo().thumb} style={{ width: "100%", height: "100%", objectFit: "cover" }} accessibilityElementsHidden />
               </Link>
             </View>
@@ -186,7 +205,9 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
       bar={
         <View class={`h-12 flex-row items-center border-b border-border ${props.narrow ? "gap-1 px-2" : "gap-3 px-4"}`}>
           <Heading level={1}>{t("shell.nav.map")}</Heading>
-          <If when={located() > 0}><Text class="text-sm tabular-nums text-fg-muted">{located()}</Text></If>
+          <If when={located() > 0}>
+            <Text class="text-sm tabular-nums text-fg-muted">{located()}</Text>
+          </If>
           <View class="flex-1" />
           <ScopeSelect />
           <IconButton disabled={!ready() || empty()} size="sm" label={t("collections.places.zoomIn")} icon={<Icon name="lucide/plus" />} onPress={() => map?.zoomBy(1)} />
@@ -196,7 +217,9 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
     >
       <If when={failure()}>
         <View class="border-b border-border px-4 py-2">
-          <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={clusters.refetch} />}>{failure()}</Alert>
+          <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={clusters.refetch} />}>
+            {failure()}
+          </Alert>
         </View>
       </If>
       <If when={loading()}>

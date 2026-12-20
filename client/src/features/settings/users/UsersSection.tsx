@@ -94,7 +94,14 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
       >
         <View class="gap-4">
           <Field label={t("settings.users.username")} hint={t("settings.users.usernameHint")} value={username()} disabled={busy()} onChange={(value) => username.set(value)} />
-          <Field label={t("settings.users.displayName")} hint={t("settings.users.displayNameHint")} maxLength={64} value={displayName()} disabled={busy()} onChange={(value) => displayName.set(value)} />
+          <Field
+            label={t("settings.users.displayName")}
+            hint={t("settings.users.displayNameHint")}
+            maxLength={64}
+            value={displayName()}
+            disabled={busy()}
+            onChange={(value) => displayName.set(value)}
+          />
           <RadioList
             label={t("settings.users.role")}
             value={role()}
@@ -116,7 +123,16 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
           <If when={!self()}>
             <View class="gap-2 border-t border-border pt-3">
               <Text class="text-sm font-medium text-fg">{t("settings.users.resetAccessTitle")}</Text>
-              <Button size="sm" variant="danger" label={t("settings.users.resetAccess")} disabled={busy()} onPress={() => { resetFailure.set(""); confirming.set(true); }} />
+              <Button
+                size="sm"
+                variant="danger"
+                label={t("settings.users.resetAccess")}
+                disabled={busy()}
+                onPress={() => {
+                  resetFailure.set("");
+                  confirming.set(true);
+                }}
+              />
               <If when={Boolean(temporary())}>
                 <Alert
                   tone="warning"
@@ -165,7 +181,11 @@ export function UsersSection() {
         <Section label={t("settings.users.listTitle")}>
           <If
             when={!failed()}
-            else={<Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("settings.users.loadError")}</Alert>}
+            else={
+              <Alert tone="danger" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+                {t("settings.users.loadError")}
+              </Alert>
+            }
           >
             <If
               when={users()}
@@ -193,9 +213,13 @@ export function UsersSection() {
                           cells={[
                             <Badge>{entry().role === "admin" ? t("settings.users.roleAdmin") : t("settings.users.roleUser")}</Badge>,
                             entry().is_active ? (
-                              <Badge variant="plain" icon="lucide/check">{t("settings.users.active")}</Badge>
+                              <Badge variant="plain" icon="lucide/check">
+                                {t("settings.users.active")}
+                              </Badge>
                             ) : (
-                              <Badge variant="plain" tone="warning" icon="lucide/triangle-alert">{t("settings.users.inactive")}</Badge>
+                              <Badge variant="plain" tone="warning" icon="lucide/triangle-alert">
+                                {t("settings.users.inactive")}
+                              </Badge>
                             ),
                             <Timestamp value={entry().last_login} absent={t("settings.users.neverLoggedIn")} />,
                           ]}

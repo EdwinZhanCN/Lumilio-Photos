@@ -52,9 +52,13 @@ export function MusicQueue() {
       <Table density="compact" label={t("music.queue.title")}>
         <TableHead>
           <TableRow header>
-            <TableHeaderCell align="right" width={48}>{t("music.columns.number")}</TableHeaderCell>
+            <TableHeaderCell align="right" width={48}>
+              {t("music.columns.number")}
+            </TableHeaderCell>
             <TableHeaderCell>{t("music.columns.track")}</TableHeaderCell>
-            <TableHeaderCell align="right" width={64}>{t("music.columns.time")}</TableHeaderCell>
+            <TableHeaderCell align="right" width={64}>
+              {t("music.columns.time")}
+            </TableHeaderCell>
             {/* web/'s head here is read by screen readers only ("Remove from queue"). */}
             <TableHeaderCell width={40}>{""}</TableHeaderCell>
           </TableRow>
@@ -64,19 +68,19 @@ export function MusicQueue() {
             {(item, index) => {
               const playing = () => index() === currentIndex();
               return (
-                <TableRow
-                  selected={playing()}
-                  label={trackTitle(item().track)}
-                  onPress={item().available ? () => playQueueIndex(index()) : undefined}
-                >
-                  <TableCell width={48} numeric muted>{String(index() + 1)}</TableCell>
+                <TableRow selected={playing()} label={trackTitle(item().track)} onPress={item().available ? () => playQueueIndex(index()) : undefined}>
+                  <TableCell width={48} numeric muted>
+                    {String(index() + 1)}
+                  </TableCell>
                   <TableCell>
                     <View class="min-w-0">
                       <Text class={`truncate text-sm font-medium ${playing() ? "text-accent-text" : "text-fg"}`}>{trackTitle(item().track)}</Text>
                       <Text class="truncate text-xs text-fg-muted">{item().available ? trackArtist(item().track) : t("music.queue.unavailable")}</Text>
                     </View>
                   </TableCell>
-                  <TableCell width={64} numeric muted>{formatMusicDuration(item().track.duration)}</TableCell>
+                  <TableCell width={64} numeric muted>
+                    {formatMusicDuration(item().track.duration)}
+                  </TableCell>
                   <TableCell width={40} interactive>
                     <IconButton size="sm" label={t("music.queue.remove")} icon={<Icon name="lucide/x" />} onPress={() => removeQueueIndex(index())} />
                   </TableCell>
@@ -107,7 +111,9 @@ export function NowPlaying(props: { tab: NowPlayingTab; onTabChange: (tab: NowPl
         <MusicArtwork assetId={current()?.track.track_id} alt={props.track ? trackTitle(props.track) : ""} size="now" class="bg-on-media-hover" />
         <View class="flex-row items-start justify-between gap-3">
           <View class="min-w-0 flex-1">
-            <Text role="header" accessibilityLevel={2} class="truncate text-xl font-semibold text-on-media">{props.track ? trackTitle(props.track) : ""}</Text>
+            <Text role="header" accessibilityLevel={2} class="truncate text-xl font-semibold text-on-media">
+              {props.track ? trackTitle(props.track) : ""}
+            </Text>
             <Text class="truncate text-sm text-on-media-muted">{props.track ? trackArtist(props.track) : ""}</Text>
           </View>
           <LikeButton track={props.track} onMedia />
@@ -161,10 +167,7 @@ export function NowPlaying(props: { tab: NowPlayingTab; onTabChange: (tab: NowPl
           { value: "queue", title: t("music.queue.title") },
         ]}
       />
-      <If
-        when={props.tab === "queue"}
-        else={<MusicLyrics trackId={current()?.track.track_id} currentTime={currentTime()} onSeek={seek} />}
-      >
+      <If when={props.tab === "queue"} else={<MusicLyrics trackId={current()?.track.track_id} currentTime={currentTime()} onSeek={seek} />}>
         <View class="gap-4">
           <MusicQueue />
           <View class="flex-row">

@@ -28,7 +28,10 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
   const limit = signal(PAGE_SIZE);
   const loadingMore = signal(false);
   const repositories = signal<RepositoryOption[]>([]);
-  void loadRepositoryOptions().then((options) => repositories.set(options), () => null);
+  void loadRepositoryOptions().then(
+    (options) => repositories.set(options),
+    () => null,
+  );
   // web/ asks again for the first `limit` (a growing window), so a page
   // added or hidden meanwhile cannot leave a gap.
   let loadSeq = 0;

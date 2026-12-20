@@ -97,28 +97,13 @@ function record(value: unknown): Record<string, unknown> | undefined {
 }
 
 function safeExtensions(source: Record<string, unknown>) {
-  const retryAfterSeconds =
-    Number.isInteger(source.retry_after_seconds) && Number(source.retry_after_seconds) > 0
-      ? Number(source.retry_after_seconds)
-      : undefined;
-  const conflictType =
-    typeof source.conflict_type === "string" && source.conflict_type.length <= 128
-      ? source.conflict_type
-      : undefined;
-  const repositoryID =
-    typeof source.repository_id === "string" && source.repository_id.length <= 128
-      ? source.repository_id
-      : undefined;
+  const retryAfterSeconds = Number.isInteger(source.retry_after_seconds) && Number(source.retry_after_seconds) > 0 ? Number(source.retry_after_seconds) : undefined;
+  const conflictType = typeof source.conflict_type === "string" && source.conflict_type.length <= 128 ? source.conflict_type : undefined;
+  const repositoryID = typeof source.repository_id === "string" && source.repository_id.length <= 128 ? source.repository_id : undefined;
   const actions = boundedCodes(source.actions);
   const risks = boundedCodes(source.risks);
-  const assessmentToken =
-    typeof source.assessment_token === "string" &&
-    source.assessment_token.length > 0 &&
-    source.assessment_token.length <= 256
-      ? source.assessment_token
-      : undefined;
-  const action =
-    typeof source.action === "string" && source.action.length <= 64 ? source.action : undefined;
+  const assessmentToken = typeof source.assessment_token === "string" && source.assessment_token.length > 0 && source.assessment_token.length <= 256 ? source.assessment_token : undefined;
+  const action = typeof source.action === "string" && source.action.length <= 64 ? source.action : undefined;
   const blockers = boundedCodes(source.blockers);
   const alternatives = boundedCodes(source.alternatives);
   return {
@@ -136,11 +121,7 @@ function safeExtensions(source: Record<string, unknown>) {
 
 /** A short list of stable codes; anything longer or non-string is dropped whole. */
 function boundedCodes(value: unknown): string[] | undefined {
-  return Array.isArray(value) &&
-    value.length <= 16 &&
-    value.every((code) => typeof code === "string" && code.length <= 64)
-    ? (value as string[]).slice()
-    : undefined;
+  return Array.isArray(value) && value.length <= 16 && value.every((code) => typeof code === "string" && code.length <= 64) ? (value as string[]).slice() : undefined;
 }
 
 export function normalizeProblem(value: unknown): NormalizedProblem {
@@ -172,12 +153,7 @@ export function normalizeProblem(value: unknown): NormalizedProblem {
 
 export function normalizeProblemReference(value: unknown): NormalizedProblemReference | undefined {
   const source = record(value);
-  if (
-    !source ||
-    typeof source.type !== "string" ||
-    typeof source.instance !== "string" ||
-    !INSTANCE_PATTERN.test(source.instance)
-  ) {
+  if (!source || typeof source.type !== "string" || typeof source.instance !== "string" || !INSTANCE_PATTERN.test(source.instance)) {
     return undefined;
   }
   const retryable = typeof source.retryable === "boolean" ? source.retryable : undefined;
@@ -212,11 +188,5 @@ export function isKnownType(value: string): value is KnownProblemType {
 
 function isNormalizedProblem(value: unknown): value is NormalizedProblem {
   const source = record(value);
-  return Boolean(
-    source &&
-    (source.kind === "problem" ||
-      source.kind === "abort" ||
-      source.kind === "network" ||
-      source.kind === "malformed"),
-  );
+  return Boolean(source && (source.kind === "problem" || source.kind === "abort" || source.kind === "network" || source.kind === "malformed"));
 }

@@ -10,12 +10,7 @@ import { refreshMediaToken, type Asset } from "../../lib/assets";
 import { api, origin, session } from "../../lib/session";
 import type { PickedFile } from "../../platform/files";
 import { uploadForm } from "../../platform/upload";
-import {
-  browseGroupsFromQueryLikePage,
-  browseGroupsFromSearchResultsPage,
-  browseGroupsFromSearchTop,
-  getBrowseItemAsset,
-} from "./model/browseItems";
+import { browseGroupsFromQueryLikePage, browseGroupsFromSearchResultsPage, browseGroupsFromSearchTop, getBrowseItemAsset } from "./model/browseItems";
 import { BEST_MATCH_ROW_SCALE, bestMatchRowCount, splitBestMatches } from "./model/bestMatches";
 import { groupMonthKey } from "./model/timelineRuler";
 import { getViewerTimeZone } from "./model/assetGroups";
@@ -80,10 +75,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     const source: ReadonlyListSource<Row> = {
       length,
       at: (index) => timeline.at(index),
-      spliceFrom: (prior) =>
-        changedFrom !== null && prior === previous && previous
-          ? [changedFrom, previous.length - changedFrom, length - changedFrom]
-          : undefined,
+      spliceFrom: (prior) => (changedFrom !== null && prior === previous && previous ? [changedFrom, previous.length - changedFrom, length - changedFrom] : undefined),
     };
     return source;
   };
@@ -118,14 +110,20 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       response = image
         ? await uploadForm(`${origin}/api/v1/assets/search/by-image`, {
             headers: session.authHeaders(),
-            fields: { filter: JSON.stringify(query.filter ?? {}), limit: String(PAGE_SIZE), offset: String(offset), top_results_limit: String(TOP_RESULTS_LIMIT), viewer_timezone: getViewerTimeZone() },
+            fields: {
+              filter: JSON.stringify(query.filter ?? {}),
+              limit: String(PAGE_SIZE),
+              offset: String(offset),
+              top_results_limit: String(TOP_RESULTS_LIMIT),
+              viewer_timezone: getViewerTimeZone(),
+            },
             parts: [{ name: "file", file: image }],
           }).then(({ status, body }) => (status >= 200 && status < 300 ? { data: body as never, error: undefined } : { data: undefined, error: body }))
         : similar
-        ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, similar_to_asset_id: similar } as never })
-        : search
-          ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, query: search, enhancement_mode: "auto" } })
-          : await api.POST("/api/v1/assets/list", { body: { ...common, stack_mode: "collapsed" } });
+          ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, similar_to_asset_id: similar } as never })
+          : search
+            ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, query: search, enhancement_mode: "auto" } })
+            : await api.POST("/api/v1/assets/list", { body: { ...common, stack_mode: "collapsed" } });
     } catch (error) {
       // A transport failure is the wall's error state too, not a page that
       // stays loading.
@@ -165,7 +163,11 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       loaded = browseGroups.reduce((sum, group) => sum + group.items.length, 0);
       total = data.total_visible;
     }
-    add(browseGroups.map((group) => group.items), browseGroups.map((group) => group.key), scales);
+    add(
+      browseGroups.map((group) => group.items),
+      browseGroups.map((group) => group.key),
+      scales,
+    );
     offset += loaded;
     const hasMore = typeof total === "number" ? offset < total : loaded >= PAGE_SIZE;
     // Free before the state lands: what reacts to it may ask for the next page.
@@ -257,9 +259,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     /** The loaded tile showing an asset (a stack by any loaded member), or -1. */
     findTile: (assetId: string) => {
       rows();
-      return items.findIndex((item) =>
-        item.type === "stack" ? item.assets.some((asset) => asset.asset_id === assetId) || item.representative.asset_id === assetId : item.asset.asset_id === assetId,
-      );
+      return items.findIndex((item) => (item.type === "stack" ? item.assets.some((asset) => asset.asset_id === assetId) || item.representative.asset_id === assetId : item.asset.asset_id === assetId));
     },
     group: (index: number) => groups[index],
     /** Loaded groups in wall order (month and first tile). */
@@ -289,7 +289,13 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       selection.set(timeline.clearSelection());
     },
     // Reads the selection signal first, so views of the selected items follow it.
-    selectedItems: () => (selection(), timeline.selection().map((tile) => items[tile]).filter(Boolean)),
+    selectedItems: () => (
+      selection(),
+      timeline
+        .selection()
+        .map((tile) => items[tile])
+        .filter(Boolean)
+    ),
   };
 }
 

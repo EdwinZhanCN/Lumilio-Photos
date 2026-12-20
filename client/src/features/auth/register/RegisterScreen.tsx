@@ -167,12 +167,7 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
       </If>
       <If when={step() === "recovery"}>
         <EntryShell title={t("auth.register.recoveryTitle")} description={t("auth.register.recoverySubtitle")}>
-          <RecoveryCodes
-            codes={codes()}
-            confirmLabel={t("auth.register.finish")}
-            checkboxLabel={t("auth.register.recoverySavedConfirm")}
-            onConfirm={props.onFinished}
-          />
+          <RecoveryCodes codes={codes()} confirmLabel={t("auth.register.finish")} checkboxLabel={t("auth.register.recoverySavedConfirm")} onConfirm={props.onFinished} />
         </EntryShell>
       </If>
     </View>

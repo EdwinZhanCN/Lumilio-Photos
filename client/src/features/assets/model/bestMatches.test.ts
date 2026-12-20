@@ -33,11 +33,7 @@ describe("splitBestMatches", () => {
   const group: BrowseGroup = { key: "search:top_results", items: ["a", "b", "c"].map(item) };
 
   it("keeps the first row under the key and the rest as an ordinary group", () => {
-    const result = splitBestMatches(
-      [group, { key: "search:results", items: [item("d")] }],
-      group.key,
-      2,
-    );
+    const result = splitBestMatches([group, { key: "search:results", items: [item("d")] }], group.key, 2);
     expect(result.map((entry) => [entry.key, entry.items.length])).toEqual([
       ["search:top_results", 2],
       ["search:top_results:rest", 1],

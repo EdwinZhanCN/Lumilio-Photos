@@ -48,11 +48,7 @@ export function Island(props: { search: IslandSearch; islandRef?: (handle: Agent
     }
     // The answer is Markdown, as in the panel; a failure's message stays plain.
     if (block.id === ANSWER_ID) return <AgentMarkdown markdown={block.body} streaming={lastTurn()?.status === "running"} onLinkPress={openReplyLink} />;
-    return (
-      <Text class="text-sm text-fg">
-        {block.body}
-      </Text>
-    );
+    return <Text class="text-sm text-fg">{block.body}</Text>;
   };
 
   return (

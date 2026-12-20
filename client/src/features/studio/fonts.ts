@@ -12,14 +12,7 @@
  * machine, and the deployment has to work offline.
  */
 
-export type StudioFontFamily =
-  | "Outfit"
-  | "Plus Jakarta Sans"
-  | "Inter"
-  | "Playfair Display"
-  | "Space Mono"
-  | "Caveat"
-  | "Noto Sans SC";
+export type StudioFontFamily = "Outfit" | "Plus Jakarta Sans" | "Inter" | "Playfair Display" | "Space Mono" | "Caveat" | "Noto Sans SC";
 
 export type StudioFontDefinition = {
   family: StudioFontFamily;
@@ -65,9 +58,7 @@ export type FrameFontRole = keyof typeof FRAME_FONT_ROLES;
 
 export const DEFAULT_FONT_FAMILY: StudioFontFamily = "Plus Jakarta Sans";
 
-const BY_FAMILY = new Map<string, StudioFontDefinition>(
-  STUDIO_FONTS.map((font) => [font.family, font]),
-);
+const BY_FAMILY = new Map<string, StudioFontDefinition>(STUDIO_FONTS.map((font) => [font.family, font]));
 
 export function findFont(family: string): StudioFontDefinition | null {
   return BY_FAMILY.get(family) ?? null;

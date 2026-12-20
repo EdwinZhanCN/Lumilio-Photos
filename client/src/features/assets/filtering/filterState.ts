@@ -1,10 +1,4 @@
-import {
-  normalizeAssetUserFilter,
-  pickAssetUserFilter,
-  type AssetLocationBBox,
-  type AssetUserFilter,
-  type AssetUserFilterKey,
-} from "../model/filter";
+import { normalizeAssetUserFilter, pickAssetUserFilter, type AssetLocationBBox, type AssetUserFilter, type AssetUserFilterKey } from "../model/filter";
 import type { FilterDraft } from "./types";
 
 export const EMPTY_LOCATION_BBOX: AssetLocationBBox = {
@@ -30,12 +24,7 @@ export function isZeroBBox(bbox: AssetLocationBBox): boolean {
 }
 
 export function areLocationBBoxesEqual(left: AssetLocationBBox, right: AssetLocationBBox): boolean {
-  return (
-    left.north === right.north &&
-    left.south === right.south &&
-    left.east === right.east &&
-    left.west === right.west
-  );
+  return left.north === right.north && left.south === right.south && left.east === right.east && left.west === right.west;
 }
 
 export function toDateInput(value: string): string {
@@ -44,24 +33,15 @@ export function toDateInput(value: string): string {
   return value;
 }
 
-export function createLockedFieldSet(
-  lockedFields: readonly AssetUserFilterKey[] | undefined,
-): Set<AssetUserFilterKey> {
+export function createLockedFieldSet(lockedFields: readonly AssetUserFilterKey[] | undefined): Set<AssetUserFilterKey> {
   return new Set(lockedFields ?? []);
 }
 
-export function buildLockedInitialFilter(
-  initial: AssetUserFilter,
-  lockedFieldSet: ReadonlySet<AssetUserFilterKey>,
-): AssetUserFilter {
+export function buildLockedInitialFilter(initial: AssetUserFilter, lockedFieldSet: ReadonlySet<AssetUserFilterKey>): AssetUserFilter {
   return pickAssetUserFilter(initial, Array.from(lockedFieldSet));
 }
 
-export function mergeLockedInitialFilter(
-  filter: AssetUserFilter,
-  initial: AssetUserFilter,
-  lockedFieldSet: ReadonlySet<AssetUserFilterKey>,
-): AssetUserFilter {
+export function mergeLockedInitialFilter(filter: AssetUserFilter, initial: AssetUserFilter, lockedFieldSet: ReadonlySet<AssetUserFilterKey>): AssetUserFilter {
   return normalizeAssetUserFilter({
     ...filter,
     ...buildLockedInitialFilter(initial, lockedFieldSet),
@@ -89,9 +69,7 @@ export function createFilterDraft(initial: AssetUserFilter): FilterDraft {
   };
 }
 
-export type FilterDraftAction =
-  | { type: "replace"; draft: FilterDraft }
-  | { type: "set"; key: keyof FilterDraft; value: FilterDraft[keyof FilterDraft] };
+export type FilterDraftAction = { type: "replace"; draft: FilterDraft } | { type: "set"; key: keyof FilterDraft; value: FilterDraft[keyof FilterDraft] };
 
 export function filterDraftReducer(state: FilterDraft, action: FilterDraftAction): FilterDraft {
   if (action.type === "replace") return action.draft;
@@ -99,11 +77,7 @@ export function filterDraftReducer(state: FilterDraft, action: FilterDraftAction
   return { ...state, [action.key]: action.value };
 }
 
-export function buildAssetUserFilter(
-  draft: FilterDraft,
-  initial: AssetUserFilter,
-  lockedFieldSet: ReadonlySet<AssetUserFilterKey>,
-): AssetUserFilter {
+export function buildAssetUserFilter(draft: FilterDraft, initial: AssetUserFilter, lockedFieldSet: ReadonlySet<AssetUserFilterKey>): AssetUserFilter {
   const filter: AssetUserFilter = {};
   if (draft.type) filter.type = draft.type;
   if (draft.composition) filter.media_item = { composition: draft.composition };

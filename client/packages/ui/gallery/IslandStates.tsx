@@ -15,15 +15,7 @@ const PILL: State[] = [
   {
     caption: "Agent active (with inline chips + Send)",
     island: () => (
-      <AgentIsland
-        modes={SAMPLE_MODES}
-        mentionOptions={SAMPLE_MENTIONS}
-        inline
-        phase="agent"
-        initialMode="curate"
-        initialMentions={[SAMPLE_MENTIONS[0]]}
-        initialPrompt="best autumn frames"
-      />
+      <AgentIsland modes={SAMPLE_MODES} mentionOptions={SAMPLE_MENTIONS} inline phase="agent" initialMode="curate" initialMentions={[SAMPLE_MENTIONS[0]]} initialPrompt="best autumn frames" />
     ),
   },
   {
@@ -42,9 +34,7 @@ const PILL: State[] = [
   },
   {
     caption: "Done (click to expand)",
-    island: () => (
-      <AgentIsland modes={SAMPLE_MODES} mentionOptions={SAMPLE_MENTIONS} inline phase="done" expanded={false} blocks={SAMPLE_TRACE} />
-    ),
+    island: () => <AgentIsland modes={SAMPLE_MODES} mentionOptions={SAMPLE_MENTIONS} inline phase="done" expanded={false} blocks={SAMPLE_TRACE} />,
   },
 ];
 
@@ -53,44 +43,15 @@ const EXPAND: State[] = [
   { caption: "Trigger @ (mention picker)", island: () => <AgentIsland inline phase="agent" initialPrompt="@" mentionOptions={SAMPLE_MENTIONS} /> },
   {
     caption: "Approval (approve? + two actions)",
-    island: () => (
-      <AgentIsland
-        modes={SAMPLE_MODES}
-        mentionOptions={SAMPLE_MENTIONS}
-        inline
-        phase="approval"
-        expanded
-        blocks={[SAMPLE_TRACE[0], SAMPLE_TRACE[1], SAMPLE_APPROVAL]}
-      />
-    ),
+    island: () => <AgentIsland modes={SAMPLE_MODES} mentionOptions={SAMPLE_MENTIONS} inline phase="approval" expanded blocks={[SAMPLE_TRACE[0], SAMPLE_TRACE[1], SAMPLE_APPROVAL]} />,
   },
   {
     caption: "Done expanded (follow-up input + last trace, scroll to collapse)",
-    island: () => (
-      <AgentIsland
-        modes={SAMPLE_MODES}
-        mentionOptions={SAMPLE_MENTIONS}
-        inline
-        phase="done"
-        expanded
-        initialTraceView="detail"
-        blocks={SAMPLE_TRACE}
-      />
-    ),
+    island: () => <AgentIsland modes={SAMPLE_MODES} mentionOptions={SAMPLE_MENTIONS} inline phase="done" expanded initialTraceView="detail" blocks={SAMPLE_TRACE} />,
   },
   {
     caption: "Trace collapsed list (scrollable pills, click any pill to expand)",
-    island: () => (
-      <AgentIsland
-        modes={SAMPLE_MODES}
-        mentionOptions={SAMPLE_MENTIONS}
-        inline
-        phase="done"
-        expanded
-        initialTraceView="list"
-        blocks={SAMPLE_TRACE}
-      />
-    ),
+    island: () => <AgentIsland modes={SAMPLE_MODES} mentionOptions={SAMPLE_MENTIONS} inline phase="done" expanded initialTraceView="list" blocks={SAMPLE_TRACE} />,
   },
 ];
 

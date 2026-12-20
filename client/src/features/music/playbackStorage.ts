@@ -13,11 +13,9 @@ export type SavedPlayback = {
 export function readPlayback(raw: string | null): SavedPlayback | null {
   try {
     const data = JSON.parse(raw ?? "null");
-    if (!data || data.version !== 1 || !Array.isArray(data.queue) || data.queue.length > 10000)
-      return null;
+    if (!data || data.version !== 1 || !Array.isArray(data.queue) || data.queue.length > 10000) return null;
     const queue: MusicQueueItem[] = data.queue.map((item: unknown) => {
-      if (!item || typeof item !== "object" || !("id" in item) || typeof item.id !== "string")
-        throw new Error("Invalid queue");
+      if (!item || typeof item !== "object" || !("id" in item) || typeof item.id !== "string") throw new Error("Invalid queue");
       return {
         track: {
           track_id: item.id,
@@ -26,12 +24,7 @@ export function readPlayback(raw: string | null): SavedPlayback | null {
         available: Boolean(item.id),
       };
     });
-    if (
-      !Number.isInteger(data.currentIndex) ||
-      data.currentIndex < 0 ||
-      data.currentIndex >= Math.max(1, queue.length)
-    )
-      return null;
+    if (!Number.isInteger(data.currentIndex) || data.currentIndex < 0 || data.currentIndex >= Math.max(1, queue.length)) return null;
     return {
       queue,
       currentIndex: data.currentIndex,

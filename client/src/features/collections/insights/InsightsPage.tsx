@@ -81,18 +81,39 @@ export function InsightsPage() {
   // the previous scope's rows the resource keeps meanwhile.
   const stateOf = (section: Resource<InsightRow[]>): State => (section.loading() ? null : section.state() === "errored" ? { error: true } : { rows: section() ?? [] });
   return (
-    <LedgerPage
-      header={
-        <PageHeader
-          title={t("collections.utilities.insights.title")}
-          actions={<ScopeSelect />}
-        />
-      }
-    >
-      <InsightSection label={t("collections.insights.focalLengths.title")} description={t("collections.insights.focalLengths.sentence")} nameLabel={t("collections.insights.focalLengths.name")} empty={t("collections.insights.focalLengths.empty")} state={stateOf(focal)} onRetry={focal.refetch} />
-      <InsightSection label={t("collections.insights.bodies.title")} description={t("collections.insights.bodies.sentence")} nameLabel={t("collections.insights.bodies.name")} empty={t("collections.insights.bodies.empty")} state={stateOf(cameras)} onRetry={cameras.refetch} />
-      <InsightSection label={t("collections.insights.hours.title")} description={t("collections.insights.hours.sentence")} nameLabel={t("collections.insights.hours.name")} empty={t("collections.insights.hours.empty")} state={stateOf(hours)} onRetry={hours.refetch} />
-      <InsightSection label={t("collections.insights.years.title")} description={t("collections.insights.years.sentence")} nameLabel={t("collections.insights.years.name")} empty={t("collections.insights.years.empty")} state={stateOf(years)} onRetry={years.refetch} />
+    <LedgerPage header={<PageHeader title={t("collections.utilities.insights.title")} actions={<ScopeSelect />} />}>
+      <InsightSection
+        label={t("collections.insights.focalLengths.title")}
+        description={t("collections.insights.focalLengths.sentence")}
+        nameLabel={t("collections.insights.focalLengths.name")}
+        empty={t("collections.insights.focalLengths.empty")}
+        state={stateOf(focal)}
+        onRetry={focal.refetch}
+      />
+      <InsightSection
+        label={t("collections.insights.bodies.title")}
+        description={t("collections.insights.bodies.sentence")}
+        nameLabel={t("collections.insights.bodies.name")}
+        empty={t("collections.insights.bodies.empty")}
+        state={stateOf(cameras)}
+        onRetry={cameras.refetch}
+      />
+      <InsightSection
+        label={t("collections.insights.hours.title")}
+        description={t("collections.insights.hours.sentence")}
+        nameLabel={t("collections.insights.hours.name")}
+        empty={t("collections.insights.hours.empty")}
+        state={stateOf(hours)}
+        onRetry={hours.refetch}
+      />
+      <InsightSection
+        label={t("collections.insights.years.title")}
+        description={t("collections.insights.years.sentence")}
+        nameLabel={t("collections.insights.years.name")}
+        empty={t("collections.insights.years.empty")}
+        state={stateOf(years)}
+        onRetry={years.refetch}
+      />
     </LedgerPage>
   );
 }

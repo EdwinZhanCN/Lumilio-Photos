@@ -137,7 +137,12 @@ test("the header's type switch, sort and scope change the list request, and Sele
     network: {
       ...signedIn,
       [`GET ${base}/api/v1/storage/targets`]: {
-        body: { targets: [{ id: "repo-p", name: "primary", role: "primary" }, { id: "repo-f", name: "Family", role: "regular" }] },
+        body: {
+          targets: [
+            { id: "repo-p", name: "primary", role: "primary" },
+            { id: "repo-f", name: "Family", role: "regular" },
+          ],
+        },
       },
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
         bodies.push(JSON.parse(request.body ?? "{}"));
@@ -358,7 +363,9 @@ test("Move to Trash runs at once and Undo restores; the Trash restores and delet
       ...signedIn,
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
         const trashed = JSON.parse(request.body ?? "{}").filter?.lifecycle_state === "trashed";
-        return { body: { items: trashed ? [photo(5, "2025-03-10T10:00:00Z")] : [photo(1, "2025-03-10T10:00:00Z"), photo(2, "2025-03-11T10:00:00Z")], limit: 50, offset: 0, total_visible: trashed ? 1 : 2 } };
+        return {
+          body: { items: trashed ? [photo(5, "2025-03-10T10:00:00Z")] : [photo(1, "2025-03-10T10:00:00Z"), photo(2, "2025-03-11T10:00:00Z")], limit: 50, offset: 0, total_visible: trashed ? 1 : 2 },
+        };
       },
       [`POST ${base}/api/v1/assets/trash`]: record("trash"),
       [`POST ${base}/api/v1/assets/restore`]: record("restore"),
@@ -405,7 +412,13 @@ test("the time jump opens the wall at an unloaded month's offset, and Back to la
     network: {
       ...signedIn,
       [`POST ${base}/api/v1/assets/timeline`]: {
-        body: { buckets: [{ month: "2025-03", count: 50, offset: 0 }, { month: "2024-12", count: 2, offset: 50 }], total_visible: 52 },
+        body: {
+          buckets: [
+            { month: "2025-03", count: 50, offset: 0 },
+            { month: "2024-12", count: 2, offset: 50 },
+          ],
+          total_visible: 52,
+        },
       },
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
         const offset = JSON.parse(request.body ?? "{}").pagination.offset;
@@ -451,10 +464,7 @@ test("Actions → Set Rating → Rating 5 rates every selected asset", async () 
   await app.press("label:Set Rating");
   await app.press("label:Rating 5");
   await app.waitFor("text:Updated 2 assets.");
-  expect(puts.toSorted()).toEqual([
-    '00000000-0000-4000-8000-000000000001/rating {"rating":5}',
-    '00000000-0000-4000-8000-000000000002/rating {"rating":5}',
-  ]);
+  expect(puts.toSorted()).toEqual(['00000000-0000-4000-8000-000000000001/rating {"rating":5}', '00000000-0000-4000-8000-000000000002/rating {"rating":5}']);
 });
 
 test("the viewer's info panel shows the facts, saves the rating, and the heart likes", async () => {
@@ -478,7 +488,14 @@ test("the viewer's info panel shows the facts, saves the rating, and the heart l
           total_visible: 1,
         },
       },
-      [`GET ${base}/api/v1/assets/*/tags`]: { body: { tags: [{ tag_id: 1, tag_name: "beach", source: "user" }, { tag_id: 2, tag_name: "sea", source: "ai" }] } },
+      [`GET ${base}/api/v1/assets/*/tags`]: {
+        body: {
+          tags: [
+            { tag_id: 1, tag_name: "beach", source: "user" },
+            { tag_id: 2, tag_name: "sea", source: "ai" },
+          ],
+        },
+      },
       [`PUT ${base}/api/v1/assets/*`]: (request: { url: string; body?: string | null }) => {
         puts.push(`${request.url.split("/").pop()} ${request.body}`);
         return { body: { message: "ok" } };
@@ -557,7 +574,12 @@ test("the viewer's info shows the OCR text and the BioCLIP field guide with its 
       [`GET ${base}/api/v1/assets/*/tags`]: { body: { tags: [] } },
       [`GET ${base}/api/v1/assets/00000000-0000-4000-8000-000000000001*`]: (request: { url: string }) =>
         request.url.includes("include_species=true")
-          ? { body: { asset_id: "00000000-0000-4000-8000-000000000001", species_predictions: [{ label: "Animalia / Chordata / Mammalia / Artiodactyla / Cervidae / Rucervus / duvaucelii / Barasingha", score: 0.94 }] } }
+          ? {
+              body: {
+                asset_id: "00000000-0000-4000-8000-000000000001",
+                species_predictions: [{ label: "Animalia / Chordata / Mammalia / Artiodactyla / Cervidae / Rucervus / duvaucelii / Barasingha", score: 0.94 }],
+              },
+            }
           : { body: { asset_id: "00000000-0000-4000-8000-000000000001", ocr_result: { model_id: "ocr", total_count: 2, text_items: [{ text_content: "Harbour Road" }, { text_content: "Exit 4" }] } } },
       [`GET ${base}/api/v1/species/reference*`]: (request: { url: string }) => {
         references.push(request.url.split("?")[1] ?? "");
@@ -702,7 +724,12 @@ test("Upload sends the chosen files to the chosen Repository, the tray reports t
   const handlers = {
     "locks.acquire": "1",
     "locks.release": null,
-    "files.pick": { files: [{ id: "f1", name: "beach.jpg", path: "beach.jpg", size: 2048, type: "image/jpeg" }, { id: "f2", name: "notes.txt", path: "notes.txt", size: 10, type: "text/plain" }] },
+    "files.pick": {
+      files: [
+        { id: "f1", name: "beach.jpg", path: "beach.jpg", size: 2048, type: "image/jpeg" },
+        { id: "f2", name: "notes.txt", path: "notes.txt", size: 10, type: "text/plain" },
+      ],
+    },
     "files.release": null,
     "files.hash": "hash-f1",
     "upload.form": (data: unknown) => {
@@ -723,7 +750,14 @@ test("Upload sends the chosen files to the chosen Repository, the tray reports t
         // A reachable Server: an unreachable one blocks the upload (web/'s offline reason).
         [`GET ${base}/api/v1/health`]: { body: { status: "ok" } },
         // The Server admits uploads to both (web/'s upload gate reads its decision).
-        [`GET ${base}/api/v1/storage/targets`]: { body: { targets: [{ id: "repo-p", name: "primary", role: "primary", upload: { allowed: true, reasons: [] } }, { id: "repo-f", name: "Family", role: "regular", upload: { allowed: true, reasons: [] } }] } },
+        [`GET ${base}/api/v1/storage/targets`]: {
+          body: {
+            targets: [
+              { id: "repo-p", name: "primary", role: "primary", upload: { allowed: true, reasons: [] } },
+              { id: "repo-f", name: "Family", role: "regular", upload: { allowed: true, reasons: [] } },
+            ],
+          },
+        },
         [`GET ${base}/api/v1/assets/batch/config`]: { body: { chunk_size: 5242880, max_concurrent: 2, max_in_flight_requests: 3, memory_buffer: 0, merge_concurrency: 1 } },
         [`GET ${base}/api/v1/assets/batch/operations*`]: () => {
           operationsAsked++;
@@ -846,7 +880,9 @@ test("Agent selection chips exclude one send and return in the panel", async () 
   const bodies: string[] = [];
   const items = [1, 2].map((n) => photo(n, "2025-03-10T10:00:00Z"));
   const app = await openApp({
-    platform: "web", width: 1400, height: 900,
+    platform: "web",
+    width: 1400,
+    height: 900,
     network: {
       ...signedIn,
       // The island offers the Agent only when the Server says it is ready (web/'s capability gate).
@@ -881,7 +917,9 @@ test("the open viewer contributes the current photo until it closes", async () =
   const bodies: string[] = [];
   const items = [1, 2].map((n) => photo(n, "2025-03-10T10:00:00Z"));
   const app = await openApp({
-    platform: "web", width: 1400, height: 900,
+    platform: "web",
+    width: 1400,
+    height: 900,
     network: {
       ...signedIn,
       // The island offers the Agent only when the Server says it is ready (web/'s capability gate).

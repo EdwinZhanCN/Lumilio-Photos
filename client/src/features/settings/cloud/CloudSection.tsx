@@ -46,8 +46,7 @@ function statusLabel(status?: string) {
 }
 
 const AUTO_COMPLETE: readonly NonNullable<FieldProps["autoComplete"]>[] = ["username", "current-password", "new-password", "one-time-code", "email", "off"];
-const toAutoComplete = (value?: string): FieldProps["autoComplete"] =>
-  value && (AUTO_COMPLETE as readonly string[]).includes(value) ? (value as FieldProps["autoComplete"]) : undefined;
+const toAutoComplete = (value?: string): FieldProps["autoComplete"] => (value && (AUTO_COMPLETE as readonly string[]).includes(value) ? (value as FieldProps["autoComplete"]) : undefined);
 
 /**
  * web/'s CredentialFields: the provider-described inputs of a credential or of
@@ -99,9 +98,13 @@ function Fields(props: { fields: ProviderField[]; values: () => Values; onChange
           >
             <View class="gap-1.5">
               <View class="flex-row items-center gap-1">
-                <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">{label()}</Text>
+                <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+                  {label()}
+                </Text>
                 <If when={field().required}>
-                  <Text accessibilityElementsHidden class="text-xs font-medium text-danger">*</Text>
+                  <Text accessibilityElementsHidden class="text-xs font-medium text-danger">
+                    *
+                  </Text>
                 </If>
               </View>
               <Select
@@ -178,66 +181,94 @@ export function CloudSection() {
     }
   }
   const create = () =>
-    attempt(async () => {
-      dialogFailure.set("");
-      const { data, error, response } = await api.POST("/api/v1/cloud/credentials", { body: { display_name: label().trim() || undefined, provider: provider()!.id, inputs: values() } as never });
-      if (!response.ok) throw error;
-      const result = data as unknown as { credential?: Credential; auth_status?: string; challenge?: Challenge };
-      if (!result.credential) throw new Error(t("settings.cloud.errors.emptyCredentialResponse"));
-      load();
-      if (result.auth_status === "challenge_required" && result.challenge) {
-        pending.set({ credential: result.credential, challenge: result.challenge });
-        answers.set(initialValues(result.challenge.fields));
-      } else {
-        adding.set(false);
-        toast(t("settings.cloud.messages.connected"), { tone: "success" });
-      }
-    }, t("settings.cloud.errors.createFailed"), dialogFailure.set).catch(() => null);
+    attempt(
+      async () => {
+        dialogFailure.set("");
+        const { data, error, response } = await api.POST("/api/v1/cloud/credentials", { body: { display_name: label().trim() || undefined, provider: provider()!.id, inputs: values() } as never });
+        if (!response.ok) throw error;
+        const result = data as unknown as { credential?: Credential; auth_status?: string; challenge?: Challenge };
+        if (!result.credential) throw new Error(t("settings.cloud.errors.emptyCredentialResponse"));
+        load();
+        if (result.auth_status === "challenge_required" && result.challenge) {
+          pending.set({ credential: result.credential, challenge: result.challenge });
+          answers.set(initialValues(result.challenge.fields));
+        } else {
+          adding.set(false);
+          toast(t("settings.cloud.messages.connected"), { tone: "success" });
+        }
+      },
+      t("settings.cloud.errors.createFailed"),
+      dialogFailure.set,
+    ).catch(() => null);
   const verify = () =>
-    attempt(async () => {
-      dialogFailure.set("");
-      const { error, response } = await api.POST("/api/v1/cloud/credentials/{id}/auth-challenge", { params: { path: { id: pending()!.credential.id ?? "" } }, body: { inputs: answers() } } as never);
-      if (!response.ok) throw error;
-      adding.set(false);
-      toast(t("settings.cloud.messages.verified"), { tone: "success" });
-      load();
-    }, t("settings.cloud.errors.verifyFailed"), dialogFailure.set).catch(() => null);
+    attempt(
+      async () => {
+        dialogFailure.set("");
+        const { error, response } = await api.POST("/api/v1/cloud/credentials/{id}/auth-challenge", { params: { path: { id: pending()!.credential.id ?? "" } }, body: { inputs: answers() } } as never);
+        if (!response.ok) throw error;
+        adding.set(false);
+        toast(t("settings.cloud.messages.verified"), { tone: "success" });
+        load();
+      },
+      t("settings.cloud.errors.verifyFailed"),
+      dialogFailure.set,
+    ).catch(() => null);
   const reconnect = (credential: Credential) =>
-    attempt(async () => {
-      failure.set("");
-      const { data, error, response } = await api.POST("/api/v1/cloud/credentials/{id}/reconnect", { params: { path: { id: credential.id ?? "" } }, body: { inputs: {} } } as never);
-      if (!response.ok) throw error;
-      const result = data as unknown as { auth_status?: string; challenge?: Challenge; credential?: Credential };
-      if (result.auth_status === "connected") toast(t("settings.cloud.messages.reconnected"), { tone: "success" });
-      else if (result.auth_status === "password_required") failure.set(t("settings.cloud.errors.sessionExpired"));
-      else if (result.auth_status === "challenge_required" && result.challenge && result.credential) openAdd({ credential: result.credential, challenge: result.challenge });
-      load();
-    }, t("settings.cloud.errors.reconnectFailed"), failure.set).catch(() => null);
+    attempt(
+      async () => {
+        failure.set("");
+        const { data, error, response } = await api.POST("/api/v1/cloud/credentials/{id}/reconnect", { params: { path: { id: credential.id ?? "" } }, body: { inputs: {} } } as never);
+        if (!response.ok) throw error;
+        const result = data as unknown as { auth_status?: string; challenge?: Challenge; credential?: Credential };
+        if (result.auth_status === "connected") toast(t("settings.cloud.messages.reconnected"), { tone: "success" });
+        else if (result.auth_status === "password_required") failure.set(t("settings.cloud.errors.sessionExpired"));
+        else if (result.auth_status === "challenge_required" && result.challenge && result.credential) openAdd({ credential: result.credential, challenge: result.challenge });
+        load();
+      },
+      t("settings.cloud.errors.reconnectFailed"),
+      failure.set,
+    ).catch(() => null);
   // web/'s confirm: it waits on the change and, when it fails, keeps the
   // dialog open with the Problem inside it (ConfirmDialog stays open on a rejection).
   const confirmed = () => {
     const { credential, action } = confirming()!;
     failure.set("");
-    return attempt(async () => {
-      const { error, response } =
-        action === "disconnect"
-          ? await api.POST("/api/v1/cloud/credentials/{id}/disconnect", { params: { path: { id: credential.id ?? "" } } } as never)
-          : await api.DELETE("/api/v1/cloud/credentials/{id}", { params: { path: { id: credential.id ?? "" } } } as never);
-      if (!response.ok) throw error;
-      toast(action === "disconnect" ? t("settings.cloud.messages.disconnected") : t("settings.cloud.messages.removed"), { tone: "success" });
-      load();
-    }, action === "disconnect" ? t("settings.cloud.errors.disconnectFailed") : t("settings.cloud.errors.removeFailed"), failure.set);
+    return attempt(
+      async () => {
+        const { error, response } =
+          action === "disconnect"
+            ? await api.POST("/api/v1/cloud/credentials/{id}/disconnect", { params: { path: { id: credential.id ?? "" } } } as never)
+            : await api.DELETE("/api/v1/cloud/credentials/{id}", { params: { path: { id: credential.id ?? "" } } } as never);
+        if (!response.ok) throw error;
+        toast(action === "disconnect" ? t("settings.cloud.messages.disconnected") : t("settings.cloud.messages.removed"), { tone: "success" });
+        load();
+      },
+      action === "disconnect" ? t("settings.cloud.errors.disconnectFailed") : t("settings.cloud.errors.removeFailed"),
+      failure.set,
+    );
   };
 
   const state = (credential: Credential) => {
     const label = statusLabel(credential.status);
     switch (credential.status) {
       case "connected":
-        return <Badge variant="plain" icon="lucide/check">{label}</Badge>;
+        return (
+          <Badge variant="plain" icon="lucide/check">
+            {label}
+          </Badge>
+        );
       case "pending_challenge":
-        return <Badge variant="plain" tone="warning" icon="lucide/triangle-alert">{label}</Badge>;
+        return (
+          <Badge variant="plain" tone="warning" icon="lucide/triangle-alert">
+            {label}
+          </Badge>
+        );
       case "error":
-        return <Badge variant="plain" tone="danger" icon="lucide/triangle-alert">{label}</Badge>;
+        return (
+          <Badge variant="plain" tone="danger" icon="lucide/triangle-alert">
+            {label}
+          </Badge>
+        );
       default:
         return <Text class="text-xs text-fg-muted">{label}</Text>;
     }
@@ -266,7 +297,11 @@ export function CloudSection() {
         </If>
         <If
           when={!loadFailed()}
-          else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>{t("settings.cloud.loadError")}</Alert>}
+          else={
+            <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+              {t("settings.cloud.loadError")}
+            </Alert>
+          }
         >
           <If
             when={credentials()}
@@ -321,7 +356,11 @@ export function CloudSection() {
               <Dialog open={adding()} onClose={closeAdd} closeLabel={t("common.close")} title={t("settings.cloud.providerTitle")} footer={cancel()}>
                 <If
                   when={!providersFailed()}
-                  else={<Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={loadProviders} />}>{t("settings.cloud.providersError")}</Alert>}
+                  else={
+                    <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={loadProviders} />}>
+                      {t("settings.cloud.providersError")}
+                    </Alert>
+                  }
                 >
                   <Group>
                     <Each of={providers()} key={(choice) => choice.id ?? choice.title ?? ""}>
@@ -383,7 +422,10 @@ export function CloudSection() {
             dismissible={!busy()}
             closeLabel={t("common.close")}
             title={tServer(resume().challenge.title) || t("settings.cloud.verifyTitle")}
-            description={tServer(resume().challenge.description, (resume().challenge.params ?? {}) as Record<string, string>) || t("settings.cloud.verifyDescription", { name: resume().credential.display_name ?? "" })}
+            description={
+              tServer(resume().challenge.description, (resume().challenge.params ?? {}) as Record<string, string>) ||
+              t("settings.cloud.verifyDescription", { name: resume().credential.display_name ?? "" })
+            }
             error={dialogFailure() || undefined}
             footer={
               <>

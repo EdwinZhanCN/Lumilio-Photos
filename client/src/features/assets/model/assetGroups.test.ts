@@ -1,10 +1,5 @@
 import { describe, expect, test as it } from "nsh/test";
-import {
-  flattenAssetGroups,
-  formatAssetGroupLabel,
-  groupAssetsBySort,
-  mergeAdjacentAssetGroups,
-} from "./assetGroups";
+import { flattenAssetGroups, formatAssetGroupLabel, groupAssetsBySort, mergeAdjacentAssetGroups } from "./assetGroups";
 
 describe("assetGroups", () => {
   it("merges adjacent groups with the same key", () => {

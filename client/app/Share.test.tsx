@@ -75,7 +75,14 @@ test("Shared links lists links by state and revokes one after confirming", async
   let status = "active";
   let signedIn = false;
   const link = (extra: Record<string, unknown>) => ({
-    allow_download: false, asset_count: 1, created_at: "2025-03-01T00:00:00Z", include_originals: false, source_kind: "asset_snapshot", updated_at: "2025-03-01T00:00:00Z", view_count: 0, ...extra,
+    allow_download: false,
+    asset_count: 1,
+    created_at: "2025-03-01T00:00:00Z",
+    include_originals: false,
+    source_kind: "asset_snapshot",
+    updated_at: "2025-03-01T00:00:00Z",
+    view_count: 0,
+    ...extra,
   });
   const app = await openApp({
     platform: "web",

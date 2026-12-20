@@ -112,7 +112,12 @@ export async function playSource(source: MusicPlaybackSource, selected?: MusicTr
     sessionId = session.sessionId;
     const list = items.map(playbackEntryToQueueItem).filter((item): item is MusicQueueItem => item !== null);
     queue.set(list);
-    const at = selected ? Math.max(0, list.findIndex((item) => (entryId ? item.entryId === entryId : trackId(item.track) === trackId(selected)))) : 0;
+    const at = selected
+      ? Math.max(
+          0,
+          list.findIndex((item) => (entryId ? item.entryId === entryId : trackId(item.track) === trackId(selected))),
+        )
+      : 0;
     await start(at);
   } catch (error) {
     if (mine === request) playerError.set(error instanceof Error ? error.message : "The music queue could not be loaded.");
@@ -228,18 +233,24 @@ const storageKey = (ownerId: number) => `lumilio:music:playback:v1:${ownerId}`;
 /** web/'s saved playback: restores the user's queue (paused), then saves it every 3 s; returns the stop. */
 export function keepPlayback(ownerId: number): () => void {
   let stopped = false;
-  void Storage.getItem(storageKey(ownerId)).then((raw) => {
-    const saved = readPlayback(raw);
-    if (stopped || !saved || queue().length > 0) return;
-    queue.set(saved.queue);
-    currentIndex.set(saved.currentIndex);
-    currentTime.set(saved.currentTime);
-    volume.set(saved.volume);
-    repeat.set(saved.repeat);
-    shuffle.set(saved.shuffle);
-  }, () => null);
+  void Storage.getItem(storageKey(ownerId)).then(
+    (raw) => {
+      const saved = readPlayback(raw);
+      if (stopped || !saved || queue().length > 0) return;
+      queue.set(saved.queue);
+      currentIndex.set(saved.currentIndex);
+      currentTime.set(saved.currentTime);
+      volume.set(saved.volume);
+      repeat.set(saved.repeat);
+      shuffle.set(saved.shuffle);
+    },
+    () => null,
+  );
   const save = () =>
-    void Storage.setItem(storageKey(ownerId), serializePlayback({ queue: queue(), currentIndex: Math.max(0, currentIndex()), currentTime: currentTime(), volume: volume(), repeat: repeat(), shuffle: shuffle() })).catch(() => null);
+    void Storage.setItem(
+      storageKey(ownerId),
+      serializePlayback({ queue: queue(), currentIndex: Math.max(0, currentIndex()), currentTime: currentTime(), volume: volume(), repeat: repeat(), shuffle: shuffle() }),
+    ).catch(() => null);
   const timer = setInterval(save, 3000);
   return () => {
     stopped = true;

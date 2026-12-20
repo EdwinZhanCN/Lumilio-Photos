@@ -97,10 +97,7 @@ export interface LoadMoreProps {
 export function LoadMore(props: LoadMoreProps) {
   return (
     <View class="flex-row items-center gap-3 py-4">
-      <If
-        when={props.status === "pending"}
-        else={<Button label={props.status === "error" ? t("common.retry") : t("collectionState.loadMore")} onPress={props.onLoadMore} />}
-      >
+      <If when={props.status === "pending"} else={<Button label={props.status === "error" ? t("common.retry") : t("collectionState.loadMore")} onPress={props.onLoadMore} />}>
         <View class="flex-row items-center gap-2">
           <Spinner label={t("common.loading")} />
           <Text class="text-sm text-fg-muted">{t("common.loading")}</Text>

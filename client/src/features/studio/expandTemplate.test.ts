@@ -98,7 +98,10 @@ describe("adaptive overlay ink", () => {
 
   test("declared ink, logo-only and missing EXIF need no pixel read", async () => {
     let calls = 0;
-    const sample = async () => { calls++; return []; };
+    const sample = async () => {
+      calls++;
+      return [];
+    };
     await expandWithInk(findTemplate("bar-full")!, photo, sample);
     await expandWithInk(findTemplate("overlay-top")!, photo, sample);
     await expandWithInk(findTemplate("overlay-min")!, { ...photo, exif: {} }, sample);
@@ -106,7 +109,9 @@ describe("adaptive overlay ink", () => {
   });
 
   test("an unavailable thumbnail keeps the light ink and scrim", async () => {
-    const result = await expandWithInk(findTemplate("overlay-min")!, photo, async () => { throw new Error("offline"); });
+    const result = await expandWithInk(findTemplate("overlay-min")!, photo, async () => {
+      throw new Error("offline");
+    });
     expect(result.canvas.scrim?.edge).toBe("bottom");
     expect(result.layers.filter(isTextLayer)[0]!.fill).toMatchObject({ color: "#ffffff" });
   });

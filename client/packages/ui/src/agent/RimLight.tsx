@@ -5,22 +5,7 @@
 // globalAlpha, so the comet runs on the UI thread with zero JS per-frame
 // loops, follows live theme tokens and geometry changes, and honors
 // reduceMotion().
-import {
-  Animated,
-  Canvas,
-  cleanup,
-  computed,
-  createAnimatedValue,
-  Easing,
-  effect,
-  linkedSignal,
-  reduceMotion,
-  signal,
-  token,
-  untracked,
-  View,
-  type CompositeAnimation,
-} from "nsh";
+import { Animated, Canvas, cleanup, computed, createAnimatedValue, Easing, effect, linkedSignal, reduceMotion, signal, token, untracked, View, type CompositeAnimation } from "nsh";
 
 export type RimMode = "off" | "run" | "wait";
 

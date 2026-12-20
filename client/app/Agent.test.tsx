@@ -43,9 +43,20 @@ function photo(n: number) {
       media_kind: "photo",
       composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
       primary_asset: {
-        asset_id: id, content_id: id, type: "PHOTO", original_filename: `IMG_${n}.jpg`, mime_type: "image/jpeg",
-        upload_time: taken, taken_time: taken, lifecycle_state: "active", status: { state: "completed" }, owner_id: 1,
-        width: 3000, height: 2000, duration: null, specific_metadata: {},
+        asset_id: id,
+        content_id: id,
+        type: "PHOTO",
+        original_filename: `IMG_${n}.jpg`,
+        mime_type: "image/jpeg",
+        upload_time: taken,
+        taken_time: taken,
+        lifecycle_state: "active",
+        status: { state: "completed" },
+        owner_id: 1,
+        width: 3000,
+        height: 2000,
+        duration: null,
+        specific_metadata: {},
       },
     },
   };
@@ -163,7 +174,10 @@ test("the panel shows the run's tool steps and a paused action as an approval ca
           ? sse([
               ["session_info", { run_id: run, thread_id: "th1" }],
               ["side_event", { type: "tool_execution", tool: { name: "find_assets", executionId: "x1" }, execution: { status: "running" } }],
-              ["side_event", { type: "tool_execution", tool: { name: "find_assets", executionId: "x1" }, execution: { status: "success", message: "Found 3 photos" }, data: { refId: "r1", count: 3 } }],
+              [
+                "side_event",
+                { type: "tool_execution", tool: { name: "find_assets", executionId: "x1" }, execution: { status: "success", message: "Found 3 photos" }, data: { refId: "r1", count: 3 } },
+              ],
               ["message", { output: "Here they are." }],
               ["run_status", { run_id: run, status: "completed" }],
               ["done", {}],
@@ -209,7 +223,10 @@ test("a dropped viewing chip stays off for that photo and returns for the next",
       ...wall,
       [`POST ${base}/api/v1/agent/chat`]: (request: { body?: string | null }) => {
         bodies.push(request.body ?? "");
-        return sse([["message", { output: "Received" }], ["done", {}]]);
+        return sse([
+          ["message", { output: "Received" }],
+          ["done", {}],
+        ]);
       },
     },
   });
@@ -282,7 +299,16 @@ test("a reply's Markdown shows formatted, also as it streams, and its links open
             ["run_status", { run_id: run, status: "running" }],
             ["message", { output: "Still **stre" }],
           ]),
-          parts: [{ delay: 1000, body: sse([["message", { output: "aming** here." }], ["run_status", { run_id: run, status: "completed" }], ["done", {}]]).body }],
+          parts: [
+            {
+              delay: 1000,
+              body: sse([
+                ["message", { output: "aming** here." }],
+                ["run_status", { run_id: run, status: "completed" }],
+                ["done", {}],
+              ]).body,
+            },
+          ],
         };
       },
     },

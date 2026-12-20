@@ -71,7 +71,9 @@ export function createToaster(limit = 3) {
         <View class="absolute bottom-4 right-4 w-80" style={{ pointerEvents: "box-none" }}>
           <ToastStack
             placement="bottomRight"
-            onExpandedChange={({ expanded }) => { paused = expanded; }}
+            onExpandedChange={({ expanded }) => {
+              paused = expanded;
+            }}
             onCancel={() => {
               const newest = visible().at(-1);
               if (newest) dismiss(newest.id);
@@ -103,16 +105,13 @@ export function createToaster(limit = 3) {
                             variant="link"
                             size="sm"
                             label={msg().action!.label}
-                            onPress={() => { msg().action?.onPress(); dismiss(entry().id); }}
+                            onPress={() => {
+                              msg().action?.onPress();
+                              dismiss(entry().id);
+                            }}
                           />
                         </If>
-                        <IconButton
-                          size="sm"
-                          tooltip={false}
-                          label={msg().dismissLabel}
-                          icon={<Icon name="lucide/x" size={14} />}
-                          onPress={() => dismiss(entry().id)}
-                        />
+                        <IconButton size="sm" tooltip={false} label={msg().dismissLabel} icon={<Icon name="lucide/x" size={14} />} onPress={() => dismiss(entry().id)} />
                       </Toast>
                     )}
                   </If>

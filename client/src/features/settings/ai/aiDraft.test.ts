@@ -39,37 +39,22 @@ describe("buildValidationPayload", () => {
       provider: "openai",
       use_stored_api_key: true,
     });
-    expect(() =>
-      buildValidationPayload(
-        draft({ provider: "deepseek", baseURL: "https://deepseek.example/v1" }),
-        true,
-        "openai",
-        providers,
-      ),
-    ).toThrow(/API key/);
+    expect(() => buildValidationPayload(draft({ provider: "deepseek", baseURL: "https://deepseek.example/v1" }), true, "openai", providers)).toThrow(/API key/);
   });
 
   it("sends an unsaved replacement secret without persisting it", () => {
-    expect(
-      buildValidationPayload(draft({ apiKey: "new-secret" }), true, "openai", providers),
-    ).toMatchObject({ api_key: "new-secret", use_stored_api_key: false });
+    expect(buildValidationPayload(draft({ apiKey: "new-secret" }), true, "openai", providers)).toMatchObject({ api_key: "new-secret", use_stored_api_key: false });
   });
 
   it("allows local Ollama validation without an API key", () => {
-    expect(
-      buildValidationPayload(
-        draft({ provider: "ollama", modelName: "qwen3", baseURL: "http://localhost:11434" }),
-        false,
-        "none",
-        providers,
-      ),
-    ).toMatchObject({ provider: "ollama", use_stored_api_key: false });
+    expect(buildValidationPayload(draft({ provider: "ollama", modelName: "qwen3", baseURL: "http://localhost:11434" }), false, "none", providers)).toMatchObject({
+      provider: "ollama",
+      use_stored_api_key: false,
+    });
   });
 
   it("rejects an unset provider before making a request", () => {
-    expect(() =>
-      buildValidationPayload(draft({ provider: "none" }), false, "none", providers),
-    ).toThrow(/Select an LLM provider/);
+    expect(() => buildValidationPayload(draft({ provider: "none" }), false, "none", providers)).toThrow(/Select an LLM provider/);
   });
   it("lets DeepSeek use its adapter-owned endpoint", () => {
     expect(
@@ -88,14 +73,7 @@ describe("buildValidationPayload", () => {
   });
 
   it("uses the server descriptor for Qwen requirements", () => {
-    expect(() =>
-      buildValidationPayload(
-        draft({ provider: "qwen", modelName: "qwen-plus", baseURL: "", apiKey: "secret" }),
-        false,
-        "none",
-        providers,
-      ),
-    ).toThrow(/base URL/);
+    expect(() => buildValidationPayload(draft({ provider: "qwen", modelName: "qwen-plus", baseURL: "", apiKey: "secret" }), false, "none", providers)).toThrow(/base URL/);
   });
 
   it("rejects a provider that the server did not advertise", () => {

@@ -1,15 +1,7 @@
 // Copied from web/ (contract 1). toBeCloseTo, which nsh/test lacks, is an
 // absolute difference below half a unit of the same decimal place.
 import { describe, expect, test as it } from "nsh/test";
-import {
-  ASPECT_PRESETS,
-  MIN_CROP_SIZE,
-  createDefaultCropRect,
-  getAspectRatio,
-  moveCropRect,
-  resizeCropRect,
-  type CropBounds,
-} from "./cropMath";
+import { ASPECT_PRESETS, MIN_CROP_SIZE, createDefaultCropRect, getAspectRatio, moveCropRect, resizeCropRect, type CropBounds } from "./cropMath";
 
 const bounds: CropBounds = { width: 4000, height: 3000 };
 
@@ -70,7 +62,7 @@ describe("resizeCropRect", () => {
   it("keeps the aspect ratio when locked", () => {
     const rect = createDefaultCropRect(bounds, 1); // 3000×3000 square
     const resized = resizeCropRect(rect, "se", { x: 2000, y: 3000 }, bounds, 1);
-    expect(Math.abs((resized.width) - (resized.height)) < 0.005).toBe(true); // still square
+    expect(Math.abs(resized.width - resized.height) < 0.005).toBe(true); // still square
     expect(resized.width).toBeLessThanOrEqual(3000);
   });
 });

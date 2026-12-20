@@ -4,8 +4,7 @@ import { localizeAPIProblem, localizeProblemType } from "./problem";
 const instance = "urn:lumilio:problem:" + "a".repeat(32);
 
 test("known Problems localize from the converted locales", () => {
-  expect(localizeAPIProblem({ type: "https://lumilio.org/problems/auth/invalid-credentials", status: 401, instance }, "fallback"))
-    .toBe("The username or password is incorrect.");
+  expect(localizeAPIProblem({ type: "https://lumilio.org/problems/auth/invalid-credentials", status: 401, instance }, "fallback")).toBe("The username or password is incorrect.");
   expect(localizeProblemType("https://lumilio.org/problems/auth/session-expired", "fallback")).not.toBe("fallback");
 });
 

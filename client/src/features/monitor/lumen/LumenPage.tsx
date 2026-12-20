@@ -94,9 +94,7 @@ function CoverageRow(props: { coverage: LumenCoverage; busy: boolean; noNodeProv
       <Text class="text-sm font-medium text-fg">{label()}</Text>
       <Progress label={label()} value={props.coverage.understood} max={Math.max(props.coverage.total, 1)} tone={props.busy ? "accent" : "neutral"} />
       <View class="min-h-7 flex-row flex-wrap items-center justify-between gap-x-2">
-        <Text class="tabular-nums text-xs text-fg-muted">
-          {empty() ? "—" : t("monitor.lumen.coverage.numbers", { understood: props.coverage.understood, total: props.coverage.total })}
-        </Text>
+        <Text class="tabular-nums text-xs text-fg-muted">{empty() ? "—" : t("monitor.lumen.coverage.numbers", { understood: props.coverage.understood, total: props.coverage.total })}</Text>
         <If when={reindexable.has(props.coverage.capability) && !empty()}>
           {/* web/'s ghost `sm` Button, whose accessible name names the capability. */}
           <Pressable
@@ -156,7 +154,9 @@ function LumenSummaryPanel(props: { facts: LumenFacts; busy: boolean; reindexDis
       <View class="pt-4">
         <If when={attention().length > 0 || props.facts.nodes.discoveryDegraded}>
           <View web={{ element: "section" }} class="gap-2 border-b border-border pb-4">
-            <LabelText tone="muted" role="header" accessibilityLevel={3}>{t("ledger.attention.label")}</LabelText>
+            <LabelText tone="muted" role="header" accessibilityLevel={3}>
+              {t("ledger.attention.label")}
+            </LabelText>
             <Each of={attention()} key={(node) => node.id}>
               {(node) => (
                 <AttentionLine
@@ -172,7 +172,9 @@ function LumenSummaryPanel(props: { facts: LumenFacts; busy: boolean; reindexDis
         </If>
 
         <View web={{ element: "section" }} accessibilityLabel={t("monitor.lumen.coverage.label")}>
-          <LabelText tone="muted" role="header" accessibilityLevel={3} class="pb-1 pt-1">{t("monitor.lumen.coverage.label")}</LabelText>
+          <LabelText tone="muted" role="header" accessibilityLevel={3} class="pb-1 pt-1">
+            {t("monitor.lumen.coverage.label")}
+          </LabelText>
           <If when={props.facts.coverage.status === "loading"}>
             <View accessibilityState={{ busy: true }} class="gap-3 py-3">
               <Skeleton width={128} height={16} />
@@ -200,7 +202,9 @@ function LumenSummaryPanel(props: { facts: LumenFacts; busy: boolean; reindexDis
         </View>
 
         <View web={{ element: "section" }} accessibilityLabel={t("monitor.lumen.nodes.label")} class="pt-4">
-          <LabelText tone="muted" role="header" accessibilityLevel={3} class="pb-1">{t("monitor.lumen.nodes.label")}</LabelText>
+          <LabelText tone="muted" role="header" accessibilityLevel={3} class="pb-1">
+            {t("monitor.lumen.nodes.label")}
+          </LabelText>
           <If when={props.facts.nodes.status === "loading"}>
             <View accessibilityState={{ busy: true }} class="my-2.5">
               <Skeleton width={160} height={16} />
@@ -220,7 +224,9 @@ function LumenSummaryPanel(props: { facts: LumenFacts; busy: boolean; reindexDis
 
         {/* The subject commands wait for the map (web/'s SubjectSection while it is unavailable). */}
         <View web={{ element: "section" }} class="gap-2 pt-4">
-          <LabelText tone="muted" role="header" accessibilityLevel={3}>{t("monitor.lumen.subject.label")}</LabelText>
+          <LabelText tone="muted" role="header" accessibilityLevel={3}>
+            {t("monitor.lumen.subject.label")}
+          </LabelText>
           <View class="flex-row gap-2">
             <Button size="sm" label={t("monitor.lumen.subject.rename")} disabled onPress={() => undefined} />
             <Button size="sm" label={t("monitor.lumen.subject.hide")} disabled onPress={() => undefined} />
@@ -338,13 +344,7 @@ export function LumenPage() {
   }
 
   const panel = (stacked: boolean) => (
-    <LumenSummaryPanel
-      facts={facts()}
-      busy={busy()}
-      reindexDisabled={facts().coverage.status === "error" || rebuildPending()}
-      onReindex={reindexing.set}
-      stacked={stacked}
-    />
+    <LumenSummaryPanel facts={facts()} busy={busy()} reindexDisabled={facts().coverage.status === "error" || rebuildPending()} onReindex={reindexing.set} stacked={stacked} />
   );
   return (
     // The map sits on the achromatic canvas; inside the page's inset it is

@@ -72,10 +72,7 @@ const messageOf = (error: unknown) => String((error as Error | undefined)?.messa
  * Runs one job under `control` (Pause, Resume, Stop); resolves with the
  * receipts that materialized and the files that failed.
  */
-export async function runUpload(
-  files: PickedFile[],
-  options: { repositoryId?: string; control: UploadControl } & UploadCallbacks,
-): Promise<{ completed: number; failed: number }> {
+export async function runUpload(files: PickedFile[], options: { repositoryId?: string; control: UploadControl } & UploadCallbacks): Promise<{ completed: number; failed: number }> {
   const { control } = options;
   const stopped = () => control.signal.aborted;
   const config = await uploadConfig();

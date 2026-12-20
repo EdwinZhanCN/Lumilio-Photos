@@ -62,12 +62,7 @@ export function chipLabel(filter: AssetUserFilter, key: AssetUserFilterKey): str
   }
 }
 
-export function browseChips(options: {
-  query: string;
-  filter: AssetUserFilter;
-  onClearQuery: () => void;
-  onRemoveFilter: (key: AssetUserFilterKey) => void;
-}): FilterChip[] {
+export function browseChips(options: { query: string; filter: AssetUserFilter; onClearQuery: () => void; onRemoveFilter: (key: AssetUserFilterKey) => void }): FilterChip[] {
   const chips: FilterChip[] = [];
   const query = options.query.trim();
   if (query) {

@@ -58,7 +58,13 @@ function QueueErrors(props: { queue: QueueSummary }) {
                     <Text class="font-mono text-xs text-fg">{sample().last_error || t("monitor.diagnostics.noMessage")}</Text>
                   </View>
                   <View class="flex-row">
-                    <Button size="sm" variant="ghost" leadingIcon="lucide/copy" label={copied() === sample().job_id ? t("monitor.diagnostics.copied") : t("monitor.diagnostics.copy")} onPress={() => void copy(sample())} />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      leadingIcon="lucide/copy"
+                      label={copied() === sample().job_id ? t("monitor.diagnostics.copied") : t("monitor.diagnostics.copy")}
+                      onPress={() => void copy(sample())}
+                    />
                   </View>
                 </HairlineItem>
               )}
@@ -100,7 +106,13 @@ function QueueList(props: { queues: QueueSummary[] }) {
                       <Text class={`tabular-nums text-sm ${attention() === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{number(attention())}</Text>,
                       <Timestamp value={queue().latest_activity_at} />,
                     ]}
-                    state={queueStatus(queue()) === "needsAttention" ? <Badge tone="warning" icon="lucide/triangle-alert">{t("monitor.queueSummary.status.needsAttention")}</Badge> : undefined}
+                    state={
+                      queueStatus(queue()) === "needsAttention" ? (
+                        <Badge tone="warning" icon="lucide/triangle-alert">
+                          {t("monitor.queueSummary.status.needsAttention")}
+                        </Badge>
+                      ) : undefined
+                    }
                   />
                 </Group>
                 <If when={attention() > 0}>
@@ -133,7 +145,14 @@ export function DiagnosticsDialog(props: { onClose: () => void }) {
   const number = (value: number) => new Intl.NumberFormat(effectiveLanguage()).format(value);
   const d = () => data()!;
   return (
-    <Dialog open size="lg" title={t("monitor.processing.diagnostics.title")} description={t("monitor.diagnostics.description")} onClose={props.onClose} footer={<Button label={t("common.close")} onPress={props.onClose} />}>
+    <Dialog
+      open
+      size="lg"
+      title={t("monitor.processing.diagnostics.title")}
+      description={t("monitor.diagnostics.description")}
+      onClose={props.onClose}
+      footer={<Button label={t("common.close")} onPress={props.onClose} />}
+    >
       <If when={!failed() && data() === null}>
         <View accessibilityState={{ busy: true }} class="gap-2">
           <Skeleton height={40} />

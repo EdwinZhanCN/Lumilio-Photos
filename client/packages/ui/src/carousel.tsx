@@ -72,11 +72,7 @@ export function MediaCarouselThumbnails(props: { label: string; index: number; c
       class="border-t border-on-media-border bg-media-panel"
       contentClass="grow items-center justify-center"
     >
-      <CarouselPagination
-        accessibilityLabel={props.label}
-        class="flex-row gap-1.5 px-4 py-2"
-        indicatorClass="inset-y-2 rounded-md bg-accent"
-      >
+      <CarouselPagination accessibilityLabel={props.label} class="flex-row gap-1.5 px-4 py-2" indicatorClass="inset-y-2 rounded-md bg-accent">
         {props.children}
       </CarouselPagination>
     </Scroll>

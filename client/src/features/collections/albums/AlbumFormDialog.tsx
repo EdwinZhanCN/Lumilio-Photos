@@ -132,10 +132,7 @@ export function AlbumFormDialog(props: { album?: Album; onClose: () => void; onS
               <View class="size-20 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
                 {coverId() ? <Image src={assetUrls.thumbnail(coverId()!, "medium")} accessibilityElementsHidden class="size-20" style={{ objectFit: "cover" }} /> : null}
               </View>
-              <Button
-                label={coverId() ? t("collections.createModal.fields.cover.change") : t("collections.createModal.fields.cover.choose")}
-                onPress={() => choosingCover.set(true)}
-              />
+              <Button label={coverId() ? t("collections.createModal.fields.cover.change") : t("collections.createModal.fields.cover.choose")} onPress={() => choosingCover.set(true)} />
             </View>
             {/* web/'s Field hint under the cover. */}
             {!editing && !coverId() ? <Text class="text-xs text-fg-muted">{t("collections.createModal.fields.cover.requiredHint")}</Text> : null}

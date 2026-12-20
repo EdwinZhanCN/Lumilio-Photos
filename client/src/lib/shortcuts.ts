@@ -25,9 +25,7 @@ export function registerShortcuts(list: Shortcut[]) {
   const entry = { shown: PageActive(), list };
   effect(() => {
     if (!entry.shown()) return;
-    const unbind = list.map((shortcut) =>
-      keymap.bind(shortcut.keys, () => shortcut.run(), shortcut.when ? { when: shortcut.when } : undefined),
-    );
+    const unbind = list.map((shortcut) => keymap.bind(shortcut.keys, () => shortcut.run(), shortcut.when ? { when: shortcut.when } : undefined));
     return () => unbind.forEach((off) => off());
   });
   // Registration belongs to this mount and must not subscribe it to other panels.

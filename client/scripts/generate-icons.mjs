@@ -21,16 +21,21 @@ const icons = join(root, "client", "packages", "ui", "icons");
 const opacity = { body: 0.34, front: 0.62, mark: 1, rim: 0.16 };
 const { iconSource } = await import(pathToFileURL(join(icons, "tier-one.ts")).href);
 const tierOne = Object.entries(iconSource).map(([name, parts]) => {
-  const paths = parts
-    .map((part) => `<path d="${part.d}"${opacity[part.plane] === 1 ? "" : ` fill-opacity="${opacity[part.plane]}"`}/>`)
-    .join("");
+  const paths = parts.map((part) => `<path d="${part.d}"${opacity[part.plane] === 1 ? "" : ` fill-opacity="${opacity[part.plane]}"`}/>`).join("");
   return [name, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="#000">${paths}</svg>`];
 });
 
 // Lucide: each name in lucide.txt is a Lucide file name, drawn as
 // `lucide/<name>` (tier-one names such as map and music take the bare names).
 const lucide = join(root, "client", "node_modules", "lucide", "dist", "esm", "icons");
-const files = [...new Set((await readFile(join(icons, "lucide.txt"), "utf8")).split("\n").map((l) => l.trim()).filter(Boolean))].sort();
+const files = [
+  ...new Set(
+    (await readFile(join(icons, "lucide.txt"), "utf8"))
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean),
+  ),
+].sort();
 const attrs = (o) =>
   Object.entries(o)
     .filter(([k]) => k !== "key")
@@ -42,7 +47,10 @@ for (const file of files) {
     throw new Error(`lucide has no icon file ${file}`);
   });
   const body = module.default.map(([tag, a]) => `<${tag} ${attrs(a)}/>`).join("");
-  lineIcons.push([`lucide/${file}`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`]);
+  lineIcons.push([
+    `lucide/${file}`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`,
+  ]);
 }
 
 const entries = [...tierOne.map(([n, s]) => [n, s]), ...lineIcons].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));

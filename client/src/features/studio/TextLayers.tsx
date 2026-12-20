@@ -67,7 +67,12 @@ function TextLayerEditor(props: { layer: () => TextLayer; onChange: (next: TextL
       <TextArea label={t("studio.text.content")} value={layer().text} rows={2} onCommit={(text) => patch({ text })} />
       <View class="flex-row items-center gap-2">
         <View class="min-w-0 flex-1">
-          <Select label={t("studio.text.font")} value={layer().font.family} onChange={(family) => patchFont({ family: family ?? layer().font.family })} options={STUDIO_FONTS.map((option) => ({ value: option.family, title: option.family }))} />
+          <Select
+            label={t("studio.text.font")}
+            value={layer().font.family}
+            onChange={(family) => patchFont({ family: family ?? layer().font.family })}
+            options={STUDIO_FONTS.map((option) => ({ value: option.family, title: option.family }))}
+          />
         </View>
         <View class="w-24 shrink-0">
           <Select
@@ -77,7 +82,14 @@ function TextLayerEditor(props: { layer: () => TextLayer; onChange: (next: TextL
             options={font().weights.map((weight) => ({ value: String(weight), title: String(weight) }))}
           />
         </View>
-        <IconButton variant="outline" icon={<Icon name="lucide/italic" />} label={t("studio.text.italic")} pressed={layer().font.italic} disabled={!font().hasItalic} onPress={() => patchFont({ italic: !layer().font.italic })} />
+        <IconButton
+          variant="outline"
+          icon={<Icon name="lucide/italic" />}
+          label={t("studio.text.italic")}
+          pressed={layer().font.italic}
+          disabled={!font().hasItalic}
+          onPress={() => patchFont({ italic: !layer().font.italic })}
+        />
       </View>
       <View class="flex-row flex-wrap items-center gap-2">
         {/* web/'s alignment SegmentedControl shows icons; lumilio-ui's takes
@@ -94,9 +106,36 @@ function TextLayerEditor(props: { layer: () => TextLayer; onChange: (next: TextL
           options={(["none", "upper", "lower", "title"] as TextCase[]).map((option) => ({ value: option, title: caseLabel(option) }))}
         />
       </View>
-      <ValueSlider label={t("studio.text.size")} value={layer().font.size} defaultValue={0.06} min={0.005} max={0.4} step={0.002} modified={layer().font.size !== 0.06} onChange={(size) => patchFont({ size })} />
-      <ValueSlider label={t("studio.text.tracking")} value={layer().font.tracking} defaultValue={0} min={-0.1} max={0.6} step={0.01} modified={layer().font.tracking !== 0} onChange={(tracking) => patchFont({ tracking })} />
-      <ValueSlider label={t("studio.text.lineHeight")} value={layer().font.lineHeight} defaultValue={1.2} min={0.7} max={3} step={0.05} modified={layer().font.lineHeight !== 1.2} onChange={(lineHeight) => patchFont({ lineHeight })} />
+      <ValueSlider
+        label={t("studio.text.size")}
+        value={layer().font.size}
+        defaultValue={0.06}
+        min={0.005}
+        max={0.4}
+        step={0.002}
+        modified={layer().font.size !== 0.06}
+        onChange={(size) => patchFont({ size })}
+      />
+      <ValueSlider
+        label={t("studio.text.tracking")}
+        value={layer().font.tracking}
+        defaultValue={0}
+        min={-0.1}
+        max={0.6}
+        step={0.01}
+        modified={layer().font.tracking !== 0}
+        onChange={(tracking) => patchFont({ tracking })}
+      />
+      <ValueSlider
+        label={t("studio.text.lineHeight")}
+        value={layer().font.lineHeight}
+        defaultValue={1.2}
+        min={0.7}
+        max={3}
+        step={0.05}
+        modified={layer().font.lineHeight !== 1.2}
+        onChange={(lineHeight) => patchFont({ lineHeight })}
+      />
       <ColorRow label={t("studio.text.color")}>
         <ColorWell
           label={t("studio.text.color")}
@@ -107,7 +146,17 @@ function TextLayerEditor(props: { layer: () => TextLayer; onChange: (next: TextL
       <Switch label={t("studio.text.shadow")} checked={layer().shadow !== null} onChange={(on) => patch({ shadow: on ? { ...DEFAULT_SHADOW } : null })} />
       <Switch label={t("studio.text.outline")} checked={layer().stroke !== null} onChange={(on) => patch({ stroke: on ? { color: "#000000", width: 0.002 } : null })} />
       <ValueSlider label={t("studio.text.opacity")} value={layer().opacity} defaultValue={1} min={0} max={1} step={0.02} modified={layer().opacity !== 1} onChange={(opacity) => patch({ opacity })} />
-      <ValueSlider label={t("studio.text.rotation")} value={layer().rotation} defaultValue={0} min={-180} max={180} step={1} unit="°" modified={layer().rotation !== 0} onChange={(rotation) => patch({ rotation })} />
+      <ValueSlider
+        label={t("studio.text.rotation")}
+        value={layer().rotation}
+        defaultValue={0}
+        min={-180}
+        max={180}
+        step={1}
+        unit="°"
+        modified={layer().rotation !== 0}
+        onChange={(rotation) => patch({ rotation })}
+      />
       <ValueSlider label={t("studio.text.positionX")} value={layer().x} defaultValue={0.5} min={0} max={1} step={0.005} modified={layer().x !== 0.5} onChange={(x) => patch({ x })} />
       <ValueSlider label={t("studio.text.positionY")} value={layer().y} defaultValue={0.5} min={0} max={1} step={0.005} modified={layer().y !== 0.5} onChange={(y) => patch({ y })} />
     </View>
@@ -141,17 +190,11 @@ export function TextPanel(props: { layers: () => Layer[]; selectedId: () => stri
     <>
       <PanelSection title={t("studio.text.layers")} defaultOpen last={!selected()}>
         <View class="gap-2">
-          <If
-            when={props.layers().length > 0}
-            else={<Text class="text-xs text-fg-subtle">{t("studio.text.empty")}</Text>}
-          >
+          <If when={props.layers().length > 0} else={<Text class="text-xs text-fg-subtle">{t("studio.text.empty")}</Text>}>
             <View web={{ element: "ul" }} accessibilityLabel={t("studio.text.layers")} class="gap-1">
               <Each of={props.layers()} key={(layer) => layer.id}>
                 {(layer) => (
-                  <View
-                    web={{ element: "li" }}
-                    class={`flex-row items-center gap-1 rounded-md border pl-2 ${props.selectedId() === layer().id ? "border-accent bg-hover" : "border-border"}`}
-                  >
+                  <View web={{ element: "li" }} class={`flex-row items-center gap-1 rounded-md border pl-2 ${props.selectedId() === layer().id ? "border-accent bg-hover" : "border-border"}`}>
                     <Pressable
                       label={isTextLayer(layer()) ? displayText(layer() as TextLayer) || t("studio.text.untitled") : (layer() as LogoLayer).brand}
                       pressed={props.selectedId() === layer().id}
@@ -159,9 +202,7 @@ export function TextPanel(props: { layers: () => Layer[]; selectedId: () => stri
                       onPress={() => props.onSelect(layer().id)}
                       class="min-h-8 min-w-0 flex-1 justify-center py-0.5"
                     >
-                      <Text class="truncate text-sm text-fg">
-                        {isTextLayer(layer()) ? displayText(layer() as TextLayer) || t("studio.text.untitled") : (layer() as LogoLayer).brand}
-                      </Text>
+                      <Text class="truncate text-sm text-fg">{isTextLayer(layer()) ? displayText(layer() as TextLayer) || t("studio.text.untitled") : (layer() as LogoLayer).brand}</Text>
                       <If when={isLogoLayer(layer())}>
                         <Text class="truncate text-xs text-fg-subtle">{(layer() as LogoLayer).variant}</Text>
                       </If>
@@ -193,7 +234,9 @@ export function TextPanel(props: { layers: () => Layer[]; selectedId: () => stri
 
 // Canvas shadowBlur is twice the standard deviation used by CSS drop-shadow.
 function previewShadow(shadow: NonNullable<Layer["shadow"]>, width: number, logo = false) {
-  const alpha = Math.round(255 * shadow.opacity).toString(16).padStart(2, "0");
+  const alpha = Math.round(255 * shadow.opacity)
+    .toString(16)
+    .padStart(2, "0");
   const color = /^#[0-9a-f]{6}$/i.test(shadow.color) ? shadow.color + alpha : shadow.color;
   return `${shadow.offsetX * width}px ${shadow.offsetY * width}px ${shadow.blur * width * (logo ? 0.5 : 1)}px ${color}`;
 }
@@ -266,9 +309,11 @@ export function TextOverlay(props: {
       },
       onPanResponderMove: (_event, gesture) =>
         props.onChange?.(
-          props.layers().map((other) =>
-            other.id === id ? { ...other, x: Math.min(1, Math.max(0, start.x + gesture.dx / props.width)), y: Math.min(1, Math.max(0, start.y + gesture.dy / props.height)) } : other,
-          ),
+          props
+            .layers()
+            .map((other) =>
+              other.id === id ? { ...other, x: Math.min(1, Math.max(0, start.x + gesture.dx / props.width)), y: Math.min(1, Math.max(0, start.y + gesture.dy / props.height)) } : other,
+            ),
         ),
     }).panHandlers;
   };

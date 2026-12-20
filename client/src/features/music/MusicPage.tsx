@@ -38,9 +38,15 @@ function PlaylistRow(props: { title: string; count: number | null; onOpen: () =>
       <TableCell>
         <NameLink label={props.title} onPress={props.onOpen} />
       </TableCell>
-      <TableCell width={96} numeric muted zero={!props.count}>{props.count === null ? "—" : props.count.toLocaleString()}</TableCell>
-      <TableCell width={112} numeric muted zero>—</TableCell>
-      <TableCell width={128} numeric muted zero>—</TableCell>
+      <TableCell width={96} numeric muted zero={!props.count}>
+        {props.count === null ? "—" : props.count.toLocaleString()}
+      </TableCell>
+      <TableCell width={112} numeric muted zero>
+        —
+      </TableCell>
+      <TableCell width={128} numeric muted zero>
+        —
+      </TableCell>
     </TableRow>
   );
 }
@@ -94,9 +100,12 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
     try {
       if (tab === "playlists") {
         liked.set(null);
-        void listTracks(0, "", "", true, 1).then((page) => {
-          if (mine === request) liked.set(page.total);
-        }, () => undefined);
+        void listTracks(0, "", "", true, 1).then(
+          (page) => {
+            if (mine === request) liked.set(page.total);
+          },
+          () => undefined,
+        );
         const page = await listPlaylists(offset());
         if (mine !== request) return;
         playlists.set(page.items.filter((item) => !search || (item.title ?? "").toLowerCase().includes(search.toLowerCase())));
@@ -143,7 +152,10 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
       size="sm"
       label={t("music.filter.label")}
       value={filtered() ? "favorites" : "all"}
-      options={[{ value: "all", title: t("music.filter.all") }, { value: "favorites", title: view() === "tracks" ? t("music.filter.liked") : t("music.filter.favorites") }]}
+      options={[
+        { value: "all", title: t("music.filter.all") },
+        { value: "favorites", title: view() === "tracks" ? t("music.filter.liked") : t("music.filter.favorites") },
+      ]}
       onChange={(value) => update({ [filter()]: value === "favorites" ? "1" : "" })}
     />
   );
@@ -205,9 +217,15 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
               <TableHead>
                 <TableRow header>
                   <TableHeaderCell>{t("music.columns.name")}</TableHeaderCell>
-                  <TableHeaderCell align="right" width={96}>{t("music.columns.tracks")}</TableHeaderCell>
-                  <TableHeaderCell align="right" width={112}>{t("music.columns.totalTime")}</TableHeaderCell>
-                  <TableHeaderCell align="right" width={128}>{t("music.columns.updated")}</TableHeaderCell>
+                  <TableHeaderCell align="right" width={96}>
+                    {t("music.columns.tracks")}
+                  </TableHeaderCell>
+                  <TableHeaderCell align="right" width={112}>
+                    {t("music.columns.totalTime")}
+                  </TableHeaderCell>
+                  <TableHeaderCell align="right" width={128}>
+                    {t("music.columns.updated")}
+                  </TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -216,11 +234,7 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
                 </If>
                 <Each of={playlists()} key={(item) => item.playlist_id}>
                   {(item) => (
-                    <PlaylistRow
-                      title={item().title || t("music.playlists.untitled")}
-                      count={item().entry_count ?? 0}
-                      onOpen={() => props.navigate(`/music/playlists/${item().playlist_id}`)}
-                    />
+                    <PlaylistRow title={item().title || t("music.playlists.untitled")} count={item().entry_count ?? 0} onOpen={() => props.navigate(`/music/playlists/${item().playlist_id}`)} />
                   )}
                 </Each>
               </TableBody>
@@ -268,8 +282,12 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
             <TableHead>
               <TableRow header>
                 <TableHeaderCell>{t("music.columns.artist")}</TableHeaderCell>
-                <TableHeaderCell align="right" width={96}>{t("music.columns.albums")}</TableHeaderCell>
-                <TableHeaderCell align="right" width={96}>{t("music.columns.tracks")}</TableHeaderCell>
+                <TableHeaderCell align="right" width={96}>
+                  {t("music.columns.albums")}
+                </TableHeaderCell>
+                <TableHeaderCell align="right" width={96}>
+                  {t("music.columns.tracks")}
+                </TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -279,8 +297,12 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
                     <TableCell>
                       <NameLink label={artist().display_name || t("music.unknownArtist")} onPress={() => props.navigate(`/music/artists/${artist().artist_id}`)} />
                     </TableCell>
-                    <TableCell width={96} numeric muted zero={!artist().album_count}>{(artist().album_count ?? 0).toLocaleString()}</TableCell>
-                    <TableCell width={96} numeric muted zero={!artist().track_count}>{(artist().track_count ?? 0).toLocaleString()}</TableCell>
+                    <TableCell width={96} numeric muted zero={!artist().album_count}>
+                      {(artist().album_count ?? 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell width={96} numeric muted zero={!artist().track_count}>
+                      {(artist().track_count ?? 0).toLocaleString()}
+                    </TableCell>
                   </TableRow>
                 )}
               </Each>

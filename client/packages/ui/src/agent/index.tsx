@@ -19,9 +19,4 @@ export {
   type TraceStatus,
   type TraceView,
 } from "./model";
-export {
-  AgentStringsProvider,
-  defaultAgentStrings,
-  useAgentStrings,
-  type AgentStrings,
-} from "./strings";
+export { AgentStringsProvider, defaultAgentStrings, useAgentStrings, type AgentStrings } from "./strings";

@@ -28,7 +28,14 @@ test("Utilities counts its views and opens them; Favourites and Documents are wa
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/duplicates/summary*`]: { body: { pending_groups: 3 } },
-      [`GET ${base}/api/v1/share-links`]: { body: { items: [{ share_id: "s1", status: "active" }, { share_id: "s2", status: "revoked" }] } },
+      [`GET ${base}/api/v1/share-links`]: {
+        body: {
+          items: [
+            { share_id: "s1", status: "active" },
+            { share_id: "s2", status: "revoked" },
+          ],
+        },
+      },
       [`GET ${base}/api/v1/assets/tag-summaries*`]: (request: { url: string }) => {
         const q = new URL(request.url).searchParams.get("q");
         return { body: { tags: q === "document" ? [{ tag_name: "document", asset_count: 12 }] : [] } };
@@ -66,7 +73,14 @@ test("Insights shows the shooting statistics, each row with its count; a year su
       [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
-      [`GET ${base}/api/v1/stats/focal-length*`]: { body: { data: [{ focal_length: 35, count: 7 }, { focal_length: 85, count: 2 }] } },
+      [`GET ${base}/api/v1/stats/focal-length*`]: {
+        body: {
+          data: [
+            { focal_length: 35, count: 7 },
+            { focal_length: 85, count: 2 },
+          ],
+        },
+      },
       [`GET ${base}/api/v1/stats/camera-lens*`]: { body: { data: [{ camera_model: "X100V", lens_model: "", count: 5 }] } },
       [`GET ${base}/api/v1/stats/time-distribution*`]: { body: { data: [{ value: 18, count: 4 }] } },
       [`GET ${base}/api/v1/stats/available-years*`]: { body: { years: [2024, 2025] } },
@@ -105,7 +119,12 @@ test("Tags and Folders open walls of their tag and folder", async () => {
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/assets/tag-summaries*`]: {
-        body: { tags: [{ tag_id: 1, tag_name: "beach", source: "user", asset_count: 2 }, { tag_id: 2, tag_name: "海滩", source: "zeroshot", asset_count: 5 }] },
+        body: {
+          tags: [
+            { tag_id: 1, tag_name: "beach", source: "user", asset_count: 2 },
+            { tag_id: 2, tag_name: "海滩", source: "zeroshot", asset_count: 5 },
+          ],
+        },
       },
       [`GET ${base}/api/v1/assets/folders*`]: (request: { url: string }) => {
         const path = new URL(request.url).searchParams.get("path");
@@ -222,7 +241,14 @@ const signedIn = {
   [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
   [`GET ${base}/api/v1/auth/me`]: me,
   [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
-  [`GET ${base}/api/v1/storage/targets`]: { body: { targets: [{ id: "repo-p", name: "primary", role: "primary" }, { id: "repo-f", name: "Family", role: "regular" }] } },
+  [`GET ${base}/api/v1/storage/targets`]: {
+    body: {
+      targets: [
+        { id: "repo-p", name: "primary", role: "primary" },
+        { id: "repo-f", name: "Family", role: "regular" },
+      ],
+    },
+  },
   [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
   [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
 };

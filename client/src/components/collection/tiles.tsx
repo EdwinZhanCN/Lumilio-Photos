@@ -35,10 +35,7 @@ export function CoverTile(props: CoverTileProps) {
     <View class="group relative min-w-0 gap-2">
       {/* web/'s tile: no hover effect on the picture (DESIGN.md: no hover zoom); pressed, the cover shrinks 3%. */}
       <Link label={props.title} testID={props.testID} onPress={props.onPress} feedback="none" class="group min-w-0 gap-2 rounded-sm">
-        <View
-          class={`relative w-full overflow-hidden rounded-sm bg-bg-sunken ${motion.pressSurface}`}
-          style={{ aspectRatio: aspect() }}
-        >
+        <View class={`relative w-full overflow-hidden rounded-sm bg-bg-sunken ${motion.pressSurface}`} style={{ aspectRatio: aspect() }}>
           <If when={typeof props.cover === "string" && props.cover}>
             <Image src={props.cover as string} accessibilityElementsHidden style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </If>
@@ -61,9 +58,7 @@ export function CoverTile(props: CoverTileProps) {
       <If when={props.action}>
         {/* web/'s on-media action: the cover's bottom right, shown on hover or focus within the tile. */}
         <View class="absolute left-0 right-0 top-0" style={{ aspectRatio: aspect(), pointerEvents: "box-none" }}>
-          <View class={`absolute bottom-2 right-2 opacity-0 ${motion.opacity} group-hover:opacity-100 group-focus-within:opacity-100`}>
-            {props.action}
-          </View>
+          <View class={`absolute bottom-2 right-2 opacity-0 ${motion.opacity} group-hover:opacity-100 group-focus-within:opacity-100`}>{props.action}</View>
         </View>
       </If>
     </View>

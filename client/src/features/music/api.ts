@@ -16,8 +16,10 @@ export const PAGE_SIZE = 50;
 export const listTracks = (offset = 0, sort = "", query = "", liked = false, limit = PAGE_SIZE) =>
   page<MusicTrack>(api.GET("/api/v1/music/tracks", { params: { query: { limit, offset, liked_only: liked || undefined, sort: sort || undefined, query: query || undefined } } } as never), "tracks");
 export const listPlaylists = (offset = 0) => page<MusicPlaylist>(api.GET("/api/v1/music/playlists", { params: { query: { limit: PAGE_SIZE, offset } } }), "playlists");
-export const listAlbums = (offset = 0, query = "", favorites = false) => page<MusicAlbum>(api.GET("/api/v1/music/albums", { params: { query: { query: query || undefined, favorites_only: favorites || undefined, limit: PAGE_SIZE, offset } } } as never), "albums");
-export const listArtists = (offset = 0, query = "", favorites = false) => page<MusicArtist>(api.GET("/api/v1/music/artists", { params: { query: { query: query || undefined, favorites_only: favorites || undefined, limit: PAGE_SIZE, offset } } } as never), "artists");
+export const listAlbums = (offset = 0, query = "", favorites = false) =>
+  page<MusicAlbum>(api.GET("/api/v1/music/albums", { params: { query: { query: query || undefined, favorites_only: favorites || undefined, limit: PAGE_SIZE, offset } } } as never), "albums");
+export const listArtists = (offset = 0, query = "", favorites = false) =>
+  page<MusicArtist>(api.GET("/api/v1/music/artists", { params: { query: { query: query || undefined, favorites_only: favorites || undefined, limit: PAGE_SIZE, offset } } } as never), "artists");
 
 export async function getAlbum(id: string): Promise<MusicAlbum> {
   const { data, error } = await api.GET("/api/v1/music/albums/{id}", { params: { path: { id } } } as never);
@@ -90,7 +92,16 @@ export type TrackCorrection = { title: string; artist: string; album: string; al
 export async function correctTrack(track: MusicTrack, draft: TrackCorrection): Promise<void> {
   const { error, response } = await api.PATCH("/api/v1/music/tracks/{id}", {
     params: { path: { id: track.track_id } },
-    body: { title: draft.title, artist_name: draft.artist, album_title: draft.album, album_artist_name: draft.albumArtist, genre: draft.genre, release_date: draft.releaseDate, designation: draft.designation, revision: track.revision },
+    body: {
+      title: draft.title,
+      artist_name: draft.artist,
+      album_title: draft.album,
+      album_artist_name: draft.albumArtist,
+      genre: draft.genre,
+      release_date: draft.releaseDate,
+      designation: draft.designation,
+      revision: track.revision,
+    },
   } as never);
   if (!response.ok) throw error;
 }

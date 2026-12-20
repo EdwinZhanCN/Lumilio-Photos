@@ -6,15 +6,7 @@ import type { LumenFacts } from "./types";
  * copy; deciding the kind from real coverage and node state lives here so it
  * can be tested without a render.
  */
-export type LumenStatusKind =
-  | "loading"
-  | "error"
-  | "allUnderstood"
-  | "noNode"
-  | "empty"
-  | "noSemantic"
-  | "reading"
-  | "progress";
+export type LumenStatusKind = "loading" | "error" | "allUnderstood" | "noNode" | "empty" | "noSemantic" | "reading" | "progress";
 
 export interface LumenStatus {
   kind: LumenStatusKind;
@@ -27,9 +19,7 @@ export interface LumenStatus {
 }
 
 export function lumenStatus(facts: LumenFacts): LumenStatus {
-  const semantic = facts.coverage.items.filter(
-    (item) => item.capability === "semantic" || item.capability === "video_semantic",
-  );
+  const semantic = facts.coverage.items.filter((item) => item.capability === "semantic" || item.capability === "video_semantic");
   const understood = semantic.reduce((sum, item) => sum + item.understood, 0);
   const total = semantic.reduce((sum, item) => sum + item.total, 0);
   const result = (kind: LumenStatusKind, tone: LumenStatus["tone"] = "ok"): LumenStatus => ({
@@ -48,10 +38,7 @@ export function lumenStatus(facts: LumenFacts): LumenStatus {
     const connected = facts.nodes.items.filter((node) => node.verdict === "active");
     if (connected.length === 0) return result("noNode");
     if (total === 0) return result("empty");
-    const readsImages = connected.some(
-      (node) =>
-        node.capabilities.includes("semantic") || node.capabilities.includes("video_semantic"),
-    );
+    const readsImages = connected.some((node) => node.capabilities.includes("semantic") || node.capabilities.includes("video_semantic"));
     if (!readsImages) return result("noSemantic", "attention");
     return result("reading", "busy");
   }

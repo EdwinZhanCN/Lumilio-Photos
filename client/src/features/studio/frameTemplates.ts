@@ -8,8 +8,7 @@ const WHITE = "#f4f4f4";
 
 const white = { kind: "solid", color: "#ffffff" } as const;
 
-const scrimBottom = (height: number, to: string) =>
-  ({ edge: "bottom", from: "rgba(0,0,0,0)", to, height }) as const;
+const scrimBottom = (height: number, to: string) => ({ edge: "bottom", from: "rgba(0,0,0,0)", to, height }) as const;
 
 export const FRAME_TEMPLATES: readonly FrameTemplate[] = [
   {
@@ -581,9 +580,7 @@ export const FRAME_TEMPLATES: readonly FrameTemplate[] = [
   },
 ];
 
-export const TEMPLATES_BY_ID = new Map<string, FrameTemplate>(
-  FRAME_TEMPLATES.map((template) => [template.id, template]),
-);
+export const TEMPLATES_BY_ID = new Map<string, FrameTemplate>(FRAME_TEMPLATES.map((template) => [template.id, template]));
 
 export function findTemplate(id: string): FrameTemplate | null {
   return TEMPLATES_BY_ID.get(id) ?? null;

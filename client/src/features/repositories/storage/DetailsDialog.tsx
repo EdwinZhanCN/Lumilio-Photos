@@ -74,8 +74,14 @@ export function inspectorItems(row: RepositoryRow, diagnostic: Diagnostic | unde
   if (diagnostic) {
     items.push(
       { label: t("storagePanel.technical.mount"), value: diagnostic.mount_id || diagnostic.device ? mono(diagnostic.mount_id || diagnostic.device || "") : null },
-      { label: t("storagePanel.technical.effectiveIdentity"), value: diagnostic.effective_uid || diagnostic.effective_gid ? mono(`${diagnostic.effective_uid || "0"}:${diagnostic.effective_gid || "0"}`) : null },
-      { label: t("storagePanel.technical.caseBehavior"), value: diagnostic.case_behavior_known ? (diagnostic.case_sensitive ? t("storagePanel.technical.caseSensitive") : t("storagePanel.technical.caseInsensitive")) : null },
+      {
+        label: t("storagePanel.technical.effectiveIdentity"),
+        value: diagnostic.effective_uid || diagnostic.effective_gid ? mono(`${diagnostic.effective_uid || "0"}:${diagnostic.effective_gid || "0"}`) : null,
+      },
+      {
+        label: t("storagePanel.technical.caseBehavior"),
+        value: diagnostic.case_behavior_known ? (diagnostic.case_sensitive ? t("storagePanel.technical.caseSensitive") : t("storagePanel.technical.caseInsensitive")) : null,
+      },
       { label: t("storagePanel.technical.marker"), value: diagnostic.marker_uuid ? mono(diagnostic.marker_uuid) : null },
       { label: t("storagePanel.technical.lockHolder"), value: diagnostic.lock_holder ? mono(diagnostic.lock_holder) : null },
     );

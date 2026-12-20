@@ -21,13 +21,9 @@ describe("blockedReasonFor", () => {
   });
 
   it("separates low space and a paused Repository from other refusals", () => {
-    expect(blockedReasonFor({ online: true, target: target(false, ["low_space"]) })).toBe(
-      "low_space",
-    );
+    expect(blockedReasonFor({ online: true, target: target(false, ["low_space"]) })).toBe("low_space");
     expect(blockedReasonFor({ online: true, target: target(false, ["paused"]) })).toBe("low_space");
-    expect(blockedReasonFor({ online: true, target: target(false, ["offline"]) })).toBe(
-      "unavailable",
-    );
+    expect(blockedReasonFor({ online: true, target: target(false, ["offline"]) })).toBe("unavailable");
   });
 
   it("treats a missing target as unavailable", () => {

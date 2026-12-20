@@ -171,7 +171,7 @@ export function createMount({ L, Supercluster, css }) {
     const fromMap = (lat, lng) => (china() ? fromGcj(lat, lng) : [lat, lng]);
     const label = (count) => {
       const labels = props.labels ?? {};
-      const text = count === 1 ? labels.one ?? "1" : labels.other ?? "{count}";
+      const text = count === 1 ? (labels.one ?? "1") : (labels.other ?? "{count}");
       return text.replace("{count}", count.toLocaleString());
     };
 
@@ -269,7 +269,10 @@ export function createMount({ L, Supercluster, css }) {
                 map.flyTo(position, Math.min(index.getClusterExpansionZoom(id), config.maxZoom), { duration: 0.35 });
                 return;
               }
-              select(index.getLeaves(id, Infinity).map((leafPoint) => leafPoint.properties.id), position);
+              select(
+                index.getLeaves(id, Infinity).map((leafPoint) => leafPoint.properties.id),
+                position,
+              );
             })
             .addTo(markers);
         } else {

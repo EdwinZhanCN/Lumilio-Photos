@@ -52,11 +52,7 @@ export function MusicTrackPage(props: { trackId: string; navigate: (path: string
     );
   };
   untracked(load);
-  useBreadcrumbs(() => [
-    { label: t("music.title"), to: "/music" },
-    { label: t("music.views.tracks"), to: "/music?view=tracks" },
-    { label: track()?.title || t("music.views.tracks") },
-  ]);
+  useBreadcrumbs(() => [{ label: t("music.title"), to: "/music" }, { label: t("music.views.tracks"), to: "/music?view=tracks" }, { label: track()?.title || t("music.views.tracks") }]);
   const set = (key: keyof TrackCorrection) => (value: string) => draft.set({ ...draft()!, [key]: value });
   // web/'s form: two columns from `sm`, the title across both.
   const twoColumns = () => windowSize().width >= 640;
@@ -90,7 +86,17 @@ export function MusicTrackPage(props: { trackId: string; navigate: (path: string
   return (
     <If
       when={track() && draft()}
-      else={<MusicDetailStatus grammar="ledger" title={t("music.track.label")} status={failed() ? "error" : "loading"} onRetry={() => { failed.set(false); load(); }} />}
+      else={
+        <MusicDetailStatus
+          grammar="ledger"
+          title={t("music.track.label")}
+          status={failed() ? "error" : "loading"}
+          onRetry={() => {
+            failed.set(false);
+            load();
+          }}
+        />
+      }
     >
       <LedgerPage
         header={
@@ -114,11 +120,7 @@ export function MusicTrackPage(props: { trackId: string; navigate: (path: string
             items={[
               {
                 label: t("music.album.label"),
-                value: track()!.album_id ? (
-                  <TextLink label={trackAlbum(track()!)} class="self-start" onPress={() => props.navigate(`/music/albums/${track()!.album_id}`)} />
-                ) : (
-                  trackAlbum(track()!)
-                ),
+                value: track()!.album_id ? <TextLink label={trackAlbum(track()!)} class="self-start" onPress={() => props.navigate(`/music/albums/${track()!.album_id}`)} /> : trackAlbum(track()!),
               },
               { label: t("music.track.duration"), value: formatMusicDuration(track()!.duration) },
               { label: t("music.track.format"), value: track()!.mime_type || null },
@@ -132,7 +134,9 @@ export function MusicTrackPage(props: { trackId: string; navigate: (path: string
           <View class="flex-row flex-wrap items-center gap-3">
             <Button size="sm" label={t("music.track.regenerateArtwork")} pending={regenerating()} onPress={() => void regenerate()} />
             <If when={regenerated()}>
-              <Text accessibilityLiveRegion="polite" class="text-xs text-fg-muted">{t("music.track.artworkQueued")}</Text>
+              <Text accessibilityLiveRegion="polite" class="text-xs text-fg-muted">
+                {t("music.track.artworkQueued")}
+              </Text>
             </If>
           </View>
         </Section>
@@ -151,7 +155,9 @@ export function MusicTrackPage(props: { trackId: string; navigate: (path: string
               <View class={twoColumns() ? "flex-row items-start gap-4" : "gap-4"}>
                 {field("releaseDate", t("music.fields.releaseDate"), "YYYY-MM-DD")}
                 <View class={`gap-1.5 ${twoColumns() ? "min-w-0 flex-1" : ""}`}>
-                  <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">{t("music.fields.designation")}</Text>
+                  <Text accessibilityElementsHidden class="text-xs font-medium text-fg-muted">
+                    {t("music.fields.designation")}
+                  </Text>
                   <SegmentedControl
                     label={t("music.fields.designation")}
                     value={draft()!.designation}

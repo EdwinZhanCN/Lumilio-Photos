@@ -15,7 +15,9 @@ function App() {
   return (
     <View>
       {loaded() ? (() => <Child path={path()} />)() : null}
-      <View role="button" accessibilityLabel="Navigate" onPress={() => path.set(path() === "/a" ? "/b" : "/a")}><Text>Navigate</Text></View>
+      <View role="button" accessibilityLabel="Navigate" onPress={() => path.set(path() === "/a" ? "/b" : "/a")}>
+        <Text>Navigate</Text>
+      </View>
     </View>
   );
 }
