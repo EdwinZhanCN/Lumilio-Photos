@@ -8,9 +8,12 @@
 -- removed Repository removes the rebuild requests scoped to it, and a receipt
 -- takes its request row with it.
 --
--- The vectors are plain BLOB rows (amendment 415): there is no virtual table
--- and no extension, and every comparison is exact, in Go, over the vectors of
--- one space (DESIGN 15 U6).
+-- search_embeddings holds the vectors; search_embeddings_vec is the Vec1 index
+-- (internal/catalog/vec1ext) of those of the canonical length (768 float32s,
+-- 3072 bytes; a Vec1 table holds one length), kept equal to them by the
+-- triggers below, with the space, owner, lifecycle state and type of each
+-- vector's Asset as the columns a nearest-neighbour query filters on.
+-- Distances are vec1_l2_distance over the BLOBs of search_embeddings.
 --
 -- asset_reindex_requests is the state of asset-reindex-request,
 -- ocr_index_outbox and ocr_index_metadata of ocr-index-outbox,
@@ -124,8 +127,10 @@ CREATE TABLE asset_reindex_requests (
     updated_at INTEGER NOT NULL
 ) STRICT;
 
--- The one row of the semantic index's bookkeeping. The index is exact, so the
--- row only counts: row_count follows search_embeddings by the triggers below.
+-- The one row of the semantic index's bookkeeping: whether search_embeddings_vec
+-- is a flat (exact) index or an ANN one trained on trained_row_count vectors,
+-- how many vectors it holds (row_count follows search_embeddings by the
+-- triggers below), and whether the size policy has a step due.
 CREATE TABLE semantic_vector_index_state (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     mode TEXT NOT NULL CHECK (mode IN ('flat', 'ann')),
@@ -138,6 +143,18 @@ CREATE TABLE semantic_vector_index_state (
 
 INSERT INTO semantic_vector_index_state (id, mode, row_count, trained_row_count, rebuild_pending, config, updated_at)
 VALUES (1, 'flat', 0, 0, 0, '{"index":"flat","distance":"l2"}', 0);
+
+CREATE VIRTUAL TABLE search_embeddings_vec USING vec1(
+    embedding,
+    space_id,
+    owner_id,
+    lifecycle_state,
+    asset_type
+);
+
+-- An empty index starts flat; the rebuild also writes Vec1's own
+-- configuration rows.
+INSERT INTO search_embeddings_vec (cmd, arg) VALUES ('rebuild', '{"index":"flat","distance":"l2"}');
 
 -- A write-only projection of the old schema: the trigram index of the file
 -- names. No query reads it.
@@ -232,6 +249,38 @@ CREATE TRIGGER ocr_text_items_count_insert AFTER INSERT ON ocr_text_items BEGIN
     UPDATE ocr_results
     SET total_count = (SELECT count(*) FROM ocr_text_items WHERE asset_id = new.asset_id)
     WHERE asset_id = new.asset_id;
+END;
+
+-- search_embeddings_vec follows search_embeddings, and the Asset columns it
+-- filters on follow assets.
+CREATE TRIGGER search_embeddings_vec_insert AFTER INSERT ON search_embeddings BEGIN
+    INSERT INTO search_embeddings_vec (rowid, embedding, space_id, owner_id, lifecycle_state, asset_type)
+    SELECT new.id, new.vector, new.space_id, asset.owner_id, asset.lifecycle_state, asset.type
+    FROM assets asset
+    WHERE asset.asset_id = new.asset_id AND length(new.vector) = 3072;
+END;
+
+CREATE TRIGGER search_embeddings_vec_delete AFTER DELETE ON search_embeddings BEGIN
+    DELETE FROM search_embeddings_vec WHERE rowid = old.id;
+END;
+
+CREATE TRIGGER search_embeddings_vec_update
+AFTER UPDATE OF vector, space_id, asset_id ON search_embeddings BEGIN
+    DELETE FROM search_embeddings_vec WHERE rowid = old.id;
+    INSERT INTO search_embeddings_vec (rowid, embedding, space_id, owner_id, lifecycle_state, asset_type)
+    SELECT new.id, new.vector, new.space_id, asset.owner_id, asset.lifecycle_state, asset.type
+    FROM assets asset
+    WHERE asset.asset_id = new.asset_id AND length(new.vector) = 3072;
+END;
+
+CREATE TRIGGER search_embeddings_vec_follow_asset
+AFTER UPDATE OF owner_id, lifecycle_state, type ON assets BEGIN
+    DELETE FROM search_embeddings_vec
+    WHERE rowid IN (SELECT id FROM search_embeddings WHERE asset_id = new.asset_id);
+    INSERT INTO search_embeddings_vec (rowid, embedding, space_id, owner_id, lifecycle_state, asset_type)
+    SELECT e.id, e.vector, e.space_id, new.owner_id, new.lifecycle_state, new.type
+    FROM search_embeddings e
+    WHERE e.asset_id = new.asset_id AND length(e.vector) = 3072;
 END;
 
 -- The vector index's population, which a cascade from assets changes (events

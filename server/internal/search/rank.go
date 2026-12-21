@@ -161,9 +161,9 @@ func NormalizeTopK(topK, limit, offset int) int {
 func HasTextQuery(query string) bool { return strings.TrimSpace(query) != "" }
 
 // ---------------------------------------------------------------------------
-// Vector arithmetic. Every comparison is exact and runs in Go over the stored
-// vectors (DESIGN 6.2, amendment 415, 15 U6), with the formula of the old
-// function of its query.
+// Vector arithmetic. The stored semantic vectors are compared in SQLite, by
+// Vec1 (search/store); the arithmetic here is that of the query vectors and
+// of the comparisons made in Go, with vec1's formulas.
 
 // CanonicalDim is the stored and queried dimension of a semantic vector
 // (legacy: indexing/embedding_canonical.go).

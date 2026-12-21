@@ -247,7 +247,7 @@ func (Embeddings) Query(sc owner.Scope, asset id.ID) db.Read[QueryVector] {
 	}
 }
 
-// NearestQuery is what an exact nearest-vector read asks for.
+// NearestQuery is what a nearest-vector read asks for.
 type NearestQuery struct {
 	Space  int64
 	Vector []float32
@@ -263,103 +263,193 @@ type NearestQuery struct {
 	// search.ExpandedKNN(topK) vectors under the space, lifecycle, owner and
 	// type alone and applies the relational filters (album, person, tag,
 	// Repository, dates, places) afterwards, through search.GroupHits with
-	// allow = those filters (legacy: retrievers.go:56-58,72-102,139-158;
-	// DESIGN 15 U6). Assets is only for set retrieval's exact-cutoff path
-	// (legacy: setretrieve.go:274-295).
+	// allow = those filters. Assets is only for set retrieval's exact-cutoff
+	// path.
 	Assets []id.ID
-	// Limit is how many vectors are kept, nearest first; the old request read
-	// search.ExpandedKNN(topK) of them.
+	// Limit is how many vectors are kept, nearest first.
 	Limit int
 	// MaxDistance2, when positive, keeps only vectors at or under this squared
 	// distance (the set retrieval's cutoff squared).
 	MaxDistance2 float64
 }
 
-// Nearest reads the vectors of one space that are nearest the query, exactly:
-// the squared distance of each (search.L2Squared) over every stored vector of
-// the space whose Asset passes the query's own filters and the scope's, the
-// best Limit of them in search.HitLess order (legacy: the `nearest` CTE of
-// EmbeddingRetriever.Retrieve and retrieveExactWithinCutoff; DESIGN 15 U6).
-// The caller groups them by Asset with search.GroupHits, after the relational
-// filters of the request. A stored vector of another length than the query's is
-// an error: it cannot be compared.
+// vec1Params are the query parameters of a Vec1 nearest-neighbour read: k
+// vectors, and the share of an ANN index's buckets probed (a flat index
+// reads every vector).
+func vec1Params(k int) string { return fmt.Sprintf(`{"k":%d,"nprobe":0.15}`, k) }
+
+// Nearest reads the vectors of one space that are nearest the query, with
+// their squared distances (vec1_l2_distance over the stored BLOBs), the best
+// Limit of them in search.HitLess order. A KNN read (no Assets, no
+// MaxDistance2) of a canonical-length query asks search_embeddings_vec for
+// its Limit nearest under the space, lifecycle, owner and type: exactly
+// when the index is flat, approximately (the probed buckets only) once it is
+// ANN. Any other read compares every stored vector of the space whose Asset
+// passes the query's filters, exactly. The caller groups the hits by Asset
+// with search.GroupHits, after the relational filters of the request. A
+// stored vector of another length than the query's is an error: it cannot be
+// compared.
 func (Embeddings) Nearest(sc owner.Scope, nq NearestQuery) db.Read[[]search.Hit] {
 	return func(q db.Query) ([]search.Hit, error) {
 		arg, ok := ownerArg(sc)
 		if !ok || nq.Limit <= 0 || len(nq.Vector) == 0 || (nq.Assets != nil && len(nq.Assets) == 0) {
 			return nil, nil
 		}
-		life := nq.Lifecycle
-		if life == "" {
-			life = search.LifecycleActive
+		if nq.Assets == nil && nq.MaxDistance2 <= 0 && len(nq.Vector) == search.CanonicalDim {
+			return nearestIndexed(q, arg, nq)
 		}
-		var filterOwner any
-		if nq.Owner > 0 {
-			filterOwner = int64(nq.Owner)
+		return nearestExact(q, arg, nq)
+	}
+}
+
+// nearestIndexed is the KNN read through search_embeddings_vec. The filters
+// are written into the statement only when set, so that Vec1 applies each
+// before it picks its k vectors; the joined assets row is checked again.
+func nearestIndexed(q db.Query, arg *int64, nq NearestQuery) ([]search.Hit, error) {
+	life := nq.Lifecycle
+	if life == "" {
+		life = search.LifecycleActive
+	}
+	vector := db.Vector(nq.Vector)
+	args := []any{vector, vec1Params(nq.Limit), nq.Space, life}
+	where := []string{"v.space_id = ?3", "v.lifecycle_state = ?4", "a.lifecycle_state = ?4"}
+	for _, o := range []*int64{arg, ownerFilter(nq.Owner)} {
+		if o == nil {
+			continue
 		}
-		var types, assets *string
-		if nq.Types != nil {
-			types = db.StringsParam(nq.Types)
+		args = append(args, *o)
+		n := len(args)
+		where = append(where, fmt.Sprintf("v.owner_id = ?%d", n), fmt.Sprintf("a.owner_id = ?%d", n))
+	}
+	if nq.Types != nil {
+		args = append(args, db.StringsParam(nq.Types))
+		where = append(where, fmt.Sprintf("v.asset_type IN (SELECT value FROM json_each(?%d))", len(args)))
+	}
+	// sqlc:unsupported vec1 search_embeddings_vec is a Vec1 table-valued function
+	rows := q.Rows(`SELECT e.asset_id, e.frame_ts_ms, vec1_l2_distance(e.vector, ?1)
+		FROM search_embeddings_vec(?1, ?2) AS v
+		JOIN search_embeddings e ON e.id = v.rowid
+		JOIN assets a ON a.asset_id = e.asset_id
+		WHERE `+strings.Join(where, " AND "), args...)
+	defer func() { _ = rows.Close() }()
+	var hits []search.Hit
+	for rows.Next() {
+		var s string
+		var ts *int64
+		var d float64
+		if err := rows.Scan(&s, &ts, &d); err != nil {
+			return nil, fmt.Errorf("read nearest search embeddings: %w", err)
 		}
-		if nq.Assets != nil {
-			assets = db.IDsParam(nq.Assets)
-		}
-		// sqlc:unsupported json_each the type and Asset lists are json_each tables
-		rows := q.Rows(`SELECT e.asset_id, e.frame_ts_ms, e.vector FROM search_embeddings e
-			JOIN assets a ON a.asset_id = e.asset_id
-			WHERE e.space_id = ?1 AND a.lifecycle_state = ?2
-			  AND (?3 IS NULL OR a.owner_id = ?3) AND (?4 IS NULL OR a.owner_id = ?4)
-			  AND (?5 IS NULL OR a.type IN (SELECT value FROM json_each(?5)))
-			  AND (?6 IS NULL OR e.asset_id IN (SELECT value FROM json_each(?6)))`,
-			nq.Space, life, arg, filterOwner, types, assets)
-		defer func() { _ = rows.Close() }()
-		var kept []search.Hit
-		trim := func(to int) {
-			slices.SortFunc(kept, func(a, b search.Hit) int {
-				switch {
-				case search.HitLess(a, b):
-					return -1
-				case search.HitLess(b, a):
-					return 1
-				}
-				return 0
-			})
-			if len(kept) > to {
-				kept = kept[:to]
-			}
-		}
-		for rows.Next() {
-			var s string
-			var ts *int64
-			var vec db.Vector
-			if err := rows.Scan(&s, &ts, &vec); err != nil {
-				return nil, fmt.Errorf("read search embeddings: %w", err)
-			}
-			if len(vec) != len(nq.Vector) {
-				return nil, fmt.Errorf("search embedding of %s has %d components, the query %d", s, len(vec), len(nq.Vector))
-			}
-			d := search.L2Squared(vec, nq.Vector)
-			if nq.MaxDistance2 > 0 && d > nq.MaxDistance2 {
-				continue
-			}
-			a, err := parseID(s)
-			if err != nil {
-				return nil, err
-			}
-			h := search.Hit{Asset: a, Distance: d}
-			if ts != nil {
-				v := int32(*ts)
-				h.FrameTs = &v
-			}
-			kept = append(kept, h)
-			if len(kept) >= 2*nq.Limit+16 {
-				trim(nq.Limit)
-			}
-		}
-		if err := rows.Err(); err != nil {
+		h, err := hitOf(s, ts, d)
+		if err != nil {
 			return nil, err
 		}
-		trim(nq.Limit)
-		return kept, nil
+		hits = append(hits, h)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read nearest search embeddings: %w", err)
+	}
+	return bestHits(hits, nq.Limit), nil
+}
+
+// nearestExact compares every stored vector of the space that passes the
+// query's filters.
+func nearestExact(q db.Query, arg *int64, nq NearestQuery) ([]search.Hit, error) {
+	life := nq.Lifecycle
+	if life == "" {
+		life = search.LifecycleActive
+	}
+	var types, assets *string
+	if nq.Types != nil {
+		types = db.StringsParam(nq.Types)
+	}
+	if nq.Assets != nil {
+		assets = db.IDsParam(nq.Assets)
+	}
+	var cutoff any
+	if nq.MaxDistance2 > 0 {
+		cutoff = nq.MaxDistance2
+	}
+	var filterOwner any
+	if o := ownerFilter(nq.Owner); o != nil {
+		filterOwner = *o
+	}
+	size := len(nq.Vector) * 4
+	// A vector of another length has no distance; it is read so that it is an
+	// error, not a silent miss.
+	// sqlc:unsupported json_each the type and Asset lists are json_each tables
+	rows := q.Rows(`SELECT e.asset_id, e.frame_ts_ms, length(e.vector),
+			CASE WHEN length(e.vector) = ?8 THEN vec1_l2_distance(e.vector, ?7) END AS d
+		FROM search_embeddings e
+		JOIN assets a ON a.asset_id = e.asset_id
+		WHERE e.space_id = ?1 AND a.lifecycle_state = ?2
+		  AND (?3 IS NULL OR a.owner_id = ?3) AND (?4 IS NULL OR a.owner_id = ?4)
+		  AND (?5 IS NULL OR a.type IN (SELECT value FROM json_each(?5)))
+		  AND (?6 IS NULL OR e.asset_id IN (SELECT value FROM json_each(?6)))
+		  AND (?9 IS NULL OR d IS NULL OR d <= ?9)`,
+		nq.Space, life, arg, filterOwner, types, assets, db.Vector(nq.Vector), size, cutoff)
+	defer func() { _ = rows.Close() }()
+	var kept []search.Hit
+	for rows.Next() {
+		var s string
+		var ts *int64
+		var n int
+		var d *float64
+		if err := rows.Scan(&s, &ts, &n, &d); err != nil {
+			return nil, fmt.Errorf("read search embeddings: %w", err)
+		}
+		if d == nil {
+			return nil, fmt.Errorf("search embedding of %s has %d components, the query %d", s, n/4, len(nq.Vector))
+		}
+		h, err := hitOf(s, ts, *d)
+		if err != nil {
+			return nil, err
+		}
+		kept = append(kept, h)
+		if len(kept) >= 2*nq.Limit+16 {
+			kept = bestHits(kept, nq.Limit)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return bestHits(kept, nq.Limit), nil
+}
+
+func ownerFilter(u owner.UserID) *int64 {
+	if u <= 0 {
+		return nil
+	}
+	v := int64(u)
+	return &v
+}
+
+func hitOf(asset string, ts *int64, d float64) (search.Hit, error) {
+	a, err := parseID(asset)
+	if err != nil {
+		return search.Hit{}, err
+	}
+	h := search.Hit{Asset: a, Distance: d}
+	if ts != nil {
+		v := int32(*ts)
+		h.FrameTs = &v
+	}
+	return h, nil
+}
+
+// bestHits sorts hits in search.HitLess order and keeps the first limit.
+func bestHits(hits []search.Hit, limit int) []search.Hit {
+	slices.SortFunc(hits, func(a, b search.Hit) int {
+		switch {
+		case search.HitLess(a, b):
+			return -1
+		case search.HitLess(b, a):
+			return 1
+		}
+		return 0
+	})
+	if len(hits) > limit {
+		hits = hits[:limit]
+	}
+	return hits
 }

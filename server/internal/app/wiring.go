@@ -68,6 +68,7 @@ var LoopNames = []string{
 	"deriver", "dispatcher", "storage-reconciler", "capacity-monitor", "scan-periodic", "scan-watcher",
 	"trash-maintenance", "upload-staging-sweep", "upload-manifest-writer", "lumen-discovery",
 	"backup-periodic", "agent-janitor", "artifact-cleaner", "initial-scan-retry", "classifier-prototypes",
+	"vector-index",
 }
 
 var (

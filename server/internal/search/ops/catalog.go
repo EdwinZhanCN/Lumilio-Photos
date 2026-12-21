@@ -36,8 +36,14 @@ type Catalog interface {
 	// order, and the outbox rows at or below what was read cleared.
 	DocumentsAfter(dl wait.Deadline, after id.ID, batch int) ([]search.OCRSource, error)
 	Rebuilt(dl wait.Deadline, read []search.OutboxEntry) (int, error)
-	// Reconcile is the semantic vector index's E3 at step 7.2.
+	// Reconcile is the semantic vector index's E3 at step 7.2; a step that
+	// trains is left to the vector-index loop.
 	Reconcile(dl wait.Deadline) (search.Reconcile, error)
+	// The vector-index loop: the row, a training on the reader, and the policy
+	// step with its outcome (background lane).
+	VectorRow(dl wait.Deadline) (search.VectorRow, error)
+	TrainVectors(dl wait.Deadline, threads int) (search.Training, error)
+	MaintainVectors(dl wait.Deadline, t search.Training) (search.Maintenance, error)
 	// Request writes a rebuild request and its receipt (foreground lane).
 	Request(dl wait.Deadline, req search.ReindexRequest) (id.ID, error)
 
@@ -115,10 +121,25 @@ func (c liveCatalog) Rebuilt(dl wait.Deadline, read []search.OutboxEntry) (int, 
 	return catalog.Transact(c.bg, dl.Within(wait.WriteBackground), ocrOutbox.Rebuilt(read))
 }
 
-// Reconcile runs with search.TrainFailed: this server trains nothing, and the
-// old fallback of an index that cannot be trained is the exact flat rebuild.
+// Reconcile defers a step that trains: a training reads up to 100 000 vectors
+// and runs on the reader, not inside the startup's write transaction.
 func (c liveCatalog) Reconcile(dl wait.Deadline) (search.Reconcile, error) {
-	return catalog.Transact(c.bg, dl.Within(wait.WriteBackground), vectorIndex.Reconcile(search.TrainFailed))
+	return catalog.Transact(c.bg, dl.Within(wait.WriteBackground), vectorIndex.Reconcile(search.Training{Outcome: search.TrainDeferred}))
+}
+
+func (c liveCatalog) VectorRow(dl wait.Deadline) (search.VectorRow, error) {
+	return view(c.reader, dl, vectorIndex.Row())
+}
+
+func (c liveCatalog) TrainVectors(dl wait.Deadline, threads int) (search.Training, error) {
+	if c.reader == nil {
+		return search.Training{}, errNoReader
+	}
+	return catalog.View(c.reader, dl.Within(wait.VectorTraining), vectorIndex.Train(threads))
+}
+
+func (c liveCatalog) MaintainVectors(dl wait.Deadline, t search.Training) (search.Maintenance, error) {
+	return catalog.Transact(c.bg, dl.Within(wait.WriteBackground), vectorIndex.Maintain(t))
 }
 
 func (c liveCatalog) Request(dl wait.Deadline, req search.ReindexRequest) (id.ID, error) {

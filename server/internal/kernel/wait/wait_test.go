@@ -35,6 +35,7 @@ func TestBudgetsAreTheDesignTable(t *testing.T) {
 		"ProviderValidation": 15 * time.Second,
 		"CloudProvider":      30 * time.Second, "ImportDrain": 30 * time.Minute,
 		"SearchRequest": 30 * time.Second, "ClassifierPrototypes": 5 * time.Minute,
+		"VectorTraining": 10 * time.Minute,
 		"SpeciesRequest": 8 * time.Second, "SpeciesLookup": 32 * time.Second,
 	}
 	all := []Budget{TryOnly, ProcessLock, Lease, BarrierDrain, WriteForeground, WriteBackground, ReadSnapshot,
@@ -42,7 +43,7 @@ func TestBudgetsAreTheDesignTable(t *testing.T) {
 		DeliveryIngest, DeliveryAnalyze, DeliveryDerivatives, DeliveryTranscode, DeliveryEnrich, DeliveryScan,
 		DeliveryProjection, DeliveryBackup, StreamIdle, SideEvent, ProviderValidation,
 		SpeciesRequest, SpeciesLookup, CloudProvider, ImportDrain, SearchRequest,
-		ClassifierPrototypes}
+		ClassifierPrototypes, VectorTraining}
 	if len(all) != len(want) {
 		t.Fatalf("%d budgets, table has %d", len(all), len(want))
 	}
