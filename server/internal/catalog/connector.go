@@ -13,6 +13,7 @@ import (
 
 	"github.com/mattn/go-sqlite3"
 
+	"lumilio.dev/server/internal/catalog/vec1ext"
 	"lumilio.dev/server/internal/kernel/id"
 )
 
@@ -29,8 +30,10 @@ func (c connector) Connect(ctx context.Context) (driver.Conn, error) { return c.
 func (c connector) Driver() driver.Driver { return c.drv }
 
 // openPool opens a pool whose every connection runs hook after the DSN's own
-// settings. No connection is made until the pool is first used.
+// settings and has Vec1 loaded. No connection is made until the pool is first
+// used.
 func openPool(dsn string, hook func(*sqlite3.SQLiteConn) error, conns int) *sql.DB {
+	vec1ext.Register()
 	p := sql.OpenDB(connector{drv: &sqlite3.SQLiteDriver{ConnectHook: hook}, dsn: dsn})
 	p.SetMaxOpenConns(conns)
 	p.SetMaxIdleConns(conns)

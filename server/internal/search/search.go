@@ -4,7 +4,7 @@
 // outcomes of a cell, and the pure parts of text, semantic and OCR search: the
 // reindex request and its pages, the keys of the two deliveries the unit
 // derives, the weighted reciprocal-rank fusion, the vector arithmetic of the
-// old retrievers (exact, DESIGN 6.2, amendment 415), the set-retrieval policy,
+// retrievers, the set-retrieval policy,
 // the tokenizers and the OCR document. The rows live in the tables of
 // search/store and are written only by its types (DESIGN 6.3). The behaviour
 // is the old server's (legacy: server/internal/search).

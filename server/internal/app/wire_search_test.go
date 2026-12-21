@@ -39,15 +39,15 @@ func TestSearchWiringNeedsItsProviders(t *testing.T) {
 }
 
 // The search wiring adds its five operations, its two sources and its
-// repair, the OCR index's step 7.2 entry and its closer, and no loop; the
-// gallery's semantic list is registered once.
+// repair, the OCR index's step 7.2 entry and its closer, and the vector-index
+// loop; the gallery's semantic list is registered once.
 func TestSearchWiringAddsItsParts(t *testing.T) {
 	g := searchGen(t)
 	if err := wireSearch(g); err != nil {
 		t.Fatal(err)
 	}
-	if len(g.loops) != 0 {
-		t.Errorf("%d loops", len(g.loops))
+	if len(g.loops) != 1 || g.loops[0].name != "vector-index" {
+		t.Errorf("loops = %+v", g.loops)
 	}
 	if len(g.steps) != 1 || g.steps[0].n != StepStores || g.steps[0].name != "search-stores" {
 		t.Errorf("steps = %+v", g.steps)

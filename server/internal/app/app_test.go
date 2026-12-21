@@ -151,6 +151,7 @@ func TestLoopNamesAreStepEightsList(t *testing.T) {
 		"deriver", "dispatcher", "storage-reconciler", "capacity-monitor", "scan-periodic", "scan-watcher",
 		"trash-maintenance", "upload-staging-sweep", "upload-manifest-writer", "lumen-discovery",
 		"backup-periodic", "agent-janitor", "artifact-cleaner", "initial-scan-retry", "classifier-prototypes",
+		"vector-index",
 	}
 	if !slices.Equal(LoopNames, want) {
 		t.Errorf("LoopNames = %v, want %v (DESIGN 8.2 step 8)", LoopNames, want)

@@ -1,10 +1,63 @@
 package store_test
 
 import (
+	"fmt"
+	"math/rand/v2"
+	"sync"
 	"testing"
 
+	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/search"
 )
+
+var failed = search.Training{Outcome: search.TrainFailed}
+
+// training is a training attempt of the outcome for a population of rows: a
+// real model (annModel) for TrainOK.
+func training(t *testing.T, outcome search.Train, rows int64) search.Training {
+	t.Helper()
+	if outcome != search.TrainOK {
+		return search.Training{Outcome: outcome}
+	}
+	m := annModel(t)
+	m.Rows = rows
+	return m
+}
+
+var (
+	modelOnce sync.Once
+	model     search.Training
+)
+
+// annModel is a Vec1 model trained once on randomVectors in a catalog of its
+// own.
+func annModel(t *testing.T) search.Training {
+	t.Helper()
+	modelOnce.Do(func() {
+		w := newWorld(t)
+		w.randomVectors(rand.New(rand.NewPCG(1, 2)), 600)
+		model = view(w, vindex.Train(2))
+	})
+	if model.Outcome != search.TrainOK {
+		t.Fatalf("no model: %+v", model)
+	}
+	return model
+}
+
+// randomVectors puts n photos of alice with a canonical random vector each.
+func (w *world) randomVectors(r *rand.Rand, n int) []id.ID {
+	w.t.Helper()
+	out := make([]id.ID, n)
+	for i := range out {
+		v := make([]float32, search.CanonicalDim)
+		for j := range v {
+			v[j] = float32(r.NormFloat64())
+		}
+		out[i] = w.photo(w.alice, fmt.Sprintf("r%d.jpg", i)).Asset
+		w.put(out[i], "m768", v)
+	}
+	return out
+}
 
 // setVector puts the one row of the index in a state no function reaches.
 func (w *world) setVector(mode string, count, trained int64, pending bool) {
@@ -134,7 +187,7 @@ func TestVectorIndexMaintainEveryCell(t *testing.T) {
 			w := newWorld(t)
 			w.setVector(c.mode, c.count, c.trained, c.pending)
 			before := w.snapshot()
-			m := must(w, vindex.Maintain(c.train))
+			m := must(w, vindex.Maintain(training(t, c.train, c.count)))
 			if got := view(w, vindex.Row()); got != c.want {
 				t.Errorf("row %+v, want %+v", got, c.want)
 			}
@@ -153,7 +206,8 @@ func TestVectorIndexMaintainEveryCell(t *testing.T) {
 	}
 	w := newWorld(t)
 	w.setVector("flat", 6000, 0, true)
-	refuses(w, "unknown training", vindex.Maintain(search.Train(99)), is(search.ErrTarget))
+	refuses(w, "unknown training", vindex.Maintain(search.Training{Outcome: search.Train(99)}), is(search.ErrTarget))
+	refuses(w, "a training without a model", vindex.Maintain(search.Training{Outcome: search.TrainOK, Rows: 6000}), is(search.ErrTarget))
 }
 
 // E3: the startup reconcile counts the vectors, repairs a row that does not
@@ -167,39 +221,39 @@ func TestVectorIndexReconcile(t *testing.T) {
 	w.put(b, "m", vec(0, 1))
 
 	// In step: nothing is written (flat_clean x E3 -> flat_clean).
-	r := unchanged(w, "in step", vindex.Reconcile(search.TrainFailed))
+	r := unchanged(w, "in step", vindex.Reconcile(failed))
 	if r.Repair {
 		t.Errorf("repair %+v", r)
 	}
 	// A row count that does not match is repaired; the policy then clears the
 	// pending mark it set (under the threshold).
 	w.exec(`UPDATE semantic_vector_index_state SET row_count = 7 WHERE id = 1`)
-	r = must(w, vindex.Reconcile(search.TrainFailed))
+	r = must(w, vindex.Reconcile(failed))
 	if !r.Repair || view(w, vindex.Row()) != (search.VectorRow{Mode: "flat", RowCount: 2}) {
 		t.Errorf("repair %+v, row %+v", r, view(w, vindex.Row()))
 	}
 	// flat_pending x E3 below the threshold: cleared.
 	w.exec(`UPDATE semantic_vector_index_state SET rebuild_pending = 1 WHERE id = 1`)
-	must(w, vindex.Reconcile(search.TrainFailed))
+	must(w, vindex.Reconcile(failed))
 	if view(w, vindex.State()) != search.VectorFlatClean {
 		t.Errorf("flat_pending x E3: %v", view(w, vindex.State()))
 	}
 	// A large population whose training fails is the exact flat rebuild.
 	w.exec(`UPDATE semantic_vector_index_state SET row_count = 6000 WHERE id = 1`)
-	r = must(w, vindex.Reconcile(search.TrainFailed))
+	r = must(w, vindex.Reconcile(failed))
 	if !r.Repair || view(w, vindex.Row()) != (search.VectorRow{Mode: "flat", RowCount: 2}) {
 		t.Errorf("large population: %+v, row %+v", r, view(w, vindex.Row()))
 	}
 	// ann_pending x E3 below the threshold is rebuilt flat.
 	w.setVector("ann", 2, 9000, true)
-	must(w, vindex.Reconcile(search.TrainFailed))
+	must(w, vindex.Reconcile(failed))
 	if view(w, vindex.Row()) != (search.VectorRow{Mode: "flat", RowCount: 2}) {
 		t.Errorf("ann_pending x E3: %+v", view(w, vindex.Row()))
 	}
 	// ann_clean x E3 with a count far off: the repair (E3), then the flat
 	// rebuild (E6) as the policy step after it (amendment 441).
 	w.setVector("ann", 9000, 9000, false)
-	r = must(w, vindex.Reconcile(search.TrainFailed))
+	r = must(w, vindex.Reconcile(failed))
 	if !r.Repair || r.To != search.VectorAnnPending || r.After.Event != search.VectorE6MaintainToFlat ||
 		view(w, vindex.Row()) != (search.VectorRow{Mode: "flat", RowCount: 2}) {
 		t.Errorf("ann_clean x E3: %+v, row %+v", r, view(w, vindex.Row()))

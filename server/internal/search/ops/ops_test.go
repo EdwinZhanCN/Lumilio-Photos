@@ -45,6 +45,12 @@ type fakeCatalog struct {
 	text           *compose.TextQuery
 	visual         *compose.VisualQuery
 	list           *compose.ListQuery
+	// The vector-index loop: the row it reads, the training it gets, and the
+	// trainings it hands the policy step.
+	vectorRow  search.VectorRow
+	training   search.Training
+	trainErr   error
+	maintained []search.Training
 }
 
 func (f *fakeCatalog) OCRBatch(wait.Deadline, int) (searchstore.OutboxPage, error) {
@@ -98,6 +104,22 @@ func (f *fakeCatalog) Rebuilt(_ wait.Deadline, read []search.OutboxEntry) (int, 
 func (f *fakeCatalog) Reconcile(wait.Deadline) (search.Reconcile, error) {
 	f.calls = append(f.calls, "Reconcile")
 	return search.Reconcile{}, nil
+}
+
+func (f *fakeCatalog) VectorRow(wait.Deadline) (search.VectorRow, error) {
+	f.calls = append(f.calls, "VectorRow")
+	return f.vectorRow, nil
+}
+
+func (f *fakeCatalog) TrainVectors(wait.Deadline, int) (search.Training, error) {
+	f.calls = append(f.calls, "TrainVectors")
+	return f.training, f.trainErr
+}
+
+func (f *fakeCatalog) MaintainVectors(_ wait.Deadline, t search.Training) (search.Maintenance, error) {
+	f.calls = append(f.calls, "MaintainVectors")
+	f.maintained = append(f.maintained, t)
+	return search.Maintenance{}, nil
 }
 
 func (f *fakeCatalog) Request(_ wait.Deadline, req search.ReindexRequest) (id.ID, error) {

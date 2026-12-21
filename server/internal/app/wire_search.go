@@ -14,6 +14,7 @@ import (
 // the projection budget; DESIGN 7.4, sweep 437), their deriver sources and the
 // OCR pass's repair; the OCR text index, opened (and rebuilt when it has to be)
 // in its step 7.2 entry and closed at shutdown (amendments 006, 453); the
+// vector-index loop, which trains and rebuilds the semantic vector index; the
 // semantic list of the gallery, registered once on the browse service
 // (amendment 465); and the five operations of indexing and search, through
 // huma (amendment 483). Its schema is registered by search-core
@@ -70,6 +71,9 @@ func wireSearch(g *Gen) error {
 		return err
 	}
 	g.Closer("ocr-index", svc.CloseStores)
+	if err := g.Loop("vector-index", svc.RunVectorIndex); err != nil {
+		return err
+	}
 	if err := gallery.RegisterSemantic(svc); err != nil {
 		return err
 	}
