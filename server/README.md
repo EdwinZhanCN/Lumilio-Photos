@@ -51,6 +51,12 @@ setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the pri
 `config healthcheck` probes a running server. A manifest of another `schema_version` is refused; write a new one with
 `config init`.
 
+A written manifest starts with a `#:schema` line naming the manifest's JSON Schema, so a TOML editor (Taplo, Even Better
+TOML) completes and checks its keys. The schema is `config.JSONSchema` (`internal/config/schema.go`, which also holds
+each key's description); `task server:config:schema` writes it to `site/docs/public/schema/`, from which the site
+publishes it, and `task verify:generated` fails when it drifts. It states presence, types, closed value sets and
+integer minimums only; `config validate` is the authority on the rest.
+
 The listener serves plain HTTP only. Where HTTPS is wanted, a reverse proxy in front of it terminates TLS and forwards
 the request-facing host and scheme in standard headers; `server.proxy.trusted_cidrs` names the proxies whose
 `Forwarded` and `X-Forwarded-*` headers (host, scheme and client address) the server believes. From any other peer
