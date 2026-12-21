@@ -401,11 +401,11 @@ func DecidePassRetry(from PassState) (PassState, error) {
 // ---------------------------------------------------------------------------
 // semantic-vector-index
 
-// The old policy (legacy: catalog/vectorindex/index.go:25-31).
+// The size policy of search_embeddings_vec.
 const (
-	// ModeFlat and ModeANN are the two modes of the row. The index of this
-	// server is always exact (DESIGN 15 U6), so a row left in ANN by an old
-	// catalog is rebuilt flat by the first maintenance step.
+	// ModeFlat and ModeANN are the two modes of the row: a flat Vec1 index
+	// compares every vector, an ANN one the vectors of the buckets a query
+	// probes.
 	ModeFlat = "flat"
 	ModeANN  = "ann"
 	// VectorThreshold is the row count at which a flat index is due to be
@@ -438,20 +438,41 @@ func VectorOf(r VectorRow) VectorState {
 }
 
 // Train is the outcome of one training attempt a maintenance step was given.
-// This server trains nothing (an exact comparison needs no model), so its
-// callers say TrainFailed: the old fallback of an index that cannot be
-// trained is the exact flat rebuild (E8).
 type Train int
 
 const (
 	// TrainOK: a model was trained on the population and installed.
 	TrainOK Train = iota + 1
-	// TrainFailed: training errored; the index is rebuilt flat.
+	// TrainFailed: training errored; the index is rebuilt flat (E8).
 	TrainFailed
 	// TrainChanged: inserts or deletes raced the training snapshot; nothing
-	// is installed and the row stays pending.
+	// is installed and the row stays pending (E9).
 	TrainChanged
+	// TrainDeferred: no training was attempted. A step that would train
+	// takes no event and writes nothing, and the row stays pending for the
+	// caller that trains (the vector-index loop); every other step is taken.
+	TrainDeferred
 )
+
+// Training is a training attempt: its outcome and, for TrainOK, the Vec1
+// model, the training configuration it was made with, and the row count of
+// the population it was trained on.
+type Training struct {
+	Outcome Train
+	Model   []byte
+	Config  string
+	Rows    int64
+}
+
+// NeedsTraining says whether the policy step due for the row trains a model:
+// a pending row at or above the threshold that is flat, or ANN with its
+// population outside the training band.
+func NeedsTraining(r VectorRow) bool {
+	if !r.Pending || r.RowCount < VectorThreshold {
+		return false
+	}
+	return r.Mode == ModeFlat || r.Trained <= 0 || r.RowCount >= r.Trained*2 || r.RowCount*2 < r.Trained
+}
 
 // Maintenance is the decision of one policy step.
 type Maintenance struct {
@@ -508,6 +529,8 @@ func trainStep(r VectorRow, from VectorState, train Train, ev VectorEvent,
 		return step(VectorE9TrainingSnapshotChanged, from, r.Mode, true, r.Trained)
 	case TrainFailed:
 		return step(VectorE8TrainingFailed, VectorFlatClean, ModeFlat, false, 0)
+	case TrainDeferred:
+		return Maintenance{To: from, Mode: r.Mode, Pending: r.Pending, Trained: r.Trained}, nil
 	}
 	return Maintenance{To: from}, fmt.Errorf("%w: unknown training outcome %d", ErrTarget, int(train))
 }

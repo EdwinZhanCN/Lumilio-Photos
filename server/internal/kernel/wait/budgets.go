@@ -72,6 +72,9 @@ var (
 	// its passes together (legacy: server/app/app.go:1544, buildCtx; amendment
 	// 565).
 	ClassifierPrototypes = Budget{"ClassifierPrototypes", 5 * minute}
+	// VectorTraining: one ANN training of the semantic vector index, on a
+	// reader, over at most 100 000 vectors.
+	VectorTraining = Budget{"VectorTraining", 10 * minute}
 	// SpeciesRequest: one outbound GET of the species reference lookup, body
 	// read included (legacy: server/internal/species/reference.go:62,68;
 	// amendment 458).

@@ -225,8 +225,8 @@ func ValidateSnapshot(dl wait.Deadline, snapshotPath string, compat Compatibilit
 	if err != nil {
 		return statefs.Manifest{}, fmt.Errorf("inspect SQLite snapshot: %w", err)
 	}
-	// This server has no River and no vec1 (U6): its own snapshots name
-	// neither, and one that does is not this server's (A4).
+	// This server's manifests name no River migration and no Vec1 version,
+	// and one that does is not this server's (A4).
 	if library != m.LibraryID || int64(info.SchemaVersion) != m.SchemaVersion || m.RiverMigration != 0 ||
 		m.Vec1Version != "" || info.SizeBytes != m.DatabaseSize {
 		return statefs.Manifest{}, errors.New("SQLite snapshot does not match its manifest")

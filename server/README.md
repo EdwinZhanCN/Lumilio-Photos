@@ -7,7 +7,9 @@ its catalog in SQLite, and serves the API and the web client.
   sets (ratings, likes, tags, trash, Studio edits) is also written next to the files, so a Repository can be adopted
   again by a fresh server.
 - **Catalog.** One SQLite file holds everything else (users, albums, people, events, shares, settings, search and
-  processing state). Background work runs in-process; there is no separate queue database.
+  processing state). Background work runs in-process; there is no separate queue database. Semantic search runs on
+  [SQLite Vec1](https://sqlite.org/vec1), vendored in `internal/catalog/vec1ext` and linked into the binary: an exact
+  index below 5 000 vectors, a trained ANN index above.
 - **Processing.** Thumbnails, web versions of video and audio, metadata, OCR, faces and semantic search run in the
   server, with heavy inference delegated to Lumen nodes found on the network.
 - **API.** The HTTP API is described by `internal/httpapi/openapi.json`, which the router is built against and serves
