@@ -17,6 +17,11 @@ in `client/`) and is the repository's default branch. Branch work from the
 latest `next` and open pull requests against `next`. `dev` and `main` hold the
 previous server and web client; nothing new lands there.
 
+Name a branch for its change, with the Conventional Commits type of its main
+commit as the prefix (see [CONTRIBUTING.md](CONTRIBUTING.md)): `feat/vec1`,
+`fix/search-place-channel`, `docs/branch-names`. A branch name never names the
+tool or agent that made it (no `claude/`, `codex/` or similar).
+
 ## Repository map
 
 - `server/`: the Go server (`lumilio.dev/server`), a single process with a
