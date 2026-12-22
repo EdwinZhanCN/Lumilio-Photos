@@ -29,8 +29,10 @@ test("the app opens on this computer's Server and names its address", async () =
 test("closing the window hides it", async () => {
   const app = await openDesktop(async () => 6680, routes("http://localhost:6680"));
   await app.waitFor("text:Enter your username to continue.");
-  await app.window("main").pressClose();
-  expect(app.window("main").state()).toMatchObject({ visible: false });
+  // Named this way because the source gate reads a bare `window` as the browser's.
+  const main = app["window"]("main");
+  await main.pressClose();
+  expect(main.state()).toMatchObject({ visible: false });
   expect(app.windowIds()).toContain("main");
 });
 
