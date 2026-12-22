@@ -53,6 +53,9 @@ setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the pri
 `config healthcheck` probes a running server. A manifest of another `schema_version` is refused; write a new one with
 `config init`.
 
+With `--exit-on-stdin-close` the server also shuts down, as on a termination signal, when its standard input closes. A
+process that starts the server holds that pipe open, so the server never outlives it, even when it is killed.
+
 A written manifest starts with a `#:schema` line naming the manifest's JSON Schema, so a TOML editor (Taplo, Even Better
 TOML) completes and checks its keys. The schema is `config.JSONSchema` (`internal/config/schema.go`, which also holds
 each key's description); `task server:config:schema` writes it to `site/docs/public/schema/`, from which the site
@@ -70,7 +73,7 @@ those headers are ignored, and the server logs a warning, once per peer, that na
 | `dev` | yes | development behind `tools/devproxy`, API on `127.0.0.1:6680` |
 | `docker-http` | yes | container, HTTP on `:6680` (`--listen` and `--trusted-proxy` adjust it) |
 | `docker-caddy` | yes | container behind a same-host Caddy that terminates HTTPS; the server listens on loopback |
-| `desktop-local` | no | a desktop host, loopback only |
+| `desktop-local` | yes | the desktop app's child process, loopback only; needs `--state-dir` and `--storage-dir`, and `--listen` picks another loopback port |
 | `desktop-lan-http` | no | a desktop host, reachable on the LAN over HTTP |
 
 ## Layout

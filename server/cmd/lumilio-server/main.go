@@ -18,11 +18,11 @@ import (
 	"lumilio.dev/server/internal/native/hostfs"
 )
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
 // run is main without the exit: 0 after a clean shutdown, 1 when the server
 // cannot start or fails, 2 for a bad command line (legacy: server/cmd/main.go).
-func run(args []string, stdout, stderr io.Writer) int {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "config" {
 		if err := config.RunCLI(args[1:], stdout, stderr); err != nil {
 			_, _ = fmt.Fprintln(stderr, err)
@@ -30,18 +30,23 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
-	configPath, err := parseCLI(args, stderr)
+	opts, err := parseCLI(args, stderr)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, err)
 		return 2
 	}
-	cfg, err := config.Load(configPath)
+	cfg, err := config.Load(opts.configPath)
 	if err != nil {
 		_, _ = fmt.Fprint(stderr, app.DescribeStartupFailure(fmt.Errorf("load server configuration: %w", err)))
 		return 1
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), hostfs.TerminationSignals()...)
 	defer stop()
+	if opts.exitOnStdinClose {
+		var cancel context.CancelFunc
+		ctx, cancel = untilClosed(ctx, stdin)
+		defer cancel()
+	}
 	if err := app.Run(ctx, cfg, app.Options{Console: stdout}); err != nil {
 		// The server owns the classification and the operator guidance; this
 		// host only prints it.
@@ -51,25 +56,46 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// parseCLI reads the one flag of the server. The old server's operator flags
+// untilClosed returns a context that also ends when r does. A parent process
+// holds the other end of the pipe, so its exit, clean or not, ends the read.
+// The reading goroutine ends with r, or with the process.
+func untilClosed(parent context.Context, r io.Reader) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(parent)
+	go func() {
+		defer cancel()
+		_, _ = io.Copy(io.Discard, r)
+	}()
+	return ctx, cancel
+}
+
+// cliOptions are the server's own flags.
+type cliOptions struct {
+	configPath       string
+	exitOnStdinClose bool
+}
+
+// parseCLI reads the server's flags. The old server's operator flags
 // (pprof, the agent audit log and reference budgets) belong to units that do
 // not exist yet and are refused as unknown flags until a unit owns them.
 // TODO(port): the old break-glass environment switch is not carried over.
-func parseCLI(args []string, stderr io.Writer) (string, error) {
+func parseCLI(args []string, stderr io.Writer) (cliOptions, error) {
 	flags := flag.NewFlagSet("lumilio-server", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	configPath := flags.String("config", "", "path to the complete runtime TOML manifest (required)")
-	flags.Usage = func() { _, _ = fmt.Fprintln(stderr, "usage: lumilio-server --config <path>") }
+	exitOnStdinClose := flags.Bool("exit-on-stdin-close", false, "shut down when stdin closes, so the server never outlives the process that started it")
+	flags.Usage = func() {
+		_, _ = fmt.Fprintln(stderr, "usage: lumilio-server --config <path> [--exit-on-stdin-close]")
+	}
 	if err := flags.Parse(args); err != nil {
-		return "", err
+		return cliOptions{}, err
 	}
 	if strings.TrimSpace(*configPath) == "" {
 		flags.Usage()
-		return "", errors.New("missing required --config <path>")
+		return cliOptions{}, errors.New("missing required --config <path>")
 	}
 	if flags.NArg() != 0 {
 		flags.Usage()
-		return "", errors.New("unexpected positional arguments")
+		return cliOptions{}, errors.New("unexpected positional arguments")
 	}
-	return strings.TrimSpace(*configPath), nil
+	return cliOptions{configPath: strings.TrimSpace(*configPath), exitOnStdinClose: *exitOnStdinClose}, nil
 }

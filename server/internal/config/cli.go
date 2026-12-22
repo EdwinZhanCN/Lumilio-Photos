@@ -45,7 +45,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("lumilio-server config init", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	profile := flags.String("profile", "", strings.Join(ProfileNames(true), " or "))
-	listen := flags.String("listen", "", "application listener (docker-http; defaults to :6680)")
+	listen := flags.String("listen", "", "application listener (docker-http, defaults to :6680; desktop-local, a loopback address, defaults to 127.0.0.1:6680)")
 	output := flags.String("output", "", "destination server.toml")
 	force := flags.Bool("force", false, "replace an existing output file")
 	stateDir := flags.String("state-dir", "", "application state path (uses the profile default when empty)")

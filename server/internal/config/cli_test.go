@@ -37,7 +37,7 @@ func TestEveryProfileBuildsAndLoads(t *testing.T) {
 
 func TestProfileNames(t *testing.T) {
 	got := strings.Join(ProfileNames(true), ",")
-	if got != "dev,docker-http,docker-caddy" {
+	if got != "dev,desktop-local,docker-http,docker-caddy" {
 		t.Fatalf("operator profiles = %s", got)
 	}
 	if len(ProfileNames(false)) != 5 {
@@ -59,7 +59,14 @@ func TestOperatorInputRules(t *testing.T) {
 		{ProfileDockerCaddy, ProfileInputs{}, true},
 		{ProfileDockerCaddy, ProfileInputs{Listen: ":6680"}, false},
 		{ProfileDockerCaddy, ProfileInputs{TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, false},
-		{ProfileDesktopLocal, ProfileInputs{}, false}, // not an operator profile
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m"}, true},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: "127.0.0.1:7000"}, true},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: "0.0.0.0:6680"}, false},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: ":6680"}, false},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, false},
+		{ProfileDesktopLocal, ProfileInputs{StorageDir: "/m"}, false},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s"}, false},
+		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m"}, false}, // not an operator profile
 		{"nope", ProfileInputs{}, false},
 	}
 	for _, c := range cases {
@@ -67,6 +74,25 @@ func TestOperatorInputRules(t *testing.T) {
 		if (err == nil) != c.accept {
 			t.Errorf("%s %+v: err=%v accept=%v", c.name, c.in, err, c.accept)
 		}
+	}
+}
+
+// desktop-local keeps everything in the directories it is given, on the port
+// it is given, and leaves multicast to the desktop app.
+func TestDesktopLocalManifest(t *testing.T) {
+	data, err := GenerateManifest(ProfileDesktopLocal, ProfileInputs{StateDir: "/app data/server", StorageDir: "/pictures", Listen: "127.0.0.1:7000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Parse("/", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Server.Listen != "127.0.0.1:7000" || cfg.Database.Path != "/app data/server/library.sqlite3" || cfg.Storage.Path != "/pictures" {
+		t.Errorf("listen %q, database %q, storage %q", cfg.Server.Listen, cfg.Database.Path, cfg.Storage.Path)
+	}
+	if cfg.Lumen.DiscoveryMDNSEnabled {
+		t.Error("mDNS is on")
 	}
 }
 
