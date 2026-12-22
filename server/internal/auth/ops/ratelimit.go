@@ -28,6 +28,7 @@ const (
 	ScopeMFAVerify      = "mfa_verify"
 	ScopeRefresh        = "refresh"
 	ScopeSecurityVerify = "security_verify"
+	ScopeRegister       = "register"
 )
 
 // books is the value of the limiter's cell: the two books and the table

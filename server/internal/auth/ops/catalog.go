@@ -30,7 +30,8 @@ type Catalog interface {
 	Passkeys(dl wait.Deadline, id auth.UserID) ([]store.Passkey, error)
 	PendingTOTP(dl wait.Deadline, user auth.UserID, token string, now time.Time) ([]byte, error)
 
-	Register(dl wait.Deadline, p store.Registration) (store.Registered, error)
+	Accounts(dl wait.Deadline) (int64, error)
+	RegisterPublic(dl wait.Deadline, p store.Registration) (store.Registered, error)
 	RecordLogin(dl wait.Deadline, id auth.UserID) (auth.User, error)
 	IssueToken(dl wait.Deadline, p store.Issue) (auth.TokenRow, error)
 	RevokeToken(dl wait.Deadline, token string) (bool, error)
@@ -105,8 +106,11 @@ func (c liveCatalog) PendingTOTP(dl wait.Deadline, user auth.UserID, token strin
 	return catalog.View(c.reader, c.view(dl), enrolments.Pending(user, token, now))
 }
 
-func (c liveCatalog) Register(dl wait.Deadline, p store.Registration) (store.Registered, error) {
-	return catalog.Transact(c.fg, c.write(dl), users.Register(p))
+func (c liveCatalog) Accounts(dl wait.Deadline) (int64, error) {
+	return catalog.View(c.reader, c.view(dl), users.Count())
+}
+func (c liveCatalog) RegisterPublic(dl wait.Deadline, p store.Registration) (store.Registered, error) {
+	return catalog.Transact(c.fg, c.write(dl), users.RegisterPublic(p))
 }
 func (c liveCatalog) RecordLogin(dl wait.Deadline, id auth.UserID) (auth.User, error) {
 	return catalog.Transact(c.fg, c.write(dl), users.RecordLogin(id))

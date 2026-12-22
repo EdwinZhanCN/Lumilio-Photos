@@ -345,6 +345,19 @@ func TestDecideRegister(t *testing.T) {
 	fromCell(t, err, ErrUserAlreadyExists, "user-account", "(none)", "Register")
 }
 
+// A registration anyone may send makes the first account and is the cell's
+// refusal afterwards.
+func TestDecidePublicRegister(t *testing.T) {
+	if s, err := DecidePublicRegister(0); err != nil || s != AcctActive {
+		t.Fatalf("first = %q %v", s, err)
+	}
+	s, err := DecidePublicRegister(1)
+	if s != "" {
+		t.Errorf("a refusal makes no row: %q", s)
+	}
+	fromCell(t, err, ErrRegistrationClosed, "user-account", "(none)", "Register")
+}
+
 // The `(none)` row of user-account: a target that names no row, a login of
 // an unknown name, an own change and a completion of a user no row has; and
 // the actor refusals before the target, in the order of amendment 509.

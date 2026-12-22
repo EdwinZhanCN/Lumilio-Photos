@@ -96,6 +96,17 @@ func DecideRegister(usernameTaken bool) (AcctState, error) {
 	return create(AcctTable, AcctNone, AcctRegister, nil)
 }
 
+// DecidePublicRegister is `(none)` x Register for a registration anyone may
+// send: ErrRegistrationClosed joined with the cell's refusal once the catalog
+// has an account, whatever name it asks for, so that the answer does not say
+// which names are taken. The first account is the administrator.
+func DecidePublicRegister(existingUsers int64) (AcctState, error) {
+	if existingUsers > 0 {
+		return create(AcctTable, AcctNone, AcctRegister, ErrRegistrationClosed)
+	}
+	return create(AcctTable, AcctNone, AcctRegister, nil)
+}
+
 // AccountColumns are the stored columns of a user-account state: is_active
 // and password_change_required.
 func AccountColumns(s AcctState) (active, passwordChangeRequired bool, err error) {

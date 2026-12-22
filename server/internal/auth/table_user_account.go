@@ -49,7 +49,7 @@ var AcctTable = table.New("user-account", acctStates, acctEvents,
 	table.Refuse[AcctState, AcctEvent](AcctNone, AcctOwnPasswordChange, "ErrUserNotFound"),
 	table.Refuse[AcctState, AcctEvent](AcctNone, AcctCompletePasswordChange, "ErrInvalidPasswordChangeToken: the update matches no row"),
 	table.Refuse[AcctState, AcctEvent](AcctNone, AcctDeleteUser, "not-applicable"),
-	table.Go(AcctNone, AcctRegister, AcctActive).OrRefuse("ErrUserAlreadyExists: a row has the username"),
+	table.Go(AcctNone, AcctRegister, AcctActive).OrRefuse("ErrRegistrationClosed: the catalog has an account ; ErrUserAlreadyExists: a row has the username"),
 	// active
 	table.Go(AcctActive, AcctAdminDisable, AcctDisabled).OrRefuse("ErrUserNotFound: no actor row ; ErrInsufficientPermissions ; ErrInvalidUsernameFormat ; ErrInvalidDisplayName ; ErrInvalidAvatarAsset ; ErrUserAlreadyExists"),
 	table.Refuse[AcctState, AcctEvent](AcctActive, AcctAdminDisableLastActiveAdmin, "ErrUserNotFound: no actor row ; ErrInsufficientPermissions ; ErrInvalidUsernameFormat ; ErrInvalidDisplayName ; ErrInvalidAvatarAsset ; ErrUserAlreadyExists ; ErrCannotDisableLastAdmin"),

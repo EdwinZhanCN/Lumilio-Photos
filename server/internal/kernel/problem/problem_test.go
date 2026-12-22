@@ -47,7 +47,7 @@ func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
 	}
 	wantUntyped := []Code{
 		CatalogBusy, BootstrapNotImplemented, OutOfScope, CloudCredentialNotFound,
-		AuthPasskeyNotFound, UserAvatarInvalid, StackOwnersDiffer, AlbumInvalid,
+		AuthPasskeyNotFound, AuthRegistrationClosed, UserAvatarInvalid, StackOwnersDiffer, AlbumInvalid,
 		BackupNameUnknown, BackupRestoreIDInvalid, EventAbsorbed, EventOperationFailed,
 		ShareEventAllTrashed, SearchRepositoryIDInvalid, PersonMergeIntoSelf, PersonMergeTargetUnknown,
 		SettingsLLMProviderUnsupported, SettingsLLMAgentIncomplete, BrowseEventFilterNoOwner,
@@ -133,6 +133,7 @@ func TestRecordedStatusesAndRetryAfter(t *testing.T) {
 		// settings cannot store is still the internal error.
 		CloudCredentialNotFound:        {404, RetryAfter{}},
 		AuthPasskeyNotFound:            {404, RetryAfter{}},
+		AuthRegistrationClosed:         {403, RetryAfter{}},
 		UserAvatarInvalid:              {400, RetryAfter{}},
 		StackOwnersDiffer:              {400, RetryAfter{}},
 		AlbumInvalid:                   {400, RetryAfter{}},
