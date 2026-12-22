@@ -1,6 +1,6 @@
 // Test fixture for the native map (NativeMap.test.tsx): MapView as the Map
 // page uses it, with what it reports written out.
-import { mount, signal, Text, View } from "nsh";
+import { mount, platform, signal, Text, View } from "nsh";
 import { Button } from "lumilio-ui";
 import { region } from "../src/lib/preferences";
 import { MapView, type MapPhoto, type MapRef, type MapSelection, type MapViewport } from "../src/platform/map";
@@ -29,6 +29,7 @@ function App() {
         onSelect={(next) => selection.set(next)}
         onOpen={(id) => opened.set(id)}
       />
+      <Text class="text-fg">{`os=${JSON.stringify(platform.os)}`}</Text>
       <Text class="text-fg">{`viewport=${JSON.stringify(viewport())}`}</Text>
       <Text class="text-fg">{`selection=${JSON.stringify(selection())}`}</Text>
       <Text class="text-fg">{`opened=${JSON.stringify(opened())}`}</Text>

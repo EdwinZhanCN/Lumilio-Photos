@@ -1,9 +1,12 @@
 // The map outside the web (src/platform/tile-map): its tiles, moves and
-// markers headless, against stubbed tile servers.
+// markers, against stubbed tile servers. With --target web MapView is the
+// host's Leaflet, which Places.test.tsx covers, so these have nothing to check.
 import { expect, open, test, type App } from "nsh/test";
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>';
 type Request = { url: string; headers: Record<string, string> };
+
+type Opened = { app: App; tiles: Request[] };
 
 async function openMap(answer: (request: Request) => object = () => ({ body: svg, headers: { "content-type": "image/svg+xml", "cache-control": "max-age=3600" } })) {
   const tiles: Request[] = [];
@@ -17,6 +20,7 @@ async function openMap(answer: (request: Request) => object = () => ({ body: svg
     height: 1000,
     network: { "GET https://tile.openstreetmap.org/*": route, "GET https://webrd0*": route },
   });
+  if (read(app, "os") === "web") return null;
   await app.waitUntil(() => viewport(app) !== null);
   return { app, tiles };
 }
@@ -30,13 +34,18 @@ const read = (app: App, name: string) =>
   );
 const viewport = (app: App) => read(app, "viewport") as { west: number; south: number; east: number; north: number; lat: number; lng: number; zoom: number } | null;
 
+function mapTest(name: string, body: (opened: Opened) => Promise<void>, answer?: Parameters<typeof openMap>[0]) {
+  test(name, async () => {
+    const opened = await openMap(answer);
+    if (opened) await body(opened);
+  });
+}
 const near = (a: number, b: number, within: number) => expect(Math.abs(a - b) < within).toBe(true);
 const settled = async (app: App, zoom: number) => {
   await app.waitUntil(() => viewport(app)!.zoom === zoom);
 };
 
-test("the map asks for the tiles it shows as the app, and names their source", async () => {
-  const { app, tiles } = await openMap();
+mapTest("the map asks for the tiles it shows as the app, and names their source", async ({ app, tiles }) => {
   await app.waitUntil(() => tiles.length >= 20);
   // 800 x 600 points at zoom 12, and one tile around.
   const urls = tiles.map((tile) => tile.url);
@@ -54,8 +63,7 @@ test("the map asks for the tiles it shows as the app, and names their source", a
   expect(app.openedUrls()).toEqual(["https://www.openstreetmap.org/copyright"]);
 });
 
-test("a drag moves the map, and its tiles follow", async () => {
-  const { app, tiles } = await openMap();
+mapTest("a drag moves the map, and its tiles follow", async ({ app, tiles }) => {
   const before = viewport(app)!;
   await app.waitUntil(() => tiles.length >= 20);
   const asked = tiles.length;
@@ -69,8 +77,7 @@ test("a drag moves the map, and its tiles follow", async () => {
   expect(tiles.length > asked).toBe(true);
 });
 
-test("the buttons, the wheel and a pinch end at whole zooms", async () => {
-  const { app } = await openMap();
+mapTest("the buttons, the wheel and a pinch end at whole zooms", async ({ app }) => {
   const before = viewport(app)!;
   await app.press("label:In");
   await settled(app, 13);
@@ -86,8 +93,7 @@ test("the buttons, the wheel and a pinch end at whole zooms", async () => {
   await settled(app, 12);
 });
 
-test("photographs cluster and select as on the web", async () => {
-  const { app } = await openMap();
+mapTest("photographs cluster and select as on the web", async ({ app }) => {
   await app.press("label:2 assets");
   await app.waitUntil(() => read(app, "selection") !== null);
   const picked = read(app, "selection") as { ids: string[]; south: number; east: number; lat: number };
@@ -108,8 +114,7 @@ test("photographs cluster and select as on the web", async () => {
   near(viewport(app)!.lat, 35.01165, 1e-3);
 });
 
-test("the app moves the map: a box fits, and the date line is no edge", async () => {
-  const { app, tiles } = await openMap();
+mapTest("the app moves the map: a box fits, and the date line is no edge", async ({ app, tiles }) => {
   await app.press("label:Fit");
   await settled(app, 14);
   near(viewport(app)!.lat, 34.99965, 1e-3);
@@ -125,8 +130,7 @@ test("the app moves the map: a box fits, and the date line is no edge", async ()
   near(viewport(app)!.lng, 179.9 + (200 / 2 ** 16) * 360 - 360, 0.01);
 });
 
-test("in China the map is Gaode's, and reports WGS-84 all the same", async () => {
-  const { app, tiles } = await openMap();
+mapTest("in China the map is Gaode's, and reports WGS-84 all the same", async ({ app, tiles }) => {
   tiles.length = 0;
   await app.press("label:China");
   await app.waitFor("label:高德地图");
@@ -136,9 +140,12 @@ test("in China the map is Gaode's, and reports WGS-84 all the same", async () =>
   near(viewport(app)!.lng, 135.76, 1e-3);
 });
 
-test("a tile that does not come leaves the map working", async () => {
-  const { app } = await openMap(() => ({ error: "offline" }));
-  await app.press("label:In");
-  await settled(app, 13);
-  expect(app.shows("label:tower.jpg")).toBe(true);
-});
+mapTest(
+  "a tile that does not come leaves the map working",
+  async ({ app }) => {
+    await app.press("label:In");
+    await settled(app, 13);
+    expect(app.shows("label:tower.jpg")).toBe(true);
+  },
+  () => ({ error: "offline" }),
+);
