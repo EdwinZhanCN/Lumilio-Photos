@@ -207,6 +207,56 @@ tasks:
         --label org.opencontainers.image.version="${VERSION:-dev}"
         ${IMAGE_BUILD_FLAGS:-} .
 
+  # The desktop app: the nsh client with lumilio-server beside its
+  # executable. The web client is embedded into that server first, so a
+  # browser on this computer gets the same version as the window. On macOS the
+  # app carries the Homebrew libraries the server loads, in Contents/Resources/
+  # lib; exiftool, ffmpeg and ffprobe stay Homebrew's.
+
+  desktop:package:
+    desc: Build the desktop app with its server into client/.nsh/desktop, signed ad hoc for this Mac (a Linux build is for tests only)
+    vars:
+      TARGET: '{{if eq OS "darwin"}}macos{{else}}linux{{end}}'
+      DIST: server/internal/webui/dist
+      OUT: '{{.ROOT_DIR}}/client/.nsh/desktop'
+      APP: '{{.OUT}}/Lumilio Photos{{if eq OS "darwin"}}.app{{end}}'
+      BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{end}}'
+      NSH_VERSION:
+        sh: sed -n 's/^ARG NSH_VERSION=v//p' Dockerfile
+    preconditions:
+      - sh: nsh --version 2>/dev/null | grep -qF "nsh {{.NSH_VERSION}} "
+        msg: 'Install nsh {{.NSH_VERSION}} first, the version the client is built with ("nsh --version" says which one is on PATH)'
+      - sh: pkg-config --exists vips libraw
+        msg: Install the server's build libraries first (on macOS brew install pkgconf vips libraw)
+      - sh: command -v exiftool >/dev/null && command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null
+        msg: Install the tools the server runs first (on macOS brew install exiftool ffmpeg)
+    cmds:
+      - task: client:install:ci
+      - cd client && nsh package --target web
+      # The bundle is build input only; dist/ goes back to its placeholder.
+      - defer: find {{.DIST}} -mindepth 1 ! -name .gitkeep -delete
+      - find {{.DIST}} -mindepth 1 ! -name .gitkeep -delete
+      - cp -R "client/.nsh/out/Lumilio Photos/." {{.DIST}}/
+      - task: server:build
+      - rm -rf client/.nsh/desktop
+      - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}"
+      - cp server/bin/lumilio-server "{{.BIN}}/lumilio-server"
+      - cmd: >-
+          go -C tools run ./dylibbundle
+          -modules "$(ls -d "$(pkg-config --variable=libdir vips)"/vips-modules-* | head -1)"
+          "{{.BIN}}/lumilio-server" "{{.APP}}/Contents/Resources/lib"
+        platforms: [darwin]
+      # Inside out: the server, then the app that holds it.
+      - cmd: codesign --force --sign - --identifier photos.lumilio.app.server "{{.BIN}}/lumilio-server"
+        platforms: [darwin]
+      - cmd: codesign --force --sign - "{{.APP}}"
+        platforms: [darwin]
+      - cmd: codesign --verify --deep --strict "{{.APP}}"
+        platforms: [darwin]
+      # The packaged server starts: every library it needs loads.
+      - '{ "{{.BIN}}/lumilio-server" config 2>&1 || true; } | grep -F "usage: lumilio-server config"'
+      - echo "{{.APP}}"
+
   # Release smoke: install an image the way the release bundle does, into
   # .local/release-smoke, and keep what it made. SUDO=sudo on runners where
   # the container's app user owns the bind mounts.

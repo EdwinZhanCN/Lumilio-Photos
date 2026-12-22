@@ -40,7 +40,7 @@ needs `exiftool`, `ffmpeg` and `ffprobe` (paths set in the manifest's `[tools]`)
 The server reads one TOML manifest and nothing else: no environment variables, no defaults, no file search.
 
 ```sh
-# write a manifest from a profile: dev, docker-http or docker-caddy
+# write a manifest from a profile: dev, desktop-local, docker-http or docker-caddy
 bin/lumilio-server config init --profile dev --state-dir ../state --storage-dir ../storage --output server.toml
 
 bin/lumilio-server config validate --config server.toml
