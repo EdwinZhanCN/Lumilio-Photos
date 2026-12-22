@@ -17,18 +17,21 @@ function App() {
   let map: MapRef | null = null;
   return (
     <View class="flex-1 bg-bg">
-      <MapView
-        testID="map"
-        class="h-150 w-200"
-        ref={(node) => (map = node)}
-        photos={kyoto}
-        view={{ lat: 35, lng: 135.76, zoom: 12 }}
-        selectable={selectable()}
-        selection={selection()}
-        onViewport={(next) => viewport.set(next)}
-        onSelect={(next) => selection.set(next)}
-        onOpen={(id) => opened.set(id)}
-      />
+      {/* A web test has no host page, and so no map to mount. */}
+      <If when={platform.os !== "web"}>
+        <MapView
+          testID="map"
+          class="h-150 w-200"
+          ref={(node) => (map = node)}
+          photos={kyoto}
+          view={{ lat: 35, lng: 135.76, zoom: 12 }}
+          selectable={selectable()}
+          selection={selection()}
+          onViewport={(next) => viewport.set(next)}
+          onSelect={(next) => selection.set(next)}
+          onOpen={(id) => opened.set(id)}
+        />
+      </If>
       <Text class="text-fg">{`os=${JSON.stringify(platform.os)}`}</Text>
       <Text class="text-fg">{`viewport=${JSON.stringify(viewport())}`}</Text>
       <Text class="text-fg">{`selection=${JSON.stringify(selection())}`}</Text>
