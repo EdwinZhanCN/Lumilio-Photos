@@ -66,6 +66,7 @@ impl LocalServer {
 fn config() -> Result<Config, String> {
     let app = std::env::current_exe().map_err(|error| error.to_string())?;
     let data = nsh_core::data_dir().ok_or("no data directory")?;
+    let resources = app.parent().and_then(|dir| dir.parent()).map(|contents| contents.join("Resources"));
     let user = std::env::home_dir().ok_or("no home directory")?;
     Ok(Config {
         program: app.with_file_name(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
@@ -73,5 +74,6 @@ fn config() -> Result<Config, String> {
         storage: user.join("Pictures").join("Lumilio Photos"),
         // Where Homebrew links exiftool, ffmpeg and ffprobe.
         tool_dirs: if cfg!(target_os = "macos") { ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into() } else { vec![] },
+        vips_home: resources.filter(|dir| dir.join("lib").is_dir()),
     })
 }

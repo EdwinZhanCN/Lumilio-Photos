@@ -37,6 +37,9 @@ pub struct Config {
     pub storage: PathBuf,
     /// Directories searched for exiftool, ffmpeg and ffprobe after `PATH`.
     pub tool_dirs: Vec<PathBuf>,
+    /// Holds `lib/`, with the libvips modules, when the app carries the
+    /// server's libraries.
+    pub vips_home: Option<PathBuf>,
 }
 
 #[derive(Debug)]
@@ -94,11 +97,10 @@ impl Server {
 
         let errors = config.home.join("server.stderr.log");
         let stderr = fs::File::create(&errors).map_err(io_error(errors.display()))?;
-        let child = Command::new(&config.program)
+        let child = program(config)
             .arg("--config")
             .arg(&manifest)
             .arg("--exit-on-stdin-close")
-            .env("PATH", search_path(&config.tool_dirs))
             .stdin(Stdio::piped())
             // The server writes its own log files under `home`.
             .stdout(Stdio::null())
@@ -161,8 +163,19 @@ impl Server {
     }
 }
 
+fn program(config: &Config) -> Command {
+    let mut command = Command::new(&config.program);
+    command.env("PATH", search_path(&config.tool_dirs));
+    // libvips would otherwise load the modules of the installation it was
+    // built in, and with them a second copy of itself.
+    if let Some(home) = &config.vips_home {
+        command.env("VIPSHOME", home);
+    }
+    command
+}
+
 fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Error> {
-    let output = Command::new(&config.program)
+    let output = program(config)
         .args(["config", "init", "--profile", "desktop-local", "--force", "--listen"])
         .arg(format!("127.0.0.1:{port}"))
         .arg("--state-dir")
@@ -259,7 +272,7 @@ mod tests {
             let program = self.0.join("lumilio-server");
             fs::write(&program, format!("#!/bin/sh\nif [ \"$1\" = config ]; then\n{init}\nexit\nfi\n{run}\n")).unwrap();
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![] }
+            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![], vips_home: None }
         }
     }
 
@@ -318,6 +331,16 @@ mod tests {
             Err(other) => panic!("{other}"),
             Ok(_) => panic!("started"),
         }
+    }
+
+    #[test]
+    fn the_program_gets_the_tools_and_the_modules() {
+        let dir = Dir::new();
+        let mut config = dir.config("echo \"$PATH $VIPSHOME\" >&2; exit 2", "");
+        config.tool_dirs = vec!["/tools".into()];
+        config.vips_home = Some("/app/Resources".into());
+        let error = Server::start(&config, &GO_ON).err().expect("refused").to_string();
+        assert!(error.ends_with(":/tools /app/Resources"), "{error}");
     }
 
     #[test]
