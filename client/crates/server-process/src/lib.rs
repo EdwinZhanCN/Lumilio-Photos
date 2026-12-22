@@ -1,0 +1,356 @@
+//! `lumilio-server` as a child process: write its manifest, start it, wait
+//! until it answers, stop it. The server ends when its standard input
+//! closes, so it never outlives this process, even one that is killed. Every
+//! function blocks; a caller with a UI runs them on a thread of its own.
+use std::{
+    fmt, fs,
+    io::{self, Read, Write},
+    net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream},
+    path::{Path, PathBuf},
+    process::{Child, Command, ExitStatus, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
+    thread::sleep,
+    time::{Duration, Instant},
+};
+
+/// The port a browser finds the server on, unless something else has it.
+pub const DEFAULT_PORT: u16 = 6680;
+/// The ports tried after the default one, in order.
+const FALLBACK_PORTS: u16 = 20;
+const POLL: Duration = Duration::from_millis(50);
+/// A server whose app was killed needs a moment to release the port.
+const PORT_RELEASE: Duration = Duration::from_secs(2);
+const READY: Duration = Duration::from_secs(60);
+/// Longer than the server's own shutdown deadline (10 s).
+const STOP: Duration = Duration::from_secs(15);
+const PROBE: Duration = Duration::from_secs(1);
+/// The end of the server's error output shown when it fails to start.
+const ERROR_TAIL: usize = 2000;
+
+/// Where the server's program and files are.
+pub struct Config {
+    /// The `lumilio-server` program.
+    pub program: PathBuf,
+    /// Holds the manifest, the server's state and its error output.
+    pub home: PathBuf,
+    /// The Default Storage Location: originals.
+    pub storage: PathBuf,
+    /// Directories searched for exiftool, ffmpeg and ffprobe after `PATH`.
+    pub tool_dirs: Vec<PathBuf>,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    /// No free loopback port.
+    NoPort,
+    /// `config init` refused; its message.
+    Manifest(String),
+    /// The program or a file it needs could not be used.
+    Io { what: String, error: io::Error },
+    /// The server ended before it was ready; the end of its error output.
+    Exited { status: ExitStatus, output: String },
+    /// The server did not answer in time.
+    TimedOut,
+    /// The caller gave up waiting.
+    Cancelled,
+}
+
+impl std::error::Error for Error {}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoPort => write!(f, "no free port from {DEFAULT_PORT} to {}", DEFAULT_PORT + FALLBACK_PORTS),
+            Self::Manifest(message) => write!(f, "config init: {message}"),
+            Self::Io { what, error } => write!(f, "{what}: {error}"),
+            Self::Exited { status, output } if output.is_empty() => write!(f, "lumilio-server ended: {status}"),
+            Self::Exited { status, output } => write!(f, "lumilio-server ended: {status}\n{output}"),
+            Self::TimedOut => write!(f, "lumilio-server was not ready after {} s", READY.as_secs()),
+            Self::Cancelled => write!(f, "cancelled"),
+        }
+    }
+}
+
+fn io_error(what: impl fmt::Display) -> impl FnOnce(io::Error) -> Error {
+    let what = what.to_string();
+    move |error| Error::Io { what, error }
+}
+
+/// A running server. Dropping it closes its standard input, which stops it;
+/// [`Server::stop`] also waits.
+pub struct Server {
+    child: Child,
+    port: u16,
+}
+
+impl Server {
+    /// Writes the manifest, starts the server and waits until it is ready or
+    /// `cancelled` is set.
+    pub fn start(config: &Config, cancelled: &AtomicBool) -> Result<Self, Error> {
+        fs::create_dir_all(&config.home).map_err(io_error(config.home.display()))?;
+        let port = free_port(DEFAULT_PORT, FALLBACK_PORTS, PORT_RELEASE).ok_or(Error::NoPort)?;
+        let manifest = config.home.join("server.toml");
+        write_manifest(config, port, &manifest)?;
+
+        let errors = config.home.join("server.stderr.log");
+        let stderr = fs::File::create(&errors).map_err(io_error(errors.display()))?;
+        let child = Command::new(&config.program)
+            .arg("--config")
+            .arg(&manifest)
+            .arg("--exit-on-stdin-close")
+            .env("PATH", search_path(&config.tool_dirs))
+            .stdin(Stdio::piped())
+            // The server writes its own log files under `home`.
+            .stdout(Stdio::null())
+            .stderr(stderr)
+            .spawn()
+            .map_err(io_error(config.program.display()))?;
+        let mut server = Self { child, port };
+        match server.wait_ready(&errors, cancelled) {
+            Ok(()) => Ok(server),
+            Err(error) => {
+                server.stop();
+                Err(error)
+            }
+        }
+    }
+
+    /// The loopback port the server listens on.
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// Whether the server still runs.
+    pub fn is_running(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn wait_ready(&mut self, errors: &Path, cancelled: &AtomicBool) -> Result<(), Error> {
+        let deadline = Instant::now() + READY;
+        loop {
+            if let Some(status) = self.child.try_wait().map_err(io_error("lumilio-server"))? {
+                return Err(Error::Exited { status, output: tail(errors) });
+            }
+            if is_ready(self.port) {
+                return Ok(());
+            }
+            if cancelled.load(Ordering::Relaxed) {
+                return Err(Error::Cancelled);
+            }
+            if Instant::now() >= deadline {
+                return Err(Error::TimedOut);
+            }
+            sleep(POLL);
+        }
+    }
+
+    /// Asks the server to end, waits for it, and kills it only when it does
+    /// not end in time. Returns whether it ended by itself.
+    pub fn stop(mut self) -> bool {
+        drop(self.child.stdin.take());
+        let deadline = Instant::now() + STOP;
+        while Instant::now() < deadline {
+            if !self.is_running() {
+                return true;
+            }
+            sleep(POLL);
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        false
+    }
+}
+
+fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Error> {
+    let output = Command::new(&config.program)
+        .args(["config", "init", "--profile", "desktop-local", "--force", "--listen"])
+        .arg(format!("127.0.0.1:{port}"))
+        .arg("--state-dir")
+        .arg(config.home.join("state"))
+        .arg("--storage-dir")
+        .arg(&config.storage)
+        .arg("--output")
+        .arg(manifest)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(io_error(config.program.display()))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    Err(Error::Manifest(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
+}
+
+/// This process's `PATH`, then `extra`. An app opened from the Finder has a
+/// `PATH` without the package managers' directories.
+fn search_path(extra: &[PathBuf]) -> std::ffi::OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::env::split_paths(&path).chain(extra.iter().cloned());
+    std::env::join_paths(dirs).unwrap_or(path)
+}
+
+/// The first port from `first` nothing listens on. `first` gets `patience`
+/// to become free.
+fn free_port(first: u16, more: u16, patience: Duration) -> Option<u16> {
+    let deadline = Instant::now() + patience;
+    loop {
+        if is_free(first) {
+            return Some(first);
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+        sleep(POLL);
+    }
+    (first + 1..=first + more).find(|&port| is_free(port))
+}
+
+/// Whether `localhost:port` reaches nothing and can be listened on. A bind
+/// alone does not tell: macOS lets a loopback listener share the port of one
+/// on every address, and a browser may try IPv6 first.
+fn is_free(port: u16) -> bool {
+    let answers = |address: SocketAddr| TcpStream::connect_timeout(&address, PROBE).is_ok();
+    !answers((Ipv4Addr::LOCALHOST, port).into())
+        && !answers((Ipv6Addr::LOCALHOST, port).into())
+        && TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
+}
+
+/// Whether the server on `port` answers its readiness route with 200.
+fn is_ready(port: u16) -> bool {
+    let ask = || -> io::Result<bool> {
+        let mut stream = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, port).into(), PROBE)?;
+        stream.set_read_timeout(Some(PROBE))?;
+        stream.set_write_timeout(Some(PROBE))?;
+        write!(stream, "GET /api/v1/health/ready HTTP/1.1\r\nHost: localhost:{port}\r\nConnection: close\r\n\r\n")?;
+        let mut status = [0; 12];
+        stream.read_exact(&mut status)?;
+        Ok(status.starts_with(b"HTTP/1.") && status.ends_with(b" 200"))
+    };
+    ask().unwrap_or(false)
+}
+
+fn tail(path: &Path) -> String {
+    let text = fs::read(path).map(|bytes| String::from_utf8_lossy(&bytes).trim().to_owned()).unwrap_or_default();
+    let start = text.ceil_char_boundary(text.len().saturating_sub(ERROR_TAIL));
+    text[start..].to_owned()
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::{os::unix::fs::PermissionsExt, sync::atomic::AtomicU32};
+
+    static GO_ON: AtomicBool = AtomicBool::new(false);
+
+    /// A directory of its own for one test, removed with it.
+    struct Dir(PathBuf);
+
+    impl Dir {
+        fn new() -> Self {
+            static NEXT: AtomicU32 = AtomicU32::new(0);
+            let name = format!("server-process-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+            let path = std::env::temp_dir().join(name);
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        /// A stand-in for `lumilio-server`: `init` and `run` are shell
+        /// commands for `config init` and for the server itself.
+        fn config(&self, init: &str, run: &str) -> Config {
+            let program = self.0.join("lumilio-server");
+            fs::write(&program, format!("#!/bin/sh\nif [ \"$1\" = config ]; then\n{init}\nexit\nfi\n{run}\n")).unwrap();
+            fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![] }
+        }
+    }
+
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn spawn(program: &Path) -> Server {
+        let child = Command::new(program).stdin(Stdio::piped()).spawn().unwrap();
+        Server { child, port: 0 }
+    }
+
+    #[test]
+    fn stop_closes_the_lifeline_and_waits() {
+        let dir = Dir::new();
+        let ended = dir.0.join("ended");
+        let config = dir.config("", &format!("cat > /dev/null; touch '{}'", ended.display()));
+        assert!(spawn(&config.program).stop());
+        assert!(ended.exists(), "the program ran to its end");
+    }
+
+    #[test]
+    fn an_early_exit_reports_the_error_output() {
+        let dir = Dir::new();
+        let config = dir.config("", "echo 'startup failure: catalog_locked' >&2; exit 1");
+        match Server::start(&config, &GO_ON) {
+            Err(Error::Exited { status, output }) => {
+                assert_eq!(status.code(), Some(1));
+                assert_eq!(output, "startup failure: catalog_locked");
+            }
+            Err(other) => panic!("{other}"),
+            Ok(_) => panic!("started"),
+        }
+    }
+
+    #[test]
+    fn a_cancelled_start_stops_the_server() {
+        let dir = Dir::new();
+        let ended = dir.0.join("ended");
+        let config = dir.config("", &format!("cat > /dev/null; touch '{}'", ended.display()));
+        match Server::start(&config, &AtomicBool::new(true)) {
+            Err(Error::Cancelled) => assert!(ended.exists()),
+            Err(other) => panic!("{other}"),
+            Ok(_) => panic!("started"),
+        }
+    }
+
+    #[test]
+    fn a_refused_manifest_reports_the_reason() {
+        let dir = Dir::new();
+        let config = dir.config("echo 'too new' >&2; exit 2", "exit 0");
+        match Server::start(&config, &GO_ON) {
+            Err(Error::Manifest(message)) => assert_eq!(message, "too new"),
+            Err(other) => panic!("{other}"),
+            Ok(_) => panic!("started"),
+        }
+    }
+
+    #[test]
+    fn a_missing_program_is_named() {
+        let dir = Dir::new();
+        let mut config = dir.config("", "");
+        config.program = dir.0.join("absent");
+        let error = Server::start(&config, &GO_ON).err().expect("no program").to_string();
+        assert!(error.contains("absent"), "{error}");
+    }
+
+    #[test]
+    fn a_taken_port_is_passed_over() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let taken = listener.local_addr().unwrap().port();
+        assert!(!is_free(taken));
+        let port = free_port(taken, 20, Duration::ZERO).expect("a free port after it");
+        assert!(port > taken);
+    }
+
+    #[test]
+    fn only_a_200_is_ready() {
+        for (answer, ready) in [("HTTP/1.1 200 OK\r\n\r\n", true), ("HTTP/1.1 503 Service Unavailable\r\n\r\n", false), ("HTTP", false)] {
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let server = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = [0; 512];
+                let _ = stream.read(&mut request).unwrap();
+                stream.write_all(answer.as_bytes()).unwrap();
+            });
+            assert_eq!(is_ready(port), ready, "{answer:?}");
+            server.join().unwrap();
+        }
+    }
+}
