@@ -5,6 +5,20 @@
   "build": 1,
   "entry": "app/App.tsx",
   "theme": "theme.json",
+  "singleInstance": true,
+  "application": {
+    "quitMode": "explicit"
+  },
+  "window": {
+    "defaultSize": {
+      "width": 1280,
+      "height": 800
+    },
+    "minSize": {
+      "width": 720,
+      "height": 480
+    }
+  },
   "capabilities": {
     "host": [
       "location.availability",
@@ -39,7 +53,26 @@
         "mailto"
       ]
     },
-    "audio": true
+    "audio": true,
+    "application": true,
+    "windows": {
+      "kinds": [
+        "normal"
+      ]
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "NSAppTransportSecurity": {
+        "NSAllowsArbitraryLoads": true
+      },
+      "NSLocalNetworkUsageDescription": "Lumilio Photos connects to a Lumilio Server on your network."
+    },
+    "infoPlistStrings": {
+      "zh-Hans": {
+        "NSLocalNetworkUsageDescription": "流明集需要连接你网络中的 Lumilio 服务器。"
+      }
+    }
   },
   "web": {
     "base": "/",
@@ -55,6 +88,14 @@
     },
     "lumilio-timeline": {
       "path": "ext/lumilio-timeline"
+    },
+    "lumilio-desktop": {
+      "path": "ext/lumilio-desktop",
+      "targets": [
+        "macos",
+        "windows",
+        "linux"
+      ]
     }
   }
 }
