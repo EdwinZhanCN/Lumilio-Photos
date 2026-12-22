@@ -35,6 +35,10 @@ impl LocalServer {
     pub async fn start() -> Result<u32, String> {
         let config = config()?;
         blocking(move || {
+            // The server makes its Storage Location, not the folder around it.
+            if let Some(pictures) = config.storage.parent() {
+                std::fs::create_dir_all(pictures).map_err(|error| format!("{}: {error}", pictures.display()))?;
+            }
             let mut slot = server();
             if let Some(running) = slot.as_mut()
                 && running.is_running()
