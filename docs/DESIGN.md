@@ -411,6 +411,19 @@ opacity change or nothing.
   Repository.
 - New navigation labels (Processing, Favourites, Insights) are registered in
   the terminology registry before they ship.
+- **The desktop app is a library app, not a service.** Its window is the
+  app, and the Server on this computer is how it works. Closing follows each
+  platform: on macOS the window hides and the app keeps running, as Photos
+  does, and the Dock shows that and brings the window back; on Windows and
+  Linux closing quits, unless the Server is shared. Quitting, from any menu,
+  key or the Dock, stops this computer's Server first and leaves no process
+  behind.
+- **The tray belongs to a shared Server.** The tray icon (on macOS, the menu
+  bar's) appears only while this computer's Server is shared on the network:
+  it says so and where, opens the window and the library in a browser, stops
+  sharing, and quits. While the Server is shared, closing the window on
+  Windows and Linux leaves the app in the tray, and says so the first time.
+  Connected to another Server, the app has no tray.
 
 ## 6. Pages
 
