@@ -34,7 +34,7 @@ async function copy() {
   </ul>
   <div class="links">
     <a class="go" href="https://github.com/EdwinZhanCN/Lumilio-Photos" target="_blank" rel="noreferrer">在 GitHub 上看源码</a>
-    <a href="/zh-cn/user-manual/introduction/">用户手册</a>
+    <a href="/zh-cn/user-manual/">用户手册</a>
     <a href="/">English</a>
   </div>
 </template>

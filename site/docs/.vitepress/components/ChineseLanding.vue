@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
         <LumiArt v-if="tile.id === 'lumi'" class="art" :inside="lumiWindow" />
         <component :is="art[tile.id]" v-else class="art" />
       </a>
-      <a class="manual at-icon" href="/zh-cn/user-manual/introduction/"><img src="/logo.png" alt="" />用户手册</a>
+      <a class="manual at-icon" href="/zh-cn/user-manual/"><img src="/logo.png" alt="" />用户手册</a>
       <div v-show="runnerShown" ref="runnerBox" class="runner" :style="{ width: `${width}px` }"><LumiSprite :pose="pose" /></div>
     </main>
 
