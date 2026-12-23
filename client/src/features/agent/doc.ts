@@ -14,7 +14,9 @@
  * surfaces are drawn by `lumilio-ui/agent` with copy from
  * {@link LumilioAgentStrings}: the {@link Island} is its Search / Agent Island
  * and the {@link AgentPanel} its AgentComposer, AgentSteps and ApprovalCard.
- * {@link islandTrace} reads a turn as the steps both draw. Both show the
+ * {@link islandTrace} reads a turn as the steps both draw. Each shows Lumi,
+ * posed by what the Agent is doing; {@link turnSucceeded} says which runs it
+ * celebrates. Both show the
  * answer as Markdown (AgentMarkdown, on TextView), formatted as it streams;
  * {@link openReplyLink} opens a link's app path through the Shell's
  * navigation and a web page outside the app. Both composers
@@ -64,7 +66,7 @@ import type { AgentPanel } from "./Panel";
 import type { Island } from "./Island";
 import type { agentAvailable, availability, loadMentionCandidates, modeOptions } from "./composer";
 import type { LumilioAgentStrings } from "./strings";
-import type { islandTrace } from "./trace";
+import type { islandTrace, turnSucceeded } from "./trace";
 import type { PinboardPage } from "./PinboardPage";
 import type { TurnView } from "./TurnView";
 import type { createMentionSources } from "./mentionSources";

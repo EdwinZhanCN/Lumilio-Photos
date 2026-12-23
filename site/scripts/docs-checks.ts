@@ -11,6 +11,8 @@
  * 4. Only published presets are documented (minimal, basic, brave, custom).
  * 5. Internal markdown links resolve to existing files, and fragments
  *    resolve to existing heading slugs.
+ * 6. The rounded heading font has every character of the headings set in it, so
+ *    that no heading mixes two faces. `scripts/heading-font.py` cuts a new one.
  *
  * Internal engineering docs under `internal/**` are excluded from the public
  * build and therefore from these checks.
@@ -42,6 +44,8 @@ const KEY_PAIRS: [string, string][] = [
   ['en/user-manual/features/agent.md', 'zh-cn/user-manual/features/agent.md'],
   ['en/user-manual/features/lumen-intelligence.md', 'zh-cn/user-manual/features/lumen-intelligence.md'],
 ]
+
+const HEADING_FONT = new Set(readFileSync(resolve(root, '..', 'scripts', 'heading-font.txt'), 'utf8'))
 
 const errors: string[] = []
 
@@ -163,6 +167,15 @@ function checkFile(file: string) {
   }
 }
 
+// 6. h1 to h3 are set in the rounded font; inline code in them is not.
+function checkHeadings(file: string) {
+  const text = readFileSync(file, 'utf8').replace(/^```.*?^```/gms, '')
+  for (const [, heading] of text.matchAll(/^#{1,3} (.+)$/gm)) {
+    const missing = [...heading.replace(/`[^`]*`/g, '')].filter((c) => !HEADING_FONT.has(c))
+    if (missing.length) fail(`${relative(root, file)}: 标题字体缺字 “${missing.join('')}” → 运行 scripts/heading-font.py`)
+  }
+}
+
 // Bilingual parity.
 for (const [en, zh] of KEY_PAIRS) {
   for (const [path, lang] of [[en, 'en'], [zh, 'zh-cn']] as const) {
@@ -172,7 +185,10 @@ for (const [en, zh] of KEY_PAIRS) {
   }
 }
 
-for (const file of walk(root)) checkFile(file)
+for (const file of walk(root)) {
+  checkFile(file)
+  checkHeadings(file)
+}
 
 if (errors.length) {
   console.error(`docs-checks: ${errors.length} error(s)`)

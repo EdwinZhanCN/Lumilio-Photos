@@ -35,7 +35,8 @@ Anyone can check a screen against these without design training.
 2. **The person's media are the only pictures.** Photographs, video frames,
    and album artwork. No illustrations, gradients, 3D objects, decorative
    charts, or icon tiles. A tile, cover, or hero shows the person's media or
-   it does not exist.
+   it does not exist. The one exception is Lumi, who stands for Lumilio Agent
+   (section 3).
 3. **Orange means "here".** The accent marks the selected item, the focused
    control, the active navigation entry, and work in progress. It is never a
    background, a heading colour, or a decoration. Primary buttons are ink,
@@ -162,15 +163,48 @@ page": a status page may be alive when its liveliness is the status.
 
 | The island | asking Lumi Agent from the top bar | The search field and the agent's prompt are one surface. Turning the agent on, the pill keeps its place; asking, its rim carries a light round the border while the agent works and breathes amber while an approval waits, and it opens on a spring into the steps of the run, each a pill that grows into its card. The panel's composer, steps, and approval card are built from the same parts, so a run looks the same wherever it is watched. |
 
-Kept as small marks: the colour-fan logo (sidebar, sign-in, public shares;
-the only multi-colour element), the AI grease pencil (static, turning
-only while the agent works), and the expanded music player (a background taken from
-the artwork, with a contrast guard).
+Kept as small marks: the colour-fan logo (sidebar, sign-in, public shares),
+Lumi (below), and the expanded music player (a background taken from
+the artwork, with a contrast guard). The logo and Lumi are the only
+multi-colour elements.
 
 Each moment plays once per event. None loops, and under reduced motion each
 becomes an opacity change or nothing. A moment may run longer than the
 motion tokens when the movement itself is the information, as an arrival on
 the map is.
+
+#### Lumi
+
+Lumi is a pixel rabbit and the face of Lumilio Agent: the one place where the
+interface is lively for its own sake. The Agent is the only thing here that
+answers back, so it may have a character. Nothing else does.
+
+- **Where.** In colour in two places, the island's leading slot and the
+  Agent panel's header, one Lumi in each. Everywhere else the Agent is a noun
+  like any other and takes the tier-one `ai` icon, which is Lumi's silhouette:
+  the answer step, the viewer's Ask button, Settings. Lumi never stands on or
+  beside a photograph, in an empty state, or in a page.
+- **The pose is the state.** It changes when the Agent does and at no other
+  time.
+
+  | The Agent | Pose |
+  | --- | --- |
+  | is ready | idle |
+  | is listening for a prompt in the island | curious, one ear tipped |
+  | is working | jumping, until the run ends |
+  | waits for an approval | surprised, with one hop |
+  | has just done what was asked | happy, with two hops, for 1.6 s; then idle, or curious in the island |
+  | cannot be used | asleep |
+
+  A run that was stopped, refused, or failed is not celebrated, and neither is
+  one that ended earlier. The words beside Lumi always say the state too.
+- **How it is drawn.** A 12 by 12 grid at 2 px a cell, so 24 px, and only ever
+  a whole number of pixels a cell. The colours are the artwork's own and are
+  the same in both themes: an off-white body, dark eyes, a pink nose. A 1 px
+  outline in the eyes' colour holds the body on a light surface and disappears
+  into a dark one. No tile, circle, or shadow sits behind it.
+- **How it moves.** A hop is one cell high and has no frames between: Lumi is
+  on the ground or off it. Under reduced motion only the pose changes.
 
 Everything else that exists today for visual interest is retired
 (section 7).
@@ -260,7 +294,7 @@ Two tiers, split by what the icon stands for.
 | | Tier one | Tier two |
 | --- | --- | --- |
 | Stands for | a noun of the product: a place you go or a kind of thing you keep | a verb or a control |
-| Examples | Assets, Events, People, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumi Intelligence, Repository, Storage Location, the asset types, the four capabilities, the AI glyph | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
+| Examples | Assets, Events, People, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumi Intelligence, Repository, Storage Location, the asset types, the four capabilities, Lumi Agent | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
 | Drawn | by this project, in the layered style: filled rounded silhouettes on a 16-unit grid, two or three translucent planes and an inset rim, no strokes | Lucide line icons, 1.75 stroke |
 | Appears | navigation, section and row labels in Ledgers, kind badges, one per empty state | inside buttons and menus |
 | Sizes | 16 px, and 32 px for an empty state; whole multiples only, so edges stay sharp | 16 px |
@@ -277,6 +311,9 @@ Two tiers, split by what the icon stands for.
   button's action icon and a verb is never drawn in the layered style. A
   favourite toggle is a verb (a Lucide heart that fills); the Favourites
   entry is a noun.
+- **The `ai` icon is Lumi in one colour**: the idle pose of section 3, a unit a
+  cell, drawn square instead of rounded, with the eyes cut out. Its body is at
+  full strength, because a 1 px eye is lost in a translucent plane.
 - **The set is closed and small**, about thirty. A new noun earns an icon
   only when it gains a place in navigation or a kind badge. Everything else
   is a word.
@@ -369,8 +406,8 @@ opacity change or nothing.
 - Every state is readable without the motion. The motion only confirms it.
 - Feedback on a control never runs longer than 240 ms. An icon gesture may
   run to 800 ms because nothing waits on it. Nothing repeats, except a
-  spinner on a control that is waiting and the AI glyph while the agent
-  works.
+  spinner on a control that is waiting, and Lumi and the island's rim while
+  the agent works.
 
 ## 5. Shell and navigation
 
@@ -482,7 +519,7 @@ Phase 6 reaches them.
 | --- | --- | --- | --- |
 | Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `canvas`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
 | Upload | — | rebuild | Not a page. Dropping files anywhere starts the upload at once to the Repository used last, with Pause and Stop in the tray instead of a confirmation; the top-bar button opens a dialog for choosing the Repository and files deliberately. Progress lives in a tray at the bottom right that survives navigation and holds every running job. Its detailed view is modelled on the Windows file copy dialog: one graph, 72 px high, that is both the progress bar and the speed record. It fills from left to right as the job completes, its height at each point is the throughput at that moment, in the accent while running; a hairline across it marks the speed now, labelled ("131 MB a second"). Beneath it a definition list gives the file being sent, a rounded time left ("about 40 seconds", never a ticking countdown), and what is left to send in files and size; then a line saying how many files were already here and were not sent; then an attention row with Retry only when something failed. Text changes at most twice a second and nothing scrolls. The collapsed view is one line: percent complete, a plain bar, Pause, Stop. Finished, the graph stays in grey as the record of the transfer under a sentence with the count and the elapsed time ("5,000 files uploaded in 58 seconds."). The browser makes no thumbnails. History is in Processing. |
-| Lumi Agent | — | rebuild | A right-edge drawer, 400 px, resizable and maximisable, opened from the island and the asset viewer without changing the main view's width. Header: the AI glyph, "Lumi Agent", state. Results render inline and can be pinned to Pinboard from the island or the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
+| Lumi Agent | — | rebuild | A right-edge drawer, 400 px, resizable and maximisable, opened from the island and the asset viewer without changing the main view's width. Header: Lumi, "Lumi Agent", state. Results render inline and can be pinned to Pinboard from the island or the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
 | Notifications | Ledger | rebuild | A popover of rows (what happened, when, one action), newest first, with "See all" opening Processing. |
 
 ### Settings and administration
@@ -521,7 +558,7 @@ the product's nouns, and with nothing otherwise.
 | The Home board and its statistics rings | The timeline is the home; a customisable board is a power-user feature few people configure, and the rings encode quantity as angle in four hues. |
 | Gradient icon tiles (Utilities, Places, empty collections) | Rule 2. A tile without a photograph carries a single word in a large box. |
 | Cover scrims, stacked-paper album covers, hover zoom, 28 px radii | They alter or obscure the photograph. |
-| The large pyramid, the pulsing live dot, looping entrance effects | Rule 5. The glyph stays, static. |
+| The large pyramid, the pulsing live dot, looping entrance effects | Rule 5. |
 | The stock theme gallery | Section 4. |
 | Blue and purple in controls and badges | Rule 3. |
 | Dashed empty-state boxes with icon tiles | One empty state everywhere: optionally one tier-one icon, a title, one sentence, at most one action, left-aligned in the content column. |
@@ -543,14 +580,14 @@ the product's nouns, and with nothing otherwise.
 ## 9. Before calling a screen done
 
 - It is one grammar, and you can say which.
-- Hide the media: what is left is neutral, with orange only on the
+- Hide the media and Lumi: what is left is neutral, with orange only on the
   selected, focused, or active thing.
 - A status page answers "does anything need me?" in its first sentence.
 - Loading, empty, filtered-empty, and error are each designed, and no
   control changes size while it waits.
 - Every size, colour, radius, and duration is a token from section 4.
 - Nouns carry layered icons in one colour; verbs carry line icons; nothing
-  else is an icon.
+  else is an icon. Lumi stands only for Lumilio Agent.
 - Everything you touched answered, once, and nothing else moved.
 - It reads correctly in Light and Dark, in English and Chinese, at 1280 px
   and at 390 px.

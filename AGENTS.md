@@ -40,9 +40,10 @@ tool or agent that made it (no `claude/`, `codex/` or similar).
   [e2e/README.md](e2e/README.md) has its slices and locator rules.
 - `deploy/`: the Linux Compose deployment and the image's entrypoint;
   `Dockerfile` at the root builds the image.
-- `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`) and
-  the Chinese landing page (`site/docs/.vitepress/components`). The manual is
-  frozen: a change leaves it alone. No gate here builds or checks `site/`.
+- `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`), its
+  theme (`site/docs/.vitepress/theme`) and the Chinese landing page
+  (`site/docs/.vitepress/components`). The manual's text is frozen: a change
+  leaves it alone. No gate here builds or checks `site/`.
 - `docs/`: engineering notes (not part of the site build).
 
 ## Before a change

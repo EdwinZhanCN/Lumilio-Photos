@@ -120,6 +120,59 @@ test("a turn streams in the island, settles folded, expands, and continues in th
   expect(bodies[3]).toBe(bodies[2]);
 });
 
+// DESIGN.md "Lumi": the pose is the Agent's state, and only a run that
+// succeeds while it is watched is celebrated, once.
+test("Lumi's pose follows the run in the island and the panel", async () => {
+  let sent = 0;
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 900,
+    network: {
+      ...signedIn,
+      [`POST ${base}/api/v1/agent/chat`]: () => {
+        sent++;
+        if (sent === 2) return sse([["error", { message: "offline" }]]);
+        const start = sse([
+          ["session_info", { run_id: run, thread_id: "th1" }],
+          ["run_status", { run_id: run, status: "running" }],
+          ["message", { output: "Found" }],
+        ]);
+        const end = sse([
+          ["message", { output: " them." }],
+          ["run_status", { run_id: run, status: "completed" }],
+          ["done", {}],
+        ]);
+        return { ...start, parts: [{ delay: 1000, body: end.body }] };
+      },
+    },
+  });
+  const pose = (name: string) => app.waitFor(`id:lumi-${name}`);
+  await pose("idle");
+  await app.press("label:Ask Lumilio");
+  await pose("curious");
+  await app.type("label:Ask Lumilio", "find them");
+  await app.press("label:Send");
+  await pose("jump");
+  await pose("happy");
+  await pose("curious");
+  // Turning the Agent off and on again is not another success.
+  await app.press("label:Back to search");
+  await pose("idle");
+  await app.press("label:Ask Lumilio");
+  expect(app.count("id:lumi-happy")).toBe(0);
+  await pose("curious");
+  await app.press("label:Show the steps");
+  await app.press("label:Open in the Agent panel");
+  await pose("idle");
+  // A failed run is not celebrated.
+  await app.type("label:Message to Lumilio Agent", "again");
+  await app.press("label:Send");
+  await app.waitFor("label:Retry");
+  expect(app.count("id:lumi-happy")).toBe(0);
+  expect(app.count("id:lumi-idle")).toBe(1);
+});
+
 test("a paused action waits for Confirm, then resumes and shows the receipt", async () => {
   const bodies: string[] = [];
   const app = await openApp({
@@ -149,6 +202,7 @@ test("a paused action waits for Confirm, then resumes and shows the receipt", as
   await app.type("label:Ask Lumi", "add it");
   await app.press("label:Send");
   await app.waitFor("text:Add 1 photo to Trip?");
+  await app.waitFor("id:lumi-surprised");
   await app.press("label:Confirm");
   await app.waitUntil(() => bodies.length === 1);
   expect(JSON.parse(bodies[0]!)).toEqual({ thread_id: "th1", targets: { int1: { approved: true } } });
@@ -260,12 +314,14 @@ test("the panel says the Agent is off, links to AI settings, and reads the capab
   await app.press("label:Ask Lumi about this asset");
   await app.waitFor("text:Lumi Agent is turned off, and everything else works without it.");
   await app.waitFor("label:Lumi Agent >> text:Disabled");
+  await app.waitFor("id:lumi-sleep");
   await app.waitFor("label:Open AI settings");
   await app.waitFor("label:Message to Lumi Agent", { state: "gone" });
   await app.press("label:Lumi Agent >> label:Close");
   availability = "ready";
   await app.press("label:Ask Lumi about this asset");
   await app.waitFor("label:Lumi Agent >> text:Ready");
+  await app.waitFor("id:lumi-sleep", { state: "gone" });
   await app.waitFor("label:Message to Lumi Agent");
   await app.waitFor("label:Open AI settings", { state: "gone" });
 });

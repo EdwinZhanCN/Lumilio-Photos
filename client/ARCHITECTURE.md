@@ -213,6 +213,10 @@ the app mounts a second after the first screen. Native release bundles inline
 - `Icon` draws a bundled SVG (`icons.generated.ts`, generated from
   `packages/ui/icons`: the tier-one source and the Lucide list) with
   `tint-current`, in the text colour.
+- `Lumi` (`lumilio-ui/agent`) draws the Agent's mascot in one of six poses and
+  `lumiPose` picks the pose from the Agent's state. Its cells are in
+  `lumiSprites.ts`, which the tier-one `ai` icon is generated from too. Its
+  colours are the artwork's, not theme roles.
 - Tokens are `theme.json` roles (`bg-bg`, `text-fg-muted`,
   `border-border-strong`, ...). The media roles (`bg-media-black`,
   `text-on-media`, ...) look the same in both appearances, for the
