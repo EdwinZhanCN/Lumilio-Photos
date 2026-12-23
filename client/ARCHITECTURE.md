@@ -106,6 +106,16 @@ upload takes an `AbortSignal` that ends the request in flight. `nsh test`
 also runs `host.js` headless, where browser APIs are missing, so a port must
 not need the host to succeed there.
 
+**The map** (`src/platform/map.tsx`) has two implementations of one
+`MapView`: Leaflet in the page on the web, and nsh's own views everywhere else
+(`src/platform/tile-map/`), because a native client embeds no browser engine.
+What decides the result (tile addresses, GCJ-02, clustering, marker sizes) is
+in `tile-map/shared.ts`, which both use. The native map downloads its tiles
+itself, since nsh's `<Image>` cannot name the app in its `User-Agent`, and
+keeps them in `${cacheDir}/map` for as long as the tile server's cache headers
+say. Its attribution is always on the map. A touchpad's
+scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
+
 ## State
 
 - **A component body runs once.** Read signals, props and `t()` where they
@@ -320,7 +330,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 | `packages/ui/src/icons.generated.ts` | `packages/ui/icons/` | `task client:icons` |
 | `host/host.js` | `host/src/`, `host/wasm/` | `task client:host` |
 | `host/wasm/*` | `host/crates/*` | `task client:wasm` (needs wasm-pack) |
-| `assets/map/lumilio-map.js` | `host/src/map.js`, Leaflet, Supercluster | `task client:map` |
+| `assets/map/lumilio-map.js` | `host/src/map.js`, `src/platform/tile-map/shared.ts`, Leaflet, Supercluster | `task client:map` |
 | `src/features/studio/developWgsl.ts` | `src/features/studio/develop.wgsl` | `task client:shaders` |
 | `src/features/studio/logoAssets.generated.ts` | `assets/logos/` | `task client:logos` |
 | `src/features/*/doc.md` | each feature's `doc.ts` ([feature docs](../docs/feature-docs.md)) | `node scripts/docs.mjs` |

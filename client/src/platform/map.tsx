@@ -1,12 +1,12 @@
-// The map port (plan D10): web/'s MapComponent as the `lumilio.map` native
-// component. On the web the host draws it in the page with Leaflet
-// (host/src/map.js, loaded from `lib` with the first map); never a WebView,
-// whose sandboxed frame sends no Referer and gets OpenStreetMap's "Access
-// blocked" tiles. Headless `nsh test` keeps the props and takes events
-// (`app.nativeProps`, `app.nativeEvent` on the view's `testID`). A native
-// target registers the same name from the app's crate; until one does, the
-// view stays empty there.
-import { colorScheme, nativeComponent, token, type NativeComponentRef } from "nsh";
+// The map port (plan D10): web/'s MapComponent. On the web it is the
+// `lumilio.map` native component, which the host draws in the page with
+// Leaflet (host/src/map.js, loaded from `lib` with the first map); never a
+// WebView, whose sandboxed frame sends no Referer and gets OpenStreetMap's
+// "Access blocked" tiles. Headless `nsh test` keeps its props and takes events
+// (`app.nativeProps`, `app.nativeEvent` on the view's `testID`). Everywhere
+// else it is nsh's own views over tiles the app fetches (tile-map/TileMap.tsx),
+// with the same props, events and commands.
+import { colorScheme, effect, nativeComponent, platform, signal, token, untracked, type NativeComponentRef } from "nsh";
 import { t } from "nsh/i18n";
 import lib from "../../assets/map/lumilio-map.js?url";
 import { tn } from "../lib/i18n";
@@ -57,13 +57,19 @@ export type MapRef = {
   setView(lat: number, lng: number, zoom?: number): void;
 };
 
+// A chunk of its own, which the web never asks for.
+type TileMapModule = typeof import("./tile-map/TileMap");
+const tileMap = signal<TileMapModule | null>(null);
+let tileMapLoading: Promise<void> | undefined;
+const loadTileMap = () => (tileMapLoading ??= import("./tile-map/TileMap").then((m) => tileMap.set(m)));
+
 /**
  * web/'s MapComponent. `photos` are clustered unless `single`; with
  * `selectable` a marker reports `onSelect` (a press on the bare map clears
  * it) instead of zooming in or `onOpen`. `view` is where it starts; without
  * one it fits the first photographs. `bounds` draws a box (the filter's).
  */
-export function MapView(props: {
+export type MapViewProps = {
   photos: MapPhoto[];
   view?: { lat: number; lng: number; zoom: number } | null;
   center?: { lat: number; lng: number; zoom: number } | null;
@@ -82,7 +88,41 @@ export function MapView(props: {
   onSelect?: (selection: MapSelection | null) => void;
   onOpen?: (id: string) => void;
   onError?: (message: string) => void;
-}) {
+};
+
+export const MapView = platform.os === "web" ? HostMapView : NativeMapView;
+
+const labels = () => ({ one: tn("assets.map.markerLabel", 1), other: t("assets.map.markerLabel.other", { count: "{count}" }) });
+
+function NativeMapView(props: MapViewProps) {
+  effect(() => void loadTileMap());
+  return (
+    // Another region is another map: other tiles, in other coordinates.
+    <Each of={tileMap() ? [region()] : []}>
+      {(area) => {
+        const { TileMap } = untracked(tileMap)!;
+        return (
+          <TileMap
+            {...props}
+            region={untracked(area)}
+            view={props.view ?? null}
+            center={props.center ?? null}
+            single={props.single ?? false}
+            selectable={props.selectable ?? false}
+            selection={props.selection ?? null}
+            bounds={props.bounds ?? null}
+            zoomControl={props.zoomControl ?? false}
+            rounded={props.rounded ?? false}
+            dark={colorScheme() === "dark"}
+            labels={labels()}
+          />
+        );
+      }}
+    </Each>
+  );
+}
+
+function HostMapView(props: MapViewProps) {
   const palette = (): Palette => ({
     bg: token("bg"),
     bgRaised: token("bg-raised"),
@@ -120,7 +160,7 @@ export function MapView(props: {
       region={region()}
       dark={colorScheme() === "dark"}
       palette={palette()}
-      labels={{ one: tn("assets.map.markerLabel", 1), other: t("assets.map.markerLabel.other", { count: "{count}" }) }}
+      labels={labels()}
       zoomControl={props.zoomControl ?? false}
       rounded={props.rounded ?? false}
       onReady={() => props.onReady?.()}

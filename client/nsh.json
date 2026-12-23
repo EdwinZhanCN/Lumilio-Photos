@@ -41,6 +41,14 @@
       "studio.sample",
       "studio.export"
     ],
+    "fs": {
+      "read": [
+        "${cacheDir}/map"
+      ],
+      "write": [
+        "${cacheDir}/map"
+      ]
+    },
     "network": {
       "hosts": [
         "*"
