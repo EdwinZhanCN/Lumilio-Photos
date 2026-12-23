@@ -210,10 +210,13 @@ func (g *Gen) Register(r httpapi.Registration) {
 	g.registrations = append(g.registrations, registration{unit: g.wiring, register: r})
 }
 
-// bound is every registration step 9 hands httpapi.Bind: the health
-// operations of internal/app first, then the units' in wiring order.
+// bound is every registration step 9 hands httpapi.Bind: the health and
+// identity operations of internal/app first, then the units' in wiring order.
 func (g *Gen) bound() []registration {
-	return append([]registration{{unit: coreUnit, register: g.registerHealth}}, g.registrations...)
+	return append([]registration{
+		{unit: coreUnit, register: g.registerHealth},
+		{unit: coreUnit, register: g.registerIdentity},
+	}, g.registrations...)
 }
 
 // Quiescer adds a command fence of DESIGN 8.3 (the backup journal, trash
