@@ -80,7 +80,57 @@ func Count(drafts []Draft) Result {
 	return r
 }
 
-type pair struct{ a, b id.ID }
+// The hash is compared in chunks of chunkBits bits.
+const (
+	chunkBits = 16
+	chunks    = HashBits / chunkBits
+	// chunkRadius is how many bits the closest chunk of two hashes within
+	// PHashThreshold bits can differ in, by the pigeonhole principle. near
+	// probes a radius of 1.
+	chunkRadius = PHashThreshold / chunks
+)
+
+// near calls found once for every pair i < j of hashes within PHashThreshold
+// bits, with their distance. Such a pair has a chunk that differs in at most
+// one bit, so each hash is compared only with those in the bucket of one of its
+// chunks, or of that chunk with one bit flipped, and not with every other one.
+func near(hashes []uint64, found func(i, j, dist int)) {
+	type entry struct {
+		hash uint64
+		i    int
+	}
+	var buckets [chunks][][]entry
+	for c := range buckets {
+		buckets[c] = make([][]entry, 1<<chunkBits)
+	}
+	for j, h := range hashes {
+		for c := range buckets {
+			key := uint16(h >> (c * chunkBits))
+			for bit := range chunkBits + 1 {
+				// The shift by chunkBits is the chunk as it is: no bit flipped.
+				for _, e := range buckets[c][key^uint16(1<<bit)] {
+					diff := h ^ e.hash
+					if dist := bits.OnesCount64(diff); dist <= PHashThreshold && firstNear(diff) == c {
+						found(e.i, j, dist)
+					}
+				}
+			}
+			buckets[c][key] = append(buckets[c][key], entry{h, j})
+		}
+	}
+}
+
+// firstNear is the first chunk of the difference of two hashes with at most
+// chunkRadius bits set: the one whose bucket reports the pair, so that a pair
+// close in several chunks is found once. It is chunks when there is none.
+func firstNear(diff uint64) int {
+	for c := range chunks {
+		if bits.OnesCount16(uint16(diff>>(c*chunkBits))) <= chunkRadius {
+			return c
+		}
+	}
+	return chunks
+}
 
 // before is the order of identifiers the stored edges and the final tiebreak
 // use: their lower-case text, which is the byte order of the uuid.
@@ -92,20 +142,10 @@ func before(a, b id.ID) bool { return a.String() < b.String() }
 // or to its media item when it has none), a group is a connected component of
 // edges, and it is recommended a keeper. The result is a function of the input:
 // groups are ordered by their recommended keeper.
-//
-// BUG(port): the candidate filter is the old one, a 16-bit chunk that two
-// hashes must share (legacy: service.go buildPHashEdges). Its comment says the
-// pigeonhole principle makes it exact up to 6 bits, but four chunks guarantee a
-// shared one only up to 3 differing bits, so a pair at distance 4 to 6 whose
-// differing bits fall in every chunk is not found. Reproduced as the old server
-// had it (conservative: fewer groups, never a wrong one).
 func Detect(cands []Candidate, stackOf map[id.ID]id.ID) []Draft {
-	type item struct {
-		c    *Candidate
-		hash uint64
-	}
 	byAsset := make(map[id.ID]*Candidate, len(cands))
-	items := make([]item, 0, len(cands))
+	items := make([]*Candidate, 0, len(cands)) // those with a hash, hashes[i] that of items[i]
+	hashes := make([]uint64, 0, len(cands))
 	for i := range cands {
 		c := &cands[i]
 		if _, dup := byAsset[c.Asset]; dup {
@@ -113,50 +153,25 @@ func Detect(cands []Candidate, stackOf map[id.ID]id.ID) []Draft {
 		}
 		byAsset[c.Asset] = c
 		if h, ok := HashOf(c.Vector); ok {
-			items = append(items, item{c, h})
+			items, hashes = append(items, c), append(hashes, h)
 		}
 	}
 	if len(items) < 2 {
 		return nil
 	}
 
-	candidates := map[pair]struct{}{}
-	for chunk := range 4 {
-		shift := uint(chunk * 16)
-		buckets := map[uint16][]int{}
-		for i, it := range items {
-			prefix := uint16(it.hash >> shift)
-			buckets[prefix] = append(buckets[prefix], i)
-		}
-		for _, idxs := range buckets {
-			for i := 0; i < len(idxs); i++ {
-				for j := i + 1; j < len(idxs); j++ {
-					x, y := items[idxs[i]], items[idxs[j]]
-					if x.c.Owner != y.c.Owner || x.c.Asset == y.c.Asset {
-						continue
-					}
-					a, b := x.c.Asset, y.c.Asset
-					if before(b, a) {
-						a, b = b, a
-					}
-					candidates[pair{a, b}] = struct{}{}
-				}
-			}
-		}
-	}
-
-	hashes := make(map[id.ID]uint64, len(items))
-	for _, it := range items {
-		hashes[it.c.Asset] = it.hash
-	}
 	var edges []Edge
-	for p := range candidates {
-		dist := bits.OnesCount64(hashes[p.a] ^ hashes[p.b])
-		if dist > PHashThreshold || sameStack(p.a, p.b, stackOf) {
-			continue
+	near(hashes, func(i, j, dist int) {
+		x, y := items[i], items[j]
+		if x.Owner != y.Owner || sameStack(x.Asset, y.Asset, stackOf) {
+			return
 		}
-		edges = append(edges, Edge{A: p.a, B: p.b, Method: MethodPHash, Distance: float64(dist), Confidence: 1.0 - float64(dist)/HashBits})
-	}
+		a, b := x.Asset, y.Asset
+		if before(b, a) {
+			a, b = b, a
+		}
+		edges = append(edges, Edge{A: a, B: b, Method: MethodPHash, Distance: float64(dist), Confidence: 1.0 - float64(dist)/HashBits})
+	})
 	sort.Slice(edges, func(i, j int) bool {
 		if edges[i].A != edges[j].A {
 			return before(edges[i].A, edges[j].A)
