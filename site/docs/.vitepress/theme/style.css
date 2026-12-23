@@ -190,7 +190,7 @@
 .VPMenu .VPMenuLink .link { border-radius: 8px; }
 .VPLocalNavOutlineDropdown .items { border-radius: var(--radius); }
 
-/* Search: matches wear the colour of the landing page's search tile */
+/* Search: matches wear the colour of the landing page's search tile. The box's own styles load with it, so `body` keeps these ahead. */
 
 :root {
   --vp-local-search-highlight-bg: #ff9fe3;
@@ -201,13 +201,13 @@
 }
 @media (min-width: 768px) {
   .VPNavBar .VPNavBarSearchButton { border-radius: 10px; }
-  .VPLocalSearchBox .shell { border-radius: 20px; }
+  body .VPLocalSearchBox .shell { border-radius: 20px; }
 }
-.VPLocalSearchBox .search-bar { border: 2px solid var(--vp-c-divider); border-radius: 12px; }
-.VPLocalSearchBox .search-bar:focus-within { border-color: var(--vp-c-brand-1); }
-.VPLocalSearchBox .result { border-radius: 12px; background: var(--vp-local-search-result-bg); line-height: 1.4; }
+body .VPLocalSearchBox .search-bar { border: 2px solid var(--vp-c-divider); border-radius: 12px; }
+body .VPLocalSearchBox .search-bar:focus-within { border-color: var(--vp-c-brand-1); }
+body .VPLocalSearchBox .result { border-radius: 12px; background: var(--vp-local-search-result-bg); line-height: 1.4; }
 /* A Chinese word is marked in pairs of characters; without gaps they read as one mark. */
-.VPLocalSearchBox .result mark { padding: 0; border-radius: 3px; }
+body .VPLocalSearchBox .result mark { padding: 0; border-radius: 3px; }
 
 /* Sidebar */
 
