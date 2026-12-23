@@ -13,7 +13,7 @@ const mood: Partial<Record<TileId, Pose>> = {
   search: 'curious',
   tech: 'curious',
   events: 'happy',
-  open: 'happy',
+  install: 'happy',
   agent: 'wow',
 }
 

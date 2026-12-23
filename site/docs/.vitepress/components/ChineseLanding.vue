@@ -2,8 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import AgentArt from './landing/art/AgentArt.vue'
 import EventsArt from './landing/art/EventsArt.vue'
+import InstallArt from './landing/art/InstallArt.vue'
 import LumiArt from './landing/art/LumiArt.vue'
-import OpenArt from './landing/art/OpenArt.vue'
 import OwnArt from './landing/art/OwnArt.vue'
 import SearchArt from './landing/art/SearchArt.vue'
 import TechArt from './landing/art/TechArt.vue'
@@ -13,8 +13,8 @@ import { ease, reducedMotion } from './landing/motion'
 import { useRunner } from './landing/runner'
 import AgentStage from './landing/stages/AgentStage.vue'
 import EventsStage from './landing/stages/EventsStage.vue'
+import InstallStage from './landing/stages/InstallStage.vue'
 import LumiStage from './landing/stages/LumiStage.vue'
-import OpenStage from './landing/stages/OpenStage.vue'
 import OwnStage from './landing/stages/OwnStage.vue'
 import SearchStage from './landing/stages/SearchStage.vue'
 import TechStage from './landing/stages/TechStage.vue'
@@ -27,8 +27,8 @@ import './landing/landing.css'
  * and every plain `<a href="#…">` on the page work the same way. The root is
  * `vp-raw`, which keeps VitePress's router off these links.
  */
-const art: Record<TileId, Component> = { own: OwnArt, search: SearchArt, events: EventsArt, agent: AgentArt, lumi: LumiArt, tech: TechArt, open: OpenArt }
-const stages: Record<TileId, Component> = { own: OwnStage, search: SearchStage, events: EventsStage, agent: AgentStage, lumi: LumiStage, tech: TechStage, open: OpenStage }
+const art: Record<TileId, Component> = { own: OwnArt, search: SearchArt, events: EventsArt, agent: AgentArt, lumi: LumiArt, tech: TechArt, install: InstallArt }
+const stages: Record<TileId, Component> = { own: OwnStage, search: SearchStage, events: EventsStage, agent: AgentStage, lumi: LumiStage, tech: TechStage, install: InstallStage }
 
 const grid = ref<HTMLElement | null>(null)
 const runnerBox = ref<HTMLElement | null>(null)
@@ -59,7 +59,7 @@ function scatter(id: TileId, back = false) {
   if (!own || !grid.value) return
   const centre = own.getBoundingClientRect()
   const far = Math.max(window.innerWidth, window.innerHeight) * 0.55
-  for (const el of grid.value.querySelectorAll<HTMLElement>('.tile, .manual')) {
+  for (const el of grid.value.querySelectorAll<HTMLElement>('.tile, .mark')) {
     if (el === own) continue
     const r = el.getBoundingClientRect()
     const dx = r.left + r.width / 2 - centre.left - centre.width / 2
@@ -172,14 +172,17 @@ function goOut(first: TileId) {
 
 /** The tiles are dealt from the icon in the middle, then Lumi leaves home. */
 function deal() {
-  const middle = grid.value?.querySelector('.manual')?.getBoundingClientRect()
-  if (!middle) return
+  const icon = grid.value?.querySelector('.mark')?.getBoundingClientRect()
+  // Narrow screens have no icon; the middle of the screen stands in for it.
+  const middle = icon?.width
+    ? { x: icon.left + icon.width / 2, y: icon.top + icon.height / 2 }
+    : { x: window.innerWidth / 2, y: window.innerHeight / 2 }
   tiles.forEach(({ id }, i) => {
     const el = tileEl(id)
     const r = el?.getBoundingClientRect()
     if (!el || !r || r.top > window.innerHeight) return
-    const dx = (middle.left + middle.width / 2 - r.left - r.width / 2) * 0.55
-    const dy = (middle.top + middle.height / 2 - r.top - r.height / 2) * 0.55
+    const dx = (middle.x - r.left - r.width / 2) * 0.55
+    const dy = (middle.y - r.top - r.height / 2) * 0.55
     el.animate(
       [{ opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(.5) rotate(${i % 2 ? 7 : -7}deg)` }, { opacity: 1, transform: 'none' }],
       { duration: 760, delay: 60 + i * 60, easing: ease, fill: 'backwards' },
@@ -235,7 +238,7 @@ onBeforeUnmount(() => {
         <LumiArt v-if="tile.id === 'lumi'" class="art" :inside="lumiWindow" />
         <component :is="art[tile.id]" v-else class="art" />
       </a>
-      <a class="manual at-icon" href="/zh-cn/user-manual/"><img src="/logo.png" alt="" />用户手册</a>
+      <img class="mark at-icon" src="/logo.png" alt="" />
       <div v-show="runnerShown" ref="runnerBox" class="runner" :style="{ width: `${width}px` }"><LumiSprite :pose="pose" /></div>
     </main>
 

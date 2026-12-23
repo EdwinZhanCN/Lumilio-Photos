@@ -31,7 +31,7 @@ html.landing-room-open { overflow: hidden; }
   .c-agent { --bg: #be93ff; --ink: #2a0b57; --deep: #9a62ee; --lite: #dcc5ff; }
   .c-lumi { --bg: #2f2c3d; --ink: #ffe28a; --deep: #1e1b2a; --lite: #575270; }
   .c-tech { --bg: #5febb6; --ink: #053b2b; --deep: #2cc48c; --lite: #aef7db; }
-  .c-open { --bg: #6ccbfa; --ink: #063a55; --deep: #38a6dd; --lite: #b5e5fd; }
+  .c-install { --bg: #6ccbfa; --ink: #063a55; --deep: #38a6dd; --lite: #b5e5fd; }
 
   * { box-sizing: border-box; min-width: 0; }
   h1, h2, h3, h4, p, ul, figure { margin: 0; padding: 0; }
@@ -59,7 +59,7 @@ html.landing-room-open { overflow: hidden; }
   .at-lumi { grid-area: 6 / 1 / 9 / 4; }
   .at-tech { grid-area: 6 / 4 / 9 / 7; }
   .at-agent { grid-area: 5 / 7 / 9 / 10; }
-  .at-open { grid-area: 6 / 10 / 9 / 13; }
+  .at-install { grid-area: 6 / 10 / 9 / 13; }
   .at-icon { grid-area: 5 / 6 / 6 / 7; }
 
   .tile {
@@ -83,27 +83,13 @@ html.landing-room-open { overflow: hidden; }
   .at-search .art { height: 79%; }
   .at-lumi .art { height: 56%; }
   .at-tech .art { height: 72%; }
-  .at-open .art { height: 68%; }
+  .at-install .art { height: 68%; }
 
-  .manual {
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: 6px;
-    border-radius: 14px;
-    color: var(--night);
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.2;
-
-    .dark & { color: #fff; }
-    img { height: min(62px, calc(var(--unit) * 4.6)); width: auto; transition: transform .6s var(--ease); }
-    &:hover img { transform: rotate(-12deg) scale(1.06); }
-  }
+  .mark { place-self: center; height: min(84px, calc(var(--unit) * 5.4)); width: auto; }
   .runner { position: absolute; left: 0; top: 0; z-index: 5; transform-origin: 50% 100%; pointer-events: none; will-change: transform; }
 
   /* A tile is complete at rest; the pointer only stirs its drawing. */
-  .lift, .bird, .sheet, .fox, .plate, .commit { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .55s var(--ease); }
+  .lift, .bird, .sheet, .fox, .plate, .shell, .window { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .55s var(--ease); }
   @media (hover: hover) {
     .at-own:hover {
       .p1 .lift { transform: translate(-8px, -16px) rotate(-5deg); }
@@ -120,10 +106,9 @@ html.landing-room-open { overflow: hidden; }
       .plate-2 { transform: translateY(12px); }
       .plate-3 { transform: translateY(18px); }
     }
-    .at-open:hover {
-      .commit-0, .commit-3 { transform: translateY(-8px); }
-      .commit-1 { transform: translateY(-14px); }
-      .commit-2 { transform: translateY(8px); }
+    .at-install:hover {
+      .shell { transform: translate(-6px, -10px); }
+      .window { transform: translateY(-12px); }
     }
   }
 
@@ -365,20 +350,27 @@ html.landing-room-open { overflow: hidden; }
     small { font-size: 13px; font-weight: 500; }
   }
 
-  .clone {
-    display: flex;
-    align-items: stretch;
+  .commands {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
     gap: 10px;
 
-    code { flex: 1; padding: 14px 18px; border-radius: 12px; background: var(--night); color: #fff; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-    button { flex: none; min-height: 48px; padding: 0 20px; border-radius: 12px; background: #ecebf0; font-weight: 600; }
+    button { min-height: 44px; padding: 0 20px; border-radius: 22px; background: #ecebf0; font-weight: 600; }
+    pre { grid-column: 1 / -1; margin: 0; padding: 14px 18px; border-radius: 12px; background: var(--night); color: #fff; white-space: pre-wrap; }
+    code { font: 14px/1.75 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
   }
-  .folders {
+  .commands h3, .steps h3 { font: 400 22px/1.3 var(--round); letter-spacing: 0; }
+  .steps {
     margin: 22px 0;
 
-    li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 2px solid #ecebf0; }
-    b { font: 600 16px/1.65 ui-monospace, Menlo, Consolas, monospace; }
+    ol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: step; }
+    li { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; counter-increment: step; }
+    li::before { content: counter(step); grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; background: #b5e5fd; font: 600 16px/32px var(--round); text-align: center; }
+    b { line-height: 32px; }
+    span { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
   }
+  .note { margin-top: 10px; font-size: 14px; }
   .links {
     display: flex;
     flex-wrap: wrap;
@@ -400,16 +392,14 @@ html.landing-room-open { overflow: hidden; }
     .grid .at-agent { grid-area: 12 / 1 / 17 / 4; }
     .grid .at-tech { grid-area: 12 / 4 / 17 / 7; }
     .grid .at-lumi { grid-area: 17 / 1 / 21 / 4; }
-    .grid .at-open { grid-area: 17 / 4 / 21 / 6; }
-    .grid .at-icon { grid-area: 17 / 6 / 21 / 7; }
+    .grid .at-install { grid-area: 17 / 4 / 21 / 7; }
 
     .tile { padding: 20px 22px; }
     .tile h1 { font-size: clamp(42px, 8vw, 64px); }
     .tile h2 { font-size: 32px; }
     .tile p { margin-top: 6px; font-size: 14px; }
-    .grid .at-open h2 { font-size: 26px; }
     .at-own .art { height: 62%; }
-    .manual img { height: 66px; }
+    .grid .at-icon { display: none; }
 
     .top { grid-template-columns: minmax(0, 1fr); gap: 20px; min-height: 0; }
     .top h2 { font-size: clamp(44px, 9vw, 72px); }
@@ -438,8 +428,7 @@ html.landing-room-open { overflow: hidden; }
     .grid .at-lumi { grid-area: 12 / 4 / 17 / 7; }
     .grid .at-agent { grid-area: 17 / 1 / 23 / 7; }
     .grid .at-tech { grid-area: 23 / 1 / 28 / 7; }
-    .grid .at-open { grid-area: 28 / 1 / 32 / 5; }
-    .grid .at-icon { grid-area: 28 / 5 / 32 / 7; }
+    .grid .at-install { grid-area: 28 / 1 / 32 / 7; }
     .grid .at-search p { max-width: 46%; }
     .at-own .art { height: 60%; }
     .at-events .art { height: 59%; }
@@ -449,7 +438,6 @@ html.landing-room-open { overflow: hidden; }
     .tile h2 { font-size: 34px; }
     .grid .at-events, .grid .at-lumi { padding: 16px 14px; }
     .grid .at-events h2, .grid .at-lumi h2 { font-size: clamp(23px, 7.2vw, 30px); }
-    .grid .at-open h2 { font-size: 29px; }
 
     .inside { padding: 14px 16px 40px; }
     .top h2 { font-size: clamp(40px, 12.4vw, 60px); }
@@ -466,7 +454,7 @@ html.landing-room-open { overflow: hidden; }
     .known { grid-template-columns: minmax(0, 1fr); }
     .rig { grid-template-columns: minmax(0, 1fr); }
     .rig svg { height: 270px; }
-    .clone { flex-direction: column; }
+    .steps ol { grid-template-columns: minmax(0, 1fr); }
     .chat { min-height: 400px; }
   }
 
