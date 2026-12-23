@@ -19,8 +19,8 @@ defineProps<{ inside: 'lumi' | 'empty' | 'away' }>()
     <circle cx="106" cy="164" r="3" fill="#58EAB2" />
     <rect x="188" y="30" width="134" height="148" rx="16" fill="var(--lite)" />
     <circle class="light" cx="255" cy="96" r="52" stroke="var(--bg)" stroke-width="6" />
-    <path class="cushion-side" d="M223 131C223 123 229 121 236 121H274C281 121 287 123 287 131 287 139 272 144 255 144S223 139 223 131z" />
-    <path class="cushion" d="M223 131C223 123 229 121 236 121H274C281 121 287 123 287 131 287 135 272 137 255 137S223 135 223 131z" />
+    <path class="cushion-side" d="M229 130C229 125 233 123 239 123H271C277 123 281 125 281 130V133C281 138 277 140 271 140H239C233 140 229 138 229 133z" />
+    <path class="cushion" d="M229 130C229 125 233 123 239 123H271C277 123 281 125 281 130 281 134 277 135 271 135H239C233 135 229 134 229 130z" />
     <path d="M206 162h56" stroke="var(--bg)" stroke-width="6" stroke-linecap="round" />
     <circle class="power" cx="302" cy="162" r="5" />
     <g class="guest"><LumiSprite x="221.4" y="58" width="67.2" height="72" /></g>
