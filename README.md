@@ -31,32 +31,37 @@
 
 ## 安装
 
-流明集以 Linux Docker 镜像交付，适用于安装了 Docker Engine 与 Compose 2.23.1+ 的 Linux 主机或 NAS。
-请下载 [GitHub Release](https://github.com/EdwinZhanCN/Lumilio-Photos/releases) 附带的 Server bundle；
-其中的 `.env` 已按 OCI digest 固定对应的多架构镜像：
+当前版本还没有发布镜像或安装包，需要从源码构建；[GitHub Release](https://github.com/EdwinZhanCN/Lumilio-Photos/releases)
+里的安装包都是上一版。在安装了 Git、Docker Engine 与 Compose 2.23.1+ 的 Linux 主机或 NAS 上运行：
 
 ```bash
-VERSION=release-version
-tar -xzf "Lumilio-Photos-v${VERSION}-server.tar.gz"
-cd "Lumilio-Photos-v${VERSION}-server"
-mkdir -p ./lumilio/media ./lumilio/app-state
-docker compose up -d --wait
+git clone https://github.com/EdwinZhanCN/Lumilio-Photos.git
+cd Lumilio-Photos
+docker compose -f deploy/compose/dev.compose.yml up -d --build
 ```
 
-启动后打开 `http://Linux主机IP:6680`。不需要先购买域名、配置 HTTPS 或生成 TOML。
-默认数据目录为 `./lumilio/media` 和 `./lumilio/app-state`，也可以通过 `LUMILIO_STORAGE`
-与 `LUMILIO_STATE` 指定其他位置。Compose 使用长语法并设置 `create_host_path: false`；
-因此自定义目录也必须先创建，路径拼写错误会直接失败，不会静默生成一个空目录。
+第一次构建需要一些时间。启动后打开 `http://Linux主机IP:6680`，不需要先购买域名、配置 HTTPS 或生成 TOML。
+这样启动时，媒体和应用数据保存在 Docker 卷里，适合试用。
 
-需要 HTTPS 域名时，使用同一个 Compose 文件的 `caddy` profile：
+要把它们放在自己的目录里，用刚构建的镜像启动部署用的 Compose 文件。它是一个新的实例，不会带上 Docker 卷里的数据：
+
+```bash
+docker compose -f deploy/compose/dev.compose.yml down
+export LUMILIO_IMAGE=lumilio-photos:dev
+export LUMILIO_STORAGE="$HOME/lumilio/media" LUMILIO_STATE="$HOME/lumilio/app-state"
+mkdir -p "$LUMILIO_STORAGE" "$LUMILIO_STATE"
+docker compose -f deploy/compose/compose.yml up -d --wait
+```
+
+Compose 使用长语法并设置 `create_host_path: false`，因此目录必须先创建；路径拼写错误会直接失败，
+不会静默生成一个空目录。
+
+需要 HTTPS 域名时，保留上面的 `export`，再启用同一个 Compose 文件的 `caddy` profile：
 
 ```bash
 LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
-  docker compose --profile caddy up -d --wait
+  docker compose -f deploy/compose/compose.yml --profile caddy up -d --wait
 ```
-
-详细步骤与安全边界见[安装指南](site/docs/zh-cn/user-manual/introduction/installation.md)和
-[HTTPS 与网络访问](site/docs/zh-cn/user-manual/admin/https.md)。
 
 ## 可选的 Lumen Intelligence
 
@@ -64,8 +69,8 @@ LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
 [Lumi](https://github.com/EdwinZhanCN/lumi) 推理节点提供。这些功能需要用户主动启用，
 不会影响媒体的导入、浏览和基础整理功能。
 
-`docker compose --profile ml up -d` 在服务器旁运行 Lumi；其他电脑可用 Lumi 的安装脚本或
-`lumi.compose.yml` 运行节点，流明集通过 mDNS 自动发现。详见
+在同样的 `export` 下，`docker compose -f deploy/compose/compose.yml --profile ml up -d`
+在服务器旁运行 Lumi；其他电脑可用 Lumi 的安装脚本或 `lumi.compose.yml` 运行节点，流明集通过 mDNS 自动发现。详见
 [连接或运行 Lumen Intelligence 节点](site/docs/zh-cn/user-manual/use/lumen-node.md)。
 
 ## 参与贡献
@@ -74,8 +79,7 @@ LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
 
 ## 文档
 
-- [用户安装指南](site/docs/zh-cn/user-manual/introduction/installation.md)
-- [用户手册](site/docs/zh-cn/user-manual/features/index.md)
+- [用户手册](site/docs/zh-cn/user-manual/index.md)（内容仍是上一版）
 - [贡献指南](CONTRIBUTING.md)
 - [工程协作指南](AGENTS.md)
 
