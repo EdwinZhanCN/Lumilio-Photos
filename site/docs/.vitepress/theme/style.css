@@ -132,51 +132,54 @@
   --vp-sidebar-bg-color: var(--vp-c-bg);
 }
 
-/* Each part of the manual has one blade, as each tile of the landing page does. */
+/*
+ * Each part of the manual has one blade, as each tile of the landing page does:
+ * its mark in the sidebar, the page you are on, and the way to the next page.
+ * Parts are counted in the order of sidebar/zh-cn.ts and sidebar/en.ts.
+ */
 
-.Layout,
-.VPSidebar .group {
-  --blade: #6ccbfa;
-  --blade-ink: #063a55;
-}
-.part-use, .part-features,
-.VPSidebar .group:has(a[href*='/user-manual/use/'], a[href*='/user-manual/features/']) {
-  --blade: #ffd84a;
-  --blade-ink: #4a2e00;
-}
-.part-troubleshooting, .part-help,
-.VPSidebar .group:has(a[href*='/user-manual/troubleshooting/'], a[href*='/user-manual/help/']) {
-  --blade: #ff8a5c;
-  --blade-ink: #4a1204;
-}
-.part-admin,
-.VPSidebar .group:has(a[href*='/user-manual/admin/']) {
-  --blade: #be93ff;
-  --blade-ink: #2a0b57;
-}
-.part-concepts,
-.VPSidebar .group:has(a[href*='/user-manual/concepts/']) {
-  --blade: #ff9fe3;
-  --blade-ink: #5a0b49;
-}
-.part-reference,
-.VPSidebar .group:has(a[href*='/user-manual/reference/']) {
-  --blade: var(--neutral);
-  --blade-ink: var(--neutral-ink);
-}
-.part-developer,
-.VPSidebar .group:has(a[href*='/user-manual/developer/']) {
-  --blade: #5febb6;
-  --blade-ink: #053b2b;
-}
+.Layout, .VPSidebar .group { --blade: #6ccbfa; --blade-ink: #063a55; }
+
+/* Using it */
+.Layout:lang(zh) .VPSidebar .group:nth-of-type(3),
+.Layout:lang(zh):has(.VPSidebar .group:nth-of-type(3) .is-active),
+.Layout:lang(en) .VPSidebar .group:nth-of-type(2),
+.Layout:lang(en):has(.VPSidebar .group:nth-of-type(2) .is-active) { --blade: #ffd84a; --blade-ink: #4a2e00; }
+
+/* Solving problems */
+.Layout:lang(zh) .VPSidebar .group:nth-of-type(4),
+.Layout:lang(zh):has(.VPSidebar .group:nth-of-type(4) .is-active) { --blade: #ff8a5c; --blade-ink: #4a1204; }
+
+/* Security and operations */
+.Layout:lang(zh) .VPSidebar .group:nth-of-type(5),
+.Layout:lang(zh):has(.VPSidebar .group:nth-of-type(5) .is-active),
+.Layout:lang(en) .VPSidebar .group:nth-of-type(4),
+.Layout:lang(en):has(.VPSidebar .group:nth-of-type(4) .is-active) { --blade: #be93ff; --blade-ink: #2a0b57; }
+
+/* How it works; AI */
+.Layout:lang(zh) .VPSidebar .group:nth-of-type(6),
+.Layout:lang(zh):has(.VPSidebar .group:nth-of-type(6) .is-active),
+.Layout:lang(en) .VPSidebar .group:nth-of-type(3),
+.Layout:lang(en):has(.VPSidebar .group:nth-of-type(3) .is-active) { --blade: #ff9fe3; --blade-ink: #5a0b49; }
+
+/* Reference */
+.Layout:lang(zh) .VPSidebar .group:nth-of-type(7),
+.Layout:lang(zh):has(.VPSidebar .group:nth-of-type(7) .is-active),
+.Layout:lang(en) .VPSidebar .group:nth-of-type(5),
+.Layout:lang(en):has(.VPSidebar .group:nth-of-type(5) .is-active) { --blade: var(--neutral); --blade-ink: var(--neutral-ink); }
+
+/* Developers */
+.Layout:lang(zh) .VPSidebar .group:nth-of-type(8),
+.Layout:lang(zh):has(.VPSidebar .group:nth-of-type(8) .is-active) { --blade: #5febb6; --blade-ink: #053b2b; }
 
 /* Navigation */
 
 .VPNavBarTitle .title { font-family: var(--round); font-weight: 400; }
-.VPNavBarTitle.has-sidebar .title { border-bottom-color: transparent; }
+.VPNavBar .VPNavBarTitle.has-sidebar .title { border-bottom-color: transparent; }
 
 .VPNavBar .VPNavBarMenuLink { padding: 0 2px; }
 .VPNavBar .VPNavBarMenuLink > span { padding: 6px 10px; border-radius: 10px; line-height: 20px; transition: background-color .25s; }
+.VPNavBar .VPNavBarMenuLink::after { margin-inline: -4px 8px; }
 .VPNavBar .VPNavBarMenuLink:hover { color: var(--vp-c-text-1); }
 .VPNavBar .VPNavBarMenuLink:hover > span { background: var(--vp-c-default-soft); }
 .VPNavBar .VPNavBarMenuLink.active { color: var(--blade-ink); }
@@ -271,6 +274,7 @@
 }
 .VPHome .VPHero :is(.name, .text) { font-family: var(--round); font-weight: 400; letter-spacing: 0; }
 .VPHome .VPHero .image-bg { width: 78%; height: auto; aspect-ratio: 1; border-radius: 28px; }
+.VPHome .VPHero .image-container { transform: none; }
 .VPHome .VPHero .image-src { width: 52%; height: 52%; }
 
 .VPHome .VPFeatures .items { margin: -5px; }

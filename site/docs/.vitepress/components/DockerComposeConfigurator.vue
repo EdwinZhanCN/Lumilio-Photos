@@ -602,7 +602,7 @@ function download(target: CopyTarget, fileName: string) {
 .choice-grid { display: grid; gap: 12px; margin-top: 20px; }
 .backend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .region-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; }
-.choice-card { min-width: 0; border: 1px solid var(--vp-c-divider); border-radius: 10px; padding: 16px; color: var(--vp-c-text-1); background: var(--vp-c-bg); text-align: left; cursor: pointer; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+.choice-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--vp-c-divider); border-radius: 10px; padding: 16px; color: var(--vp-c-text-1); background: var(--vp-c-bg); text-align: left; cursor: pointer; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
 .choice-card:hover { border-color: var(--vp-c-brand-1); transform: translateY(-1px); }
 .choice-card:focus-visible, .service-toggle:focus-visible, .wizard-footer button:focus-visible, .file-block button:focus-visible, .command-row button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
 .choice-card.selected { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); }
