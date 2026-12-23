@@ -41,13 +41,14 @@ const icons: Record<string, Component> = {
 <style scoped>
 .doc-path {
   margin: 20px 0;
-  padding: 14px 16px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
+  padding: 16px 20px;
+  border-radius: 14px;
   background: var(--vp-c-bg-soft);
 }
-.doc-path--safe { border-left: 3px solid var(--vp-c-green-1); }
-.doc-path--warning { border-left: 3px solid var(--vp-c-warning-1); }
+.doc-path--safe { background: var(--vp-c-green-soft); }
+.doc-path--warning { background: var(--vp-c-warning-soft); }
+.doc-path--safe .doc-path__title { color: var(--vp-c-green-1); }
+.doc-path--warning .doc-path__title { color: var(--vp-c-warning-1); }
 .doc-path__title {
   display: flex;
   align-items: center;

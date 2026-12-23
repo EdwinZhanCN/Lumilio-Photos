@@ -6,6 +6,7 @@ export const enNav: DefaultTheme.NavItem[] = [
   { text: "API Documentation", target: "_blank", link: "/redoc-static.html" },
   {
     text: "User Manual",
-    link: "/user-manual/introduction/"
+    link: "/user-manual/introduction/",
+    activeMatch: "^/user-manual/"
   },
 ];
