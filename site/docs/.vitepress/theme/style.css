@@ -185,6 +185,15 @@
 .VPNavBar .VPNavBarMenuLink.active { color: var(--blade-ink); }
 .VPNavBar .VPNavBarMenuLink.active > span { background: var(--blade); transition: none; }
 .VPNavBar .VPNavBarMenuGroup .button { padding: 0 10px; }
+/* Seven Chinese items and the search button need this to stay in one row. */
+@media (min-width: 768px) and (max-width: 1039px) {
+  .VPNavBar .VPNavBarSearchButton { padding: 10px; font-size: 16px; }
+  .VPNavBar .VPNavBarSearchButton :is(.text, .keys) { display: none; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBar .VPNavBarMenuLink > span { padding-inline: 6px; }
+  .VPNavBar .VPNavBarMenuGroup .button { padding: 0 6px; }
+}
 
 .VPFlyout .VPMenu { border-radius: var(--radius); }
 .VPMenu .VPMenuLink .link { border-radius: 8px; }
