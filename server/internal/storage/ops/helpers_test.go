@@ -31,6 +31,18 @@ import (
 
 var epoch = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
 
+// tempDir is t.TempDir() at its canonical path, the one the service stores
+// and answers: macOS's temporary directory is below /var, a link to
+// /private/var.
+func tempDir(t testing.TB) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 // world is a catalog with a Default Storage Location, a primary Repository and
 // one regular Repository, each with a real tree on disk.
 type world struct {
@@ -86,7 +98,7 @@ func bareWorld(t *testing.T) *world {
 	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, assetstore.Schema, eventstore.Schema, stackstore.Schema, uploadstoreSchema(), trashstore.Schema, scanstore.Schema)
 	d.SetNow(epoch)
 	clk := clock.NewFake(epoch)
-	w := &world{t: t, d: d, ids: &id.Sequence{}, cat: &testCatalog{t: t, d: d}, clk: clk, root: t.TempDir(), loc: id.Nth(1001), primary: id.Nth(2000), one: id.Nth(2001)}
+	w := &world{t: t, d: d, ids: &id.Sequence{}, cat: &testCatalog{t: t, d: d}, clk: clk, root: tempDir(t), loc: id.Nth(1001), primary: id.Nth(2000), one: id.Nth(2001)}
 	if err := os.Chmod(w.root, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +286,7 @@ func (w *world) copyTree(src, dst string) {
 // addExternal registers an external Storage Location with its root marker.
 func (w *world) addExternal(lid id.ID, name string) string {
 	w.t.Helper()
-	dir := w.t.TempDir()
+	dir := tempDir(w.t)
 	if err := os.Chmod(dir, 0o755); err != nil {
 		w.t.Fatal(err)
 	}

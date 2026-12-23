@@ -100,15 +100,18 @@ type platformInfo struct {
 	EffectiveUID, EffectiveGID      string
 }
 
+// canonicalPath makes path absolute before resolving its links, because the
+// working directory a relative path starts from may itself be reached through
+// one (macOS's /var is /private/var).
 func canonicalPath(path string) string {
-	if c, err := filepath.EvalSymlinks(path); err == nil && c != "" {
-		path = c
-	}
-	c, err := filepath.Abs(filepath.Clean(path))
+	abs, err := filepath.Abs(path)
 	if err != nil {
 		return ""
 	}
-	return c
+	if c, err := filepath.EvalSymlinks(abs); err == nil && c != "" {
+		return c
+	}
+	return abs
 }
 
 func directoryWritable(path string) bool {

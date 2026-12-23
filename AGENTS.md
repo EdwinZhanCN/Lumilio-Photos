@@ -100,7 +100,7 @@ Use the root Task targets (`task --list`).
   `node client/scripts/gate.mjs lint` and its linters `task client:lint`.
 - **Client copy is extract-then-fill.** Every human-facing string is a key in
   `client/locales/*.yml` with `en` and `zh`. Product terms are fixed:
-  Repository / 资源库, Storage Location / 存储位置, AI, Lumilio Agent, Lumen
+  Repository / 资源库, Storage Location / 存储位置, AI, Lumi Agent, Lumi
   Intelligence (never translated), and the capability labels Image Semantic
   Analysis / 图像语义分析, Person Recognition / 人物识别, OCR Text Recognition /
   OCR文字识别, BioCLIP Species Recognition / BioCLIP物种识别.

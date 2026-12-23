@@ -385,7 +385,7 @@ func TestBootstrapRegistersTheDefaultUnderAJournal(t *testing.T) {
 // the next start: the marker is written, the row stays, the journal completes.
 func TestBootstrapCrashBetweenTheReplacementAndTheRootMarkerRecovers(t *testing.T) {
 	w := buildWorld(t, false) // a default nothing uses
-	fresh := t.TempDir()
+	fresh := tempDir(t)
 	if err := os.Chmod(fresh, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +431,7 @@ func TestBootstrapIsRefusedByAnUndecidedJournal(t *testing.T) {
 	if err := w.svc.JournalStartup(w.dl(), storage.KindSwitchDefaultStorage, w.loc, "/nowhere/new", "/nowhere/old"); err != nil {
 		t.Fatal(err)
 	}
-	fresh := t.TempDir()
+	fresh := tempDir(t)
 	if err := os.Chmod(fresh, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -455,7 +455,7 @@ func TestBootstrapIsRefusedByAnUndecidedJournal(t *testing.T) {
 // journal row, no claim and no directory at the new path.
 func TestBootstrapRefusesAFreshDefaultOverAPrimary(t *testing.T) {
 	w := buildWorld(t, true)
-	fresh := t.TempDir() // an existing, marker-less folder: the configured path changed
+	fresh := tempDir(t) // an existing, marker-less folder: the configured path changed
 	if err := os.Chmod(fresh, 0o755); err != nil {
 		t.Fatal(err)
 	}

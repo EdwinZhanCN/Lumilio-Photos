@@ -1,8 +1,8 @@
 // Settings, AI (mirrors web/src/features/settings/flows/ai/AISection.tsx): a
-// LedgerPage with the Lumilio Agent section (what it can do, on or off, the
+// LedgerPage with the Lumi Agent section (what it can do, on or off, the
 // provider, model, base URL and API key, checked against the provider before
-// saving while the Agent is on) and the Lumen Intelligence section (what a
-// Lumen node may read, one row per capability with its tier-one icon).
+// saving while the Agent is on) and the Lumi Intelligence section (what a
+// Lumi node may read, one row per capability with its tier-one icon).
 // Saved as one draft through the SaveBar, as web/'s useDraftSettings does.
 import { computed, signal, View } from "nsh";
 import { t } from "nsh/i18n";

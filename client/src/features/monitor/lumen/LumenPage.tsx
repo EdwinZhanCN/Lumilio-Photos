@@ -1,4 +1,4 @@
-// `/lumen`, web/'s Lumen Intelligence (monitor/flows/lumen): the map of
+// `/lumen`, web/'s Lumi Intelligence (monitor/flows/lumen): the map of
 // meaning with the facts that exist today in its docked panel, framed like a
 // Group inside the page's inset. The Server serves no map layers yet (web/'s
 // useLumenMap is always "unavailable"), so the map is an empty canvas that

@@ -291,11 +291,11 @@
       "additionalProperties": false
     },
     "lumen": {
-      "description": "Discovery of the Lumen Intelligence nodes that run inference.",
+      "description": "Discovery of the Lumi nodes that run inference.",
       "type": "object",
       "properties": {
         "discovery_enabled": {
-          "description": "Look for Lumen Intelligence nodes at all. When true, at least one of mDNS, a hub URL or a static node is required.",
+          "description": "Look for Lumi nodes at all. When true, at least one of mDNS, a hub URL or a static node is required.",
           "type": "boolean"
         },
         "discovery_mdns_enabled": {

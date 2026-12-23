@@ -10,6 +10,12 @@
       }
     },
     {
+      "name": "lumilio-desktop",
+      "version": "0.1.0",
+      "path": "ext/lumilio-desktop",
+      "module": "lumilio-desktop"
+    },
+    {
       "name": "lumilio-hash",
       "version": "0.1.0",
       "path": "ext/lumilio-hash",

@@ -1,0 +1,22 @@
+// The desktop app's own port: the server packaged with it, run as a child
+// process by ext/lumilio-desktop. That crate is linked on the desktops only,
+// so it loads behind `desktop`.
+import { platform } from "nsh";
+import { isAvailable } from "nsh/desktop";
+
+/** Whether this is the desktop app, which chooses its Server. */
+export const desktop = isAvailable && platform.os !== "web";
+
+/** Starts this computer's Server; resolves with its origin once it is ready. */
+export async function startLocalServer(): Promise<string> {
+  const { LocalServer } = await import("lumilio-desktop");
+  // localhost, not 127.0.0.1: a browser on this computer signs in with a
+  // passkey only on a name.
+  return `http://localhost:${await LocalServer.start()}`;
+}
+
+/** Stops this computer's Server, if it runs, and waits until it has ended. */
+export async function stopLocalServer(): Promise<void> {
+  const { LocalServer } = await import("lumilio-desktop");
+  if (!(await LocalServer.stop())) console.warn("lumilio-server did not end in time and was killed");
+}

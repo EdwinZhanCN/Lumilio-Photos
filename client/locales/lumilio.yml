@@ -1,16 +1,16 @@
 _version: 2
 "lumilio.agent.checking":
-  en: "Checking whether Lumilio Agent is available."
-  zh: "正在检查 Lumilio Agent 是否可用。"
+  en: "Checking whether Lumi Agent is available."
+  zh: "正在检查 Lumi Agent 是否可用。"
 "lumilio.agent.disabled":
-  en: "Lumilio Agent is turned off, and everything else works without it."
-  zh: "Lumilio Agent 已关闭，其他功能不受影响。"
+  en: "Lumi Agent is turned off, and everything else works without it."
+  zh: "Lumi Agent 已关闭，其他功能不受影响。"
 "lumilio.agent.notConfigured":
-  en: "Lumilio Agent is not set up yet, and everything else works without it."
-  zh: "Lumilio Agent 尚未设置，其他功能不受影响。"
+  en: "Lumi Agent is not set up yet, and everything else works without it."
+  zh: "Lumi Agent 尚未设置，其他功能不受影响。"
 "lumilio.agent.unreachable":
-  en: "Lumilio Agent could not be reached, and everything else works without it."
-  zh: "无法连接 Lumilio Agent，其他功能不受影响。"
+  en: "Lumi Agent could not be reached, and everything else works without it."
+  zh: "无法连接 Lumi Agent，其他功能不受影响。"
 "lumilio.chat.confirmation.addToAlbum.one":
   en: "Add %{count} asset to this album?"
   zh: "将 %{count} 个资源加入此相册？"
@@ -48,8 +48,8 @@ _version: 2
   en: "Confirmation required"
   zh: "需要确认"
 "lumilio.chat.connectionFailed":
-  en: "Lumilio Agent could not complete this request."
-  zh: "Lumilio Agent 未能完成此请求。"
+  en: "Lumi Agent could not complete this request."
+  zh: "Lumi Agent 未能完成此请求。"
 "lumilio.chat.empty":
   en: "Ask about your assets, or choose a quick action."
   zh: "询问你的资源，或选择一个快捷操作。"
@@ -96,8 +96,8 @@ _version: 2
   en: "Ready"
   zh: "就绪"
 "lumilio.dock.title":
-  en: "Lumilio Agent"
-  zh: "Lumilio Agent"
+  en: "Lumi Agent"
+  zh: "Lumi Agent"
 "lumilio.dock.unreachable":
   en: "Unavailable"
   zh: "不可用"
@@ -105,14 +105,14 @@ _version: 2
   en: "Last model call: %{prompt} context + %{completion} output tokens"
   zh: "上次模型调用：%{prompt} 上下文 + %{completion} 输出 tokens"
 "lumilio.input.label":
-  en: "Message to Lumilio Agent"
-  zh: "给 Lumilio Agent 的消息"
+  en: "Message to Lumi Agent"
+  zh: "给 Lumi Agent 的消息"
 "lumilio.input.modePrompt":
   en: "Continue in %{mode} mode…"
   zh: "在「%{mode}」模式下继续…"
 "lumilio.input.prompt":
-  en: "Ask Lumilio"
-  zh: "向 Lumilio 提问"
+  en: "Ask Lumi"
+  zh: "向 Lumi 提问"
 "lumilio.input.send":
   en: "Send"
   zh: "发送"
@@ -120,8 +120,8 @@ _version: 2
   en: "Stop generation"
   zh: "停止生成"
 "lumilio.island.activate":
-  en: "Ask Lumilio"
-  zh: "向 Lumilio 提问"
+  en: "Ask Lumi"
+  zh: "向 Lumi 提问"
 "lumilio.island.answer":
   en: "Answer"
   zh: "回答"
@@ -222,8 +222,8 @@ _version: 2
   en: "The change could not be saved. The pin was restored."
   zh: "更改未能保存，已恢复该固定项。"
 "lumilio.pins.empty":
-  en: "Pin a result from Lumilio Agent to keep it on your Pinboard."
-  zh: "将 Lumilio Agent 的结果固定后，会保留在图板中。"
+  en: "Pin a result from Lumi Agent to keep it on your Pinboard."
+  zh: "将 Lumi Agent 的结果固定后，会保留在图板中。"
 "lumilio.pins.emptyTitle":
   en: "Nothing is pinned"
   zh: "还没有固定项"
@@ -291,14 +291,14 @@ _version: 2
   en: "Working on it."
   zh: "正在处理。"
 "lumilio.turnScope.label":
-  en: "Scope sent to Lumilio Agent"
+  en: "Scope sent to Lumi Agent"
   zh: "请求范围"
 "lumilio.turnScope.mentionDropped":
   en: "%{label} was not sent because it is no longer available."
   zh: "%{label} 已不可用，因此没有随本轮请求发送。"
 "lumilio.viewer.ask":
-  en: "Ask Lumilio about this asset"
-  zh: "向 Lumilio 询问这个资源"
+  en: "Ask Lumi about this asset"
+  zh: "向 Lumi 询问这个资源"
 "lumilio.widgets.fact.assets":
   en: "Assets"
   zh: "资源"

@@ -403,6 +403,11 @@ func TestARenameReleasesTheOldSidecarUnlessHeld(t *testing.T) {
 		w := newWorld(t)
 		w.queue(due(sidecar.Facts{Rating: rating(2)}), target("a.jpg"))
 		w.deliver()
+		// The world's rules say case-sensitive; a volume that folds case (APFS
+		// by default) has one sidecar for both names, and no old one to release.
+		if w.sidecarFile("A.jpg") != nil {
+			t.Skip("the test directory's volume folds case")
+		}
 		w.cat.acked = nil
 		tg := target("A.jpg")
 		tg.Record = &sidecar.EntryRow{Entry: entry1, Asset: asset1, Path: "a.jpg", Revision: 1}

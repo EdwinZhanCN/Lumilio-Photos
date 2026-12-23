@@ -27,7 +27,7 @@ import (
 // marker of the registered default there.
 func (w *world) movedDefault() string {
 	w.t.Helper()
-	newRoot := filepath.Join(w.t.TempDir(), "moved")
+	newRoot := filepath.Join(tempDir(w.t), "moved")
 	if err := os.Rename(w.root, newRoot); err != nil {
 		w.t.Fatal(err)
 	}
@@ -513,7 +513,7 @@ func TestSwitchDefaultRefusedRowIsRecoveredAtTheNextStart(t *testing.T) {
 	// TODO(port): a Location with children cannot be unregistered through the
 	// store, so "not registered" is covered by TestDecideLocationMove; the row
 	// of a Location at neither path stays the same way.
-	t.Run("the Location is at neither path", func(t *testing.T) { stays(t, filepath.Join(t.TempDir(), "elsewhere")) })
+	t.Run("the Location is at neither path", func(t *testing.T) { stays(t, filepath.Join(tempDir(t), "elsewhere")) })
 }
 
 // A child registered between locationSpec's read and the lease is not held by

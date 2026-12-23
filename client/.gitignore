@@ -2,3 +2,9 @@
 node_modules/
 target/
 dist/
+# Each crate is its own Cargo workspace, and every nsh package keeps a lock:
+# the gates write them beside the crates and the test packages. The app's
+# nsh.lock is the one that is committed and checked.
+Cargo.lock
+nsh.lock
+!/nsh.lock

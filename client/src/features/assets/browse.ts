@@ -7,7 +7,7 @@ import { signal, type ReadonlyListSource } from "nsh";
 import { Timeline } from "lumilio-timeline";
 import type { components } from "lumilio-api";
 import { refreshMediaToken, type Asset } from "../../lib/assets";
-import { api, origin, session } from "../../lib/session";
+import { api, session } from "../../lib/session";
 import type { PickedFile } from "../../platform/files";
 import { uploadForm } from "../../platform/upload";
 import { browseGroupsFromQueryLikePage, browseGroupsFromSearchResultsPage, browseGroupsFromSearchTop, getBrowseItemAsset } from "./model/browseItems";
@@ -108,7 +108,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       // web/'s useAssetsSearch: a picture is posted as a form (the host sends
       // the picked file); a similar query replaces the text and its enhancement.
       response = image
-        ? await uploadForm(`${origin}/api/v1/assets/search/by-image`, {
+        ? await uploadForm(`${session.origin}/api/v1/assets/search/by-image`, {
             headers: session.authHeaders(),
             fields: {
               filter: JSON.stringify(query.filter ?? {}),

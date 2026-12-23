@@ -543,7 +543,7 @@ test("the viewer's bar is web/'s: Download offers the original and Export photo,
   await app.press("label:Photo: IMG_1.jpg");
   await app.waitFor("id:viewer");
   // Ask, favourite, share, edit, download, info, more; Similar is in More (web/'s order).
-  for (const label of ["Ask Lumilio about this asset", "Toggle liked status", "Share", "Download", "Toggle asset information", "More actions"]) await app.waitFor(`label:${label}`);
+  for (const label of ["Ask Lumi about this asset", "Toggle liked status", "Share", "Download", "Toggle asset information", "More actions"]) await app.waitFor(`label:${label}`);
   expect(app.count("id:viewer >> label:Similar")).toBe(0);
   await app.press("label:More actions");
   for (const label of ["Add to album", "Similar", "View Original in New Tab", "Retry Processing", "Move to Trash"]) await app.waitFor(`label:${label}`);
@@ -898,16 +898,16 @@ test("Agent selection chips exclude one send and return in the panel", async () 
   await app.waitFor("label:Photo: IMG_1.jpg");
   await app.press("label:Select");
   await app.press("label:Photo: IMG_1.jpg");
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   await app.press("label:Remove 1 selected");
-  await app.type("label:Ask Lumilio", "no context");
+  await app.type("label:Ask Lumi", "no context");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 1);
   expect(JSON.parse(bodies[0]!).context).toBe(undefined);
   await app.press("label:Show the steps");
   await app.press("label:Open in the Agent panel");
   await app.waitFor("label:Remove 1 selected");
-  await app.type("label:Message to Lumilio Agent", "selection");
+  await app.type("label:Message to Lumi Agent", "selection");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 2);
   expect(JSON.parse(bodies[1]!).context).toEqual([{ type: "selection", label: "1 selected", asset_ids: [items[0]!.media_item.primary_asset.asset_id] }]);
@@ -933,17 +933,17 @@ test("the open viewer contributes the current photo until it closes", async () =
     },
   });
   await app.press("label:Photo: IMG_1.jpg");
-  await app.press("label:Ask Lumilio about this asset");
+  await app.press("label:Ask Lumi about this asset");
   await app.waitFor("label:Remove Viewing asset");
   await app.keyboard.press("right");
   await app.waitFor("text:2 of 2");
-  await app.type("label:Message to Lumilio Agent", "describe");
+  await app.type("label:Message to Lumi Agent", "describe");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 1);
   expect(JSON.parse(bodies[0]!).context).toEqual([{ type: "viewing", label: "Viewing asset", asset_ids: [items[1]!.media_item.primary_asset.asset_id] }]);
-  await app.press("label:Lumilio Agent >> label:Close");
+  await app.press("label:Lumi Agent >> label:Close");
   await app.press("label:Close");
   await app.waitFor("id:viewer", { state: "gone" });
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   await app.waitFor("label:Remove Viewing asset", { state: "gone" });
 });

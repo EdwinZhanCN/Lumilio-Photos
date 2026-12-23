@@ -1,4 +1,4 @@
-// Lumen Intelligence against stubbed facts: the foot's sentence from the
+// Lumi Intelligence against stubbed facts: the foot's sentence from the
 // coverage and the nodes, an unavailable node under Needs attention, and
 // Reindex reading only the missing assets unless asked for all of them.
 import { expect, open, test } from "nsh/test";
@@ -16,7 +16,7 @@ async function openApp(options: Options) {
 const me = { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } };
 const task = (indexed: number, total: number) => ({ indexed_count: indexed, total_count: total, coverage: total ? indexed / total : 0 });
 
-test("Lumen Intelligence states what Lumen has read and reindexes a capability", async () => {
+test("Lumi Intelligence states what Lumi has read and reindexes a capability", async () => {
   const rebuilds: string[] = [];
   const app = await openApp({
     platform: "web",
@@ -56,8 +56,8 @@ test("Lumen Intelligence states what Lumen has read and reindexes a capability",
       },
     },
   });
-  await app.press("label:Lumen Intelligence");
-  await app.waitFor("text:Lumen is reading. 4 of 10 assets are understood.");
+  await app.press("label:Lumi Intelligence");
+  await app.waitFor("text:Lumi is reading. 4 of 10 assets are understood.");
   await app.waitFor("text:The map itself needs positions the Server does not provide yet.");
   await app.waitFor("text:garage is unavailable.");
   await app.waitFor("text:4 of 10");
@@ -65,7 +65,7 @@ test("Lumen Intelligence states what Lumen has read and reindexes a capability",
   await app.waitFor("text:No connected node provides this.");
 
   await app.press("label:Reindex Image Semantic Analysis");
-  await app.waitFor("text:Lumen will read the 6 assets it has not read yet.");
+  await app.waitFor("text:Lumi will read the 6 assets it has not read yet.");
   await app.press("label:Start reindexing");
   await app.waitUntil(() => rebuilds.length === 1);
   expect(JSON.parse(rebuilds[0])).toEqual({ tasks: ["semantic"], missing_only: true });
@@ -73,7 +73,7 @@ test("Lumen Intelligence states what Lumen has read and reindexes a capability",
 
   await app.press("label:Reindex Image Semantic Analysis");
   await app.press("label:Read every asset again, not only the missing ones");
-  await app.waitFor("text:Lumen will read all 10 assets again.");
+  await app.waitFor("text:Lumi will read all 10 assets again.");
   await app.press("label:Start reindexing");
   await app.waitUntil(() => rebuilds.length === 2);
   expect(JSON.parse(rebuilds[1])).toEqual({ tasks: ["semantic"], missing_only: false });

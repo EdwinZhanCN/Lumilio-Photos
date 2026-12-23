@@ -49,7 +49,7 @@ export type ContextItem = { type: "viewing" | "selection"; label: string; asset_
 export const usage = signal<{ promptTokens: number; completionTokens: number } | null>(null);
 export const maximised = signal(false);
 
-/** web/'s "Ask Lumilio about this asset": the panel opens with the asset as context. */
+/** web/'s "Ask Lumi about this asset": the panel opens with the asset as context. */
 export function askAbout() {
   include("carousel-viewing");
   panelOpen.set(true);

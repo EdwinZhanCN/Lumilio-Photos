@@ -1,4 +1,4 @@
-// web/'s Lumilio Agent widgets (modules/widgets): a result over an asset set,
+// web/'s Lumi Agent widgets (modules/widgets): a result over an asset set,
 // from a chat ref or a durable pin, drawn as one of four views — Cover (the
 // first asset with dates, place, liked), Mosaic (nine tiles and "N more"),
 // Stat (assets, images, videos, liked) and Timeline (the facet histogram).

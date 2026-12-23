@@ -3,14 +3,16 @@
 `client/` is the Lumilio Photos client, an [nsh](https://nsh.dev) v0.10.1 app
 in mixed mode: TSX for the UI and Rust `ext/` crates for heavy or native
 work. It is built for the web (`nsh package --target web`) and served by the
-server, which embeds the build. Commands live in [`taskfile.yml`](taskfile.yml)
+server, which embeds the build. `task desktop:package` also builds it as the
+desktop app, with that server beside its executable. Commands live in [`taskfile.yml`](taskfile.yml)
 (`task client:check`, `:lint`, `:fmt`, `:test`, `:test:web`, `:package`,
 `:dev`).
 
 ## Layout and layering
 
 ```text
-app/              entry (App.tsx), shell, router: thin, no product logic
+app/              entry (App.tsx), shell, router, the desktop app's window, tray
+                  and quitting (desktop.tsx): thin, no product logic
 src/features/<f>/ product features: screens, flows, their state, and doc.ts
 src/components/   DESIGN.md page grammars and the Entry column (page/), ledger/fact
                   primitives (ledger/), collection states and tiles (collection/)
@@ -19,10 +21,12 @@ src/platform/     ports to web-only APIs: web implementation + fallback
 packages/api/     nshm lumilio-api: session, typed client, query adapter, SSE, Problems
 packages/ui/      nshm lumilio-ui: the only importer of nsh/base controls, tokens,
                   icons (icons/ holds their sources), a gallery/ sub-app
-ext/              nshm Rust crates used in the app: lumilio-timeline
-                  everywhere, lumilio-hash and lumilio-studio on the desktops
+ext/              nshm Rust crates used in the app (lumilio-timeline; on the
+                  desktops only: lumilio-desktop, lumilio-hash and
+                  lumilio-studio)
 crates/           plain Rust core crates, no nsh or wasm-bindgen types
-                  (timeline-core, content-hash, studio-core, studio-export)
+                  (timeline-core, content-hash, studio-core, studio-export, and
+                  server-process: lumilio-server as a child process)
 host/             the web host: src/ is its source, host.js is built from it;
                   wasm/ holds the BLAKE3 and Studio wasm-bindgen packages its
                   workers load, built from host/crates/, thin wrappers of
@@ -94,8 +98,8 @@ client files.
 ## Ports
 
 `src/platform/*` is the only way features reach what differs by platform:
-`locks`, `files`, `hash`, `upload`, `download`, `webauthn`, `clipboard` and
-`storage`. On the web a port calls the host. Each name it calls is granted
+`locks`, `files`, `hash`, `upload`, `download`, `webauthn`, `clipboard`,
+`storage` and `desktop`. On the web a port calls the host. Each name it calls is granted
 in `nsh.json` `capabilities.host`, and the host keeps browser objects
 (`File`s, credentials) on its side, so the app holds ids. Elsewhere a port
 uses nsh's own modules (`Picker`, `Clipboard`, `Storage`, `openUrl`).
@@ -148,7 +152,9 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   `environmentManager.setIsServer(() => false)` is set there once, because
   without it query-core never polls on nsh.
 - **Session** (`src/lib/session.ts`): the web client calls the API on the
-  origin it was served from. The access token is in memory and the refresh
+  origin it was served from; the desktop app decides its Server before the app
+  mounts ([Desktop](#desktop)). A session belongs to one Server for the life
+  of the process. The access token is in memory and the refresh
   cookie is HttpOnly. CSRF is fetched inside the cross-tab lock, because
   interleaving it with another tab's refresh reads as token reuse and the
   server then revokes every session. Every non-stream request carries a
@@ -156,6 +162,27 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   keep it.
 - **Async work starts from events or after mount, never in a render body.**
   A promise started during render may never settle.
+
+## Desktop
+
+`app/desktop.tsx` wraps the app in the desktop app's window;
+`src/features/connection` decides the Server before the app mounts.
+
+- **The app owns its Server's process.** `ext/lumilio-desktop` runs the
+  `lumilio-server` packaged beside the app's executable: it writes the
+  manifest with `config init` at every start, picks the port (6680, or the
+  next free one, shown on the sign-in screens), waits for
+  `/api/v1/health/ready`, and holds the server's standard input open. When the
+  app goes, even killed, that pipe closes and the server shuts down.
+- **The UI still talks HTTP only.** The window uses the API a browser on the
+  same computer uses. No server code or catalog is linked into the app.
+- **Closing the window hides it.** The server keeps running and the tray icon
+  brings the window back. The tray's Quit, the quit key, logging out and
+  shutting down all stop the server first, then end the app.
+- **Another Server** (an address the user types) is kept on the device and
+  takes effect by restarting the app.
+- The server's state is in the app's data directory (`server/`), originals in
+  `Lumilio Photos` in the user's Pictures folder.
 
 ## Screens and splitting
 
