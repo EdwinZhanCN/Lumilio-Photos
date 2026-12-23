@@ -26,7 +26,7 @@ function set(isHome: boolean) {
     <button type="button" :aria-pressed="home" @click="set(true)">Lumi 在家</button>
     <button type="button" :aria-pressed="!home" @click="set(false)">Lumi 出门了</button>
   </div>
-  <div :class="['den', 'c-lumi', { away: !home }]"><LumiArt :inside="home ? 'lumi' : 'sign'" /></div>
+  <div class="den c-lumi"><LumiArt :inside="home ? 'lumi' : 'away'" /></div>
   <ul class="known">
     <li v-for="result in results" :key="result.name">
       <img :src="`/images/landing/${result.photo}.webp`" alt="" loading="lazy" />

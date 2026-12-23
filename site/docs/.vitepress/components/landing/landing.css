@@ -94,6 +94,19 @@ html.landing-room-open { overflow: hidden; }
 
     img { position: absolute; inset: 0; width: 100%; height: 68%; margin: auto; object-fit: contain; }
   }
+  /* Lumi's machine: its light and its link to the server are on while Lumi is there. */
+  .machine {
+    .night { opacity: 0; }
+    .power { fill: #58eab2; }
+    .night, .guest, .trail { transition: opacity .3s; }
+    .power { transition: fill .3s; }
+    &.empty .guest { opacity: 0; transition: none; }
+    &.away {
+      .night { opacity: .78; }
+      .power { fill: #8f8b9e; }
+      .guest, .trail { opacity: 0; }
+    }
+  }
   .runner { position: absolute; left: 0; top: 0; z-index: 5; transform-origin: 50% 100%; pointer-events: none; will-change: transform; }
 
   /* A tile is complete at rest; the pointer only stirs its drawing. */
@@ -321,7 +334,6 @@ html.landing-room-open { overflow: hidden; }
     svg { overflow: visible; }
     > svg { width: 100%; height: clamp(150px, 17vw, 230px); }
     .trail { animation: landing-walk 1s linear infinite; }
-    &.away .trail { opacity: 0; }
   }
   .known {
     display: grid;

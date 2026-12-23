@@ -40,7 +40,7 @@ const visible = ref<TileId[]>([])
 const runnerShown = ref(false)
 /** Lumi stays drawn in its own tile until it has gone out. */
 const lumiHome = ref(true)
-const lumiWindow = computed(() => (lumiHome.value ? 'lumi' : at.value === 'lumi' ? 'empty' : 'sign'))
+const lumiWindow = computed(() => (lumiHome.value ? 'lumi' : at.value === 'lumi' ? 'empty' : 'away'))
 
 let clickedFrom: DOMRect | null = null
 let turn = 0
