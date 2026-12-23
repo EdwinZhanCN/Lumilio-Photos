@@ -291,11 +291,11 @@ _version: 2
   en: "Configure the server-side LLM provider and credentials used by the agent."
   zh: "配置 Agent 使用的服务端 LLM 提供方和凭据。"
 "settings.aiSettings.agentEnabledLabel":
-  en: "Enable Lumilio Agent"
-  zh: "启用 Lumilio Agent"
+  en: "Enable Lumi Agent"
+  zh: "启用 Lumi Agent"
 "settings.aiSettings.agentTitle":
-  en: "Lumilio Agent"
-  zh: "Lumilio Agent"
+  en: "Lumi Agent"
+  zh: "Lumi Agent"
 "settings.aiSettings.apiKey":
   en: "API key"
   zh: "API Key"
@@ -321,8 +321,8 @@ _version: 2
   en: "Answers questions about your Assets and finds them. Everything works without it."
   zh: "回答关于资源的问题并帮你查找；没有它一切照常。"
 "settings.aiSettings.capabilityTitle":
-  en: "What Lumilio Agent can do"
-  zh: "Lumilio Agent 能做什么"
+  en: "What Lumi Agent can do"
+  zh: "Lumi Agent 能做什么"
 "settings.aiSettings.clearStoredKey":
   en: "Clear stored API key"
   zh: "清除已保存的 API Key"
