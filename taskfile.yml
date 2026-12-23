@@ -239,7 +239,8 @@ tasks:
       - cp -R "client/.nsh/out/Lumilio Photos/." {{.DIST}}/
       - task: server:build
       - rm -rf client/.nsh/desktop
-      - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}"
+      # The icon is the desktop app's alone: the web package keeps its own.
+      - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}" --icon assets/desktop/icon.svg
       - cp server/bin/lumilio-server "{{.BIN}}/lumilio-server"
       - cmd: >-
           go -C tools run ./dylibbundle
