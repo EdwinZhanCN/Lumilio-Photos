@@ -37,7 +37,12 @@ test("registration on the Server in use follows its switch", async () => {
       return { status: 409, headers: { "content-type": "application/problem+json" }, body: { type: "about:blank", status: 409, instance: "urn:lumilio:problem:x" } };
     },
   });
-  const closed = await openDesktop(async () => 6680, network(false));
+  // A browser (--target web) runs no desktop app: nothing to check there.
+  const closed = await openDesktop(async () => 6680, network(false)).catch((error: { code?: string }) => {
+    if (error.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+    return null;
+  });
+  if (!closed) return;
   await closed.waitFor("text:Enter your username to continue.");
   expect(closed.count("label:Create an account")).toBe(0);
 
