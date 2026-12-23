@@ -223,6 +223,8 @@ tasks:
       BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{end}}'
       NSH_VERSION:
         sh: sed -n 's/^ARG NSH_VERSION=v//p' Dockerfile
+      GO_VERSION:
+        sh: sed -n 's/^ARG GO_VERSION=//p' Dockerfile
     preconditions:
       - sh: nsh --version 2>/dev/null | grep -qF "nsh {{.NSH_VERSION}} "
         msg: 'Install nsh {{.NSH_VERSION}} first, the version the client is built with ("nsh --version" says which one is on PATH)'
@@ -237,7 +239,8 @@ tasks:
       - defer: find {{.DIST}} -mindepth 1 ! -name .gitkeep -delete
       - find {{.DIST}} -mindepth 1 ! -name .gitkeep -delete
       - cp -R "client/.nsh/out/Lumilio Photos/." {{.DIST}}/
-      - task: server:build
+      # With the Go the image is built with, not this machine's.
+      - GOTOOLCHAIN=go{{.GO_VERSION}} task server:build
       - rm -rf client/.nsh/desktop
       # The icon is the desktop app's alone: the web package keeps its own.
       - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}" --icon assets/desktop/icon.svg
