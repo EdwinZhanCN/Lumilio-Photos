@@ -4,7 +4,7 @@
 #   docker compose up -d
 #       LAN HTTP at http://<host-ip>:6680 (the docker-http manifest).
 #   docker compose --profile ml up -d
-#       adds a local Lumi node for Lumen Intelligence.
+#       adds a local Lumi node for Lumi Intelligence.
 #   LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
 #       docker compose --profile caddy up -d
 #       HTTPS at the domain: Caddy owns host ports 80 and 443 and obtains the
@@ -36,7 +36,7 @@ services:
             retries: 12
             start_period: 20s
 
-    # Optional local Lumi inference node for Lumen Intelligence. Start it with
+    # Optional local Lumi inference node for Lumi Intelligence. Start it with
     # `docker compose --profile ml up -d`; without the profile only Lumilio
     # runs. Host networking lets Lumilio find it with mDNS, and Lumi nodes on
     # other machines (lumi.compose.yml) can serve alongside it.

@@ -62,8 +62,8 @@ var keyDocs = map[string]string{
 	"transcode":                "Video transcoding.",
 	"transcode.hardware_accel": "Hardware video acceleration. \"auto\" picks VideoToolbox on macOS, VA-API when a render node exists, and software otherwise.",
 
-	"lumen":                        "Discovery of the Lumen Intelligence nodes that run inference.",
-	"lumen.discovery_enabled":      "Look for Lumen Intelligence nodes at all. When true, at least one of mDNS, a hub URL or a static node is required.",
+	"lumen":                        "Discovery of the Lumi nodes that run inference.",
+	"lumen.discovery_enabled":      "Look for Lumi nodes at all. When true, at least one of mDNS, a hub URL or a static node is required.",
 	"lumen.discovery_mdns_enabled": "Find nodes with mDNS on the local network. Containers usually need host networking for it.",
 	"lumen.discovery_hub_url":      "Absolute http(s) URL of a discovery hub, or empty for none.",
 	"lumen.discovery_static_nodes": "Nodes to use whatever discovery finds, each as host:port.",

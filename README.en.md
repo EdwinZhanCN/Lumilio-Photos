@@ -27,7 +27,7 @@ Lumilio Photos keeps your originals and application data on infrastructure you c
 - Search and filters across Repository metadata
 - Optional Image Semantic Analysis, Person Recognition, OCR Text Recognition,
   BioCLIP Species Recognition,
-  and classification through Lumen
+  and classification through Lumi
 - A responsive web interface served by the server
 - Multi-user authentication with optional MFA and passkeys
 
@@ -68,7 +68,7 @@ covers persistent paths and the HTTPS options.
 Development setup, generated files, tests, and commit conventions live
 in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Optional AI with Lumen
+## Optional AI with Lumi
 
 Image Semantic Analysis, Person Recognition, OCR Text Recognition,
 BioCLIP Species Recognition, and
@@ -79,7 +79,7 @@ opt-in and are not required for importing, browsing, or organizing media.
 `docker compose --profile ml up -d` runs Lumi beside the server; another
 computer can run Lumi from its install script or `lumi.compose.yml`, and
 Lumilio Photos discovers it over mDNS. See
-[Lumen Intelligence](site/docs/en/user-manual/features/lumen-intelligence.md)
+[Lumi Intelligence](site/docs/en/user-manual/features/lumen-intelligence.md)
 for setup details.
 
 ## Documentation

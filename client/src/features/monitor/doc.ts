@@ -2,7 +2,7 @@
  * # Monitor
  *
  * Monitor owns what the Server is processing: the Processing page, the
- * sidebar's status line, and Lumen Intelligence (`/lumen`, admins).
+ * sidebar's status line, and Lumi Intelligence (`/lumen`, admins).
  *
  * ## State
  *
@@ -27,7 +27,7 @@
  * {@link processingSentence}); a stage's failed items, retries and
  * `/admin/processing/diagnostics` serve {@link FailedStage} and
  * {@link DiagnosticsDialog}, whose copied text is {@link buildDiagnosticText}.
- * Lumen Intelligence reads coverage per capability ({@link loadCoverage},
+ * Lumi Intelligence reads coverage per capability ({@link loadCoverage},
  * `/assets/indexing/stats`) and the nodes ({@link loadNodes},
  * `/admin/lumen/runtime`), and {@link lumenStatus} picks the foot's sentence.
  * The Server serves no map layers yet, so the map says it is not available.
