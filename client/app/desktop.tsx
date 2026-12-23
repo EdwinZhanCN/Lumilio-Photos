@@ -1,7 +1,7 @@
-// The desktop app around the app: one window that hides when closed, a tray
-// icon that brings it back or quits, and one way out that stops this
-// computer's Server first.
-import { cleanup, effect } from "nsh";
+// The desktop app around the app: one window that hides when closed, and one
+// way out that stops this computer's Server first. On macOS the Dock brings
+// the window back and quits; elsewhere a tray icon does.
+import { cleanup, effect, platform } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Application, Tray, Window } from "nsh/desktop";
@@ -29,14 +29,18 @@ export function DesktopApp(props: { app: (props: { signedOutFooter: () => JSX.El
   Application.setQuitRequestOptions({ system: true });
   Application.on("quitRequest", () => void quit());
   Application.on("reopen", show);
-  effect(() =>
-    Tray.set({
-      icon: trayIcon,
-      tooltip: t("app.name"),
-      menu: [{ label: t("desktop.tray.open"), onSelect: show }, { type: "separator" }, { label: t("desktop.tray.quit"), onSelect: () => void quit() }],
-    }),
-  );
-  cleanup(() => Tray.set(null));
+  // The menu bar gets an icon only while the Server is shared (DESIGN 5):
+  // until then the Dock does all it would.
+  if (platform.os !== "macos") {
+    effect(() =>
+      Tray.set({
+        icon: trayIcon,
+        tooltip: t("app.name"),
+        menu: [{ label: t("desktop.tray.open"), onSelect: show }, { type: "separator" }, { label: t("desktop.tray.quit"), onSelect: () => void quit() }],
+      }),
+    );
+    cleanup(() => Tray.set(null));
+  }
 
   return (
     <Window id="main" title={t("app.name")} restoreBounds closeOnPress={false} onClosePress={() => Window.get("main")?.hide()}>
