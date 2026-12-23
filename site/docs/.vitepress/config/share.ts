@@ -5,6 +5,7 @@ import { loadEnv } from 'vite'
 // @ts-ignore
 import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-icons'
 import { withMermaid } from "vitepress-plugin-mermaid";
+import { search } from './search'
 import mediaManifest from '../media-manifest.json'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -89,6 +90,7 @@ export const sharedConfig = withMermaid(defineConfig({
     },
     themeConfig: {
         logo: '/logo.png',
+        search,
         socialLinks: [
             { icon: 'github', link: 'https://github.com/EdwinZhanCN/Lumilio-Photos' }
         ],
