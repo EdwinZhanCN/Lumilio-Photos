@@ -235,9 +235,8 @@ var desktopExample = ProfileInputs{
 
 func desktopBase(inputs ProfileInputs) manifest {
 	m := baseManifest("production", "desktop", "info", dirLayout(inputs.StateDir, inputs.StorageDir))
-	// A Lumi node on the same machine listens on loopback. mDNS is off: macOS
-	// grants local network access to an app, not to a process it starts.
-	m.Lumen.DiscoveryMDNSEnabled = ptr(false)
+	// A Lumi node on the same machine listens on loopback; mDNS finds the ones
+	// on the local network, and the client routes each task across both.
 	m.Lumen.DiscoveryStaticNodes = ptr([]string{"127.0.0.1:50051"})
 	return m
 }

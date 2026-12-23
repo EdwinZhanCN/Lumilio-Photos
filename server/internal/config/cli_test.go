@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -78,7 +79,7 @@ func TestOperatorInputRules(t *testing.T) {
 }
 
 // desktop-local keeps everything in the directories it is given, on the port
-// it is given, and leaves multicast to the desktop app.
+// it is given, and finds Lumi nodes both on this machine and with mDNS.
 func TestDesktopLocalManifest(t *testing.T) {
 	data, err := GenerateManifest(ProfileDesktopLocal, ProfileInputs{StateDir: "/app data/server", StorageDir: "/pictures", Listen: "127.0.0.1:7000"})
 	if err != nil {
@@ -91,8 +92,11 @@ func TestDesktopLocalManifest(t *testing.T) {
 	if cfg.Server.Listen != "127.0.0.1:7000" || cfg.Database.Path != "/app data/server/library.sqlite3" || cfg.Storage.Path != "/pictures" {
 		t.Errorf("listen %q, database %q, storage %q", cfg.Server.Listen, cfg.Database.Path, cfg.Storage.Path)
 	}
-	if cfg.Lumen.DiscoveryMDNSEnabled {
-		t.Error("mDNS is on")
+	if !cfg.Lumen.DiscoveryMDNSEnabled {
+		t.Error("mDNS is off")
+	}
+	if !slices.Equal(cfg.Lumen.DiscoveryStaticNodes, []string{"127.0.0.1:50051"}) {
+		t.Errorf("static nodes %q", cfg.Lumen.DiscoveryStaticNodes)
 	}
 }
 
