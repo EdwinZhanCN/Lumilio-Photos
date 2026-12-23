@@ -4,8 +4,10 @@
 import { Text, View, windowSize } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Heading } from "lumilio-ui";
-import { AgentIsland } from "lumilio-ui/agent";
+import { AgentIsland, Lumi, type LumiPose } from "lumilio-ui/agent";
 import { SAMPLE_APPROVAL, SAMPLE_MENTIONS, SAMPLE_MODES, SAMPLE_TRACE } from "./agentSamples";
+
+const POSES: LumiPose[] = ["idle", "curious", "jump", "surprised", "happy", "sleep"];
 
 type State = { caption: string; island: () => JSX.Element };
 
@@ -76,6 +78,15 @@ function Grid(props: { label: string; testID: string; states: State[] }) {
 export function IslandStates() {
   return (
     <View testID="island-states" class="gap-8">
+      <Heading level={3}>Lumi</Heading>
+      <View testID="lumi-poses" class="flex-row flex-wrap gap-4 rounded-lg border border-border bg-bg p-4">
+        {POSES.map((pose) => (
+          <View class="w-20 items-center gap-2">
+            <Lumi pose={pose} />
+            <Text class="text-xs text-fg-subtle">{pose}</Text>
+          </View>
+        ))}
+      </View>
       <Heading level={3}>Agent Island states</Heading>
       <Grid label="Pill form (single-line)" testID="island-pill-states" states={PILL} />
       <Grid label="Expand form (fixed height)" testID="island-expand-states" states={EXPAND} />
