@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
         <LumiArt v-if="tile.id === 'lumi'" class="art" :inside="lumiWindow" />
         <component :is="art[tile.id]" v-else class="art" />
       </a>
-      <img class="mark at-icon" src="/logo.png" alt="" />
+      <div class="mark at-icon"><img src="/logo.png" alt="" /></div>
       <div v-show="runnerShown" ref="runnerBox" class="runner" :style="{ width: `${width}px` }"><LumiSprite :pose="pose" /></div>
     </main>
 

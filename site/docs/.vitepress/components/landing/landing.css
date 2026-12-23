@@ -9,6 +9,7 @@ html.landing-room-open { overflow: hidden; }
 
 .landing {
   --gap-colour: #fff;
+  --neutral: #d8d7db;
   --night: #2b2140;
   --round: 'Landing Round', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   /* One unit of the desktop grid: it follows the window's width until the height runs out. */
@@ -22,7 +23,7 @@ html.landing-room-open { overflow: hidden; }
   font: 16px/1.65 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
   overflow: clip;
 
-  .dark & { --gap-colour: #17161a; }
+  .dark & { --gap-colour: #17161a; --neutral: #3b3a3f; }
 
   /* Every tile takes one blade of the icon's colour fan: ground, ink, and a darker and a lighter step for its drawing. */
   .c-own { --bg: #ffd84a; --ink: #4a2e00; --deep: #e9ae1c; --lite: #ffe98f; }
@@ -85,7 +86,15 @@ html.landing-room-open { overflow: hidden; }
   .at-tech .art { height: 72%; }
   .at-install .art { height: 68%; }
 
-  .mark { place-self: center; height: min(84px, calc(var(--unit) * 5.4)); width: auto; }
+  /* The icon has a pale face of its own, so its tile is a step darker in light and stays dark in dark. */
+  .mark {
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--neutral);
+
+    img { height: 66%; width: auto; }
+  }
   .runner { position: absolute; left: 0; top: 0; z-index: 5; transform-origin: 50% 100%; pointer-events: none; will-change: transform; }
 
   /* A tile is complete at rest; the pointer only stirs its drawing. */
@@ -167,6 +176,7 @@ html.landing-room-open { overflow: hidden; }
     grid-template: repeat(8, minmax(0, 1fr)) / repeat(12, minmax(0, 1fr));
 
     a { display: grid; place-items: center; border-radius: 4px; background: var(--bg); transition: transform .25s var(--ease); }
+    .at-icon { background: var(--neutral); }
     a:hover { z-index: 1; transform: scale(1.1); }
     a[aria-current]::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
     img { max-width: 100%; max-height: 100%; }
