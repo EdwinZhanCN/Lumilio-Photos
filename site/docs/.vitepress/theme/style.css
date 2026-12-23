@@ -179,7 +179,7 @@
 
 .VPNavBar .VPNavBarMenuLink { padding: 0 2px; }
 .VPNavBar .VPNavBarMenuLink > span { padding: 6px 10px; border-radius: 10px; line-height: 20px; transition: background-color .25s; }
-.VPNavBar .VPNavBarMenuLink::after { margin-inline: -4px 8px; }
+.VPNavBar .VPNavBarMenuLink.vp-external-link-icon > span { padding-right: 2px; }
 .VPNavBar .VPNavBarMenuLink:hover { color: var(--vp-c-text-1); }
 .VPNavBar .VPNavBarMenuLink:hover > span { background: var(--vp-c-default-soft); }
 .VPNavBar .VPNavBarMenuLink.active { color: var(--blade-ink); }

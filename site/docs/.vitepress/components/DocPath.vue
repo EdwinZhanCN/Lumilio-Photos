@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { ArrowRight, CircleAlert, Info, ShieldCheck } from "@lucide/vue";
-import type { Component } from "vue";
+import { useData } from "vitepress";
+import { computed, type Component } from "vue";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string;
     items?: string[];
     tone?: "info" | "safe" | "warning";
   }>(),
   {
-    title: "在应用中找到它",
     items: () => [],
     tone: "info",
   },
 );
+
+const { lang } = useData();
+const heading = computed(() => props.title ?? (lang.value.startsWith("zh") ? "在应用中找到它" : "Find it in the app"));
 
 const icons: Record<string, Component> = {
   info: Info,
@@ -26,7 +29,7 @@ const icons: Record<string, Component> = {
   <aside class="doc-path" :class="`doc-path--${tone}`">
     <div class="doc-path__title">
       <component :is="icons[tone]" :size="18" aria-hidden="true" />
-      <strong>{{ title }}</strong>
+      <strong>{{ heading }}</strong>
     </div>
     <div v-if="items.length" class="doc-path__steps">
       <template v-for="(item, index) in items" :key="item">
