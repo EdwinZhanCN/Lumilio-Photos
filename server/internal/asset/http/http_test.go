@@ -13,6 +13,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"lumilio.dev/server/internal/album"
 	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/asset/compose"
 	"lumilio.dev/server/internal/asset/ops"
@@ -434,6 +435,7 @@ func fixtureDetail() compose.Read {
 		FileSize: 22237, Hash: "abc",
 		Thumbnails:  []compose.Thumbnail{{ID: 1, Size: "small", MimeType: "image/webp"}},
 		Tags:        []compose.Tag{{ID: 2, Name: "paris", Confidence: 1, Source: "user"}},
+		Albums:      []album.Membership{{Album: album.Album{ID: 3, Name: "Trip"}, Position: 2, AddedTime: now}},
 		Predictions: []compose.Prediction{{Label: "owl", Score: 0.5}},
 		OCR: &compose.OCR{Model: "m", Total: 1, ProcessingTimeMs: &timeMs, CreatedAt: now, UpdatedAt: now,
 			Items: []compose.TextItem{{ID: 1, Text: "hi", Confidence: 0.5, BoundingBox: json.RawMessage(`[{"x":0}]`), TextLength: 2}}},
@@ -447,12 +449,12 @@ func TestDetailShape(t *testing.T) {
 	r.detail = fixtureDetail()
 	got := body(t, do(h, "GET", assetPath, "alice", ""))
 	for _, k := range []string{"asset_id", "owner_id", "content_id", "type", "original_filename", "mime_type", "file_size", "hash", "width", "height",
-		"duration", "upload_time", "taken_time", "rating", "liked", "lifecycle_state", "specific_metadata", "status", "thumbnails", "tags", "species_predictions"} {
+		"duration", "upload_time", "taken_time", "rating", "liked", "lifecycle_state", "specific_metadata", "status", "thumbnails", "tags", "albums", "species_predictions"} {
 		if _, ok := got[k]; !ok {
 			t.Errorf("no %s in %v", k, got)
 		}
 	}
-	for _, k := range []string{"ocr_result", "face_result", "albums", "stack", "gps_latitude", "capture_offset_minutes"} {
+	for _, k := range []string{"ocr_result", "face_result", "stack", "gps_latitude", "capture_offset_minutes"} {
 		if _, ok := got[k]; ok {
 			t.Errorf("%s is present by default or never: %v", k, got[k])
 		}
@@ -462,6 +464,10 @@ func TestDetailShape(t *testing.T) {
 	}
 	if got["status"].(map[string]any)["state"] != "completed" || got["specific_metadata"].(map[string]any)["camera_make"] != "Canon" {
 		t.Errorf("body %v", got)
+	}
+	ref := got["albums"].([]any)[0].(map[string]any)
+	if ref["album_id"] != float64(3) || ref["album_name"] != "Trip" || ref["position"] != float64(2) || ref["added_time"] != now.UTC().Format(time.RFC3339Nano) {
+		t.Errorf("album %v", ref)
 	}
 
 	// The include flags choose the relations; the OCR and the faces are off by
