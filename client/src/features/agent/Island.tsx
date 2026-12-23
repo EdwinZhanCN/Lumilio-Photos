@@ -12,7 +12,7 @@ import { MusicSelection } from "../music";
 import { agentAvailable, isPickedMode, loadAgentAvailability, loadMentionCandidates, mentionCandidates, modeOptions, toMention } from "./composer";
 import { activeContext, exclude } from "../../lib/agent/contextStore";
 import { currentThreadId, generating, islandActive, islandExpanded, lastTurn, openReplyLink, panelOpen, resume, send, sendSelection, stop } from "./store";
-import { ANSWER_ID, islandTrace, runningStep, traceCopy } from "./trace";
+import { ANSWER_ID, islandTrace, runningStep, traceCopy, turnSucceeded } from "./trace";
 import { ChatWidget } from "./widgets/WidgetCard";
 
 export interface IslandSearch {
@@ -67,6 +67,7 @@ export function Island(props: { search: IslandSearch; islandRef?: (handle: Agent
       onOpenMentions={loadMentionCandidates}
       context={activeContext()}
       onRemoveContext={exclude}
+      succeeded={turnSucceeded(lastTurn())}
       blocks={blocks()}
       runningStep={generating() ? runningStep(blocks(), lastTurn(), copy()) : null}
       selectedTraceId={selectedTraceId()}

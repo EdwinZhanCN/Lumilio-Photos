@@ -5,6 +5,8 @@ export { AgentPicker, type AgentPickerItem, type AgentPickerProps } from "./Agen
 export { AgentSteps, type AgentStepsProps } from "./AgentSteps";
 export { ApprovalCard, type ApprovalCardProps, type ApprovalState } from "./ApprovalCard";
 export { FoldChips, type FoldChipItem } from "./FoldChips";
+export { Lumi, lumiPose, type LumiState } from "./Lumi";
+export { type LumiPose } from "./lumiSprites";
 export { RimLight, type RimMode } from "./RimLight";
 export { TraceStage, type TraceStageProps } from "./TraceStage";
 export {
