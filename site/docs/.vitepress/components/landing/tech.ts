@@ -1,7 +1,7 @@
 /** The four layers of the "拆开看看" tile, top plate first. */
 export const layers = [
   {
-    name: 'Lumilio Agent',
+    name: 'Lumi Agent',
     origin: '自己写',
     top: '#C08BFF',
     side: '#9A5FE6',
