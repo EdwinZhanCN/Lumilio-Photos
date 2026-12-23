@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -74,6 +75,17 @@ func removing(t *testing.T, root, target string) (func(rel string) bool, *int) {
 	}, asked
 }
 
+// requireStartWalk skips a test of the start's walk where the library has
+// none: FSEvents (macOS) and ReadDirectoryChangesW (Windows) watch a whole tree
+// natively, so no entry can vanish during a start and the predicate is never
+// asked.
+func requireStartWalk(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		t.Skipf("the watch of a tree on %s starts without a walk", runtime.GOOS)
+	}
+}
+
 func startDeadline() wait.Deadline {
 	return wait.Quiesce.Start(clock.NewFake(time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)))
 }
@@ -82,6 +94,7 @@ func startDeadline() wait.Deadline {
 // the walk still entered the user's tree: a file created in inbox/ afterwards
 // is delivered.
 func TestAWatchStartsWhenAReservedProbeVanishesDuringItsWalk(t *testing.T) {
+	requireStartWalk(t)
 	const probe = ".lumilio-tmp-permission-probe-1"
 	dir, link, canonical := startRoot(t, "inbox/a.jpg", probe)
 	skip, asked := removing(t, dir, probe)
@@ -115,6 +128,7 @@ func TestAWatchStartsWhenAReservedProbeVanishesDuringItsWalk(t *testing.T) {
 // A user file that vanishes during the walk fails the start with the
 // library's not-exist error for the file's own canonical path: no retry.
 func TestAWatchFailsToStartWhenAUserFileVanishesDuringItsWalk(t *testing.T) {
+	requireStartWalk(t)
 	dir, link, canonical := startRoot(t, "inbox/", "photo.jpg")
 	skip, asked := removing(t, dir, "photo.jpg")
 	s, err := startWatch(link, skip)
