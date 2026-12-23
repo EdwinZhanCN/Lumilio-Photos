@@ -7,40 +7,6 @@ import type { DefaultTheme, LocaleSpecificConfig } from 'vitepress'
 export const zhcnConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
     themeConfig: { // 主题设置
         returnToTopLabel: '返回顶部', // 更改手机端菜单文字显示
-        search: {
-            provider: 'local',
-            options: {
-                _render(src, env, md) {
-                    if ((env as any).frontmatter?.search === false) return ''
-                    return md.render(src, env)
-                },
-                locales: {
-                    zh: {
-                        translations: {
-                            button: {
-                                buttonText: '搜索',
-                                buttonAriaLabel: '搜索',
-                            },
-                            modal: {
-                                displayDetails: '显示详细列表',
-                                resetButtonTitle: '重制搜索',
-                                backButtonTitle: '关闭搜索',
-                                noResultsText: '没有找到相关结果',
-                                footer: {
-                                    selectText: '选择',
-                                    selectKeyAriaLabel: 'enter',
-                                    navigateText: '切换',
-                                    navigateUpKeyAriaLabel: '上方向键',
-                                    navigateDownKeyAriaLabel: '下方向键',
-                                    closeText: '关闭',
-                                    closeKeyAriaLabel: 'esc',
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-        },
         nav: zhcnNav,
         sidebar: zhcnSidebar, // 侧边栏
         docFooter: { // 自定义上下页名

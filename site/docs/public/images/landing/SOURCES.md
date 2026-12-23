@@ -19,4 +19,6 @@ Lumi, in `site/docs/.vitepress/components/landing/lumi.ts`, is the project's own
 
 ## Headings
 
-`/fonts/landing-round.woff2` is Chiron GoRound TC (npm `@fontsource-variable/chiron-goround-tc` 5.3.2) at weight 750, cut down to the characters in the page's headings and buttons. Its licence, the SIL Open Font License 1.1, is in `/fonts/landing-round.LICENSE.txt`. A character that is missing from the file falls back to the system font, so new heading text needs a new cut.
+`/fonts/landing-round.woff2` is Chiron GoRound TC (npm `@fontsource-variable/chiron-goround-tc` 5.3.2) at weight 750, cut down to the characters in the page's headings and buttons. Its licence, the SIL Open Font License 1.1, is in `/fonts/LICENSE.txt`. A character that is missing from the file falls back to the system font, so new heading text needs a new cut.
+
+The manual's headings use the same font at the same weight, in `/fonts/heading-latin.woff2` and `/fonts/heading-cjk.woff2`. `site/scripts/heading-font.py` cuts both from the manual's h1 to h3 headings and moves six Chinese punctuation marks to where Simplified text sets them; `site/scripts/docs-checks.ts` fails when a heading needs a character that they lack.
