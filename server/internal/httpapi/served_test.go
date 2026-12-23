@@ -33,7 +33,7 @@ func TestServedDocument(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc.Info.Title != apiTitle || doc.Info.Version != apiVersion {
+	if doc.Info.Title != apiTitle || doc.Info.Version != ContractVersion {
 		t.Errorf("info %+v", doc.Info)
 	}
 	item, ok := doc.Paths[op.Path]["delete"]

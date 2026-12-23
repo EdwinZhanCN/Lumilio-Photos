@@ -80,7 +80,10 @@ Use the root Task targets (`task --list`).
 - **The API contract is `server/internal/httpapi/openapi.json`.** The router
   is built against it and serves it at `/api/openapi.json`; a release build
   refuses to start if an operation has no handler. Change the document and
-  the handler together and keep `task server:test:contract` green, then run
+  the handler together, bump `ContractVersion` in
+  `server/internal/httpapi/api.go` (an additive change bumps the minor, a
+  change that breaks a client generated before it bumps the major), and keep
+  `task server:test:contract` green, then run
   `task client:contract` to regenerate the client's `schema.d.ts` and
   `problemRecovery.ts`. Never hand-edit those two files or cast around a stale
   type.

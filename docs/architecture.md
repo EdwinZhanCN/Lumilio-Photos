@@ -170,7 +170,12 @@ never around another acquisition.
 - **The contract.** `server/internal/httpapi/openapi.json` is the API: the
   router is built against it, every operation is bound to one handler (a
   `release` build refuses to start otherwise), and it is served at
-  `/api/openapi.json` with Swagger UI at `/api/docs`.
+  `/api/openapi.json` with Swagger UI at `/api/docs`. Its `info.version` is
+  the contract version, separate from the product version.
+- **Identity.** `GET /api/server` answers without a session or setup: the
+  product name, the product version, the contract version and the oldest
+  contract version the server still serves. A native client asks it before
+  signing in; the embedded web client never needs to.
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in
