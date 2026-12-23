@@ -116,9 +116,8 @@ func (r *Refusal) Error() string {
 // this order; tokens are compared trimmed, in constant time:
 //
 //  1. a classification problem: Refusal storage_support.
-//  2. no risk and no TokenRequired: admitted with no risk. BUG(port): this is
-//     B9; a plain target accepts no token, a forged one and another target's
-//     alike, as the old gate did (QUESTIONS.md B9).
+//  2. no token, no risk and no TokenRequired: admitted with no risk; there is
+//     nothing to confirm, so no review is asked for.
 //  3. no token: Refusal risk_confirmation with the token to retry with.
 //  4. a token that is not the assessment's: Refusal assessment_stale.
 //  5. a risk not among the trimmed acknowledgements: as 3.
@@ -128,11 +127,10 @@ func DecideRisk(c Consent, a Assessment) ([]Risk, error) {
 	if a.Class.Problem != "" {
 		return nil, &Refusal{Stage: "storage_support", Problem: a.Class.Problem}
 	}
-	// BUG(port): B9, rule 2: admitted before the token is read.
-	if len(a.Risks) == 0 && !c.TokenRequired {
+	token := strings.TrimSpace(c.Token)
+	if token == "" && len(a.Risks) == 0 && !c.TokenRequired {
 		return nil, nil
 	}
-	token := strings.TrimSpace(c.Token)
 	confirm := &Refusal{Stage: "risk_confirmation", Problem: problem.StorageConfirmationRequired, Risks: a.Risks, Token: a.Token}
 	switch {
 	case token == "":
