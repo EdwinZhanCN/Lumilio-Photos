@@ -75,7 +75,7 @@ html.landing-room-open { overflow: hidden; }
     h1, h2, p { position: relative; z-index: 1; }
     h1, h2 { font: 400 clamp(25px, calc(var(--unit) * 2.78), 64px)/1.14 var(--round); letter-spacing: 0; }
     h1 { font-size: clamp(36px, calc(var(--unit) * 4), 92px); }
-    p { margin-top: calc(var(--unit) * .45); font-size: clamp(13px, calc(var(--unit) * 1.05), 21px); font-weight: 500; line-height: 1.45; }
+    p { margin-top: calc(var(--unit) * .45); font-size: clamp(13px, calc(var(--unit) * 1.05), 21px); font-weight: 500; line-height: 1.45; text-wrap: balance; }
   }
   .grid .at-search p { max-width: 58%; }
   .art { position: absolute; left: 0; bottom: 0; width: 100%; height: 65.5%; overflow: visible; }
@@ -141,7 +141,7 @@ html.landing-room-open { overflow: hidden; }
 
     h2 { font: 400 clamp(42px, 5.6vw, 92px)/1.12 var(--round); letter-spacing: 0; }
   }
-  .lead { max-width: 24em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 21px); font-weight: 500; line-height: 1.7; }
+  .lead { max-width: 24em; margin-top: 20px; font-size: clamp(17px, 1.4vw, 21px); font-weight: 500; line-height: 1.7; text-wrap: pretty; }
   .stage { position: relative; margin-top: 56px; padding: clamp(16px, 2vw, 28px); border-radius: 18px; background: #fff; color: var(--night); --ink: var(--night); }
   .pet { position: absolute; left: 30px; bottom: 100%; width: 68px; margin-bottom: -4px; transform-origin: 50% 100%; }
   .facts {
@@ -245,9 +245,13 @@ html.landing-room-open { overflow: hidden; }
   .results {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: clamp(72px, 8vw, 118px);
+    /* Always three rows, so a new answer never moves the page; photos past them are left out. */
+    --row: clamp(72px, 8vw, 118px);
+    grid-auto-rows: var(--row);
     gap: 5px;
+    height: calc(3 * var(--row) + 10px);
     margin-top: 16px;
+    overflow: hidden;
 
     figure { position: relative; overflow: hidden; transition: opacity .4s; }
     img { width: 100%; height: 100%; object-fit: cover; }
@@ -273,7 +277,7 @@ html.landing-room-open { overflow: hidden; }
     gap: 14px;
 
     section { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px; }
-    h4 { display: block; grid-column: 1 / -1; font-size: 15px; line-height: 1.4; }
+    h4 { display: block; grid-column: 1 / -1; font-size: 15px; font-weight: 600; line-height: 1.4; }
     img { order: 0 !important; }
     img:first-of-type { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
   }
@@ -345,7 +349,8 @@ html.landing-room-open { overflow: hidden; }
 
     svg { width: 100%; height: clamp(260px, 31vw, 400px); overflow: visible; }
     .plate { cursor: pointer; }
-    .dim { opacity: .38; }
+    /* A filter, not opacity: the plates overlap and must stay solid. */
+    .dim { filter: saturate(.35) brightness(1.2); }
     label { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-weight: 600; }
     input { flex: 1; height: 44px; margin: 0; accent-color: var(--night); }
   }
@@ -409,7 +414,7 @@ html.landing-room-open { overflow: hidden; }
     .top h2 { font-size: clamp(44px, 9vw, 72px); }
     .lead { max-width: 34em; }
     .files.wall img { height: clamp(84px, 18vw, 160px); }
-    .results { grid-auto-rows: clamp(64px, 15vw, 120px); }
+    .results { --row: clamp(64px, 15vw, 120px); }
     .events { min-height: clamp(180px, 38vw, 320px); }
     .den > svg { height: clamp(150px, 28vw, 220px); }
 
@@ -435,6 +440,8 @@ html.landing-room-open { overflow: hidden; }
     .grid .at-open { grid-area: 28 / 1 / 32 / 5; }
     .grid .at-icon { grid-area: 28 / 5 / 32 / 7; }
     .grid .at-search p { max-width: 46%; }
+    .at-own .art { height: 60%; }
+    .at-events .art { height: 59%; }
 
     .tile { padding: 18px; }
     .tile h1 { font-size: clamp(36px, 11.4vw, 54px); }

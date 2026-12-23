@@ -12,7 +12,7 @@ interface Query {
   say: string
 }
 
-const photos = ['fox-face', 'beach', 'portrait', 'lake', 'kingfisher', 'camera', 'lake-cabin', 'beach-surf']
+const photos = ['fox-face', 'beach', 'portrait', 'lake', 'kingfisher', 'camera', 'lake-cabin', 'beach-surf', 'lake-peak']
 const queries: Query[] = [
   { text: '水边那只翠鸟', hits: ['kingfisher'], why: '像这句话', say: '按画面找到，BioCLIP物种识别还能告诉你这是普通翠鸟。' },
   { text: '湖边的木屋', hits: ['lake', 'lake-cabin'], why: '像这句话', say: '一张远景，一张近景，都是它。' },
