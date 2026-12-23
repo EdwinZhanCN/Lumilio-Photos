@@ -96,13 +96,17 @@ html.landing-room-open { overflow: hidden; }
   }
   /* Lumi's machine: its light and its link to the server are on while Lumi is there. */
   .machine {
-    .night { opacity: 0; }
+    .light { fill: #ffd84a; }
+    .cushion { fill: #ff8a5c; }
+    .cushion-side { fill: #e3602c; }
     .power { fill: #58eab2; }
-    .night, .guest, .trail { transition: opacity .3s; }
-    .power { transition: fill .3s; }
+    .light, .cushion, .cushion-side, .power { transition: fill .3s; }
+    .guest, .trail { transition: opacity .3s; }
     &.empty .guest { opacity: 0; transition: none; }
     &.away {
-      .night { opacity: .78; }
+      .light { fill: #3d394f; }
+      .cushion { fill: #7d7798; }
+      .cushion-side { fill: #625c7b; }
       .power { fill: #8f8b9e; }
       .guest, .trail { opacity: 0; }
     }
