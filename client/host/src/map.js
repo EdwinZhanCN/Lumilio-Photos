@@ -5,67 +5,19 @@
 // srcdoc frame with an opaque origin, which sends no Referer, and
 // OpenStreetMap answers such tile requests with its "Access blocked" picture.
 //
-// scripts/gen-map-lib.mjs wraps this file with Leaflet 1.9.4, its CSS and
-// Supercluster 8 (the frozen web/'s installed copies) into
-// assets/map/lumilio-map.js. The app ships that file with a `?url` import and
-// names it in the `lib` prop; the host imports it when the first map is made.
+// scripts/gen-map-lib.mjs wraps this file with Leaflet 1.9.4, its CSS,
+// Supercluster 8 (the frozen web/'s installed copies) and what it shares with
+// the native map (src/platform/tile-map/shared.ts: tiles, coordinates,
+// clustering) into assets/map/lumilio-map.js. The app ships that file with a
+// `?url` import and names it in the `lib` prop; the host imports it when the
+// first map is made.
 //
 // Props (JSON, src/platform/map.tsx): photos, view, center, single, selectable,
 // selection, bounds, region, dark, palette, labels, zoomControl, rounded.
 // Events: ready, viewport, select, open. Commands: zoomBy, fitBounds, setView.
 // Positions cross the boundary in WGS-84; with the china region the map draws
 // in GCJ-02 (Gaode's tiles) and converts both ways, as web/ does.
-
-const TILES = {
-  china: {
-    url: "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
-    attribution: '&copy; <a href="https://ditu.amap.com/">高德地图</a>',
-    subdomains: ["1", "2", "3", "4"],
-    maxZoom: 18,
-  },
-  // OpenStreetMap's own address (its a/b/c subdomains are retired).
-  other: {
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    subdomains: [],
-    maxZoom: 19,
-  },
-};
-
-// web/'s lib/geo/coordinateConversion: WGS-84 <-> GCJ-02 (Gaode).
-const A = 6378245.0;
-const EE = 0.0066934216229659;
-const outOfChina = (lng, lat) => lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
-function transformLat(x, y) {
-  let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
-  r += ((20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2) / 3;
-  r += ((20 * Math.sin(y * Math.PI) + 40 * Math.sin((y / 3) * Math.PI)) * 2) / 3;
-  r += ((160 * Math.sin((y / 12) * Math.PI) + 320 * Math.sin((y * Math.PI) / 30)) * 2) / 3;
-  return r;
-}
-function transformLng(x, y) {
-  let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
-  r += ((20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2) / 3;
-  r += ((20 * Math.sin(x * Math.PI) + 40 * Math.sin((x / 3) * Math.PI)) * 2) / 3;
-  r += ((150 * Math.sin((x / 12) * Math.PI) + 300 * Math.sin((x / 30) * Math.PI)) * 2) / 3;
-  return r;
-}
-function toGcj(lat, lng) {
-  if (outOfChina(lng, lat)) return [lat, lng];
-  let dLat = transformLat(lng - 105, lat - 35);
-  let dLng = transformLng(lng - 105, lat - 35);
-  const rad = (lat / 180) * Math.PI;
-  const magic = 1 - EE * Math.sin(rad) * Math.sin(rad);
-  const sqrt = Math.sqrt(magic);
-  dLat = (dLat * 180) / (((A * (1 - EE)) / (magic * sqrt)) * Math.PI);
-  dLng = (dLng * 180) / ((A / sqrt) * Math.cos(rad) * Math.PI);
-  return [lat + dLat, lng + dLng];
-}
-function fromGcj(lat, lng) {
-  if (outOfChina(lng, lat)) return [lat, lng];
-  const [gLat, gLng] = toGcj(lat, lng);
-  return [lat - (gLat - lat), lng - (gLng - lng)];
-}
+/* global TILES, toGcj, fromGcj, startPosition, clusterOptions, markerSize, markerLabel, photoBox */
 
 const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -147,11 +99,7 @@ export function createMount({ L, Supercluster, css }) {
     const china = () => props.region === "china";
     const toMap = (lat, lng) => (china() ? toGcj(lat, lng) : [lat, lng]);
     const fromMap = (lat, lng) => (china() ? fromGcj(lat, lng) : [lat, lng]);
-    const label = (count) => {
-      const labels = props.labels ?? {};
-      const text = count === 1 ? (labels.one ?? "1") : (labels.other ?? "{count}");
-      return text.replace("{count}", count.toLocaleString());
-    };
+    const label = (count) => markerLabel(count, { one: "1", other: "{count}", ...props.labels });
 
     function paint() {
       element.classList.toggle("lm-dark", !!props.dark);
@@ -186,20 +134,8 @@ export function createMount({ L, Supercluster, css }) {
 
     /** web/'s buildSelection, reported in WGS-84: the photographs' box and the marker's position. */
     function select(ids, position) {
-      let south = Infinity;
-      let north = -Infinity;
-      let west = Infinity;
-      let east = -Infinity;
-      for (const id of ids) {
-        const photo = byId.get(id);
-        if (!photo) continue;
-        south = Math.min(south, photo.lat);
-        north = Math.max(north, photo.lat);
-        west = Math.min(west, photo.lng);
-        east = Math.max(east, photo.lng);
-      }
       const [lat, lng] = fromMap(position[0], position[1]);
-      ctx.emit("select", { ids, south, west, north, east, lat, lng });
+      ctx.emit("select", { ids, ...photoBox(ids.map((id) => byId.get(id)).filter(Boolean)), lat, lng });
     }
 
     function activate(photo, position) {
@@ -209,7 +145,7 @@ export function createMount({ L, Supercluster, css }) {
 
     function index_() {
       byId = new Map(props.photos.map((photo) => [photo.id, photo]));
-      index = new Supercluster({ radius: 64, minPoints: 2, minZoom: 0, maxZoom: Math.max(0, config.maxZoom - 1) });
+      index = new Supercluster(clusterOptions(config));
       index.load(
         props.photos.map((photo) => {
           const [lat, lng] = toMap(photo.lat, photo.lng);
@@ -224,7 +160,7 @@ export function createMount({ L, Supercluster, css }) {
       if (props.single) {
         for (const photo of props.photos) {
           const position = toMap(photo.lat, photo.lng);
-          L.marker(position, { icon: icon({ thumb: photo.thumb, text: photo.title || label(1), selected: selectedAt(position, 1), size: 48 }) })
+          L.marker(position, { icon: icon({ thumb: photo.thumb, text: photo.title || label(1), selected: selectedAt(position, 1), size: markerSize(1, true) }) })
             .on("click", () => activate(photo, position))
             .addTo(markers);
         }
@@ -240,7 +176,7 @@ export function createMount({ L, Supercluster, css }) {
           const count = feature.properties.point_count;
           const leaf = index.getLeaves(id, 1)[0];
           const thumb = leaf ? byId.get(leaf.properties.id)?.thumb : undefined;
-          L.marker(position, { icon: icon({ thumb, count, text: label(count), selected: selectedAt(position, count), size: count < 100 ? 44 : 52 }) })
+          L.marker(position, { icon: icon({ thumb, count, text: label(count), selected: selectedAt(position, count), size: markerSize(count) }) })
             .on("click", () => {
               // Without selection a cluster zooms into itself (web/).
               if (!props.selectable) {
@@ -256,7 +192,7 @@ export function createMount({ L, Supercluster, css }) {
         } else {
           const photo = byId.get(feature.properties.id);
           if (!photo) continue;
-          L.marker(position, { icon: icon({ thumb: photo.thumb, text: photo.title || label(1), selected: selectedAt(position, 1), size: 40 }) })
+          L.marker(position, { icon: icon({ thumb: photo.thumb, text: photo.title || label(1), selected: selectedAt(position, 1), size: markerSize(1) }) })
             .on("click", () => activate(photo, position))
             .addTo(markers);
         }
@@ -302,7 +238,11 @@ export function createMount({ L, Supercluster, css }) {
       inner.style.cssText = "position:absolute;inset:0";
       element.append(inner);
       map = L.map(inner, { zoomControl: !!props.zoomControl, worldCopyJump: true });
-      L.tileLayer(config.url, { attribution: config.attribution, subdomains: config.subdomains, maxZoom: config.maxZoom }).addTo(map);
+      L.tileLayer(config.url, {
+        attribution: `&copy; <a href="${config.attribution.href}">${config.attribution.name}</a>${config.attribution.suffix}`,
+        subdomains: config.subdomains,
+        maxZoom: config.maxZoom,
+      }).addTo(map);
       markers = L.layerGroup().addTo(map);
       lastViewport = null;
       index_();
@@ -315,7 +255,7 @@ export function createMount({ L, Supercluster, css }) {
       else if (props.center) map.setView(toMap(props.center.lat, props.center.lng), props.center.zoom ?? 10);
       else if (box) map.fitBounds([toMap(box.south, box.west), toMap(box.north, box.east)]);
       else if (props.photos.length === 1) map.setView(toMap(first.lat, first.lng), 10);
-      else map.setView(china() ? [39.9042, 116.4074] : [51.505, -0.09], 10);
+      else map.setView(startPosition(props.region), 10);
       fitPhotos();
       drawBounds();
       map.on("dragstart", () => {
