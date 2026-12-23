@@ -75,7 +75,7 @@ html.landing-room-open { overflow: hidden; }
     h1, h2, p { position: relative; z-index: 1; }
     h1, h2 { font: 400 clamp(25px, calc(var(--unit) * 2.78), 64px)/1.14 var(--round); letter-spacing: 0; }
     h1 { font-size: clamp(36px, calc(var(--unit) * 4), 92px); }
-    p { margin-top: calc(var(--unit) * .45); font-size: clamp(13px, calc(var(--unit) * 1.05), 21px); font-weight: 500; line-height: 1.45; text-wrap: balance; }
+    p { margin-top: calc(var(--unit) * .45); font-size: clamp(13px, calc(var(--unit) * 1.05), 21px); font-weight: 500; line-height: 1.45; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
   }
   .grid .at-search p { max-width: 58%; }
   .art { position: absolute; left: 0; bottom: 0; width: 100%; height: 65.5%; overflow: visible; }
