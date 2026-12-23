@@ -219,12 +219,12 @@ Request(r, n) ==
     /\ CommitWake
     /\ UNCHANGED <<flag, cursor, seen, live, stale, now, derVars, dl, h, faults, crashes, owe>>
 
-\* Event `cancel-request`: the flag is written whatever the status (B14,
-\* BUG(port)); a queued scan is finished in the same transaction.
+\* Event `cancel-request`: the flag of an active scan is written, and a queued
+\* one is finished in the same transaction; an ended scan keeps its row.
 CancelRequest(s) ==
     /\ "cancel" \in Env
     /\ Exists(s)
-    /\ flag' = [flag EXCEPT ![s] = TRUE]
+    /\ flag' = [flag EXCEPT ![s] = @ \/ status[s] \in Active]
     /\ IF G_CancelFinishes(s) /\ status[s] \in Active
          THEN /\ status' = [status EXCEPT ![s] = "cancelled"]
               /\ nb' = [nb EXCEPT ![s] = 0]
@@ -631,7 +631,8 @@ TableStep ==
         \* repository-deleted leaves the status; the counters are final
         /\ status[s] \in Terminal =>
               /\ status'[s] \in {status[s], "deleted"}
-              /\ status'[s] # "deleted" => cursor'[s] = cursor[s] /\ seen'[s] = seen[s]
+              /\ status'[s] # "deleted" => /\ cursor'[s] = cursor[s] /\ seen'[s] = seen[s]
+                                           /\ flag'[s] = flag[s]
         \* repository-deleted is the only way out of the table
         /\ (status[s] # "deleted" /\ status'[s] = "deleted") => ~live'[srepo[s]]
         \* start-due, not start-not-due
