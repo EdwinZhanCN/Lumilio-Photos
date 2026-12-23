@@ -2,7 +2,7 @@
 // the session, and the public share through plain unauthenticated requests:
 // the token in the path is the recipient's only capability.
 import type { components } from "lumilio-api";
-import { api, origin } from "../../lib/session";
+import { api, session } from "../../lib/session";
 
 type Schemas = components["schemas"];
 export type ShareLink = Schemas["ShareLinkDTO"];
@@ -58,23 +58,23 @@ export function shareLinkState(link: ShareLink, now: number = Date.now()): Share
 }
 
 export const shareUrls = {
-  publicShareUrl: (token: string) => `${origin}/s/${token}`,
-  thumbnail: (token: string, assetId: string, size: "small" | "medium" | "large" = "medium") => `${origin}/api/v1/public/shares/${token}/assets/${assetId}/thumbnail?size=${size}`,
+  publicShareUrl: (token: string) => `${session.origin}/s/${token}`,
+  thumbnail: (token: string, assetId: string, size: "small" | "medium" | "large" = "medium") => `${session.origin}/api/v1/public/shares/${token}/assets/${assetId}/thumbnail?size=${size}`,
   media: (token: string, assetId: string, variant: "web-audio" | "web-video" | "original" | "web-version") =>
-    `${origin}/api/v1/public/shares/${encodeURIComponent(token)}/assets/${encodeURIComponent(assetId)}/${variant}`,
-  download: (token: string) => `${origin}/api/v1/public/shares/${token}/download`,
+    `${session.origin}/api/v1/public/shares/${encodeURIComponent(token)}/assets/${encodeURIComponent(assetId)}/${variant}`,
+  download: (token: string) => `${session.origin}/api/v1/public/shares/${token}/download`,
 };
 
 /** The public share's facts; null once the token is unknown, expired or revoked (all 404). */
 export async function loadPublicShare(token: string): Promise<PublicShare | null> {
-  const response = await fetch(`${origin}/api/v1/public/shares/${encodeURIComponent(token)}`);
+  const response = await fetch(`${session.origin}/api/v1/public/shares/${encodeURIComponent(token)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`share: ${response.status}`);
   return (await response.json()) as PublicShare;
 }
 
 export async function loadPublicAssets(token: string, offset: number, limit = 60): Promise<{ items: PublicAsset[]; total: number }> {
-  const response = await fetch(`${origin}/api/v1/public/shares/${encodeURIComponent(token)}/assets/list`, {
+  const response = await fetch(`${session.origin}/api/v1/public/shares/${encodeURIComponent(token)}/assets/list`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ limit, offset }),

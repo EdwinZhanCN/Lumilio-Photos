@@ -1,4 +1,4 @@
-//go:build !linux
+//go:build !linux && !darwin
 
 package hostfs
 
@@ -7,9 +7,9 @@ import (
 	"os"
 )
 
-// TODO(port): the darwin flock and Windows LockFileEx locks are not carried
-// over (legacy: hostfs/lock_unix.go, lock_windows.go); off Linux the lock is
-// unsupported and fails closed.
+// TODO(port): the Windows LockFileEx lock is not carried over (legacy:
+// hostfs/lock_windows.go); off Linux and macOS the lock is unsupported and
+// fails closed.
 func flockTry(*os.File, bool) error {
 	return fmt.Errorf("%w: platform has no supported implementation", ErrLockUnsupported)
 }

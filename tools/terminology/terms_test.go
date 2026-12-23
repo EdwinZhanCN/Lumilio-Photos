@@ -76,12 +76,23 @@ func TestAITermsGateKeepsTheProtocolRoleLegalInCode(t *testing.T) {
 	}{
 		{"client/locales/agent.yml", `  zh: "Lumen 智能"`, true},
 		{"client/locales/agent.yml", `  zh: "助手"`, true},
-		{"site/docs/zh-cn/guide.md", "Lumilio Agent 是整理助手。", true},
+		{"site/docs/zh-cn/guide.md", "Lumi Agent 是整理助手。", true},
 		{"client/locales/agent.yml", `  en: "Assistant"`, true},
-		{"site/docs/en/guide.md", "Lumilio Agent is the organizing assistant.", true},
+		{"site/docs/en/guide.md", "Lumi Agent is the organizing assistant.", true},
 		{"client/src/features/agent/blocks.ts", `if (message.role === "assistant") {`, false},
-		{"client/locales/agent.yml", `  en: "Lumilio Agent"`, false},
-		{"client/locales/agent.yml", `  zh: "Lumen Intelligence"`, false},
+		{"client/locales/agent.yml", `  en: "Lumi Agent"`, false},
+		{"client/locales/agent.yml", `  en: "Lumilio Agent"`, true},
+		{"client/locales/lumilio.yml", `  en: "Ask Lumilio"`, true},
+		{"client/locales/lumilio.yml", `  zh: "向 Lumilio 提问"`, true},
+		{"client/locales/lumilio.yml", `  zh: "向 Lumi 提问"`, false},
+		{"client/src/features/lumilio/island.tsx", `export function LumilioIsland() {`, false},
+		{"client/locales/agent.yml", `  zh: "Lumi Intelligence"`, false},
+		{"client/locales/agent.yml", `  zh: "Lumi 智能"`, true},
+		{"client/locales/agent.yml", `  zh: "Lumen Intelligence"`, true},
+		{"client/locales/monitor.yml", `  en: "No Lumen node is connected."`, true},
+		{"client/locales/monitor.yml", `  zh: "没有已连接的 Lumen 节点。"`, true},
+		{"client/locales/monitor.yml", `  zh: "没有已连接的 Lumi 节点。"`, false},
+		{"server/internal/httpapi/openapi.json", `"$ref": "#/components/schemas/LumenNodeRuntimeDTO"`, false},
 	} {
 		if got := userFacingTerminologyViolation(tc.relative, tc.line); got != tc.want {
 			t.Errorf("%s: %q: got %v, want %v", tc.relative, tc.line, got, tc.want)

@@ -1,4 +1,4 @@
-// The fact types of web/'s Lumen Intelligence (monitor/model/lumenMap.ts,
+// The fact types of web/'s Lumi Intelligence (monitor/model/lumenMap.ts,
 // contract 1). Only the facts that exist today: the map's layers are not
 // served (web/'s useLumenMap is always "unavailable"), so their types stay out.
 export type LumenCapability = "semantic" | "video_semantic" | "face" | "ocr" | "bioclip";
@@ -9,7 +9,7 @@ export interface LumenCoverage {
   total: number;
 }
 
-/** A Lumen node as the runtime reports it, with the rate the Server does not report yet. */
+/** A Lumi node as the runtime reports it, with the rate the Server does not report yet. */
 export interface LumenNodeFact {
   id: string;
   verdict: "unavailable" | "connecting" | "pending" | "incompatible" | "active";

@@ -1,4 +1,4 @@
-// Lumi, Lumilio Agent's mascot (DESIGN.md "Lumi"): the one coloured drawing in
+// Lumi, Lumi Agent's mascot (DESIGN.md "Lumi"): the one coloured drawing in
 // the interface. Its pose is the Agent's state, so it changes only when the
 // Agent does.
 import { computed, createMotion, effect, Image, linkedSignal, reduceMotion, untracked, View, type Accessor, type ViewStyle } from "nsh";

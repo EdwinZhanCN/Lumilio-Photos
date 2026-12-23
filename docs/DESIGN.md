@@ -35,7 +35,7 @@ Anyone can check a screen against these without design training.
 2. **The person's media are the only pictures.** Photographs, video frames,
    and album artwork. No illustrations, gradients, 3D objects, decorative
    charts, or icon tiles. A tile, cover, or hero shows the person's media or
-   it does not exist. The one exception is Lumi, who stands for Lumilio Agent
+   it does not exist. The one exception is Lumi, who stands for Lumi Agent
    (section 3).
 3. **Orange means "here".** The accent marks the selected item, the focused
    control, the active navigation entry, and work in progress. It is never a
@@ -130,7 +130,7 @@ Decide the relation and use its form.
 
 ### Workbench: pages built around one object
 
-The asset viewer, Studio, the Places map, duplicate review, Lumen
+The asset viewer, Studio, the Places map, duplicate review, Lumi
 Intelligence.
 
 - The object fills the page. Panels dock to the edges and never float over
@@ -159,9 +159,9 @@ page": a status page may be alive when its liveliness is the status.
 | Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
 | Best matches | search by meaning | Results are the same wall with the best matches in a taller first row (about 1.5 times the normal row). Relevance is shown by size; no scores or labels sit on the pictures. Without Image Semantic Analysis the taller row does not exist. |
 
-| The map of meaning | Lumen Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on a `media-black` canvas in both themes. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, lands with one accent ring, and its neighbours shift to make room. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumen found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
+| The map of meaning | Lumi Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on a `media-black` canvas in both themes. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, lands with one accent ring, and its neighbours shift to make room. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumi found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
 
-| The island | asking Lumilio Agent from the top bar | The search field and the agent's prompt are one surface. Turning the agent on, the pill keeps its place; asking, its rim carries a light round the border while the agent works and breathes amber while an approval waits, and it opens on a spring into the steps of the run, each a pill that grows into its card. The panel's composer, steps, and approval card are built from the same parts, so a run looks the same wherever it is watched. |
+| The island | asking Lumi Agent from the top bar | The search field and the agent's prompt are one surface. Turning the agent on, the pill keeps its place; asking, its rim carries a light round the border while the agent works and breathes amber while an approval waits, and it opens on a spring into the steps of the run, each a pill that grows into its card. The panel's composer, steps, and approval card are built from the same parts, so a run looks the same wherever it is watched. |
 
 Kept as small marks: the colour-fan logo (sidebar, sign-in, public shares),
 Lumi (below), and the expanded music player (a background taken from
@@ -175,7 +175,7 @@ the map is.
 
 #### Lumi
 
-Lumi is a pixel rabbit and the face of Lumilio Agent: the one place where the
+Lumi is a pixel rabbit and the face of Lumi Agent: the one place where the
 interface is lively for its own sake. The Agent is the only thing here that
 answers back, so it may have a character. Nothing else does.
 
@@ -294,7 +294,7 @@ Two tiers, split by what the icon stands for.
 | | Tier one | Tier two |
 | --- | --- | --- |
 | Stands for | a noun of the product: a place you go or a kind of thing you keep | a verb or a control |
-| Examples | Assets, Events, People, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumen Intelligence, Repository, Storage Location, the asset types, the four capabilities, Lumilio Agent | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
+| Examples | Assets, Events, People, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumi Intelligence, Repository, Storage Location, the asset types, the four capabilities, Lumi Agent | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
 | Drawn | by this project, in the layered style: filled rounded silhouettes on a 16-unit grid, two or three translucent planes and an inset rim, no strokes | Lucide line icons, 1.75 stroke |
 | Appears | navigation, section and row labels in Ledgers, kind badges, one per empty state | inside buttons and menus |
 | Sizes | 16 px, and 32 px for an empty state; whole multiples only, so edges stay sharp | 16 px |
@@ -413,14 +413,14 @@ opacity change or nothing.
 
 - **Sidebar** (220 px, `bg-sunken`): the mark and name; Assets; then
   *Explore*: Events, People, Places, Map; then *Collections*: Albums, Folders,
-  Tags, Favourites, Pinboard; then Music; then at the foot Lumen Intelligence
+  Tags, Favourites, Pinboard; then Music; then at the foot Lumi Intelligence
   (administrators only), Utilities, Trash, Settings,
   a one-line system status, and the account menu. Rows are 32 px, each with
   its tier-one icon at 16 px. The active
   row has a 2 px accent bar and `accent-soft` background.
 - **Top bar** (48 px): breadcrumb on the left; one field in the centre
   (`Ctrl/Cmd+K`), the Search / Agent Island: a search field whose leading
-  toggle turns it into Lumilio Agent's prompt; Upload and notifications on
+  toggle turns it into Lumi Agent's prompt; Upload and notifications on
   the right. A count badge appears only when the count is above zero. The
   Agent panel has no toggle in the top bar: it opens from the island's
   trace, from the asset viewer, and at `/lumilio`.
@@ -435,8 +435,8 @@ opacity change or nothing.
   left sub-navigation: *Personal* (Account, Appearance), *Media* (Storage,
   Processing, AI, Cloud import), *Server* (Users, Server, About). Storage,
   Processing, AI and Users are visible to administrators only. AI configures
-  both AI capabilities, Lumilio Agent and the Lumen capability switches.
-- **A view is not a setting.** Lumen Intelligence shows what the models have
+  both AI capabilities, Lumi Agent and the Lumi Intelligence capability switches.
+- **A view is not a setting.** Lumi Intelligence shows what the models have
   made of the collection; it is a sidebar destination (`/lumen`), not a
   Settings section, though its switches live in Settings → AI.
 - **An asset is called an asset.** The system's noun for a managed file is
@@ -448,6 +448,19 @@ opacity change or nothing.
   Repository.
 - New navigation labels (Processing, Favourites, Insights) are registered in
   the terminology registry before they ship.
+- **The desktop app is a library app, not a service.** Its window is the
+  app, and the Server on this computer is how it works. Closing follows each
+  platform: on macOS the window hides and the app keeps running, as Photos
+  does, and the Dock shows that and brings the window back; on Windows and
+  Linux closing quits, unless the Server is shared. Quitting, from any menu,
+  key or the Dock, stops this computer's Server first and leaves no process
+  behind.
+- **The tray belongs to a shared Server.** The tray icon (on macOS, the menu
+  bar's) appears only while this computer's Server is shared on the network:
+  it says so and where, opens the window and the library in a browser, stops
+  sharing, and quits. While the Server is shared, closing the window on
+  Windows and Linux leaves the app in the tray, and says so the first time.
+  Connected to another Server, the app has no tray.
 
 ## 6. Pages
 
@@ -472,7 +485,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
 | Tags | Ledger then Table | rebuild | Rows (tag, count), sortable. A tag opens as a Table. |
 | Favourites | Table | keep | Assets filtered. |
-| Pinboard (`/collections/pinboard`) | Table | rebuild | A responsive grid of pinned Lumilio Agent results (frozen snapshots and live views rendered as cover, stat, timeline, or mosaic cards). Opening a card opens its assets in the library (`/assets?pin=...`); removing waits five seconds with Undo. Works even when Lumilio Agent is turned off. |
+| Pinboard (`/collections/pinboard`) | Table | rebuild | A responsive grid of pinned Lumi Agent results (frozen snapshots and live views rendered as cover, stat, timeline, or mosaic cards). Opening a card opens its assets in the library (`/assets?pin=...`); removing waits five seconds with Undo. Works even when Lumi Agent is turned off. |
 | Trash | Table | rebuild | One sentence states the retention period. "Empty trash" is a quiet destructive control in the header, present only when the trash holds something, confirmed by a dialog that states the count. |
 | Utilities | Ledger | rebuild | One group of rows, each a derived view with its count: Duplicates, Documents, Receipts, Illustrations, Edited, Shared links, Insights. No tiles. |
 | Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
@@ -506,7 +519,7 @@ Phase 6 reaches them.
 | --- | --- | --- | --- |
 | Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `canvas`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
 | Upload | — | rebuild | Not a page. Dropping files anywhere starts the upload at once to the Repository used last, with Pause and Stop in the tray instead of a confirmation; the top-bar button opens a dialog for choosing the Repository and files deliberately. Progress lives in a tray at the bottom right that survives navigation and holds every running job. Its detailed view is modelled on the Windows file copy dialog: one graph, 72 px high, that is both the progress bar and the speed record. It fills from left to right as the job completes, its height at each point is the throughput at that moment, in the accent while running; a hairline across it marks the speed now, labelled ("131 MB a second"). Beneath it a definition list gives the file being sent, a rounded time left ("about 40 seconds", never a ticking countdown), and what is left to send in files and size; then a line saying how many files were already here and were not sent; then an attention row with Retry only when something failed. Text changes at most twice a second and nothing scrolls. The collapsed view is one line: percent complete, a plain bar, Pause, Stop. Finished, the graph stays in grey as the record of the transfer under a sentence with the count and the elapsed time ("5,000 files uploaded in 58 seconds."). The browser makes no thumbnails. History is in Processing. |
-| Lumilio Agent | — | rebuild | A right-edge drawer, 400 px, resizable and maximisable, opened from the island and the asset viewer without changing the main view's width. Header: Lumi, "Lumilio Agent", state. Results render inline and can be pinned to Pinboard from the island or the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
+| Lumi Agent | — | rebuild | A right-edge drawer, 400 px, resizable and maximisable, opened from the island and the asset viewer without changing the main view's width. Header: Lumi, "Lumi Agent", state. Results render inline and can be pinned to Pinboard from the island or the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
 | Notifications | Ledger | rebuild | A popover of rows (what happened, when, one action), newest first, with "See all" opening Processing. |
 
 ### Settings and administration
@@ -520,10 +533,10 @@ the product's nouns, and with nothing otherwise.
 | --- | --- | --- |
 | Account | keep | Profile, then Security rows (Password, Authenticator app, Passkeys) each opening a dialog. |
 | Appearance | rebuild | Theme (Light, Dark, System), Language, Region. Three rows. The theme gallery is retired. |
-| AI | keep | Lumilio Agent (enablement, provider, model; the first row says what the agent can do and that everything works without it), then the Lumen Intelligence capability switches. |
+| AI | keep | Lumi Agent (enablement, provider, model; the first row says what the agent can do and that everything works without it), then the Lumi Intelligence capability switches. |
 | Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, assets, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
-| Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Diagnostics is a header action. Indexing and the nodes move to Lumen Intelligence. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
-| Lumen Intelligence (`/lumen`, a sidebar destination; was `/server-monitor?tab=ml` and `?tab=capabilities`) | rebuild | A Workbench, not a Ledger: the map of meaning (see Moments) fills the page. One bar over it holds the title, the search field, and subject chips. A status sentence sits at its foot ("Lumen is reading. 104 of 133 assets are understood.", "All 133 assets are understood.", or "No Lumen node is connected. Everything else works without one."). A docked 240 px panel holds the facts: coverage per capability as a straight bar with its numbers and Reindex, the nodes with their rate, and attention items when a node is unavailable or incompatible; selecting an asset replaces it with that asset. Before Image Semantic Analysis has read anything, the canvas shows only the waiting points and the sentence. The orbit and the grid charts are retired. |
+| Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Diagnostics is a header action. Indexing and the nodes move to Lumi Intelligence. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
+| Lumi Intelligence (`/lumen`, a sidebar destination; was `/server-monitor?tab=ml` and `?tab=capabilities`) | rebuild | A Workbench, not a Ledger: the map of meaning (see Moments) fills the page. One bar over it holds the title, the search field, and subject chips. A status sentence sits at its foot ("Lumi is reading. 104 of 133 assets are understood.", "All 133 assets are understood.", or "No Lumi node is connected. Everything else works without one."). A docked 240 px panel holds the facts: coverage per capability as a straight bar with its numbers and Reindex, the nodes with their rate, and attention items when a node is unavailable or incompatible; selecting an asset replaces it with that asset. Before Image Semantic Analysis has read anything, the canvas shows only the waiting points and the sentence. The orbit and the grid charts are retired. |
 | Cloud import | keep | Sources as rows with state and one action. |
 | Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
 | Server | keep | Grouped rows. The unencrypted-connection notice is an Alert with `fg` text and a warning icon. |
@@ -574,7 +587,7 @@ the product's nouns, and with nothing otherwise.
   control changes size while it waits.
 - Every size, colour, radius, and duration is a token from section 4.
 - Nouns carry layered icons in one colour; verbs carry line icons; nothing
-  else is an icon. Lumi stands only for Lumilio Agent.
+  else is an icon. Lumi stands only for Lumi Agent.
 - Everything you touched answered, once, and nothing else moved.
 - It reads correctly in Light and Dark, in English and Chinese, at 1280 px
   and at 390 px.

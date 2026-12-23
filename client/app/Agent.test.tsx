@@ -95,8 +95,8 @@ test("a turn streams in the island, settles folded, expands, and continues in th
       },
     },
   });
-  await app.press("label:Ask Lumilio");
-  await app.type("label:Ask Lumilio", "hello");
+  await app.press("label:Ask Lumi");
+  await app.type("label:Ask Lumi", "hello");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 1);
   expect(JSON.parse(bodies[0]!)).toEqual({ mode: "free", query: "hello" });
@@ -105,13 +105,13 @@ test("a turn streams in the island, settles folded, expands, and continues in th
   await app.press("label:Open in the Agent panel");
   await app.press("label:Maximise the panel");
   await app.press("label:Restore panel size");
-  await app.type("label:Message to Lumilio Agent", "again");
+  await app.type("label:Message to Lumi Agent", "again");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 2);
   expect(JSON.parse(bodies[1]!)).toEqual({ mode: "free", query: "again", thread_id: "th1" });
   await app.press("label:New conversation");
   await app.waitFor("text:Ask about your assets, or choose a quick action.");
-  await app.type("label:Message to Lumilio Agent", "fresh");
+  await app.type("label:Message to Lumi Agent", "fresh");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 3);
   expect(JSON.parse(bodies[2]!)).toEqual({ mode: "free", query: "fresh" });
@@ -149,9 +149,9 @@ test("Lumi's pose follows the run in the island and the panel", async () => {
   });
   const pose = (name: string) => app.waitFor(`id:lumi-${name}`);
   await pose("idle");
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   await pose("curious");
-  await app.type("label:Ask Lumilio", "find them");
+  await app.type("label:Ask Lumi", "find them");
   await app.press("label:Send");
   await pose("jump");
   await pose("happy");
@@ -159,14 +159,14 @@ test("Lumi's pose follows the run in the island and the panel", async () => {
   // Turning the Agent off and on again is not another success.
   await app.press("label:Back to search");
   await pose("idle");
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   expect(app.count("id:lumi-happy")).toBe(0);
   await pose("curious");
   await app.press("label:Show the steps");
   await app.press("label:Open in the Agent panel");
   await pose("idle");
   // A failed run is not celebrated.
-  await app.type("label:Message to Lumilio Agent", "again");
+  await app.type("label:Message to Lumi Agent", "again");
   await app.press("label:Send");
   await app.waitFor("label:Retry");
   expect(app.count("id:lumi-happy")).toBe(0);
@@ -198,8 +198,8 @@ test("a paused action waits for Confirm, then resumes and shows the receipt", as
       },
     },
   });
-  await app.press("label:Ask Lumilio");
-  await app.type("label:Ask Lumilio", "add it");
+  await app.press("label:Ask Lumi");
+  await app.type("label:Ask Lumi", "add it");
   await app.press("label:Send");
   await app.waitFor("text:Add 1 photo to Trip?");
   await app.waitFor("id:lumi-surprised");
@@ -245,8 +245,8 @@ test("the panel shows the run's tool steps and a paused action as an approval ca
       },
     },
   });
-  await app.press("label:Ask Lumilio");
-  await app.type("label:Ask Lumilio", "find them");
+  await app.press("label:Ask Lumi");
+  await app.type("label:Ask Lumi", "find them");
   await app.press("label:Send");
   await app.press("label:Show the steps");
   await app.waitFor("text:Here they are.");
@@ -256,7 +256,7 @@ test("the panel shows the run's tool steps and a paused action as an approval ca
   await app.press("label:Open in the Agent panel");
   // The panel's AgentSteps row is the step's summary.
   await app.waitFor("text:Found 3 photos");
-  await app.type("label:Message to Lumilio Agent", "add them");
+  await app.type("label:Message to Lumi Agent", "add them");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 2);
   expect(JSON.parse(bodies[1]!)).toEqual({ mode: "free", query: "add them", thread_id: "th1" });
@@ -285,13 +285,13 @@ test("a dropped viewing chip stays off for that photo and returns for the next",
     },
   });
   await app.press("label:Photo: IMG_1.jpg");
-  await app.press("label:Ask Lumilio about this asset");
+  await app.press("label:Ask Lumi about this asset");
   await app.press("label:Remove Viewing asset");
   await app.waitFor("label:Remove Viewing asset", { state: "gone" });
   await app.keyboard.press("right");
   await app.waitFor("text:2 of 2");
   await app.waitFor("label:Remove Viewing asset");
-  await app.type("label:Message to Lumilio Agent", "describe");
+  await app.type("label:Message to Lumi Agent", "describe");
   await app.press("label:Send");
   await app.waitUntil(() => bodies.length === 1);
   expect(JSON.parse(bodies[0]!).context).toEqual([{ type: "viewing", label: "Viewing asset", asset_ids: [photos[1]!.media_item.primary_asset.asset_id] }]);
@@ -309,20 +309,20 @@ test("the panel says the Agent is off, links to AI settings, and reads the capab
   });
   await app.waitFor("label:Photo: IMG_1.jpg");
   // The island stays a search field while the Agent is off.
-  await app.waitFor("label:Ask Lumilio", { state: "gone" });
+  await app.waitFor("label:Ask Lumi", { state: "gone" });
   await app.press("label:Photo: IMG_1.jpg");
-  await app.press("label:Ask Lumilio about this asset");
-  await app.waitFor("text:Lumilio Agent is turned off, and everything else works without it.");
-  await app.waitFor("label:Lumilio Agent >> text:Disabled");
+  await app.press("label:Ask Lumi about this asset");
+  await app.waitFor("text:Lumi Agent is turned off, and everything else works without it.");
+  await app.waitFor("label:Lumi Agent >> text:Disabled");
   await app.waitFor("id:lumi-sleep");
   await app.waitFor("label:Open AI settings");
-  await app.waitFor("label:Message to Lumilio Agent", { state: "gone" });
-  await app.press("label:Lumilio Agent >> label:Close");
+  await app.waitFor("label:Message to Lumi Agent", { state: "gone" });
+  await app.press("label:Lumi Agent >> label:Close");
   availability = "ready";
-  await app.press("label:Ask Lumilio about this asset");
-  await app.waitFor("label:Lumilio Agent >> text:Ready");
+  await app.press("label:Ask Lumi about this asset");
+  await app.waitFor("label:Lumi Agent >> text:Ready");
   await app.waitFor("id:lumi-sleep", { state: "gone" });
-  await app.waitFor("label:Message to Lumilio Agent");
+  await app.waitFor("label:Message to Lumi Agent");
   await app.waitFor("label:Open AI settings", { state: "gone" });
 });
 
@@ -370,8 +370,8 @@ test("a reply's Markdown shows formatted, also as it streams, and its links open
     },
   });
   const markers = () => app.texts().filter((text) => text.includes("**") || text.includes("](") || /^\s*- /m.test(text));
-  await app.press("label:Ask Lumilio");
-  await app.type("label:Ask Lumilio", "hello");
+  await app.press("label:Ask Lumi");
+  await app.type("label:Ask Lumi", "hello");
   await app.press("label:Send");
   await app.press("label:Show the steps");
   await app.waitFor("text:Here is bold news:");
@@ -379,17 +379,17 @@ test("a reply's Markdown shows formatted, also as it streams, and its links open
   await app.waitFor("text:second item");
   expect(markers()).toEqual([]);
   await app.press("label:Open in the Agent panel");
-  await app.waitFor("label:Lumilio Agent >> text:Here is bold news:");
-  await app.type("label:Message to Lumilio Agent", "more");
+  await app.waitFor("label:Lumi Agent >> text:Here is bold news:");
+  await app.type("label:Message to Lumi Agent", "more");
   await app.press("label:Send");
   // Half a word in bold shows bold while it streams, then the whole answer.
   await app.waitFor("text:Still stre");
   expect(markers()).toEqual([]);
   await app.waitFor("text:Still streaming here.");
   expect(markers()).toEqual([]);
-  await app.press("label:Lumilio Agent >> text:the guide");
+  await app.press("label:Lumi Agent >> text:the guide");
   await app.waitUntil(() => app.openedUrls().includes("https://example.com/guide"));
-  await app.press("label:Lumilio Agent >> text:the insights");
+  await app.press("label:Lumi Agent >> text:the insights");
   await app.waitFor("text:The focal lengths you shoot at most.");
 });
 
@@ -401,16 +401,16 @@ test("the viewer's Agent panel keeps its resized width within bounds across a cl
     network: { ...signedIn, ...wall, [`GET ${base}/api/v1/capabilities`]: capabilities("disabled") },
   });
   await app.press("label:Photo: IMG_1.jpg");
-  const ask = "label:Ask Lumilio about this asset";
+  const ask = "label:Ask Lumi about this asset";
   await app.press(ask);
   const handle = "label:Resize the Agent panel";
   await app.waitFor(handle);
-  const width = () => app.layout("label:Lumilio Agent")?.width;
+  const width = () => app.layout("label:Lumi Agent")?.width;
   await app.drag(handle, { x: -350, y: 0 });
   await app.waitUntil(() => width() === 640);
   await app.drag(handle, { x: 350, y: 0 });
   await app.waitUntil(() => width() === 320);
-  await app.press("label:Lumilio Agent >> label:Close");
+  await app.press("label:Lumi Agent >> label:Close");
   await app.press(ask);
   await app.waitUntil(() => width() === 320);
 });
@@ -423,10 +423,10 @@ test("Escape closes the narrow Agent sheet and leaves the photo open", async () 
     network: { ...signedIn, ...wall, [`GET ${base}/api/v1/capabilities`]: capabilities("disabled") },
   });
   await app.press("label:Photo: IMG_1.jpg");
-  await app.press("label:Ask Lumilio about this asset");
-  await app.waitFor("label:Lumilio Agent >> label:Close");
+  await app.press("label:Ask Lumi about this asset");
+  await app.waitFor("label:Lumi Agent >> label:Close");
   expect(app.count("label:Resize the Agent panel")).toBe(0);
   await app.keyboard.press("escape");
-  await app.waitFor("label:Lumilio Agent >> label:Close", { state: "gone" });
+  await app.waitFor("label:Lumi Agent >> label:Close", { state: "gone" });
   expect(app.count("id:viewer")).toBe(1);
 });

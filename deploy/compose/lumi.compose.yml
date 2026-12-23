@@ -1,4 +1,4 @@
-# A Lumi inference node on another Linux machine, for Lumen Intelligence in a
+# A Lumi inference node on another Linux machine, for Lumi Intelligence in a
 # Lumilio Photos on the same LAN. Lumilio finds it with mDNS, so it needs no
 # address. Start it with `docker compose -f lumi.compose.yml up -d` and follow
 # the first model download with `docker exec lumi lumi status --watch`.

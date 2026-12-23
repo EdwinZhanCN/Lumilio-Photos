@@ -155,7 +155,7 @@ func (w *world) locations() []storage.Location {
 // moved renames a folder as a user does when a drive is remounted elsewhere.
 func (w *world) moved(from string) string {
 	w.t.Helper()
-	to := filepath.Join(w.t.TempDir(), "moved")
+	to := filepath.Join(tempDir(w.t), "moved")
 	if err := os.Rename(from, to); err != nil {
 		w.t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func (w *world) moved(from string) string {
 // mount point of a container volume.
 func (w *world) folder(name string) string {
 	w.t.Helper()
-	dir := filepath.Join(w.t.TempDir(), name)
+	dir := filepath.Join(tempDir(w.t), name)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		w.t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ func TestReconnectLocationRefusals(t *testing.T) {
 		w := newWorld(t)
 		h, _ := w.hosts(false)
 		root, _ := w.externalWithChild(extLoc, extKid, "Archive")
-		copied := filepath.Join(t.TempDir(), "copy")
+		copied := filepath.Join(tempDir(t), "copy")
 		w.copyTree(root, copied)
 		_, err := h.ReconnectLocation(w.dl(), req("rl-online"), extLoc, copied)
 		if !errors.Is(err, ops.ErrStorageLocationOriginalOnline) {
@@ -588,7 +588,7 @@ func TestAddLocationAdoptsAFoundRootMarker(t *testing.T) {
 func TestAddLocationRefusals(t *testing.T) {
 	w := newWorld(t)
 	h, _ := w.hosts(false)
-	file := filepath.Join(t.TempDir(), "file")
+	file := filepath.Join(tempDir(t), "file")
 	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -598,7 +598,7 @@ func TestAddLocationRefusals(t *testing.T) {
 	}
 	// A parent whose marker file does not read is still a Repository directory
 	// (legacy repo_manager.go:566-573).
-	corrupt := filepath.Join(t.TempDir(), "broken")
+	corrupt := filepath.Join(tempDir(t), "broken")
 	corruptInside := filepath.Join(corrupt, "inside")
 	if err := os.MkdirAll(corruptInside, 0o755); err != nil {
 		t.Fatal(err)
@@ -611,7 +611,7 @@ func TestAddLocationRefusals(t *testing.T) {
 		want  error
 		mkdir bool
 	}{
-		"absent":                 {filepath.Join(t.TempDir(), "nope"), ops.ErrStorageLocationInvalid, false},
+		"absent":                 {filepath.Join(tempDir(t), "nope"), ops.ErrStorageLocationInvalid, false},
 		"a file":                 {file, ops.ErrStorageLocationInvalid, false},
 		"a Repository directory": {w.oneDir, ops.ErrStorageLocationInvalid, false},
 		"inside a Repository":    {inRepo, ops.ErrStorageLocationInvalid, false},
@@ -676,7 +676,7 @@ func TestAddLocationIdentityRegisteredElsewhere(t *testing.T) {
 		w := newWorld(t)
 		h, _ := w.hosts(false)
 		root := w.addExternal(extLoc, "Archive")
-		copied := filepath.Join(t.TempDir(), "copy")
+		copied := filepath.Join(tempDir(t), "copy")
 		w.copyTree(root, copied)
 		_, err := h.AddLocation(w.dl(), req("add-both"), copied, "Archive")
 		var c *ops.LocationConflict
@@ -1029,7 +1029,7 @@ func TestHostActionBothOnlineFailsTheTask(t *testing.T) {
 	w := newWorld(t)
 	h, _ := w.hosts(true)
 	root := w.addExternal(extLoc, "Archive")
-	copied := filepath.Join(t.TempDir(), "copy")
+	copied := filepath.Join(tempDir(t), "copy")
 	w.copyTree(root, copied)
 	if err := os.WriteFile(filepath.Join(copied, "keep.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -1220,7 +1220,7 @@ func TestHostActionInvalidPathFailsTheTask(t *testing.T) {
 		t.Fatalf("empty path: %+v %v", failed, err)
 	}
 	b, _ := h.Create(w.dl(), hostCreate("p-2", storage.HostActionAuthorizeStorageLocation))
-	failed, err = w.execute(h, b.Action, filepath.Join(t.TempDir(), "gone"))
+	failed, err = w.execute(h, b.Action, filepath.Join(tempDir(t), "gone"))
 	if err == nil || failed.State != storage.HostActionFailed || failed.ErrorCode != "invalid_path" || !errors.Is(err, ops.ErrStorageLocationInvalid) {
 		t.Fatalf("absent path: %+v %v", failed, err)
 	}
@@ -1368,7 +1368,7 @@ func TestAddLocationIdentityElsewhereWithAForeignMarkerAtTheRegisteredPath(t *te
 	w := newWorld(t)
 	h, _ := w.hosts(false)
 	root := w.addExternal(extLoc, "Archive")
-	copied := filepath.Join(t.TempDir(), "copy")
+	copied := filepath.Join(tempDir(t), "copy")
 	w.copyTree(root, copied)
 	foreign, err := repofs.NewRootMarker(id.Nth(3901), "Other", epoch)
 	if err != nil {

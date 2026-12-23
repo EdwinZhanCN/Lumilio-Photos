@@ -3,10 +3,10 @@ import { expect, open, test } from "nsh/test";
 test("agent island toggles between search and agent, submits prompt, and shows trace steps", async () => {
   const app = await open("./AgentHost.tsx", { platform: "web", width: 1200, height: 1400 });
   await app.waitFor("label:Search assets");
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   await app.waitFor("text:Island phase:agent");
   await app.waitFor("label:Back to search");
-  await app.type("label:Ask Lumilio", "Find sunset shots");
+  await app.type("label:Ask Lumi", "Find sunset shots");
   await app.press("label:Send >> nth=0");
   await app.waitFor("text:Island prompt:free:Find sunset shots");
   await app.waitFor("text:Here are the Kyoto highlights.");
@@ -37,8 +37,8 @@ test("agent composer opens mode picker, picks a mode, and submits", async () => 
 
 test("confirming pinyin keeps the Island draft until the next submit", async () => {
   const app = await open("./AgentHost.tsx", { platform: "web", width: 1200, height: 1400 });
-  await app.press("label:Ask Lumilio");
-  const input = "label:Ask Lumilio";
+  await app.press("label:Ask Lumi");
+  const input = "label:Ask Lumi";
   // nsh 0.10.1 commits the current candidate on Enter without submitting.
   await app.compose(input, "zhao");
   await app.compose(input, "找");
@@ -50,7 +50,7 @@ test("confirming pinyin keeps the Island draft until the next submit", async () 
 
 test("composer ignores IME Enter and submits the committed message", async () => {
   const app = await open("./AgentHost.tsx", { platform: "web", width: 1200, height: 1400 });
-  const input = "label:Message to Lumilio Agent";
+  const input = "label:Message to Lumi Agent";
   await app.type(input, "京");
   await app.compose(input, "du");
   await app.compose(input, "都");
@@ -74,7 +74,7 @@ test("the island states specimen draws every state web's gallery shows", async (
 // bind their arrows, Tab and Escape while open (AgentComposer, AgentIsland).
 test("the composer's / picker moves with the arrows, picks with Tab, and Escape closes it", async () => {
   const app = await open("./AgentHost.tsx", { platform: "web", width: 1200, height: 1400 });
-  const input = "label:Message to Lumilio Agent";
+  const input = "label:Message to Lumi Agent";
   await app.type(input, "/");
   await app.waitFor("label:/Review");
   await app.keyboard.press("escape");

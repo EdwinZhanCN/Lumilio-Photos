@@ -1,7 +1,7 @@
 _version: 2
 "monitor.capabilities.discovery.degraded":
-  en: "Lumen discovery is degraded"
-  zh: "Lumen 发现服务状态异常"
+  en: "Lumi discovery is degraded"
+  zh: "Lumi 发现服务状态异常"
 "monitor.capabilities.errors.capabilityUnimplemented":
   en: "Capability exchange is not implemented"
   zh: "节点未实现能力交换接口"
@@ -147,8 +147,8 @@ _version: 2
   en: "People"
   zh: "人物"
 "monitor.lumen.asset.noDetail":
-  en: "Lumen has no findings for this asset yet."
-  zh: "Lumen 尚未识别出此资源的任何内容。"
+  en: "Lumi has no findings for this asset yet."
+  zh: "Lumi 尚未识别出此资源的任何内容。"
 "monitor.lumen.asset.species":
   en: "Species"
   zh: "物种"
@@ -213,17 +213,17 @@ _version: 2
   en: "%{value} a minute"
   zh: "每分钟 %{value} 个"
 "monitor.lumen.panel.label":
-  en: "Lumen facts"
-  zh: "Lumen 概况"
+  en: "Lumi facts"
+  zh: "Lumi 概况"
 "monitor.lumen.preview.read":
-  en: "Let Lumen read them"
-  zh: "让 Lumen 开始阅读"
+  en: "Let Lumi read them"
+  zh: "让 Lumi 开始阅读"
 "monitor.lumen.reindex.all.one":
-  en: "Lumen will read the asset again."
-  zh: "Lumen 将重新处理全部 1 个资源。"
+  en: "Lumi will read the asset again."
+  zh: "Lumi 将重新处理全部 1 个资源。"
 "monitor.lumen.reindex.all.other":
-  en: "Lumen will read all %{count} assets again."
-  zh: "Lumen 将重新处理全部 %{count} 个资源。"
+  en: "Lumi will read all %{count} assets again."
+  zh: "Lumi 将重新处理全部 %{count} 个资源。"
 "monitor.lumen.reindex.confirm":
   en: "Start reindexing"
   zh: "开始重建索引"
@@ -237,11 +237,11 @@ _version: 2
   en: "Reindexing could not be started. Try again."
   zh: "无法开始重建索引，请重试。"
 "monitor.lumen.reindex.missing.one":
-  en: "Lumen will read the asset it has not read yet."
-  zh: "Lumen 将处理尚未理解的 1 个资源。"
+  en: "Lumi will read the asset it has not read yet."
+  zh: "Lumi 将处理尚未理解的 1 个资源。"
 "monitor.lumen.reindex.missing.other":
-  en: "Lumen will read the %{count} assets it has not read yet."
-  zh: "Lumen 将处理尚未理解的 %{count} 个资源。"
+  en: "Lumi will read the %{count} assets it has not read yet."
+  zh: "Lumi 将处理尚未理解的 %{count} 个资源。"
 "monitor.lumen.reindex.queued.one":
   en: "A reindex job is already queued."
   zh: "已有 1 个重建索引任务在队列中。"
@@ -267,23 +267,23 @@ _version: 2
   en: "All %{count} assets are understood."
   zh: "全部 %{count} 个资源都已理解。"
 "monitor.lumen.status.empty":
-  en: "There are no assets for Lumen to read yet."
-  zh: "还没有可供 Lumen 处理的资源。"
+  en: "There are no assets for Lumi to read yet."
+  zh: "还没有可供 Lumi 处理的资源。"
 "monitor.lumen.status.error":
-  en: "What Lumen has read could not be checked."
-  zh: "无法确认 Lumen 已处理的进度。"
+  en: "What Lumi has read could not be checked."
+  zh: "无法确认 Lumi 已处理的进度。"
 "monitor.lumen.status.loading":
-  en: "Checking what Lumen has read."
-  zh: "正在确认 Lumen 的处理进度。"
+  en: "Checking what Lumi has read."
+  zh: "正在确认 Lumi 的处理进度。"
 "monitor.lumen.status.mapUnavailable":
   en: "The map itself needs positions the Server does not provide yet."
   zh: "地图所需的位置数据，服务器暂未提供。"
 "monitor.lumen.status.noNode":
-  en: "No Lumen node is connected. Everything else works without one."
-  zh: "没有已连接的 Lumen 节点。其他功能无需节点也能使用。"
+  en: "No Lumi node is connected. Everything else works without one."
+  zh: "没有已连接的 Lumi 节点。其他功能无需节点也能使用。"
 "monitor.lumen.status.noSemantic":
-  en: "No connected Lumen node provides Image Semantic Analysis, so assets are not read."
-  zh: "已连接的 Lumen 节点都不提供图像语义分析，因此资源尚未被处理。"
+  en: "No connected Lumi node provides Image Semantic Analysis, so assets are not read."
+  zh: "已连接的 Lumi 节点都不提供图像语义分析，因此资源尚未被处理。"
 "monitor.lumen.status.progress.one":
   en: "%{understood} of %{count} asset is understood."
   zh: "已理解 %{understood} 个，共 %{count} 个资源。"
@@ -291,11 +291,11 @@ _version: 2
   en: "%{understood} of %{count} assets are understood."
   zh: "已理解 %{understood} 个，共 %{count} 个资源。"
 "monitor.lumen.status.reading.one":
-  en: "Lumen is reading. %{understood} of %{count} asset is understood."
-  zh: "Lumen 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
+  en: "Lumi is reading. %{understood} of %{count} asset is understood."
+  zh: "Lumi 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
 "monitor.lumen.status.reading.other":
-  en: "Lumen is reading. %{understood} of %{count} assets are understood."
-  zh: "Lumen 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
+  en: "Lumi is reading. %{understood} of %{count} assets are understood."
+  zh: "Lumi 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
 "monitor.lumen.subject.choose":
   en: "Choose a subject to rename it or hide its name."
   zh: "选择一个主题，即可重命名或隐藏其名称。"
