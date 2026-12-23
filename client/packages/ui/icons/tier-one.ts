@@ -14,7 +14,8 @@
  *
  * Regenerate the bundled icons with `task client:icons`.
  */
-import { arcBand, bar, bracket, circ, ellipse, heart, rpoly, rr, ring, ringCirc, star4 } from "./shapes.ts";
+import { bar, bracket, circ, ellipse, heart, rpoly, rr, ring, ringCirc, star4 } from "./shapes.ts";
+import { lumiRuns } from "../src/agent/lumiSprites.ts";
 
 export type Plane = "body" | "front" | "mark" | "rim";
 
@@ -26,6 +27,12 @@ export interface IconPart {
   /** A rigid object: contiguous parts with the same group move together. */
   group?: string;
 }
+
+// Lumi's artwork is a 12-cell drawing: it sits 2 units inside the grid.
+const lumiCells = (cells: string): string =>
+  lumiRuns("idle", (cell) => cells.includes(cell))
+    .map(([x, y, length]) => rr(x + 2, y + 2, length, 1))
+    .join("");
 
 type Options = Pick<IconPart, "part" | "group">;
 
@@ -233,24 +240,9 @@ export const iconSource = {
   ],
   account: [body(circ(8, 8, 6.5)), rim(ringCirc(8, 8, 6.5)), front("M4.5 13C4.5 10.5 6 9.5 8 9.5S11.5 10.5 11.5 13Z"), mark(circ(8, 6.5, 2))],
   appearance: [body(circ(8, 8, 6.5)), front("M8 1.5A6.5 6.5 0 0 0 8 14.5Z"), rim(ringCirc(8, 8, 6.5)), mark(circ(11, 8, 1.5))],
-  // AI (Lumilio Agent, and the AI settings): a grease pencil with the stroke it
-  // has just drawn, the light table's tool for circling a pick.
-  ai: [
-    mark(arcBand(7, 10, 4.5, 1.25, 15, 135)),
-    body(bar(5.69, 11.31, 13.75, 3.25, 3.5, 0.9), { group: "pencil" }),
-    front(
-      rpoly(
-        [
-          [3.85, 13.15],
-          [4.45, 10.07],
-          [6.93, 12.55],
-        ],
-        [0.45, 0.3, 0.3],
-      ),
-      { group: "pencil" },
-    ),
-    front(bar(6.29, 8.24, 8.76, 10.71, 0.75, 0.2), { group: "pencil" }),
-  ],
+  // AI (Lumilio Agent, and the AI settings): Lumi's idle pose in one colour, a
+  // unit a cell, its eyes cut out.
+  ai: [mark(lumiCells("W")), body(lumiCells("P"))],
   "cloud-import": [body("M4.5 13H11.5A3 3 0 0 0 11.5 7A4 4 0 0 0 3.5 7.2A3 3 0 0 0 4.5 13Z"), mark("M7.5 5.5H8.5V8H10.5L8 10.5L5.5 8H7.5Z")],
   server: [
     body(rr(1, 2, 14, 5, 2)),

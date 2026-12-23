@@ -118,6 +118,9 @@ function approvalStatus(state: ApprovalState): TraceStatus {
   }
 }
 
+/** The turn did what was asked: it ran to its end and nothing in it was refused. */
+export const turnSucceeded = (turn: Turn | null) => turn?.status === "completed" && !turn.error && turn.confirm?.approved !== false;
+
 export const ANSWER_ID = "answer";
 export const ERROR_ID = "error";
 export const widgetTraceId = (refId: string) => `widget:${refId}`;

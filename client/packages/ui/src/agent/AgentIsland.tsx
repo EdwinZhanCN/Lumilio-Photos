@@ -11,7 +11,8 @@ import { Button, Icon, LabelText } from "../index";
 import { motion, motionSpring } from "../motion";
 import { AgentPicker } from "./AgentPicker";
 import { FoldChips, type FoldChipItem } from "./FoldChips";
-import { traceIcon, type AgentContextItem, type AgentModeOption, type IslandMention, type IslandPhase, type IslandTraceBlock, type TraceView } from "./model";
+import { Lumi, lumiPose, type LumiState } from "./Lumi";
+import { type AgentContextItem, type AgentModeOption, type IslandMention, type IslandPhase, type IslandTraceBlock, type TraceView } from "./model";
 import { RimLight, type RimMode } from "./RimLight";
 import { useAgentStrings } from "./strings";
 import { TraceStage } from "./TraceStage";
@@ -85,6 +86,8 @@ export interface AgentIslandProps {
   /** Running step label. */
   runningStep?: IslandTraceBlock | null;
   stepProgress?: { current: number; total: number } | null;
+  /** The settled run did what was asked: it was not stopped, refused or failed. */
+  succeeded?: boolean;
   /** Trace history blocks for Done / Running / Approval. */
   blocks?: IslandTraceBlock[];
   /** Selected trace id. */
@@ -279,7 +282,15 @@ export function AgentIsland(props: AgentIslandProps) {
 
   // Slot discriminators
   const leftKey = computed<"status" | "toggle" | "glyph">(() => (props.phase === "running" || props.phase === "approval" ? "status" : agentAvailable() ? "toggle" : "glyph"));
-  const statusBlock = computed(() => (props.phase === "approval" ? approvalBlock() : (props.runningStep ?? null)));
+  const lumi = lumiPose(
+    computed<LumiState>(() => {
+      if (props.phase === "search") return "ready";
+      if (props.phase === "running") return "working";
+      if (props.phase === "approval") return "waiting";
+      return props.phase === "done" && props.succeeded ? "succeeded" : "listening";
+    }),
+    "listening",
+  );
 
   const middleKey = computed<MiddleKey>(() =>
     props.phase === "search" ? "search" : props.phase === "running" ? "running" : props.phase === "approval" ? "approval" : props.phase === "done" && !expanded() ? "done" : "prompt",
@@ -377,10 +388,12 @@ export function AgentIsland(props: AgentIslandProps) {
         }}
       >
         {/* Top 34 px pill bar */}
-        <View role={props.phase === "search" ? "search" : undefined} class="h-[34px] shrink-0 flex-row items-center gap-2 px-1">
+        <View role={props.phase === "search" ? "search" : undefined} class="h-[34px] shrink-0 flex-row items-center gap-2 pl-1.5 pr-1">
           {/* Left slot */}
           <If when={leftKey() === "status"}>
-            <View class="size-7 shrink-0 items-center justify-center rounded-full border border-border bg-bg">{traceIcon(statusBlock(), true, strings().working)}</View>
+            <View class="size-7 shrink-0 items-center justify-center">
+              <Lumi pose={lumi()} />
+            </View>
           </If>
           <If when={leftKey() === "glyph"}>
             <View accessibilityElementsHidden class="size-7 shrink-0 items-center justify-center text-fg-subtle">
@@ -394,13 +407,9 @@ export function AgentIsland(props: AgentIslandProps) {
               selected={isAgentActive()}
               tooltip={<Text>{isAgentActive() ? strings().deactivate : strings().activate}</Text>}
               onPress={handleToggle}
-              class={`size-7 shrink-0 items-center justify-center rounded-full border ${motion.colors} ${
-                isAgentActive() ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-bg-sunken text-fg-muted hover:border-border-strong hover:bg-hover hover:text-fg active:bg-active"
-              } ${focusRing}`}
+              class={`size-7 shrink-0 items-center justify-center rounded-full ${motion.colors} hover:bg-hover active:bg-active ${focusRing}`}
             >
-              <View class={isAgentActive() ? "text-accent-text" : "text-fg-muted"}>
-                <Icon name="ai" size={16} />
-              </View>
+              <Lumi pose={lumi()} />
             </BaseButton>
           </If>
 
