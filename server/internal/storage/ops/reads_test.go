@@ -84,7 +84,7 @@ func TestDetachLocation(t *testing.T) {
 	if err := w.svc.DetachLocation(w.dl(), req("l1"), id.Nth(404)); !errors.Is(err, storage.ErrStorageLocationNotFound) {
 		t.Fatalf("unknown: %v", err)
 	}
-	ext := filepath.Join(t.TempDir(), "archive")
+	ext := filepath.Join(tempDir(t), "archive")
 	if err := os.Mkdir(ext, 0o755); err != nil {
 		t.Fatal(err)
 	}

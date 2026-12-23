@@ -46,7 +46,7 @@ unavailable, plus the flow spec that proves the populated state.
 
 ## What each page needs
 
-### Lumen Intelligence: the map of meaning
+### Lumi Intelligence: the map of meaning
 
 - Map positions: a stable 2D position per asset in the unit square (x, y in [0,1]) derived from its Image Semantic Analysis embedding (PCA/UMAP-style reduction), stable between visits, a new asset placed from its nearest neighbours so the map does not reshuffle; asset ids with `regionId` of the deepest region.
   Adapter: web/src/features/monitor/model/lumenMap.ts (`LumenMapAsset`), web/src/features/monitor/api/useLumenMap.ts (returns `{ status: "unavailable" }`).

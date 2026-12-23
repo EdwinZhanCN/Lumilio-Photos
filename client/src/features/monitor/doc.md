@@ -2,7 +2,7 @@
 # Monitor
 
 Monitor owns what the Server is processing: the Processing page, the
-sidebar's status line, and Lumen Intelligence (`/lumen`, admins).
+sidebar's status line, and Lumi Intelligence (`/lumen`, admins).
 
 ## State
 
@@ -27,7 +27,7 @@ flowchart LR
 [processingSentence](./processing.ts)); a stage's failed items, retries and
 `/admin/processing/diagnostics` serve [FailedStage](./FailedStage.tsx) and
 [DiagnosticsDialog](./DiagnosticsDialog.tsx), whose copied text is [buildDiagnosticText](./queues.ts).
-Lumen Intelligence reads coverage per capability ([loadCoverage](./lumen/facts.ts),
+Lumi Intelligence reads coverage per capability ([loadCoverage](./lumen/facts.ts),
 `/assets/indexing/stats`) and the nodes ([loadNodes](./lumen/facts.ts),
 `/admin/lumen/runtime`), and [lumenStatus](./lumen/lumenStatus.ts) picks the foot's sentence.
 The Server serves no map layers yet, so the map says it is not available.

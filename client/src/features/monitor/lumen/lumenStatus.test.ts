@@ -24,7 +24,7 @@ function facts(understood: number, total: number, nodes: LumenNodeFact[] | "load
 }
 
 describe("lumenStatus", () => {
-  it("says Lumen is reading while a node is connected and assets are unread", () => {
+  it("says Lumi is reading while a node is connected and assets are unread", () => {
     expect(lumenStatus(facts(104, 133))).toMatchObject({
       kind: "reading",
       understood: 104,

@@ -143,13 +143,13 @@ tasks:
       - '{{.PLAYWRIGHT}} --grep @library'
 
   test:agent-trust:
-    desc: Run the deterministic Lumilio Agent trust-contract regression
+    desc: Run the deterministic Lumi Agent trust-contract regression
     cmds:
       - task: seed
       - '{{.PLAYWRIGHT}} --grep @agent-trust'
 
   test:agent-runtime:
-    desc: Run the keyless Lumilio Agent runtime regression
+    desc: Run the keyless Lumi Agent runtime regression
     cmds:
       - task: seed
       - '{{.PLAYWRIGHT}} --grep @agent-runtime'

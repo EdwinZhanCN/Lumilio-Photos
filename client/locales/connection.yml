@@ -1,0 +1,43 @@
+_version: 2
+"connection.address.connect":
+  en: "Connect"
+  zh: "连接"
+"connection.address.description":
+  en: "Enter the address you open Lumilio Photos at in a browser."
+  zh: "输入你在浏览器中打开流明集时使用的地址。"
+"connection.address.invalid":
+  en: "Enter an address such as http://192.168.1.10:6680."
+  zh: "请输入类似 http://192.168.1.10:6680 的地址。"
+"connection.address.label":
+  en: "Server address"
+  zh: "服务器地址"
+"connection.address.title":
+  en: "Connect to a Server"
+  zh: "连接服务器"
+"connection.address.unreachable":
+  en: "No Lumilio Server answered at %{origin}."
+  zh: "%{origin} 没有 Lumilio 服务器响应。"
+"connection.failed.description":
+  en: "Your photographs are untouched. Try again, or use another Server."
+  zh: "你的照片未受影响。请重试，或使用其他服务器。"
+"connection.failed.title":
+  en: "The Server on this computer did not start"
+  zh: "本机服务器未能启动"
+"connection.footer.change":
+  en: "Change Server"
+  zh: "更换服务器"
+"connection.footer.local":
+  en: "This computer"
+  zh: "本机"
+"connection.footer.remote":
+  en: "Server"
+  zh: "服务器"
+"connection.starting":
+  en: "Starting the Server on this computer…"
+  zh: "正在启动本机服务器…"
+"connection.useAnother":
+  en: "Use another Server"
+  zh: "使用其他服务器"
+"connection.useThisComputer":
+  en: "Use the Server on this computer"
+  zh: "使用本机服务器"

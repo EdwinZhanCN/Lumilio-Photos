@@ -14,7 +14,7 @@ const json = (route: Route, body: unknown) =>
 const sse = (...events: { event: string; data: unknown }[]) =>
   `${events.map(({ event, data }) => `event: ${event}\ndata: ${JSON.stringify(data)}\n`).join("\n")}\n`;
 
-test("@agent-trust Lumilio Agent exposes scope and waits for an effect receipt", async ({
+test("@agent-trust Lumi Agent exposes scope and waits for an effect receipt", async ({
   page,
   workspace,
 }) => {

@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"strings"
 )
 
@@ -140,18 +141,6 @@ func dirLayout(stateDir, storageDir string) layout {
 	}
 }
 
-func desktopLayout() layout {
-	const state = "/Users/example/Library/Application Support/Lumilio"
-	return layout{
-		database:   state + "/app-state/library.sqlite3",
-		logs:       state + "/app-state/logs",
-		storage:    "/Users/example/Pictures/Lumilio",
-		cloudState: state + "/app-state/cloud",
-		backups:    state + "/app-state/backups",
-		secretKey:  state + "/app-state/secrets/lumilio_secret_key",
-	}
-}
-
 // baseManifest holds every value that does not vary with the network shape.
 // Profiles then override only what their scenario actually changes, which keeps
 // the diff between two example files equal to the difference between the two
@@ -237,10 +226,17 @@ func baseManifest(environment string, deploymentID string, logLevel string, l la
 	}
 }
 
-func desktopBase() manifest {
-	m := baseManifest("production", "desktop", "info", desktopLayout())
-	// Desktop supervises its optional local Lumi node on loopback. mDNS remains
-	// enabled so Lumi nodes elsewhere on the LAN can augment or replace it.
+// desktopExample stands in for the directories the desktop app chooses.
+var desktopExample = ProfileInputs{
+	Listen:     "127.0.0.1:6680",
+	StateDir:   "/Users/example/Library/Application Support/photos.lumilio.app/server/state",
+	StorageDir: "/Users/example/Pictures/Lumilio Photos",
+}
+
+func desktopBase(inputs ProfileInputs) manifest {
+	m := baseManifest("production", "desktop", "info", dirLayout(inputs.StateDir, inputs.StorageDir))
+	// A Lumi node on the same machine listens on loopback; mDNS finds the ones
+	// on the local network, and the client routes each task across both.
 	m.Lumen.DiscoveryStaticNodes = ptr([]string{"127.0.0.1:50051"})
 	return m
 }
@@ -273,13 +269,16 @@ var profileTable = []Profile{
 		Path:     "desktop/local.toml",
 		Summary:  "Desktop default: reachable only from this machine.",
 		Scenario: "dynamic request origin desktop local",
+		Operator: true,
 		Notes: []string{
-			"The listener is loopback-only. A same-host reverse proxy may forward to it",
-			"without changing the Desktop runtime manifest.",
+			"The desktop app writes this file at every start and runs the server as its",
+			"child process; an edit here lasts until the next start. The listener is",
+			"loopback-only.",
 		},
+		Defaults: desktopExample,
 		build: func(inputs ProfileInputs) manifest {
-			m := desktopBase()
-			m.Server.Listen = ptr("127.0.0.1:6680")
+			m := desktopBase(inputs)
+			m.Server.Listen = ptr(inputs.Listen)
 			m.Server.Proxy.TrustedCIDRs = ptr([]string{"127.0.0.1/32", "::1/128"})
 			return m
 		},
@@ -293,8 +292,9 @@ var profileTable = []Profile{
 			"The listener accepts LAN connections. HTTP remains available for password and",
 			"TOTP, while passkeys become available automatically on a valid HTTPS hostname.",
 		},
+		Defaults: desktopExample,
 		build: func(inputs ProfileInputs) manifest {
-			m := desktopBase()
+			m := desktopBase(inputs)
 			m.Server.Listen = ptr("0.0.0.0:6680")
 			return m
 		},
@@ -350,10 +350,25 @@ func validateOperatorInputs(name ProfileName, inputs ProfileInputs) error {
 		if strings.TrimSpace(inputs.Listen) != "" || len(inputs.TrustedProxyCIDRs) > 0 {
 			return errors.New("docker-caddy owns its loopback listener and the Caddy peer it trusts, and accepts neither --listen nor --trusted-proxy")
 		}
-	case ProfileDesktopLocal, ProfileDesktopLANHTTP:
-		// Not operator profiles: GenerateManifest refuses them first.
+	case ProfileDesktopLocal:
+		if strings.TrimSpace(inputs.StateDir) == "" || strings.TrimSpace(inputs.StorageDir) == "" {
+			return errors.New("desktop-local has no default directories and requires --state-dir and --storage-dir")
+		}
+		if len(inputs.TrustedProxyCIDRs) > 0 {
+			return errors.New("desktop-local trusts only this machine and does not accept --trusted-proxy")
+		}
+		if listen := strings.TrimSpace(inputs.Listen); listen != "" && !isLoopback(listen) {
+			return fmt.Errorf("desktop-local listens on a loopback address only, not %q", listen)
+		}
+	case ProfileDesktopLANHTTP:
+		// Not an operator profile: GenerateManifest refuses it first.
 	}
 	return nil
+}
+
+func isLoopback(listen string) bool {
+	addr, err := netip.ParseAddrPort(listen)
+	return err == nil && addr.Addr().IsLoopback()
 }
 
 // GenerateManifest returns a complete manifest for one operator profile,
