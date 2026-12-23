@@ -88,12 +88,11 @@ html.landing-room-open { overflow: hidden; }
 
   /* The icon has a pale face of its own, so its tile is a step darker in light and stays dark in dark. */
   .mark {
-    display: grid;
-    place-items: center;
+    position: relative;
     border-radius: 14px;
     background: var(--neutral);
 
-    img { height: 66%; width: auto; }
+    img { position: absolute; inset: 0; width: 100%; height: 68%; margin: auto; object-fit: contain; }
   }
   .runner { position: absolute; left: 0; top: 0; z-index: 5; transform-origin: 50% 100%; pointer-events: none; will-change: transform; }
 
