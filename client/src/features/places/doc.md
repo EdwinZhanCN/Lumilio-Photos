@@ -6,9 +6,9 @@ place's wall, and the Map of every located photo.
 
 ## State
 
-The Map is the `lumilio.map` native component ([MapView](../../platform/map.tsx)): on the web
-the host draws Leaflet in the page itself, never in a WebView, whose
-sandboxed frame sends no Referer and gets OpenStreetMap's blocked tiles.
+The Map is [MapView](../../platform/map.tsx): on the web the host draws Leaflet in the page
+itself, never in a WebView, whose sandboxed frame sends no Referer and gets
+OpenStreetMap's blocked tiles; a native client draws the tiles itself.
 The page keeps the viewport in the URL and hands the map the viewport's
 photos after each move; a marker selects its photos.
 
