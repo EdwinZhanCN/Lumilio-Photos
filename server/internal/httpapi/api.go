@@ -28,10 +28,19 @@ func init() {
 	gin.SetMode(gin.ReleaseMode)
 }
 
-// The info block of the OpenAPI document (legacy: server/internal/api/httpx/api.go:22-26).
+// apiTitle is the title of the OpenAPI document.
+const apiTitle = "Lumilio-Photos API"
+
+// The versions of the HTTP API's contract, openapi.json, as major.minor. They
+// are not the product's version. A change that breaks a client generated from
+// the contract before it bumps the major; an additive one bumps the minor.
 const (
-	apiTitle   = "Lumilio-Photos API"
-	apiVersion = "1.0"
+	// ContractVersion is the version of the contract, the document's
+	// info.version.
+	ContractVersion = "1.0"
+	// OldestCompatibleContractVersion is the oldest contract version whose
+	// clients this server still serves.
+	OldestCompatibleContractVersion = "1.0"
 )
 
 // OpenAPIPath and DocsPath are where the API serves its live document: the
@@ -54,7 +63,7 @@ const bearerAuth = "BearerAuth"
 // header to every response, and so without the schema routes those links
 // point at; the document at OpenAPIPath and Swagger UI at DocsPath.
 func humaConfig() huma.Config {
-	c := huma.DefaultConfig(apiTitle, apiVersion)
+	c := huma.DefaultConfig(apiTitle, ContractVersion)
 	c.CreateHooks = nil
 	c.OpenAPIPath = OpenAPIPath
 	c.DocsPath = DocsPath

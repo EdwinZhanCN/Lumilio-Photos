@@ -1,3 +1,4 @@
+GET	/api/server	Open
 GET	/api/v1/admin/lumen/runtime	User|Admin|Initialized
 GET	/api/v1/admin/processing	User|Admin|Initialized
 GET	/api/v1/admin/processing/diagnostics	User|Admin|Initialized
