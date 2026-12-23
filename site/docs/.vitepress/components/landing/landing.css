@@ -408,6 +408,7 @@ html.landing-room-open { overflow: hidden; }
     .tile h2 { font-size: 32px; }
     .tile p { margin-top: 6px; font-size: 14px; }
     .grid .at-open h2 { font-size: 26px; }
+    .at-own .art { height: 62%; }
     .manual img { height: 66px; }
 
     .top { grid-template-columns: minmax(0, 1fr); gap: 20px; min-height: 0; }
