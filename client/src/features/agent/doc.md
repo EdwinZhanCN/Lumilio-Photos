@@ -14,7 +14,9 @@ through the Shell's navigation.
 surfaces are drawn by `lumilio-ui/agent` with copy from
 [LumilioAgentStrings](./strings.tsx): the [Island](./Island.tsx) is its Search / Agent Island
 and the [AgentPanel](./Panel.tsx) its AgentComposer, AgentSteps and ApprovalCard.
-[islandTrace](./trace.ts) reads a turn as the steps both draw. Both show the
+[islandTrace](./trace.ts) reads a turn as the steps both draw. Each shows Lumi,
+posed by what the Agent is doing; [turnSucceeded](./trace.ts) says which runs it
+celebrates. Both show the
 answer as Markdown (AgentMarkdown, on TextView), formatted as it streams;
 [openReplyLink](./store.ts) opens a link's app path through the Shell's
 navigation and a web page outside the app. Both composers
