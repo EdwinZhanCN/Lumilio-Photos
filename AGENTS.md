@@ -40,8 +40,9 @@ tool or agent that made it (no `claude/`, `codex/` or similar).
   [e2e/README.md](e2e/README.md) has its slices and locator rules.
 - `deploy/`: the Linux Compose deployment and the image's entrypoint;
   `Dockerfile` at the root builds the image.
-- `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`). It
-  is frozen: no gate builds or checks it, and a change leaves it alone.
+- `site/`: the VitePress user manual (`site/docs/en`, `site/docs/zh-cn`) and
+  the Chinese landing page (`site/docs/.vitepress/components`). The manual is
+  frozen: a change leaves it alone. No gate here builds or checks `site/`.
 - `docs/`: engineering notes (not part of the site build).
 
 ## Before a change
@@ -79,7 +80,10 @@ Use the root Task targets (`task --list`).
 - **The API contract is `server/internal/httpapi/openapi.json`.** The router
   is built against it and serves it at `/api/openapi.json`; a release build
   refuses to start if an operation has no handler. Change the document and
-  the handler together and keep `task server:test:contract` green, then run
+  the handler together, bump `ContractVersion` in
+  `server/internal/httpapi/api.go` (an additive change bumps the minor, a
+  change that breaks a client generated before it bumps the major), and keep
+  `task server:test:contract` green, then run
   `task client:contract` to regenerate the client's `schema.d.ts` and
   `problemRecovery.ts`. Never hand-edit those two files or cast around a stale
   type.

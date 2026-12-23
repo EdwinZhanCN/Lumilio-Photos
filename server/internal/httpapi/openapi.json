@@ -12792,6 +12792,48 @@
                 ],
                 "type": "object"
             },
+            "ServerIdentity": {
+                "additionalProperties": false,
+                "properties": {
+                    "contract_version": {
+                        "description": "Version of this API as major.minor, the info.version of the OpenAPI document.",
+                        "examples": [
+                            "1.0"
+                        ],
+                        "pattern": "^[0-9]+\\.[0-9]+$",
+                        "type": "string"
+                    },
+                    "oldest_compatible_contract_version": {
+                        "description": "Oldest contract version whose clients this server still serves.",
+                        "examples": [
+                            "1.0"
+                        ],
+                        "pattern": "^[0-9]+\\.[0-9]+$",
+                        "type": "string"
+                    },
+                    "product": {
+                        "description": "Always lumilio-photos. A server that answers another name or none is not a Lumilio Photos server.",
+                        "enum": [
+                            "lumilio-photos"
+                        ],
+                        "type": "string"
+                    },
+                    "product_version": {
+                        "description": "Release of the server, for display. Compatibility is decided by the contract versions only.",
+                        "examples": [
+                            "26.1.0"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "product",
+                    "product_version",
+                    "contract_version",
+                    "oldest_compatible_contract_version"
+                ],
+                "type": "object"
+            },
             "ServiceUnavailableProblem": {
                 "additionalProperties": false,
                 "properties": {
@@ -17397,6 +17439,27 @@
     },
     "openapi": "3.1.0",
     "paths": {
+        "/api/server": {
+            "get": {
+                "description": "Report the product, its version and the API contract versions the server can serve. A client calls it before signing in to decide whether it can work with this server. The path is the same in every contract version.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServerIdentity"
+                                }
+                            }
+                        },
+                        "description": "Server identity"
+                    }
+                },
+                "summary": "Identify the server",
+                "tags": [
+                    "Server"
+                ]
+            }
+        },
         "/api/v1/admin/lumen/runtime": {
             "get": {
                 "description": "Return bounded per-backend and per-node Lumen runtime diagnostics for administrators.",
