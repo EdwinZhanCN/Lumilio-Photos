@@ -47,7 +47,8 @@
         "mailto"
       ]
     },
-    "audio": true
+    "audio": true,
+    "picker": true
   },
   "web": {
     "base": "/",
@@ -63,6 +64,14 @@
     },
     "lumilio-timeline": {
       "path": "ext/lumilio-timeline"
+    },
+    "lumilio-hash": {
+      "path": "ext/lumilio-hash",
+      "targets": ["macos", "windows", "linux"]
+    },
+    "lumilio-studio": {
+      "path": "ext/lumilio-studio",
+      "targets": ["macos", "windows", "linux"]
     }
   }
 }
