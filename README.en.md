@@ -33,35 +33,45 @@ Lumilio Photos keeps your originals and application data on infrastructure you c
 
 ## Install
 
-Lumilio Photos ships as a Linux Docker image, for a Linux host or NAS with
-Docker Engine and Compose 2.23.1 or newer. Download the server bundle attached
-to a [GitHub Release](https://github.com/EdwinZhanCN/Lumilio-Photos/releases);
-its `.env` pins the multi-architecture image by OCI digest:
+The current version has no published image or installer yet, so it is built
+from source; the bundles on
+[GitHub Releases](https://github.com/EdwinZhanCN/Lumilio-Photos/releases) are
+the previous version. On a Linux host or NAS with Git, Docker Engine and
+Compose 2.23.1 or newer, run:
 
 ```bash
-VERSION=release-version
-tar -xzf "Lumilio-Photos-v${VERSION}-server.tar.gz"
-cd "Lumilio-Photos-v${VERSION}-server"
-mkdir -p ./lumilio/media ./lumilio/app-state
-docker compose up -d --wait
+git clone https://github.com/EdwinZhanCN/Lumilio-Photos.git
+cd Lumilio-Photos
+docker compose -f deploy/compose/dev.compose.yml up -d --build
 ```
 
-Open `http://<Linux-host-IP>:6680`. No domain, HTTPS or hand-written TOML is
-needed. Media and application state default to `./lumilio/media` and
-`./lumilio/app-state`; set `LUMILIO_STORAGE` and `LUMILIO_STATE` for other
-paths. The Compose file uses long bind-mount syntax with
-`create_host_path: false`, so custom directories must exist and a mistyped
-path fails instead of silently creating an empty directory.
+The first build takes a while. Then open `http://<Linux-host-IP>:6680`. No
+domain, HTTPS or hand-written TOML is needed. Started this way, media and
+application state live in Docker volumes, which suits a trial.
 
-For HTTPS at a domain, start the same Compose file with its `caddy` profile:
+To keep them in directories of your own, start the deployment Compose file
+with the image you just built. It is a new instance and does not carry over
+what is in the Docker volumes:
+
+```bash
+docker compose -f deploy/compose/dev.compose.yml down
+export LUMILIO_IMAGE=lumilio-photos:dev
+export LUMILIO_STORAGE="$HOME/lumilio/media" LUMILIO_STATE="$HOME/lumilio/app-state"
+mkdir -p "$LUMILIO_STORAGE" "$LUMILIO_STATE"
+docker compose -f deploy/compose/compose.yml up -d --wait
+```
+
+The Compose file uses long bind-mount syntax with `create_host_path: false`,
+so the directories must exist, and a mistyped path fails instead of silently
+creating an empty directory.
+
+For HTTPS at a domain, keep those exports and start the same Compose file with
+its `caddy` profile:
 
 ```bash
 LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
-  docker compose --profile caddy up -d --wait
+  docker compose -f deploy/compose/compose.yml --profile caddy up -d --wait
 ```
-
-The [installation guide](site/docs/en/user-manual/introduction/installation.md)
-covers persistent paths and the HTTPS options.
 
 ## Contributing
 
@@ -76,16 +86,15 @@ classification are provided by a separate
 [Lumi](https://github.com/EdwinZhanCN/lumi) inference node. They are
 opt-in and are not required for importing, browsing, or organizing media.
 
-`docker compose --profile ml up -d` runs Lumi beside the server; another
-computer can run Lumi from its install script or `lumi.compose.yml`, and
-Lumilio Photos discovers it over mDNS. See
+With the same exports, `docker compose -f deploy/compose/compose.yml --profile ml up -d`
+runs Lumi beside the server. Another computer can run Lumi from its install
+script or `lumi.compose.yml`, and Lumilio Photos discovers it over mDNS. See
 [Lumen Intelligence](site/docs/en/user-manual/features/lumen-intelligence.md)
 for setup details.
 
 ## Documentation
 
-- [User installation guide](site/docs/en/user-manual/introduction/installation.md)
-- [User manual](site/docs/en/user-manual/features/index.md)
+- [User manual](site/docs/en/user-manual/features/index.md) (still describes the previous version)
 - [Contributing](CONTRIBUTING.md)
 - [Engineering guide](AGENTS.md)
 
