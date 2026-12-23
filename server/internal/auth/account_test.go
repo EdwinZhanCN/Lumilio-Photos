@@ -345,17 +345,19 @@ func TestDecideRegister(t *testing.T) {
 	fromCell(t, err, ErrUserAlreadyExists, "user-account", "(none)", "Register")
 }
 
-// A registration anyone may send makes the first account and is the cell's
-// refusal afterwards.
-func TestDecidePublicRegister(t *testing.T) {
-	if s, err := DecidePublicRegister(0); err != nil || s != AcctActive {
-		t.Fatalf("first = %q %v", s, err)
+// The first account may always be registered, a later one only while the
+// administrator opened registration.
+func TestRegistrationOpen(t *testing.T) {
+	for _, c := range []struct {
+		users  int64
+		opened bool
+		want   bool
+	}{{0, false, true}, {0, true, true}, {1, false, false}, {2, true, true}} {
+		if got := RegistrationOpen(c.users, c.opened); got != c.want {
+			t.Errorf("%d users, opened %v: %v", c.users, c.opened, got)
+		}
 	}
-	s, err := DecidePublicRegister(1)
-	if s != "" {
-		t.Errorf("a refusal makes no row: %q", s)
-	}
-	fromCell(t, err, ErrRegistrationClosed, "user-account", "(none)", "Register")
+	fromCell(t, RefuseClosedRegister(), ErrRegistrationClosed, "user-account", "(none)", "Register")
 }
 
 // The `(none)` row of user-account: a target that names no row, a login of

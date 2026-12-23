@@ -429,6 +429,12 @@ test("a degraded install stays usable under the storage recovery banner", async 
   await app.waitFor("label:Check Again");
 });
 
+test("sign-in offers no registration while it is closed", async () => {
+  const { app } = await openApp({ platform: "web", width: 1280, height: 900, network: loginNetwork });
+  await app.waitFor("text:Enter your username to continue.");
+  expect(app.count("label:Create an account")).toBe(0);
+});
+
 test("Create an account registers from the sign-in screen, offers TOTP, and opens the library when skipped", async () => {
   const calls: string[] = [];
   const log = (name: string, body: unknown) => (request: { body?: string | null }) => {
@@ -441,6 +447,7 @@ test("Create an account registers from the sign-in screen, offers TOTP, and open
     height: 900,
     network: {
       ...loginNetwork,
+      [`GET ${base}/api/v1/setup/status`]: { body: { ...initialized.body, registration_open: true } },
       [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
       [`POST ${base}/api/v1/auth/register/start`]: log("register", { token: "t", csrfToken: "c", requires_mfa: false, requires_password_change: false }),
       [`POST ${base}/api/v1/auth/security/verify`]: log("verify", { security_token: "s", expires_at: "" }),

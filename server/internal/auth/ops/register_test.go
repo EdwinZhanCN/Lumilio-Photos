@@ -9,21 +9,22 @@ import (
 	"lumilio.dev/server/internal/kernel/wait"
 )
 
-// closedCatalog has accounts and answers no write: a registration that got
+// closedCatalog has registration closed and answers no write: one that got
 // past the first check would panic on the embedded nil interface.
 type closedCatalog struct{ fakeCatalog }
 
-func (*closedCatalog) Accounts(wait.Deadline) (int64, error) { return 1, nil }
+func (*closedCatalog) RegistrationOpen(wait.Deadline) (bool, error) { return false, nil }
 
-// racedCatalog had no account when it was asked and one when it was written.
+// racedCatalog had registration open when it was asked and closed when it was
+// written.
 type racedCatalog struct{ fakeCatalog }
 
-func (*racedCatalog) Accounts(wait.Deadline) (int64, error) { return 0, nil }
-func (*racedCatalog) RegisterPublic(wait.Deadline, store.Registration) (store.Registered, error) {
+func (*racedCatalog) RegistrationOpen(wait.Deadline) (bool, error) { return true, nil }
+func (*racedCatalog) Register(wait.Deadline, store.Registration) (store.Registered, error) {
 	return store.Registered{}, auth.ErrRegistrationClosed
 }
 
-func TestRegisterIsClosedOnceThereIsAnAccount(t *testing.T) {
+func TestRegisterIsRefusedWhileClosed(t *testing.T) {
 	closed, clk := newService(t, &closedCatalog{})
 	// Refused before the request is judged: a malformed one learns no more.
 	for _, name := range []string{"bob", "!"} {

@@ -1,7 +1,7 @@
 // Lumilio Photos on nsh: the app root. Routing follows web/'s frozen URLs
 // (contract 3); heavy screens load with import() and are warmed after the
 // first screen (P8).
-import { computed, ErrorBoundary, mount, signal, Text, untracked, UrlScheme, View } from "nsh";
+import { computed, effect, ErrorBoundary, mount, signal, Text, untracked, UrlScheme, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { Head } from "nsh/web";
 import "./fonts";
@@ -55,6 +55,9 @@ function App() {
     checkingSetup.set(false);
     if (next && !next.primary_repository_initialized) await loadGate();
   }
+  // The Server says whether an account can be registered: the administrator's
+  // switch in Users settings. Unknown reads as closed.
+  const registrationOpen = () => setup()?.registration_open === true;
   // Setup completion is durable: a degraded, established instance stays
   // usable with web/'s recovery banner and never reopens setup.
   const primaryMissing = () => setup() !== null && !setup()!.primary_repository_initialized;
@@ -122,8 +125,11 @@ function App() {
       // The restored session may have ended while the user loaded.
       const signedIn = Boolean(token) && session.signedIn();
       status.set(signedIn ? "signedIn" : "signedOut");
-      // web/'s /register sits outside ProtectedRoute: it stays where it is.
-      if (!signedIn && !path().startsWith("/login") && !path().startsWith("/register")) toLogin();
+      // web/'s /register sits outside ProtectedRoute: it stays where it is
+      // while registration is open.
+      if (!signedIn && path().startsWith("/register")) {
+        if (!registrationOpen()) navigate("/login", true);
+      } else if (!signedIn && !path().startsWith("/login")) toLogin();
       // Signed out: fetch the shell a second after the login screen shows.
       if (!signedIn) setTimeout(() => void loadShell(), 1000);
     });
@@ -142,7 +148,15 @@ function App() {
       return gateModule() ? "primaryGate" : "restoring";
     }
     if (status() === "signedIn" && !onLogin() && shellModule()) return "shell";
-    return onRegister() ? "register" : "login";
+    return onRegister() && registrationOpen() ? "register" : "login";
+  });
+  // Signing out: the administrator may have switched registration since setup
+  // was read.
+  let shown = untracked(screen);
+  effect(() => {
+    const next = screen();
+    if (shown === "shell" && next === "login") void Promise.resolve().then(refreshSetup);
+    shown = next;
   });
   const route = computed(() => parse(path()));
 
@@ -215,7 +229,7 @@ function App() {
                 else={
                   <LoginScreen
                     notice={notice() || undefined}
-                    onRegister={() => navigate("/register")}
+                    onRegister={registrationOpen() ? () => navigate("/register") : undefined}
                     onSignedIn={() =>
                       void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
                         notice.set("");

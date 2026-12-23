@@ -8215,7 +8215,7 @@ export interface paths {
         put?: never;
         /**
          * Register a new account
-         * @description Create a new account from a username and password and issue session tokens. MFA (TOTP/passkey) is optional and added afterwards.
+         * @description Create a new account from a username and password and issue session tokens. The first account is the administrator; afterwards registration is closed unless the administrator opens it in the system settings. MFA (TOTP/passkey) is optional and added afterwards.
          */
         post: {
             parameters: {
@@ -8252,6 +8252,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
+                /** @description Registration is closed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description User already exists */
                 409: {
                     headers: {
@@ -8259,6 +8268,15 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Too many authentication attempts */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -20678,6 +20696,10 @@ export interface components {
         RegenerateRecoveryCodesRequestDTO: {
             security_token: string;
         };
+        RegistrationSettingsDTO: {
+            /** @description Whether anyone who reaches the server may register an account. */
+            open: boolean;
+        };
         RegistrationStartRequestDTO: {
             password: string;
             username: string;
@@ -21590,6 +21612,8 @@ export interface components {
             initialized: boolean;
             next_registration_role: string;
             primary_repository_initialized: boolean;
+            /** @description Whether a new account can be registered: always while there is none, afterwards as the administrator set. */
+            registration_open: boolean;
             /** @example storage_recovery_required */
             runtime_reason?: string;
             /** @example active */
@@ -22776,6 +22800,7 @@ export interface components {
             geocoding: components["schemas"]["GeocodingSettingsDTO"];
             llm: components["schemas"]["LLMSettingsDTO"];
             ml: components["schemas"]["MLSettingsDTO"];
+            registration: components["schemas"]["RegistrationSettingsDTO"];
             /** Format: date-time */
             updated_at: string;
             /** Format: int32 */
@@ -22933,6 +22958,9 @@ export interface components {
              */
             rating?: number;
         };
+        UpdateRegistrationSettingsDTO: {
+            open?: boolean;
+        };
         UpdateShareLinkRequestDTO: {
             allow_download?: boolean;
             description?: string;
@@ -22949,6 +22977,7 @@ export interface components {
             geocoding?: components["schemas"]["UpdateGeocodingSettingsDTO"];
             llm?: components["schemas"]["UpdateLLMSettingsDTO"];
             ml?: components["schemas"]["UpdateMLSettingsDTO"];
+            registration?: components["schemas"]["UpdateRegistrationSettingsDTO"];
         };
         UploadConfigResponseDTO: {
             /** Format: int64 */

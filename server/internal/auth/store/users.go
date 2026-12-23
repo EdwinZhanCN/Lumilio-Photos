@@ -155,24 +155,6 @@ func (Users) Register(p Registration) db.Write[Registered] {
 	}
 }
 
-// RegisterPublic is Register for a request that proves nothing about its
-// sender: it makes the catalog's first account, its administrator, and is
-// refused with auth.ErrRegistrationClosed once there is one. The count is read
-// in the transaction that inserts, so of two concurrent first registrations
-// one is refused.
-func (u Users) RegisterPublic(p Registration) db.Write[Registered] {
-	return func(tx db.Tx) (Registered, error) {
-		n, err := countUsers(tx)
-		if err != nil {
-			return Registered{}, err
-		}
-		if _, err := auth.DecidePublicRegister(n.Count); err != nil {
-			return Registered{}, err
-		}
-		return u.Register(p)(tx)
-	}
-}
-
 // RecordLogin sets last_login to the transaction's instant (`Login`,
 // active -> active, which changes no state) and returns the user.
 func (Users) RecordLogin(id auth.UserID) db.Write[auth.User] {

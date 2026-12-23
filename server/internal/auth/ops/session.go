@@ -87,17 +87,17 @@ func (s *Service) viewOnly(dl wait.Deadline, u auth.User) (*compose.View, error)
 	return &v, nil
 }
 
-// Register creates the catalog's first account, its administrator, and signs
-// it in. Once there is an account it is refused with
+// Register creates an account and signs it in; the catalog's first account is
+// the administrator. While registration is closed it is refused with
 // auth.ErrRegistrationClosed, before the request is judged or its password
 // hashed; the transaction that inserts decides again.
 func (s *Service) Register(dl wait.Deadline, username, password string) (*Session, error) {
-	n, err := s.cfg.Catalog.Accounts(dl)
+	open, err := s.cfg.Catalog.RegistrationOpen(dl)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := auth.DecidePublicRegister(n); err != nil {
-		return nil, err
+	if !open {
+		return nil, auth.RefuseClosedRegister()
 	}
 	name, err := auth.NormalizeUsername(username)
 	if err != nil {
@@ -111,7 +111,7 @@ func (s *Service) Register(dl wait.Deadline, username, password string) (*Sessio
 	if err != nil {
 		return nil, fmt.Errorf("generate webauthn user handle: %w", err)
 	}
-	reg, err := s.cfg.Catalog.RegisterPublic(dl, store.Registration{Username: name, PasswordHash: hash, UserHandle: handle})
+	reg, err := s.cfg.Catalog.Register(dl, store.Registration{Username: name, PasswordHash: hash, UserHandle: handle})
 	if err != nil {
 		return nil, err
 	}

@@ -96,15 +96,16 @@ func DecideRegister(usernameTaken bool) (AcctState, error) {
 	return create(AcctTable, AcctNone, AcctRegister, nil)
 }
 
-// DecidePublicRegister is `(none)` x Register for a registration anyone may
-// send: ErrRegistrationClosed joined with the cell's refusal once the catalog
-// has an account, whatever name it asks for, so that the answer does not say
-// which names are taken. The first account is the administrator.
-func DecidePublicRegister(existingUsers int64) (AcctState, error) {
-	if existingUsers > 0 {
-		return create(AcctTable, AcctNone, AcctRegister, ErrRegistrationClosed)
-	}
-	return create(AcctTable, AcctNone, AcctRegister, nil)
+// RegistrationOpen says whether a request that proves nothing about its sender
+// may register: always for the catalog's first account, the administrator, and
+// afterwards only while the administrator's setting opens it.
+func RegistrationOpen(existingUsers int64, opened bool) bool { return existingUsers == 0 || opened }
+
+// RefuseClosedRegister is `(none)` x Register while registration is closed:
+// ErrRegistrationClosed joined with the cell's refusal, whatever name is asked
+// for, so that the answer does not say which names are taken.
+func RefuseClosedRegister() error {
+	return refuse(AcctTable, AcctNone, AcctRegister, ErrRegistrationClosed)
 }
 
 // AccountColumns are the stored columns of a user-account state: is_active

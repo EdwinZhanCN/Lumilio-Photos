@@ -68,8 +68,8 @@ const (
 	// AuthPasskeyNotFound: DELETE /auth/mfa/passkeys/{id} on an account with
 	// no passkey. 404.
 	AuthPasskeyNotFound Code = "auth/passkey-not-found"
-	// AuthRegistrationClosed: POST /auth/register/start once the server has an
-	// account. 403.
+	// AuthRegistrationClosed: POST /auth/register/start while registration
+	// is closed. 403.
 	AuthRegistrationClosed Code = "auth/registration-closed"
 	// UserAvatarInvalid: an administrator's PATCH /users/{id} whose avatar is
 	// not one of the user's photos. 400.

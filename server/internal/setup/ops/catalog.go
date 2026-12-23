@@ -3,6 +3,7 @@ package ops
 import (
 	"encoding/json"
 
+	authcompose "lumilio.dev/server/internal/auth/compose"
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
@@ -24,6 +25,7 @@ import (
 type Catalog interface {
 	Phase(r *catalog.Reader, dl wait.Deadline) (setup.Phase, error)
 	Admit(r *catalog.Reader, dl wait.Deadline) error
+	RegistrationOpen(r *catalog.Reader, dl wait.Deadline) (bool, error)
 	RuntimeFacts(r *catalog.Reader, dl wait.Deadline) (storage.RuntimeFacts, error)
 	Repository(r *catalog.Reader, dl wait.Deadline, rid id.ID) (store.Found, error)
 	RepositoryByPath(r *catalog.Reader, dl wait.Deadline, path string) (store.Found, error)
@@ -76,6 +78,9 @@ var (
 	operations   = store.Operations{}
 )
 
+func (c liveCatalog) RegistrationOpen(r *catalog.Reader, dl wait.Deadline) (bool, error) {
+	return catalog.View(c.rd(r), dl.Within(wait.ReadSnapshot), authcompose.Registrations{}.Open())
+}
 func (c liveCatalog) Phase(r *catalog.Reader, dl wait.Deadline) (setup.Phase, error) {
 	return catalog.View(c.rd(r), dl.Within(wait.ReadSnapshot), state.Phase())
 }

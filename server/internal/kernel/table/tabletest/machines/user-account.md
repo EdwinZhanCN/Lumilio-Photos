@@ -34,7 +34,7 @@ Initial: `(none)`.
 | OwnPasswordChange | `PATCH /api/v1/users/me/password` with the current password | server/internal/auth/users.go:315-345 |
 | CompletePasswordChange | `POST /api/v1/auth/password-change/complete` with the token from login | server/internal/auth/password_change.go:73-106 |
 | DeleteUser | No code path exists | UNKNOWN: searched, none |
-| Register | `POST /api/v1/auth/register/start`: inserts the account `active`, flag 0, role `admin`, in one transaction with the check that the catalog has no account; once it has one, public registration is closed. The store's own insert (`Users.Register`) makes every later account a `user` and checks the username. The username format and the password policy are decided from the request before the transaction (passkeys.go:111-119) and are no outcome (amendment 507) | server/internal/auth/passkeys.go:110-176; server/internal/api/auth/signin.go:49-78 |
+| Register | `POST /api/v1/auth/register/start`: inserts the account `active`, flag 0, the first account `admin` and every later one `user`, in one transaction with the username check. While the catalog has an account it is refused unless the administrator opened registration, read in the same transaction. The username format and the password policy are decided from the request before the transaction (passkeys.go:111-119) and are no outcome (amendment 507) | server/internal/auth/passkeys.go:110-176; server/internal/api/auth/signin.go:49-78 |
 
 ## Table
 
@@ -60,7 +60,7 @@ Added column: Register, the registration's insert, stepped from `(none)` (DESIGN
 
 | State | Register |
 | --- | --- |
-| (none) | -> active ; refused(ErrRegistrationClosed: a public registration while the catalog has an account, 403; nothing written) ; refused(ErrUserAlreadyExists: a row has the username, 409; nothing written) — (`(none)` here is "no row for the account being made"; the username check reads the other rows in the same transaction) server/internal/auth/passkeys.go:130-153; server/migrations/000001_storage_baseline.up.sql:1481 |
+| (none) | -> active ; refused(ErrRegistrationClosed: a public registration while the catalog has an account and the administrator has not opened registration, 403; nothing written) ; refused(ErrUserAlreadyExists: a row has the username, 409; nothing written) — (`(none)` here is "no row for the account being made"; the username check reads the other rows in the same transaction) server/internal/auth/passkeys.go:130-153; server/migrations/000001_storage_baseline.up.sql:1481 |
 | active | refused(ErrUserAlreadyExists: this row has the username, 409; nothing written) — server/internal/auth/passkeys.go:130-134 |
 | active_pwchange | refused(ErrUserAlreadyExists: this row has the username, 409; nothing written) — server/internal/auth/passkeys.go:130-134 |
 | disabled | refused(ErrUserAlreadyExists: this row has the username, 409; nothing written) — server/internal/auth/passkeys.go:130-134 |

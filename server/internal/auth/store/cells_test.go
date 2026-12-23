@@ -38,30 +38,6 @@ func TestRegisterIsStepped(t *testing.T) {
 	}
 }
 
-// Public registration makes the administrator and is closed from then on, for
-// a free name and a taken one alike, and while the only account is disabled.
-func TestPublicRegistrationClosesAfterTheFirstAccount(t *testing.T) {
-	d := open(t)
-	first := write(t, d, users.RegisterPublic(store.Registration{Username: "alex", PasswordHash: "h", UserHandle: []byte("a")}))
-	if !first.BootstrapAdmin || first.User.Role != auth.RoleAdmin {
-		t.Fatalf("first: %+v", first)
-	}
-	refused := func(name string) {
-		t.Helper()
-		fromCell(t, d, users.RegisterPublic(store.Registration{Username: name, PasswordHash: "x", UserHandle: []byte("x")}), auth.ErrRegistrationClosed, "user-account", "(none)", "Register")
-	}
-	refused("bob")
-	refused("alex")
-	write(t, d, func(tx db.Tx) (struct{}, error) {
-		_, err := tx.Exec("UPDATE users SET is_active = 0")
-		return struct{}{}, err
-	})
-	refused("bob")
-	if n := count(t, d, "SELECT COUNT(*) FROM users"); n != 1 {
-		t.Fatalf("%d users", n)
-	}
-}
-
 // A token no row has is `(none)` of refresh-token-session: Refresh refuses,
 // Logout refuses (ignored), ReplacedByNewSession refuses (ignored). Nothing
 // is written.

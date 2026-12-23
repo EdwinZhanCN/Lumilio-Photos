@@ -62,7 +62,11 @@ func (s *Service) Status(r *catalog.Reader, dl wait.Deadline) (setup.Status, err
 		}
 		rt = storage.RuntimeStatus(facts)
 	}
-	return setup.StatusOf(p, rt), nil
+	open, err := s.cfg.Catalog.RegistrationOpen(r, dl)
+	if err != nil {
+		return setup.Status{}, err
+	}
+	return setup.StatusOf(p, rt, open), nil
 }
 
 // Reconcile is the bootstrap of the phase at start-up (DESIGN 8.2 step 6, StepSettle,

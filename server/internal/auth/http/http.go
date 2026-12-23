@@ -246,8 +246,8 @@ func registerSignIn(api *httpapi.API, reads Reads, writes Writes) {
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
 		Path:        "/api/v1/auth/register/start",
-		Summary:     "Register the first account",
-		Description: "Create the server's first account, its administrator, from a username and password and issue session tokens. Registration is closed once the server has an account. MFA (TOTP/passkey) is optional and added afterwards.",
+		Summary:     "Register a new account",
+		Description: "Create a new account from a username and password and issue session tokens. The first account is the administrator; afterwards registration is closed unless the administrator opens it in the system settings. MFA (TOTP/passkey) is optional and added afterwards.",
 		Tags:        authTags,
 		Access:      httpapi.Write,
 		Success:     "Account created successfully",
