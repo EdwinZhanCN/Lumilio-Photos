@@ -92,7 +92,7 @@ impl Source<'_> {
 
 fn develop_rows(source: &Source, first: usize, out: &mut [u8], a: &Adjustments) {
     let neighbours = a.reads_neighbours();
-    for (i, pixel) in out.chunks_exact_mut(4).enumerate() {
+    for (i, pixel) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let (x, y) = (i % source.width, first + i / source.width);
         let mut color = source.pixel(x, y);
         let blurred = if neighbours { source.blurred(x, y) } else { color };

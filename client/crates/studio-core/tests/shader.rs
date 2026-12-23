@@ -162,7 +162,7 @@ fn develops_as_the_preview_shader_does() {
 fn a_neutral_develop_keeps_the_photo_and_alpha_is_always_kept() {
     let mut photo = photo();
     assert_eq!(develop(&photo, WIDTH, &Adjustments::default()), photo);
-    photo.chunks_exact_mut(4).enumerate().for_each(|(i, p)| p[3] = i as u8);
+    photo.iter_mut().skip(3).step_by(4).enumerate().for_each(|(i, alpha)| *alpha = i as u8);
     let developed = develop(&photo, WIDTH, &Adjustments { exposure: 1.0, ..Default::default() });
-    assert!(developed.chunks_exact(4).zip(photo.chunks_exact(4)).all(|(a, b)| a[3] == b[3]));
+    assert!(developed.iter().skip(3).step_by(4).eq(photo.iter().skip(3).step_by(4)));
 }
