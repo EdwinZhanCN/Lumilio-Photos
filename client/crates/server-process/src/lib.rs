@@ -267,10 +267,15 @@ mod tests {
         }
 
         /// A stand-in for `lumilio-server`: `init` and `run` are shell
-        /// commands for `config init` and for the server itself.
+        /// commands for `config init` and for the server itself. `cp` writes
+        /// the program, so this process never holds it open: a child another
+        /// test is forking would inherit the handle, and Linux refuses to run
+        /// a file open for writing (ETXTBSY).
         fn config(&self, init: &str, run: &str) -> Config {
+            let script = self.0.join("script");
+            fs::write(&script, format!("#!/bin/sh\nif [ \"$1\" = config ]; then\n{init}\nexit\nfi\n{run}\n")).unwrap();
             let program = self.0.join("lumilio-server");
-            fs::write(&program, format!("#!/bin/sh\nif [ \"$1\" = config ]; then\n{init}\nexit\nfi\n{run}\n")).unwrap();
+            assert!(Command::new("cp").arg(&script).arg(&program).status().unwrap().success());
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
             Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![], vips_home: None }
         }
@@ -368,8 +373,14 @@ mod tests {
             let port = listener.local_addr().unwrap().port();
             let server = std::thread::spawn(move || {
                 let (mut stream, _) = listener.accept().unwrap();
-                let mut request = [0; 512];
-                let _ = stream.read(&mut request).unwrap();
+                // All of the request, as a server reads it: closing with some
+                // of it unread resets the connection under the answer.
+                let mut request = Vec::new();
+                let mut byte = [0; 1];
+                while !request.ends_with(b"\r\n\r\n") {
+                    stream.read_exact(&mut byte).unwrap();
+                    request.push(byte[0]);
+                }
                 stream.write_all(answer.as_bytes()).unwrap();
             });
             assert_eq!(is_ready(port), ready, "{answer:?}");
