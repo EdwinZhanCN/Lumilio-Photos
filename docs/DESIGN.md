@@ -35,7 +35,7 @@ Anyone can check a screen against these without design training.
 2. **The person's media are the only pictures.** Photographs, video frames,
    and album artwork. No illustrations, gradients, 3D objects, decorative
    charts, or icon tiles. A tile, cover, or hero shows the person's media or
-   it does not exist. The one exception is Lumi, who stands for Lumilio Agent
+   it does not exist. The one exception is Lumi, who stands for Lumi Agent
    (section 3).
 3. **Orange means "here".** The accent marks the selected item, the focused
    control, the active navigation entry, and work in progress. It is never a
@@ -175,7 +175,7 @@ the map is.
 
 #### Lumi
 
-Lumi is a pixel rabbit and the face of Lumilio Agent: the one place where the
+Lumi is a pixel rabbit and the face of Lumi Agent: the one place where the
 interface is lively for its own sake. The Agent is the only thing here that
 answers back, so it may have a character. Nothing else does.
 
@@ -587,7 +587,7 @@ the product's nouns, and with nothing otherwise.
   control changes size while it waits.
 - Every size, colour, radius, and duration is a token from section 4.
 - Nouns carry layered icons in one colour; verbs carry line icons; nothing
-  else is an icon. Lumi stands only for Lumilio Agent.
+  else is an icon. Lumi stands only for Lumi Agent.
 - Everything you touched answered, once, and nothing else moved.
 - It reads correctly in Light and Dark, in English and Chinese, at 1280 px
   and at 390 px.

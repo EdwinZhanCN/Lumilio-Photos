@@ -149,9 +149,9 @@ test("Lumi's pose follows the run in the island and the panel", async () => {
   });
   const pose = (name: string) => app.waitFor(`id:lumi-${name}`);
   await pose("idle");
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   await pose("curious");
-  await app.type("label:Ask Lumilio", "find them");
+  await app.type("label:Ask Lumi", "find them");
   await app.press("label:Send");
   await pose("jump");
   await pose("happy");
@@ -159,14 +159,14 @@ test("Lumi's pose follows the run in the island and the panel", async () => {
   // Turning the Agent off and on again is not another success.
   await app.press("label:Back to search");
   await pose("idle");
-  await app.press("label:Ask Lumilio");
+  await app.press("label:Ask Lumi");
   expect(app.count("id:lumi-happy")).toBe(0);
   await pose("curious");
   await app.press("label:Show the steps");
   await app.press("label:Open in the Agent panel");
   await pose("idle");
   // A failed run is not celebrated.
-  await app.type("label:Message to Lumilio Agent", "again");
+  await app.type("label:Message to Lumi Agent", "again");
   await app.press("label:Send");
   await app.waitFor("label:Retry");
   expect(app.count("id:lumi-happy")).toBe(0);
