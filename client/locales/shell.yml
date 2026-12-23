@@ -51,8 +51,8 @@ _version: 2
   en: "Main"
   zh: "主导航"
 "shell.nav.lumen":
-  en: "Lumen Intelligence"
-  zh: "Lumen Intelligence"
+  en: "Lumi Intelligence"
+  zh: "Lumi Intelligence"
 "shell.nav.map":
   en: "Map"
   zh: "地图"

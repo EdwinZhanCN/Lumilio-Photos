@@ -193,10 +193,10 @@ jobs:
             - name: Library
               run: task e2e:test:library
 
-            - name: Lumilio Agent trust contract
+            - name: Lumi Agent trust contract
               run: task e2e:test:agent-trust
 
-            - name: Lumilio Agent runtime
+            - name: Lumi Agent runtime
               run: task e2e:test:agent-runtime
 
             - name: Video semantic regression

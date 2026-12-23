@@ -1,5 +1,5 @@
 // web/'s LumilioAgentStrings: lumilio-ui/agent holds no translations
-// (contract 6), so the app fills its copy from Lumilio Agent's translations.
+// (contract 6), so the app fills its copy from Lumi Agent's translations.
 // An accessor, so a language change reaches every agent surface.
 import { t } from "nsh/i18n";
 import type { JSX } from "nsh/jsx-runtime";

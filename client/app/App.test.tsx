@@ -136,8 +136,8 @@ test("the sidebar navigates to its destinations", async () => {
   await app.press("label:Settings");
   // The rail's group labels are drawn uppercase, as web/'s text-label.
   await app.waitFor("text:PERSONAL");
-  // An admin sees the admin-only entries, Lumen Intelligence among them.
-  expect(app.texts()).toContain("Lumen Intelligence");
+  // An admin sees the admin-only entries, Lumi Intelligence among them.
+  expect(app.texts()).toContain("Lumi Intelligence");
   expect(app.texts()).toContain("Storage");
 });
 

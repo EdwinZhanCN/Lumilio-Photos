@@ -1,4 +1,4 @@
-// Lumi, Lumilio Agent's pixel rabbit: the six poses of the owner's final
+// Lumi, Lumi Agent's pixel rabbit: the six poses of the owner's final
 // artwork, on its 12 × 12 icon grid (the drawing without its ground shadow).
 // One character is one cell: W body, K eyes, P nose and cheeks, `.` empty.
 // The colour mascot (Lumi.tsx) and the one-colour `ai` icon

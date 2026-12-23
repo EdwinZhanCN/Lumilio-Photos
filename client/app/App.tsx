@@ -2,6 +2,7 @@
 // (contract 3); heavy screens load with import() and are warmed after the
 // first screen (P8).
 import { computed, effect, ErrorBoundary, mount, signal, Text, untracked, UrlScheme, View } from "nsh";
+import type { JSX } from "nsh/jsx-runtime";
 import { Window } from "nsh/desktop";
 import { Head } from "nsh/web";
 import "./fonts";
@@ -10,8 +11,10 @@ import { effectiveLanguage, loadPreferences } from "../src/lib/preferences";
 import { setupStatus, type SetupStatus } from "../src/features/auth/bootstrap/flow";
 import { Alert, Button, UIStringsContext } from "lumilio-ui";
 import { onSessionExpired, session } from "../src/lib/session";
+import { desktop } from "../src/platform/desktop";
 import { readPreference, writePreference } from "../src/platform/storage";
 import { t } from "nsh/i18n";
+import { DesktopApp } from "./desktop";
 import { parse } from "./router/router";
 // The signed-in shell loads with import(): the signed-out login stays at the
 // runtime floor, and the shell's parts warm up while it shows (P8).
@@ -38,7 +41,8 @@ const publicShareModule = signal<PublicShareModule | null>(null);
 const loadPublicShare = () => import("../src/features/share/PublicSharePage").then((m) => publicShareModule.set(m));
 const publicShareToken = (path: string) => /^\/s\/([^/?#]+)/.exec(path)?.[1];
 
-function App() {
+/** `signedOutFooter` shows under every screen before sign-in (the desktop app's Server). */
+function App(props: { signedOutFooter?: () => JSX.Element }) {
   const location = () => {
     const url = new URL(UrlScheme.url() ?? "http://localhost/");
     return url.pathname + url.search + url.hash;
@@ -158,6 +162,7 @@ function App() {
     if (shown === "shell" && next === "login") void Promise.resolve().then(refreshSetup);
     shown = next;
   });
+  const signedOut = computed(() => props.signedOutFooter !== undefined && ["bootstrap", "register", "login"].includes(screen()));
   const route = computed(() => parse(path()));
 
   return (
@@ -258,10 +263,11 @@ function App() {
               </If>
             </View>
           </If>
+          <If when={signedOut()}>{props.signedOutFooter?.()}</If>
         </View>
       </UIStringsContext.Provider>
     </ErrorBoundary>
   );
 }
 
-mount(() => <Window id="main">{App}</Window>);
+mount(() => (desktop ? <DesktopApp app={App} /> : <Window id="main">{() => <App />}</Window>));

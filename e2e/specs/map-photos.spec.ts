@@ -7,7 +7,7 @@
 // keeps the photos inside a picked box. Insights counts them by year. Move to
 // Trash shows the deletion preview, then trashes one. Storage's Scan history
 // and Details read the workspace's Repository, the support bundle downloads,
-// and Lumen Intelligence reports its coverage.
+// and Lumi Intelligence reports its coverage.
 import { readFile } from "node:fs/promises";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
@@ -190,13 +190,13 @@ test("@library located photos show as clustered photo markers that open the phot
   const text = await readFile((await saved.path())!, "utf8");
   expect(() => JSON.parse(text)).not.toThrow();
 
-  // Lumen Intelligence: the foot states a true sentence from the instance's
-  // coverage (whether or not a Lumen node is connected; every Repository
+  // Lumi Intelligence: the foot states a true sentence from the instance's
+  // coverage (whether or not a Lumi node is connected; every Repository
   // counts, so the totals are the stack's), and the map says it is not
   // available.
   await page.getByRole("link", { name: t("shell.nav.lumen"), exact: true }).click();
   await expect(page).toHaveURL(/\/lumen$/);
-  await expect(page.getByText(/^(No Lumen node is connected\. Everything else works without one\.|Lumen is reading\. \d+ of \d+ assets are understood\.|\d+ of \d+ assets are understood\.|All \d+ assets are understood\.)$/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/^(No Lumi node is connected\. Everything else works without one\.|Lumi is reading\. \d+ of \d+ assets are understood\.|\d+ of \d+ assets are understood\.|All \d+ assets are understood\.)$/).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("region", { name: t("monitor.lumen.coverage.label") }).getByText(/^\d+ of \d+$/).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("img", { name: t("monitor.lumen.map.labelUnavailable") })).toBeVisible();
   await expect(page.getByText(t("monitor.lumen.coverage.error"))).toHaveCount(0);

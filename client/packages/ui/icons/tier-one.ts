@@ -240,7 +240,7 @@ export const iconSource = {
   ],
   account: [body(circ(8, 8, 6.5)), rim(ringCirc(8, 8, 6.5)), front("M4.5 13C4.5 10.5 6 9.5 8 9.5S11.5 10.5 11.5 13Z"), mark(circ(8, 6.5, 2))],
   appearance: [body(circ(8, 8, 6.5)), front("M8 1.5A6.5 6.5 0 0 0 8 14.5Z"), rim(ringCirc(8, 8, 6.5)), mark(circ(11, 8, 1.5))],
-  // AI (Lumilio Agent, and the AI settings): Lumi's idle pose in one colour, a
+  // AI (Lumi Agent, and the AI settings): Lumi's idle pose in one colour, a
   // unit a cell, its eyes cut out.
   ai: [mark(lumiCells("W")), body(lumiCells("P"))],
   "cloud-import": [body("M4.5 13H11.5A3 3 0 0 0 11.5 7A4 4 0 0 0 3.5 7.2A3 3 0 0 0 4.5 13Z"), mark("M7.5 5.5H8.5V8H10.5L8 10.5L5.5 8H7.5Z")],

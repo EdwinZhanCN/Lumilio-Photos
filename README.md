@@ -25,7 +25,7 @@
 - 相册、人物、地点、堆叠、收藏与重复文件管理
 - 上传、目录扫描、元数据提取、缩略图生成与转码
 - 基于照片与视频元数据的搜索与筛选
-- 通过 Lumen 提供可选的图像语义分析、人物识别、OCR文字识别和BioCLIP物种识别
+- 通过 Lumi 提供可选的图像语义分析、人物识别、OCR文字识别和BioCLIP物种识别
 - 响应式 Web 界面，由服务器直接提供
 - 多用户身份验证，并可选启用 MFA 和 Passkey
 
@@ -63,7 +63,7 @@ LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
   docker compose -f deploy/compose/compose.yml --profile caddy up -d --wait
 ```
 
-## 可选的 Lumen Intelligence
+## 可选的 Lumi Intelligence
 
 图像语义分析、人物识别、OCR文字识别和BioCLIP物种识别由独立的
 [Lumi](https://github.com/EdwinZhanCN/lumi) 推理节点提供。这些功能需要用户主动启用，
@@ -71,7 +71,7 @@ LUMILIO_CONFIG=/app/config/docker-caddy.toml LUMILIO_DOMAIN=photos.example.com \
 
 在同样的 `export` 下，`docker compose -f deploy/compose/compose.yml --profile ml up -d`
 在服务器旁运行 Lumi；其他电脑可用 Lumi 的安装脚本或 `lumi.compose.yml` 运行节点，流明集通过 mDNS 自动发现。详见
-[连接或运行 Lumen Intelligence 节点](site/docs/zh-cn/user-manual/use/lumen-node.md)。
+[连接或运行 Lumi 节点](site/docs/zh-cn/user-manual/use/lumen-node.md)。
 
 ## 参与贡献
 

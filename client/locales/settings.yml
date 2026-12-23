@@ -291,11 +291,11 @@ _version: 2
   en: "Configure the server-side LLM provider and credentials used by the agent."
   zh: "配置 Agent 使用的服务端 LLM 提供方和凭据。"
 "settings.aiSettings.agentEnabledLabel":
-  en: "Enable Lumilio Agent"
-  zh: "启用 Lumilio Agent"
+  en: "Enable Lumi Agent"
+  zh: "启用 Lumi Agent"
 "settings.aiSettings.agentTitle":
-  en: "Lumilio Agent"
-  zh: "Lumilio Agent"
+  en: "Lumi Agent"
+  zh: "Lumi Agent"
 "settings.aiSettings.apiKey":
   en: "API key"
   zh: "API Key"
@@ -321,8 +321,8 @@ _version: 2
   en: "Answers questions about your Assets and finds them. Everything works without it."
   zh: "回答关于资源的问题并帮你查找；没有它一切照常。"
 "settings.aiSettings.capabilityTitle":
-  en: "What Lumilio Agent can do"
-  zh: "Lumilio Agent 能做什么"
+  en: "What Lumi Agent can do"
+  zh: "Lumi Agent 能做什么"
 "settings.aiSettings.clearStoredKey":
   en: "Clear stored API key"
   zh: "清除已保存的 API Key"
@@ -330,11 +330,11 @@ _version: 2
   en: "Failed to load AI settings."
   zh: "加载 AI 设置失败。"
 "settings.aiSettings.mlDescription":
-  en: "What a connected Lumen node may read. Browsing and name search work without one."
-  zh: "已连接的 Lumen 节点可读取的内容。没有节点时，浏览和按名称搜索仍可用。"
+  en: "What a connected Lumi node may read. Browsing and name search work without one."
+  zh: "已连接的 Lumi 节点可读取的内容。没有节点时，浏览和按名称搜索仍可用。"
 "settings.aiSettings.mlTitle":
-  en: "Lumen Intelligence"
-  zh: "Lumen Intelligence"
+  en: "Lumi Intelligence"
+  zh: "Lumi Intelligence"
 "settings.aiSettings.modelName":
   en: "Model name"
   zh: "模型名称"
@@ -768,8 +768,8 @@ _version: 2
   en: "Log level"
   zh: "日志级别"
 "settings.serverSettings.runtimeFields.lumen_discovery_enabled":
-  en: "Lumen discovery"
-  zh: "Lumen 发现"
+  en: "Lumi discovery"
+  zh: "Lumi 发现"
 "settings.serverSettings.runtimeFields.passkey_available":
   en: "Passkeys available here"
   zh: "此处可用通行密钥"

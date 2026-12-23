@@ -14,9 +14,12 @@ import (
 var (
 	retiredRepositoryTerms  = regexp.MustCompile(`(?i)\b(?:storage|repository) root\b|\blibrary\b|图库|媒体库|存储根目录|存储根|资源库根|仓库`)
 	retiredCapabilityLabels = regexp.MustCompile(`["'` + "`" + `](Semantic Search|Face Recognition|OCR|Species Recognition|语义搜索|人脸识别|物种识别)["'` + "`" + `]`)
-	// The AI surfaces are AI (the Settings umbrella), Lumilio Agent, and Lumen
-	// Intelligence, whose name is never translated.
-	retiredAITermsChinese = regexp.MustCompile(`Lumen\s*智能|助手`)
+	// The AI surfaces are AI (the Settings umbrella), Lumi Agent, and Lumi
+	// Intelligence, whose names are never translated. Its nodes are Lumi nodes;
+	// Lumen names only the protocol and the SDK, and Lumilio only the product,
+	// never an AI surface a person talks to or reads about.
+	retiredAITermsChinese = regexp.MustCompile(`(?:Lumen|Lumi)\s*智能|助手`)
+	retiredAINames        = regexp.MustCompile(`Lumen\s+Intelligence|\bLumen\s*(?:nodes?\b|节点)|Lumilio\s+Agent|Ask Lumilio\b|向\s*Lumilio\b`)
 	// "assistant" stays legal in code: it is the chat-message role of the LLM
 	// protocol. Only prose (Markdown) and translation catalogs are checked.
 	retiredAITermsEnglish = regexp.MustCompile(`(?i)\bassistants?\b`)
@@ -59,7 +62,7 @@ func checkUserFacingTerminology(root string) error {
 	}
 	if len(violations) > 0 {
 		return fmt.Errorf(
-			"User-facing terminology check found retired Repository/Storage Location, Lumen capability, or AI labels:\n%s\nUse Repository/资源库, Storage Location/存储位置, AI, Lumilio Agent, Lumen Intelligence (never Lumen 智能 or 助手/Assistant), and the canonical capability labels.",
+			"User-facing terminology check found retired Repository/Storage Location, Lumen capability, or AI labels:\n%s\nUse Repository/资源库, Storage Location/存储位置, AI, Lumi Agent (never Lumilio Agent), Lumi Intelligence (never Lumen Intelligence, Lumi 智能 or 助手/Assistant), Lumi node/Lumi 节点, and the canonical capability labels.",
 			strings.Join(violations, "\n"),
 		)
 	}
@@ -113,7 +116,7 @@ func userFacingTerminologyViolation(relative, line string) bool {
 	if retiredRepositoryTerms.MatchString(line) && !allowedRepositoryTermContext(relative, line) {
 		return true
 	}
-	if retiredAITermsChinese.MatchString(line) {
+	if retiredAITermsChinese.MatchString(line) || retiredAINames.MatchString(line) {
 		return true
 	}
 	if retiredAITermsEnglish.MatchString(line) && isProseOrCatalog(relative) {

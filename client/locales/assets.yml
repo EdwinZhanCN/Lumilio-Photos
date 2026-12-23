@@ -900,8 +900,8 @@ _version: 2
   en: "Agent result"
   zh: "Agent 结果"
 "assets.pin.expired":
-  en: "This result has expired. Ask Lumilio Agent to re-run the query."
-  zh: "该结果已过期。请让 Lumilio Agent 重新运行查询。"
+  en: "This result has expired. Ask Lumi Agent to re-run the query."
+  zh: "该结果已过期。请让 Lumi Agent 重新运行查询。"
 "assets.pin.factsFrozen.one":
   en: "A frozen result of %{count} asset."
   zh: "包含 %{count} 个资源的冻结结果。"

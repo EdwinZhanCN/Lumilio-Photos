@@ -201,7 +201,7 @@ jobs:
                   Lumilio Photos is then at \`http://<host-ip>:6680\`.
 
                   - \`docker compose --profile ml up -d --wait\` also starts a Lumi inference
-                    node on this host for Lumen Intelligence; \`lumi.compose.yml\` runs one on
+                    node on this host for Lumi Intelligence; \`lumi.compose.yml\` runs one on
                     another machine on the LAN. Lumilio finds either with mDNS.
                   - For HTTPS at a domain, set \`LUMILIO_CONFIG=/app/config/docker-caddy.toml\`
                     and \`LUMILIO_DOMAIN\`, and add \`--profile caddy\`: Caddy takes ports 80 and

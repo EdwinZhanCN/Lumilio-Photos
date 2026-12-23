@@ -26,7 +26,7 @@ import (
 var (
 	ErrInvalid             = errors.New("invalid system settings")
 	ErrUnsupportedProvider = errors.New("unsupported llm provider")
-	ErrAgentIncomplete     = errors.New("cannot enable Lumilio Agent until an explicit provider, model, and credential have been configured")
+	ErrAgentIncomplete     = errors.New("cannot enable Lumi Agent until an explicit provider, model, and credential have been configured")
 )
 
 // The clamps of the ML and backup knobs (legacy: UpdateSystemSettings). The
