@@ -1,4 +1,43 @@
 export interface paths {
+    "/api/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Identify the server
+         * @description Report the product, its version and the API contract versions the server can serve. A client calls it before signing in to decide whether it can work with this server. The path is the same in every contract version.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Server identity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServerIdentity"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/lumen/runtime": {
         parameters: {
             query?: never;
@@ -21356,6 +21395,28 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             security_token: string;
+        };
+        ServerIdentity: {
+            /**
+             * @description Version of this API as major.minor, the info.version of the OpenAPI document.
+             * @example 1.0
+             */
+            contract_version: string;
+            /**
+             * @description Oldest contract version whose clients this server still serves.
+             * @example 1.0
+             */
+            oldest_compatible_contract_version: string;
+            /**
+             * @description Always lumilio-photos. A server that answers another name or none is not a Lumilio Photos server.
+             * @enum {string}
+             */
+            product: "lumilio-photos";
+            /**
+             * @description Release of the server, for display. Compatibility is decided by the contract versions only.
+             * @example 26.1.0
+             */
+            product_version: string;
         };
         ServiceUnavailableProblem: {
             /** Format: uri */
