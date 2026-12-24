@@ -186,15 +186,34 @@ func TestCreateWithoutThePrimaryIsRefused(t *testing.T) {
 	}
 }
 
-// B9: a create of a target with no risk takes no token at all, a forged one or
-// another target's alike.
-func TestCreateB9PlainTargetAcceptsAnyToken(t *testing.T) {
+// A target with no risk needs no review, but a review that is sent must be the
+// target's own; the retry of a create is its replay, though the target the token
+// was given for has changed since.
+func TestCreatePlainTargetReadsTheToken(t *testing.T) {
 	w := newWorld(t)
-	for i, tok := range []string{"", "forged", "v1.0000"} {
-		dir := []string{"p1", "p2", "p3"}[i]
-		if _, err := w.create("b9-"+dir, dir, dir, ops.Consent{Token: tok, Acknowledged: []string{"x"}}); err != nil {
-			t.Errorf("token %q refused: %v", tok, err)
+	if _, err := w.create("none", "p1", "p1", ops.Consent{Acknowledged: []string{"x"}}); err != nil {
+		t.Errorf("no token: %v", err)
+	}
+	other, err := w.svc.Assess(w.dl(), policy.IntentCreateRepository, id.ID{}, "p2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, tok := range map[string]string{"forged": "v1.0000", "other": other.Token} {
+		var ref *policy.Refusal
+		if _, err := w.create(key, "p3", "p3", ops.Consent{Token: tok}); !errors.As(err, &ref) || ref.Problem != problem.StorageAssessmentStale {
+			t.Errorf("%s token: %v", key, err)
 		}
+	}
+	made, err := w.create("own", "p2", "p2", ops.Consent{Token: other.Token})
+	if err != nil {
+		t.Fatalf("its own token: %v", err)
+	}
+	again, err := w.create("own", "p2", "p2", ops.Consent{Token: other.Token})
+	if err != nil || !again.Receipt.Replayed || again.Repository.ID != made.Repository.ID {
+		t.Errorf("replay %+v %v", again, err)
+	}
+	if _, err := w.create("own", "p4", "p4", ops.Consent{Token: "v1.0000"}); !errors.Is(err, storage.ErrLifecycleRequestConflict) {
+		t.Errorf("another create under the key: %v", err)
 	}
 }
 

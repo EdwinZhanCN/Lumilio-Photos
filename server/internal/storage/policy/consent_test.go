@@ -78,8 +78,10 @@ func TestDecideRiskRules(t *testing.T) {
 			return a
 		}(), "storage_support", problem.StoragePermissionDenied, nil, ""},
 		{"2 no risk: no token", Consent{}, plain, "", "", nil, ""},
-		{"2 no risk: a forged token", Consent{Token: "v1.forged"}, plain, "", "", nil, ""},
-		{"2 no risk: another target's token", Consent{Token: "v1.bbbb", Acknowledged: []string{"x"}}, plain, "", "", nil, ""},
+		{"2 no risk: a blank token", Consent{Token: " \t"}, plain, "", "", nil, ""},
+		{"4 no risk: a forged token", Consent{Token: "v1.forged"}, plain, "assessment_stale", problem.StorageAssessmentStale, nil, ""},
+		{"4 no risk: another target's token", Consent{Token: "v1.bbbb", Acknowledged: []string{"x"}}, plain, "assessment_stale", problem.StorageAssessmentStale, nil, ""},
+		{"6 no risk: its own token", Consent{Token: "v1.aaaa"}, plain, "", "", nil, ""},
 		{"2 no risk: unlisted acknowledgements", Consent{Acknowledged: []string{"removable_storage"}}, plain, "", "", nil, ""},
 		{"3 risk, no token", Consent{}, risky, "risk_confirmation", problem.StorageConfirmationRequired, risky.Risks, "v1.aaaa"},
 		{"3 risk, a blank token", Consent{Token: " \t"}, risky, "risk_confirmation", problem.StorageConfirmationRequired, risky.Risks, "v1.aaaa"},
@@ -107,17 +109,6 @@ func TestDecideRiskRules(t *testing.T) {
 		r := refusalOf(t, err)
 		if r.Stage != c.stage || r.Problem != c.code || !slices.Equal(r.Risks, c.risks) || r.Token != c.token {
 			t.Errorf("%s: refusal %+v, want stage %s problem %s risks %v token %q", c.name, *r, c.stage, c.code, c.risks, c.token)
-		}
-	}
-}
-
-// B9 (QUESTIONS.md): a target with no risk admits whatever token it is given,
-// because the old gate returned before it read it. This test pins the bug.
-func TestDecideRiskB9NoTokenIsEverRead(t *testing.T) {
-	plain := assessed(false)
-	for _, tok := range []string{"", "v1.aaaa", "v1.zzzz", "garbage", "\x00"} {
-		if _, err := DecideRisk(Consent{Token: tok, Acknowledged: []string{"a", "b"}}, plain); err != nil {
-			t.Errorf("token %q refused: %v", tok, err)
 		}
 	}
 }

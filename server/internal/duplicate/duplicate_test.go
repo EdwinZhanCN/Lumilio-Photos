@@ -585,3 +585,96 @@ func TestNormalizePage(t *testing.T) {
 		}
 	}
 }
+
+// vectorOf is the stored 0/1 vector of a hash.
+func vectorOf(h uint64) []float32 {
+	v := make([]float32, HashBits)
+	for i := range v {
+		v[i] = float32(h >> i & 1)
+	}
+	return v
+}
+
+// Two hashes that differ in every 16-bit chunk are still found up to the
+// threshold, and not beyond it.
+func TestDetectFindsPairsThatDifferInEveryChunk(t *testing.T) {
+	const base = uint64(0x0123_4567_89ab_cdef)
+	for _, c := range []struct {
+		diff uint64
+		dist float64
+	}{
+		{0x0001_0001_0001_0001, 4},
+		{0x0003_0001_0001_0001, 5},
+		{0x8001_0001_0001_8001, 6},
+		{0x0007_0001_0001_0001, 6},
+		{0x0003_0003_0003_0001, 7},
+	} {
+		got := Detect([]Candidate{
+			{Asset: id.Nth(1), Owner: 1, Vector: vectorOf(base)}, {Asset: id.Nth(2), Owner: 1, Vector: vectorOf(base ^ c.diff)},
+		}, nil)
+		if c.dist > PHashThreshold {
+			if len(got) != 0 {
+				t.Errorf("%x: %d groups at distance %v", c.diff, len(got), c.dist)
+			}
+			continue
+		}
+		if len(got) != 1 || len(got[0].Edges) != 1 || got[0].Edges[0].Distance != c.dist {
+			t.Errorf("%x: %+v, want one group at distance %v", c.diff, got, c.dist)
+		}
+	}
+}
+
+// near reports exactly the pairs a comparison of every two hashes finds, each
+// once.
+func TestNearIsExact(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	hashes := make([]uint64, 3000)
+	for i := range hashes {
+		if i == 0 || r.IntN(3) == 0 {
+			hashes[i] = r.Uint64()
+			continue
+		}
+		// Up to nine flips of an earlier hash: pairs on both sides of the threshold.
+		hashes[i] = hashes[r.IntN(i)]
+		for range r.IntN(10) {
+			hashes[i] ^= 1 << r.IntN(HashBits)
+		}
+	}
+	type pair struct{ i, j int }
+	got := map[pair]int{}
+	near(hashes, func(i, j, dist int) {
+		if _, again := got[pair{i, j}]; again {
+			t.Fatalf("%d and %d are found twice", i, j)
+		}
+		got[pair{i, j}] = dist
+	})
+	want := 0
+	for j := range hashes {
+		for i := range j {
+			dist := bits.OnesCount64(hashes[i] ^ hashes[j])
+			if dist > PHashThreshold {
+				continue
+			}
+			want++
+			if d, ok := got[pair{i, j}]; !ok || d != dist {
+				t.Errorf("%d and %d at distance %d: found %v at %d", i, j, dist, ok, d)
+			}
+		}
+	}
+	if len(got) != want || want == 0 {
+		t.Errorf("%d pairs, want %d", len(got), want)
+	}
+}
+
+func BenchmarkNear(b *testing.B) {
+	r := rand.New(rand.NewPCG(3, 4))
+	hashes := make([]uint64, 100_000)
+	for i := range hashes {
+		for _, bit := range r.Perm(HashBits)[:HashBits/2] { // a median threshold sets half the bits
+			hashes[i] |= 1 << bit
+		}
+	}
+	for b.Loop() {
+		near(hashes, func(int, int, int) {})
+	}
+}

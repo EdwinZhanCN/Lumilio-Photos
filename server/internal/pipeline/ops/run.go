@@ -118,7 +118,8 @@ func (s *Service) snoozeFor(b wait.Budget) time.Duration {
 // is retried without a failure, before a busy refusal is read (legacy:
 // pipeline_failure.go:37-45); a repository that is busy snoozes; a face apply the fence of a people
 // rebuild refuses snoozes BusySnooze without spending an attempt (DESIGN 6.6,
-// amendments 004, 013); a failed catalog commit is retried without a failure; a
+// amendments 004, 013); a face apply of an Asset whose last file has gone is
+// stale; a failed catalog commit is retried without a failure; a
 // changed original is the snooze of K4; any other error is a failure of the
 // Asset's stage, recorded in the catalog, and the delivery is complete: the
 // catalog owns the cooldown, the failure budget and the terminal outcome
@@ -147,6 +148,8 @@ func (s *Service) handler(stage pipeline.Stage, work_ func(dl wait.Deadline, r r
 			return work.Done()
 		case errors.Is(err, people.ErrRebuildRunning):
 			return work.Snooze(s.snoozeFor(wait.BusySnooze))
+		case errors.Is(err, people.ErrNoActiveLocation):
+			return work.Stale()
 		case errors.As(err, new(commitError)):
 			return work.Retry(err)
 		case errors.Is(err, errStale):

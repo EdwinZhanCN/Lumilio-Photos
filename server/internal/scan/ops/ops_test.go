@@ -415,7 +415,7 @@ func TestVerificationRoutesAnswerAsTheOldOnesDid(t *testing.T) {
 	if err != nil || c.State != scan.ScanCancelled || !c.CancelRequested {
 		t.Fatalf("cancel = %+v, %v", c, err)
 	}
-	// A cancel of a finished one only writes the flag again.
+	// A cancel of a finished one is answered as it is.
 	c, err = r.svc.Cancel(rq, r.repo.String(), q.Scan.ID.String())
 	if err != nil || c.State != scan.ScanCancelled {
 		t.Fatalf("second cancel = %+v, %v", c, err)

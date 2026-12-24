@@ -369,7 +369,7 @@ func rebuild(writes Writes, c *httpapi.Call, in *rebuildInput) (*rebuildOutput, 
 		Repository: repository, Tasks: tasks, Limit: body.Limit, MissingOnly: missingOnly, ResetSemantic: reset,
 	})
 	if err != nil {
-		if errors.Is(err, search.ErrResetNeedsGlobalScope) {
+		if errors.Is(err, search.ErrInvalid) {
 			return nil, badRequest(err)
 		}
 		return nil, err

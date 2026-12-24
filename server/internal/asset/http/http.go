@@ -249,7 +249,6 @@ type AssetInput struct {
 }
 
 // GetAssetInput names an Asset and the relations to include with it.
-// IncludeAlbums is read and has no effect (see compose.Read).
 type GetAssetInput struct {
 	AssetInput
 	IncludeThumbnails bool `query:"include_thumbnails" default:"true" doc:"Include thumbnails"`
@@ -406,8 +405,7 @@ type AssetTagDTO struct {
 	Source *string `json:"source,omitempty"`
 }
 
-// AssetAlbumRefDTO is one album an Asset belongs to. The detail never
-// carries one (see compose.Read).
+// AssetAlbumRefDTO is one album an Asset belongs to.
 type AssetAlbumRefDTO struct {
 	AlbumID   int32      `json:"album_id"`
 	AlbumName string     `json:"album_name"`
@@ -595,7 +593,7 @@ func vocabulary(svc Reads, c *httpapi.Call, in *ListTagsInput) (*TagListOutput, 
 }
 
 // include is the relations a detail request asked for.
-type include struct{ thumbnails, tags, species, ocr, faces bool }
+type include struct{ thumbnails, tags, albums, species, ocr, faces bool }
 
 // statusState reads the catalog's status column: any value it cannot read as
 // one of the three states counts as processing, so a tile keeps waiting rather
@@ -664,6 +662,17 @@ func detailDTO(d compose.Read, in include) AssetDetailDTO {
 			out.Tags = append(out.Tags, AssetTagDTO{TagID: int32(t.ID), TagName: t.Name, Confidence: &conf, Source: &source})
 		}
 	}
+	if in.albums {
+		for _, m := range d.Albums {
+			pos := int32(m.Position)
+			ref := AssetAlbumRefDTO{AlbumID: int32(m.ID), AlbumName: m.Name, Position: &pos}
+			if !m.AddedTime.IsZero() {
+				t := m.AddedTime.UTC()
+				ref.AddedTime = &t
+			}
+			out.Albums = append(out.Albums, ref)
+		}
+	}
 	if in.ocr && d.OCR != nil {
 		o := d.OCR
 		total, created, updated := int32(o.Total), o.CreatedAt.UTC(), o.UpdatedAt.UTC()
@@ -702,7 +711,8 @@ func detail(svc Reads, c *httpapi.Call, in *GetAssetInput) (*AssetDetailOutput, 
 		return nil, err
 	}
 	return &AssetDetailOutput{Body: detailDTO(d, include{
-		thumbnails: in.IncludeThumbnails, tags: in.IncludeTags, species: in.IncludeSpecies, ocr: in.IncludeOCR, faces: in.IncludeFaces,
+		thumbnails: in.IncludeThumbnails, tags: in.IncludeTags, albums: in.IncludeAlbums,
+		species: in.IncludeSpecies, ocr: in.IncludeOCR, faces: in.IncludeFaces,
 	})}, nil
 }
 

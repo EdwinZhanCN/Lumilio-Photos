@@ -314,11 +314,24 @@ type Consent struct {
 // refusal, writes the rejected audit row before the refusal is answered
 // (DESIGN 11, "Where DecideRisk runs"; legacy: admitAssessedTarget). An audit
 // that cannot be written still refuses with the decision, as the old gate did.
+//
+// A request id that already has a journal row is not refused: the row passed
+// this gate when it was written, the target has changed since because the
+// command ran, and the begin that follows only answers the row or a conflict.
 func (s *Service) AdmitTarget(dl wait.Deadline, req Request, action string, c Consent, a Assessed) ([]policy.Risk, error) {
 	risks, err := policy.DecideRisk(policy.Consent{Token: c.Token, Acknowledged: c.Acknowledged, TokenRequired: c.TokenRequired}, a.Assessment)
 	var ref *policy.Refusal
 	if !errors.As(err, &ref) {
 		return risks, err
+	}
+	if key := strings.TrimSpace(req.RequestID); key != "" && ref.Stage != "storage_support" {
+		prev, perr := s.cfg.Catalog.OperationByRequest(nil, dl, key)
+		if perr != nil {
+			return nil, perr
+		}
+		if prev.Found {
+			return a.Risks, nil
+		}
 	}
 	details := map[string]any{"problem": string(ref.Problem)}
 	if ref.Stage != "storage_support" {
