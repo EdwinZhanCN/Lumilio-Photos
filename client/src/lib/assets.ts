@@ -65,7 +65,9 @@ export const assetUrls = {
     if (params.filename) search.set("filename", params.filename);
     return withMediaToken(`${session.origin}/api/v1/assets/${id}/export?${search.toString()}`);
   },
-  thumbnail: (id: string, size: "small" | "medium" | "large" | "waveform" = "small") => withMediaToken(`${session.origin}/api/v1/assets/${id}/thumbnail?size=${size}`),
+  /** `retry` makes an address of its own for each time a missing thumbnail is asked for again, so no image cache answers with the miss. */
+  thumbnail: (id: string, size: "small" | "medium" | "large" | "waveform" = "small", retry = 0) =>
+    withMediaToken(`${session.origin}/api/v1/assets/${id}/thumbnail?size=${size}${retry > 0 ? `&retry=${retry}` : ""}`),
   webVideo: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/video/web`),
   webAudio: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/audio/web`),
   personCover: (personId: number) => withMediaToken(`${session.origin}/api/v1/people/${personId}/cover`),

@@ -43,6 +43,7 @@ function photo(n: number) {
         width: 3,
         height: 2,
         mime_type: "image/jpeg",
+        status: { state: "completed" },
         file_size: 1,
       },
     },
