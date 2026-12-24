@@ -116,7 +116,8 @@ streams them from the disk into the same multipart requests the host sends
 written between its hash and its send fails, and Retry hashes it again. On the
 web a drop anywhere on the page counts; in a desktop app the views with
 `fileDropTarget`'s props take it, which are the Shell and the Upload dialog. A
-desktop upload goes to the Server directly, whatever proxy the system names.
+desktop upload follows the environment's proxy variables, not the proxy in the
+system's settings.
 
 **Hashing and Studio's rendering** are Rust on every platform. On the web the
 host's workers run it as wasm; a desktop app calls `ext/lumilio-files` and
