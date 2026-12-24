@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"lumilio.dev/server/internal/album"
+	albumstore "lumilio.dev/server/internal/album/store"
 	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
@@ -106,20 +108,15 @@ type Faces struct {
 }
 
 // Read is an Asset with its content's size and hash and its relations. OCR and
-// Faces are nil when the Asset has no such result.
-//
-// BUG(port): the old detail never carried the albums of an Asset: its SQL
-// aggregate gave the membership time as an integer, which the old decoder
-// could not read into a time, so the whole relation was dropped (legacy:
-// assets/detail.go:140-142 over relationships.sql:62-76; the recording
-// albums-membership-order, include_albums=true after a membership, has no
-// albums member). The albums are not read here.
+// Faces are nil when the Asset has no such result. Albums are the albums the
+// Asset is in that the scope sees, by name.
 type Read struct {
 	Row         Row
 	FileSize    int64
 	Hash        string
 	Thumbnails  []Thumbnail
 	Tags        []Tag
+	Albums      []album.Membership
 	Predictions []Prediction
 	OCR         *OCR
 	Faces       *Faces
@@ -142,6 +139,9 @@ func (Detail) Of(sc owner.Scope, aid id.ID) db.Read[Read] {
 		}
 		if r.Tags, err = tags(q, aid); err != nil {
 			return Read{}, err
+		}
+		if r.Albums, err = (albumstore.Albums{}).OfAsset(sc, aid)(q); err != nil {
+			return Read{}, fmt.Errorf("read albums: %w", err)
 		}
 		if r.Predictions, err = predictions(q, aid); err != nil {
 			return Read{}, err

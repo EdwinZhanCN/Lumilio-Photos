@@ -336,9 +336,9 @@ func DecideStart(s Scan, now time.Time) (ScanState, error) {
 	return decide(ScanTable, s.State, ScanOnStartNotDue, ScanQueued, nil)
 }
 
-// DecideCancel is `cancel-request`: a queued scan ends cancelled at once, any
-// other scan keeps its status and only has the flag set (legacy:
-// commands.go:160-170).
+// DecideCancel is `cancel-request`: a queued scan ends cancelled at once, a
+// running one keeps its status until its next turn reads the flag, and an ended
+// one keeps its row as it is.
 func DecideCancel(s Scan) (ScanState, error) {
 	want := s.State
 	if s.State == ScanQueued {

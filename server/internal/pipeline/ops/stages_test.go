@@ -93,6 +93,21 @@ func TestAFaceApplyRefusedByARebuildFenceSnoozesAndRecordsNoFailure(t *testing.T
 	}
 }
 
+// A face result whose Asset has no file any more is of a source that has gone:
+// the delivery ends stale, with no retry and no failure of the Asset.
+func TestAFaceApplyOfAnAssetWithNoFileLeftIsStale(t *testing.T) {
+	w := newWorld(t)
+	i := w.put("a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")
+	w.withDerivatives(t)
+	w.cat.commitErr = fmt.Errorf("store face result: %w", people.ErrNoActiveLocation)
+	if got := w.deliver(pipeline.Enrich, i); got != work.Stale() {
+		t.Errorf("a face apply with no file left: %+v, want stale", got)
+	}
+	if len(w.cat.failed) != 0 || len(w.cat.commitDepth) == 0 {
+		t.Errorf("%d failures recorded, %d commits tried", len(w.cat.failed), len(w.cat.commitDepth))
+	}
+}
+
 // isRetry is whether o is exactly work.Retry(err) for some error: the result,
 // delay and continuation flag of a Retry, and an error.
 func isRetry(o work.Outcome) bool {

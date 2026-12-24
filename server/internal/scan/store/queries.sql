@@ -108,8 +108,7 @@ UPDATE repository_scans SET status = ?2, error_code = ?3, finished_at = ?4, upda
 	WHERE scan_id = ?1 AND status IN ('queued', 'walking', 'sweeping');
 
 -- name: RequestScanCancellation :exec
--- cancel-request: the flag, whatever the status (legacy:
--- RequestRepositoryScanCancellation, which has no status guard).
+-- cancel-request: the flag of a scan the transaction has read as not ended.
 UPDATE repository_scans SET cancellation_requested = 1, updated_at = ?2 WHERE scan_id = ?1;
 
 -- name: CancelQueuedScan :execrows

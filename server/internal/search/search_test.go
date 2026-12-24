@@ -122,9 +122,8 @@ func TestPlanReindex(t *testing.T) {
 			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
 		}
 	}
-	// A refusal that the handler answers 400 wraps ErrInvalid; the one the old
-	// service left a 500 does not (amendments 436, 438).
-	if !errors.Is(ErrResetNeedsGlobalScope, ErrInvalid) || errors.Is(ErrNoTasks, ErrInvalid) || errors.Is(ErrCursor, ErrInvalid) {
+	// A refusal that the handler answers 400 wraps ErrInvalid.
+	if !errors.Is(ErrResetNeedsGlobalScope, ErrInvalid) || !errors.Is(ErrNoTasks, ErrInvalid) || errors.Is(ErrCursor, ErrInvalid) {
 		t.Error("the sentinels' classes changed")
 	}
 }

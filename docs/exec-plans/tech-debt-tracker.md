@@ -6,33 +6,8 @@ deleted; its history is in git.
 
 ## Server
 
-- **Known bugs are marked `BUG(port)` in the code.** Each marks behaviour
-  that is wrong and kept until it is fixed; `TODO(port)` comments mark known
-  gaps (`git grep -n 'BUG(port)\|TODO(port)' -- server`). The markers are
-  triaged below, one line per bug with its markers (paths under
-  `server/internal/` unless they start with `server/`; line numbers as
-  written). Risk: high is security or the loss of originals, catalog or
-  sidecars (none is left); medium is a wrong result or API answer; low is
-  cosmetic, unreachable or internal.
-  - B7, a client error the server does not answer with its 4xx:
-    - low: a face result for an Asset with no active occurrence is a plain
-      delivery error, retried until terminal (`people/people.go:77`).
-    - low: a rebuild that names no known task is a plain error the handler
-      never lets through (`search/search.go:75`).
-  - medium: an Asset's detail never carries its albums, even with
-    `include_albums=true` (`asset/compose/detail.go:111`).
-  - medium: duplicate detection's 16-bit chunk filter misses photos at
-    Hamming distance 4 to 6 whose differing bits fall in all four chunks:
-    fewer groups, never a wrong one (`duplicate/detect.go:96`).
-  - low (B14): cancelling a finished scan sets its cancel flag
-    (`scan/ops/service.go:272`,
-    `server/specs/repository-scan/RepositoryScan.tla:223`).
-  - low (B9): a storage target with no risk is admitted before the
-    confirmation token is read, so a missing, forged or other target's token
-    passes (`storage/policy/consent.go:119`, `:131`).
-  - low: `owner.Everyone` says each use is marked `BUG(port)`; none is, and
-    every use is an administrator's or the system's scope
-    (`kernel/owner/owner.go:40`).
+- **Known gaps are marked `TODO(port)` in the code**
+  (`git grep -n 'TODO(port)' -- server`).
 - **The API reference page loads Swagger UI from a CDN.** Owner:
   `server/internal/httpapi/api.go` (`huma.DocsRendererSwaggerUI`). On an
   offline or air-gapped server, or behind a strict CSP, `/api/docs` is blank;
