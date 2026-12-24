@@ -247,8 +247,8 @@ export async function readable(files: Promise<PickedFile[]>): Promise<PickedFile
   try {
     return await files;
   } catch (error) {
-    console.warn(String(error));
-    toast(t("upload.dialog.unreadable"), { tone: "danger" });
+    // The reason names the file.
+    toast(t("upload.dialog.unreadable"), { tone: "danger", description: String((error as Error | undefined)?.message ?? error) });
     return [];
   }
 }
