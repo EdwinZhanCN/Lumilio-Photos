@@ -1,5 +1,5 @@
-// The host's worker (built into host.js by scripts/build-host.mjs, after the
-// frozen BLAKE3 wasm-bindgen glue). Hashing and uploads read the file here,
+// The host's worker (built into host.js by scripts/build-host.mjs, after
+// blake3-wasm's wasm-bindgen glue). Hashing and uploads read the file here,
 // never on the page thread (D11, S7). `__BLAKE3_WASM__` is the base64 module.
 initSync({ module: Uint8Array.from(atob(__BLAKE3_WASM__), (c) => c.charCodeAt(0)) });
 

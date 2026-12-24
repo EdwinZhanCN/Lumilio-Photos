@@ -1,0 +1,21 @@
+[package]
+name = "studio-export"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
+moxcms = "0.8.2"
+resvg = { version = "0.51.0", default-features = false }
+rustybuzz = "0.20.1"
+serde = { version = "1.0.210", features = ["derive"] }
+studio-core = { path = "../studio-core" }
+svgtypes = "0.16.2"
+webp = { version = "0.3.1", default-features = false }
+wuff = "0.2.10"
+
+[dev-dependencies]
+serde_json = "1.0.128"

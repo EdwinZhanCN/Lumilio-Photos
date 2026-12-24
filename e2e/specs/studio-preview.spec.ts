@@ -321,6 +321,20 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   }, [...readFileSync((await (await rounded).path())!)]);
   expect(roundedFacts.cornerAlpha).toBeLessThan(20);
   expect(roundedFacts.top).toBeLessThan(235);
+  // Frosted: the border is the photo blurred and dimmed to 84 %. At the top
+  // middle the vignette is the same on both sides of the photo's edge.
+  await frame.getByRole("radio", { name: t("studio.frame.frosted"), exact: true }).click();
+  const frosted = page.waitForEvent("download");
+  await runExport();
+  const dimmed = await page.evaluate(async (bytes) => {
+    const image = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const level = (y: number) => context.getImageData(Math.floor(image.width / 2), y, 1, 1).data[0]!;
+    return level(8) / level(20);
+  }, [...readFileSync((await (await frosted).path())!)]);
+  expect(Math.abs(dimmed - 0.84)).toBeLessThan(0.07);
   // Reset border clears the frame in one step, and Undo brings it back.
   await frame.getByRole("button", { name: t("studio.frame.resetBorder"), exact: true }).click();
   await expect(page.getByTestId("studio-frame")).toHaveCount(0);

@@ -287,7 +287,7 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       const family = resolveFontFamily(layer.font.family, layer.text);
       return { ...layer, font: { ...layer.font, family, weight: resolveFontWeight(family, layer.font.weight), italic: layer.font.italic && Boolean(findFont(family)?.hasItalic) } };
     });
-    await exportDeveloped({
+    const exported = await exportDeveloped({
       url: assetUrls.original(current.asset_id),
       filename: photoExportFilename(settings),
       adjustments: developValues(a),
@@ -306,7 +306,7 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       canvas: isCanvasActive(frameSpec()) ? frameSpec() : null,
     });
     // web/'s onNotice ("info").
-    toast(t("photoExport.completed"));
+    if (exported) toast(t("photoExport.completed"));
   }
   // Computed once per change: the bar reads it twice on every slider frame.
   const unsaved = computed(() => snapshot() !== saved());

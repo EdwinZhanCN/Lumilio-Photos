@@ -21,13 +21,16 @@ src/platform/     ports to web-only APIs: web implementation + fallback
 packages/api/     nshm lumilio-api: session, typed client, query adapter, SSE, Problems
 packages/ui/      nshm lumilio-ui: the only importer of nsh/base controls, tokens,
                   icons (icons/ holds their sources), a gallery/ sub-app
-ext/              nshm Rust crates used in the app (lumilio-timeline; lumilio-desktop,
-                  linked on the desktops only)
-crates/           plain Rust core crates, no nsh types (timeline-core, and
+ext/              nshm Rust crates used in the app (lumilio-timeline; on the
+                  desktops only: lumilio-desktop, lumilio-hash and
+                  lumilio-studio)
+crates/           plain Rust core crates, no nsh or wasm-bindgen types
+                  (timeline-core, content-hash, studio-core, studio-export, and
                   server-process: lumilio-server as a child process)
 host/             the web host: src/ is its source, host.js is built from it;
                   wasm/ holds the BLAKE3 and Studio wasm-bindgen packages its
-                  workers load, built from crates/ under host/crates/
+                  workers load, built from host/crates/, thin wrappers of
+                  crates/content-hash and crates/studio-core
 locales/          the translation catalogs (_version 2 YAML, en and zh)
 scripts/          the source gate and the generators
 ```
@@ -105,6 +108,17 @@ thread, because Rust in an nshm runs on the page thread on the web. An
 upload takes an `AbortSignal` that ends the request in flight. `nsh test`
 also runs `host.js` headless, where browser APIs are missing, so a port must
 not need the host to succeed there.
+
+**Hashing and Studio's rendering** are Rust on every platform. On the web the
+host's workers run it as wasm; a desktop app calls `ext/lumilio-hash` and
+`ext/lumilio-studio`, which its web build does not contain, so a port imports
+them where it calls them. `crates/studio-core` is the develop, the same maths
+as the preview's shader: its test runs `develop.wgsl` on the machine's GPU
+(Vulkan on Linux, where Mesa's `mesa-vulkan-drivers` do without one) and
+compares every channel. What surrounds the develop (decoding, the frame, logos,
+text, EXIF, encoding) is drawn on a canvas by `host/src/studio-worker.js` and by
+`crates/studio-export` off the web, so a change to one goes to both. A desktop
+export asks where to save the file; the browser downloads it.
 
 **The map** (`src/platform/map.tsx`) has two implementations of one
 `MapView`: Leaflet in the page on the web, and nsh's own views everywhere else
@@ -333,7 +347,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 | `packages/api/src/problemRecovery.ts` | the server's Problem registry | `task client:contract` |
 | `packages/ui/src/icons.generated.ts` | `packages/ui/icons/` | `task client:icons` |
 | `host/host.js` | `host/src/`, `host/wasm/` | `task client:host` |
-| `host/wasm/*` | `host/crates/*` | `task client:wasm` (needs wasm-pack) |
+| `host/wasm/*` | `host/crates/*`, `crates/content-hash`, `crates/studio-core` | `task client:wasm` (needs wasm-pack) |
 | `assets/map/lumilio-map.js` | `host/src/map.js`, `src/platform/tile-map/shared.ts`, Leaflet, Supercluster | `task client:map` |
 | `src/features/studio/developWgsl.ts` | `src/features/studio/develop.wgsl` | `task client:shaders` |
 | `src/features/studio/logoAssets.generated.ts` | `assets/logos/` | `task client:logos` |
