@@ -746,6 +746,9 @@ _version: 2
 "assets.mediaThumbnail.no_preview":
   en: "No preview"
   zh: "无预览"
+"assets.mediaThumbnail.processing":
+  en: "Processing"
+  zh: "处理中"
 "assets.mediaThumbnail.video_sr_only":
   en: "Video"
   zh: "视频"

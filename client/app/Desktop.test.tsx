@@ -9,18 +9,26 @@ const routes = (origin: string) => ({
   [`GET ${origin}/api/v1/auth/csrf`]: { status: 401, body: {} },
 });
 
-function openDesktop(start: () => Promise<number>, network: NonNullable<Parameters<typeof open>[1]>["network"]) {
-  return open("./App.tsx", {
-    platform: "macos",
-    width: 1280,
-    height: 800,
-    network,
-    modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true } },
-  });
+// Null in a browser (--target web): it runs no desktop app, so there is nothing
+// to check there. The headless run checks every test here.
+async function openDesktop(start: () => Promise<number>, network: NonNullable<Parameters<typeof open>[1]>["network"]) {
+  try {
+    return await open("./App.tsx", {
+      platform: "macos",
+      width: 1280,
+      height: 800,
+      network,
+      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true } },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
+    throw error;
+  }
 }
 
 test("the app opens on this computer's Server and names its address", async () => {
   const app = await openDesktop(async () => 6681, routes("http://localhost:6681"));
+  if (!app) return;
   await app.waitFor("text:Enter your username to continue.");
   expect(app.texts()).toContain("This computer");
   expect(app.texts()).toContain("http://localhost:6681");
@@ -37,16 +45,13 @@ test("registration on the Server in use follows its switch", async () => {
       return { status: 409, headers: { "content-type": "application/problem+json" }, body: { type: "about:blank", status: 409, instance: "urn:lumilio:problem:x" } };
     },
   });
-  // A browser (--target web) runs no desktop app: nothing to check there.
-  const closed = await openDesktop(async () => 6680, network(false)).catch((error: { code?: string }) => {
-    if (error.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
-    return null;
-  });
+  const closed = await openDesktop(async () => 6680, network(false));
   if (!closed) return;
   await closed.waitFor("text:Enter your username to continue.");
   expect(closed.count("label:Create an account")).toBe(0);
 
   const app = await openDesktop(async () => 6680, network(true));
+  if (!app) return;
   await app.press("label:Create an account");
   await app.type("label:Admin username", "ana");
   await app.type("label:Password", "correct horse 1");
@@ -59,6 +64,7 @@ test("registration on the Server in use follows its switch", async () => {
 
 test("closing the window hides it", async () => {
   const app = await openDesktop(async () => 6680, routes("http://localhost:6680"));
+  if (!app) return;
   await app.waitFor("text:Enter your username to continue.");
   // Named this way because the source gate reads a bare `window` as the browser's.
   const main = app["window"]("main");
@@ -73,6 +79,7 @@ test("a Server that does not start says why and can be tried again", async () =>
     if (++tries === 1) throw new Error("no free port from 6680 to 6700");
     return 6680;
   }, routes("http://localhost:6680"));
+  if (!app) return;
   await app.waitFor("text:The Server on this computer did not start");
   expect(app.texts().join(" ")).toContain("no free port from 6680 to 6700");
   await app.press("label:Retry");
@@ -81,6 +88,7 @@ test("a Server that does not start says why and can be tried again", async () =>
 
 test("another Server is checked before it is used", async () => {
   const app = await openDesktop(async () => 6680, { ...routes("http://localhost:6680"), "GET http://10.0.0.9:6680/api/v1/setup/status": { status: 404, body: {} } });
+  if (!app) return;
   await app.waitFor("text:Enter your username to continue.");
   await app.press("label:Change Server");
   await app.type("label:Server address", "10.0.0.9:6680");

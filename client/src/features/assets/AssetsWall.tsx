@@ -1,8 +1,10 @@
 // The Assets wall (web/'s JustifiedGallery on nsh, D12): a List over the Rust
 // timeline's rows, group headers with their counts, justified tiles at a
 // 220 px target with 2 px gaps and square corners. A tile is a neutral field
-// until its thumbnail is ready; a thumbnail that fails stays a neutral tile
-// with a warning mark. Selecting insets the tile and gives it an accent ring.
+// until its thumbnail is ready: it says Processing while the Server is still
+// making the thumbnail, and comes up into the picture by itself. An asset whose
+// thumbnail failed stays a neutral tile with a warning mark. Selecting insets
+// the tile and gives it an accent ring.
 import { cleanup, computed, createAnimatedValue, effect, Image, List, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Empty, Icon, LabelText, Pressable, Spinner } from "lumilio-ui";
@@ -18,23 +20,66 @@ import { getBrowseItemAsset } from "./model/browseItems";
 import { formatDuration, getAssetAriaLabel, isVideo } from "./model/mediaTypes";
 import { formatMonth } from "./TimeJumpControl";
 import { PageActive } from "../../lib/pageActive";
+import { api } from "../../lib/session";
+
+/** How long a tile waits before it asks again for a thumbnail being made: 2 s, then twice as long each time, up to 15 s. */
+const retryDelay = (misses: number) => Math.min(2000 * 2 ** (misses - 1), 15_000);
+
+/** The asset's processing state now, or undefined when the Server does not say. */
+async function processingState(id: string) {
+  const query = { include_thumbnails: false, include_tags: false, include_albums: false, include_species: false, include_ocr: false, include_faces: false };
+  const { data } = await api.GET("/api/v1/assets/{id}", { params: { path: { id }, query } }).catch(() => ({ data: undefined }));
+  return data?.status.state;
+}
+
+/** An asset whose thumbnail did not load: how often, and what its tile does about it. */
+interface Missed {
+  id: string;
+  misses: number;
+  /** `waiting` until it is time to ask again, `asking` while the image loads again, then `ready`, or `failed` for good. */
+  phase: "waiting" | "asking" | "ready" | "failed";
+}
 
 function Tile(props: { browse: Browse; tile: number; width: number; height: number; onOpen: (tile: number) => void; onOpenStack?: (tile: number) => void }) {
   const shown = PageActive();
   const item = () => props.browse.item(props.tile);
   const asset = () => (item() ? getBrowseItemAsset(item()!) : undefined);
-  // The asset whose thumbnail failed: the tile view is kept for other photos
-  // as its row is recycled (WallRow's Each), so the failure is the asset's.
-  const failedId = signal<string | null>(null);
-  const failed = () => failedId() !== null && failedId() === asset()?.asset_id;
-  const fail = () => failedId.set(asset()?.asset_id ?? null);
+  const assetId = computed(() => asset()?.asset_id);
+  // The tile view is kept for other photos as its row is recycled (WallRow's
+  // Each), so a missed thumbnail is the asset's, not the tile's.
+  const lastMissed = signal<Missed | null>(null);
+  const missed = computed(() => (lastMissed()?.id === assetId() ? lastMissed() : null));
+  const phase = () => missed()?.phase;
+  const processing = () => phase() === "waiting" || phase() === "asking";
+  // A missing thumbnail is a failure only when the Server has finished with the
+  // asset; while it is processing, the thumbnail is still to come.
+  const miss = () => {
+    const current = asset();
+    if (current) lastMissed.set({ id: current.asset_id, misses: (missed()?.misses ?? 0) + 1, phase: current.status.state === "processing" ? "waiting" : "failed" });
+  };
+  const loaded = () => {
+    const current = missed();
+    if (current) lastMissed.set({ ...current, phase: "ready" });
+  };
+  effect(() => {
+    const current = missed();
+    if (current?.phase !== "waiting" || !shown()) return;
+    const timer = setTimeout(async () => {
+      // The state is read before the image: finished in between, the image is there.
+      const state = await processingState(current.id);
+      if (lastMissed() !== current || assetId() !== current.id) return;
+      if (state && state !== asset()!.status.state) props.browse.patch(props.tile, { ...asset()!, status: { state } });
+      lastMissed.set({ ...current, phase: "asking" });
+    }, retryDelay(current.misses));
+    cleanup(() => clearTimeout(timer));
+  });
   // Re-read on every selection change; the count signal is the version.
   const selected = () => props.browse.selection() >= 0 && props.browse.timeline.selected(props.tile);
   return (
     <View
       role="button"
       accessibilityLabel={asset() ? getAssetAriaLabel(asset()!) : t("assets.mediaThumbnail.asset_alt_text")}
-      accessibilityState={{ selected: selected() }}
+      accessibilityState={{ selected: selected(), busy: processing() }}
       testID={asset() ? `asset-${asset()!.asset_id}` : undefined}
       onPress={(e) =>
         e.modifiers.shift || e.modifiers.platform || e.modifiers.control || props.browse.selecting() || props.browse.selection() > 0
@@ -44,18 +89,24 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
       class="overflow-hidden bg-bg-sunken hover:opacity-90 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       style={{ width: props.width, height: props.height }}
     >
-      <If when={Boolean(asset() && !failed())}>
+      <If when={processing()}>
+        <View class="absolute inset-0 items-center justify-center">
+          <Text class="text-xs text-fg-muted">{t("assets.mediaThumbnail.processing")}</Text>
+        </View>
+      </If>
+      <If when={Boolean(asset() && phase() !== "waiting" && phase() !== "failed")}>
         <Image
-          src={assetUrls.thumbnail(asset()!.asset_id, "small")}
+          src={assetUrls.thumbnail(asset()!.asset_id, "small", missed()?.misses)}
           fadeDuration={tileFadeDuration()}
           sharedElement={shown() ? `asset:${asset()!.asset_id}` : undefined}
           accessibilityElementsHidden
-          onError={fail}
+          onLoad={loaded}
+          onError={miss}
           class={selected() ? "m-1.5 flex-1" : "flex-1"}
           style={{ objectFit: "cover" }}
         />
       </If>
-      <If when={failed()}>
+      <If when={phase() === "failed"}>
         <View class="absolute inset-0 items-center justify-center text-warning">
           <Icon name="lucide/triangle-alert" />
         </View>
