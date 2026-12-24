@@ -11,12 +11,13 @@ import (
 
 // SystemSettingsDTO is the contract's SystemSettingsDTO.
 type SystemSettingsDTO struct {
-	LLM       LLMSettingsDTO       `json:"llm"`
-	ML        MLSettingsDTO        `json:"ml"`
-	Backup    BackupSettingsDTO    `json:"backup"`
-	Geocoding GeocodingSettingsDTO `json:"geocoding"`
-	UpdatedAt time.Time            `json:"updated_at"`
-	UpdatedBy *int32               `json:"updated_by,omitempty"`
+	LLM          LLMSettingsDTO          `json:"llm"`
+	ML           MLSettingsDTO           `json:"ml"`
+	Backup       BackupSettingsDTO       `json:"backup"`
+	Geocoding    GeocodingSettingsDTO    `json:"geocoding"`
+	Registration RegistrationSettingsDTO `json:"registration"`
+	UpdatedAt    time.Time               `json:"updated_at"`
+	UpdatedBy    *int32                  `json:"updated_by,omitempty"`
 }
 
 // BackupSettingsDTO is the contract's BackupSettingsDTO.
@@ -24,6 +25,11 @@ type BackupSettingsDTO struct {
 	Enabled       bool  `json:"enabled"`
 	IntervalHours int32 `json:"interval_hours" example:"24"`
 	KeepLast      int32 `json:"keep_last" example:"14"`
+}
+
+// RegistrationSettingsDTO is the contract's RegistrationSettingsDTO.
+type RegistrationSettingsDTO struct {
+	Open bool `json:"open" doc:"Whether anyone who reaches the server may register an account."`
 }
 
 // GeocodingSettingsDTO is the contract's GeocodingSettingsDTO.
@@ -65,10 +71,11 @@ type MLSettingsDTO struct {
 
 // UpdateSystemSettingsDTO is the contract's UpdateSystemSettingsDTO.
 type UpdateSystemSettingsDTO struct {
-	LLM       *UpdateLLMSettingsDTO       `json:"llm,omitempty"`
-	ML        *UpdateMLSettingsDTO        `json:"ml,omitempty"`
-	Backup    *UpdateBackupSettingsDTO    `json:"backup,omitempty"`
-	Geocoding *UpdateGeocodingSettingsDTO `json:"geocoding,omitempty"`
+	LLM          *UpdateLLMSettingsDTO          `json:"llm,omitempty"`
+	ML           *UpdateMLSettingsDTO           `json:"ml,omitempty"`
+	Backup       *UpdateBackupSettingsDTO       `json:"backup,omitempty"`
+	Geocoding    *UpdateGeocodingSettingsDTO    `json:"geocoding,omitempty"`
+	Registration *UpdateRegistrationSettingsDTO `json:"registration,omitempty"`
 }
 
 // UpdateBackupSettingsDTO is the contract's UpdateBackupSettingsDTO.
@@ -76,6 +83,11 @@ type UpdateBackupSettingsDTO struct {
 	Enabled       *bool  `json:"enabled,omitempty"`
 	IntervalHours *int32 `json:"interval_hours,omitempty" minimum:"1" maximum:"720"`
 	KeepLast      *int32 `json:"keep_last,omitempty" minimum:"1" maximum:"365"`
+}
+
+// UpdateRegistrationSettingsDTO is the contract's UpdateRegistrationSettingsDTO.
+type UpdateRegistrationSettingsDTO struct {
+	Open *bool `json:"open,omitempty"`
 }
 
 // UpdateGeocodingSettingsDTO is the contract's UpdateGeocodingSettingsDTO.

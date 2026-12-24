@@ -182,6 +182,8 @@ type Status struct {
 	RuntimeState                 string
 	RuntimeReason                string
 	NextRegistrationRole         string
+	// RegistrationOpen says whether a registration would be admitted.
+	RegistrationOpen bool
 }
 
 // RuntimeInitializing is the runtime state of a status whose setup is not
@@ -197,8 +199,8 @@ const (
 // StatusOf is the status of a phase. runtime is the storage runtime status and
 // is read only once the instance is initialized, as the old Status did; its
 // zero value keeps `initializing`.
-func StatusOf(p Phase, runtime storage.RuntimeStatusValue) Status {
-	s := Status{RuntimeState: RuntimeInitializing, NextRegistrationRole: RoleAdmin}
+func StatusOf(p Phase, runtime storage.RuntimeStatusValue, registrationOpen bool) Status {
+	s := Status{RuntimeState: RuntimeInitializing, NextRegistrationRole: RoleAdmin, RegistrationOpen: registrationOpen}
 	s.AdminInitialized = p == PhaseAdminCreated || p == PhaseReady
 	s.PrimaryRepositoryInitialized = p == PhaseReady
 	s.Initialized = p == PhaseReady

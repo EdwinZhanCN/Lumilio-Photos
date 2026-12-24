@@ -125,6 +125,7 @@ var (
 	ErrUserNotFound               = errors.New("user not found")
 	ErrInvalidPassword            = errors.New("invalid password")
 	ErrUserAlreadyExists          = errors.New("user already exists")
+	ErrRegistrationClosed         = errors.New("registration is closed")
 	ErrPasswordChangeRequired     = errors.New("password change required")
 	ErrInvalidPasswordChangeToken = errors.New("invalid password change token")
 

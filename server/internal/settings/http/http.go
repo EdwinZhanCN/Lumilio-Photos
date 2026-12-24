@@ -170,7 +170,8 @@ func systemDTO(v ops.View) SystemSettingsDTO {
 			Provider: v.Geocoding.Provider, NominatimEndpoint: v.Geocoding.NominatimEndpoint,
 			Language: v.Geocoding.Language, UserAgent: v.Geocoding.UserAgent,
 		},
-		UpdatedAt: s.UpdatedAt,
+		Registration: RegistrationSettingsDTO{Open: s.Registration.Open},
+		UpdatedAt:    s.UpdatedAt,
 	}
 	if s.UpdatedBy != nil {
 		u := int32(*s.UpdatedBy)
@@ -197,6 +198,9 @@ func (d UpdateSystemSettingsDTO) patch() settings.Patch {
 	}
 	if g := d.Geocoding; g != nil {
 		p.Geocoding = &settings.GeocodingPatch{Provider: g.Provider, NominatimEndpoint: g.NominatimEndpoint, Language: g.Language, UserAgent: g.UserAgent}
+	}
+	if r := d.Registration; r != nil {
+		p.Registration = &settings.RegistrationPatch{Open: r.Open}
 	}
 	return p
 }

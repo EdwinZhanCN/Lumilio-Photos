@@ -1,5 +1,5 @@
-// Package settings is the domain of the system settings: the LLM, ML and
-// backup blocks the administrator changes at run time, the rules a PATCH
+// Package settings is the domain of the system settings: the LLM, ML, backup
+// and registration blocks the administrator changes at run time, the rules a PATCH
 // applies to them (clamps, the credential bound to a provider, the agent
 // switch) and the read-only runtime info. The geocoding block is the place
 // unit's aggregate (amendment 408); a PATCH of it passes through Apply as a
@@ -125,19 +125,28 @@ type Backup struct {
 	KeepLast      int32
 }
 
+// Registration says who may create an account. Open lets anyone who reaches
+// the server register as a user; the first account, the administrator, does
+// not need it.
+type Registration struct {
+	Open bool
+}
+
 // Settings is the stored system settings other than geocoding.
 type Settings struct {
-	LLM       LLM
-	ML        ML
-	Backup    Backup
-	UpdatedAt time.Time
-	UpdatedBy *owner.UserID
+	LLM          LLM
+	ML           ML
+	Backup       Backup
+	Registration Registration
+	UpdatedAt    time.Time
+	UpdatedBy    *owner.UserID
 }
 
 // Seed is the fresh state (DESIGN 4.1, amendment 457; there is no default by
 // environment). It is what a catalog that has never been patched holds: the column
 // defaults of the old baseline's seeded row (every ML toggle off whatever the
-// environment, backups on, every 24 hours, keeping 14, updated at the epoch).
+// environment, backups on, every 24 hours, keeping 14, registration closed,
+// updated at the epoch).
 func Seed() Settings {
 	return Settings{
 		ML: ML{
@@ -152,10 +161,11 @@ func Seed() Settings {
 
 // Patch is the body of a PATCH: every field absent is left as it is.
 type Patch struct {
-	LLM       *LLMPatch
-	ML        *MLPatch
-	Backup    *BackupPatch
-	Geocoding *GeocodingPatch
+	LLM          *LLMPatch
+	ML           *MLPatch
+	Backup       *BackupPatch
+	Geocoding    *GeocodingPatch
+	Registration *RegistrationPatch
 }
 
 // LLMPatch is the llm block of a PATCH.
@@ -184,6 +194,11 @@ type BackupPatch struct {
 	Enabled       *bool
 	IntervalHours *int32
 	KeepLast      *int32
+}
+
+// RegistrationPatch is the registration block of a PATCH.
+type RegistrationPatch struct {
+	Open *bool
 }
 
 // GeocodingPatch is the geocoding block of a PATCH.
@@ -341,6 +356,10 @@ func Apply(cur Settings, geo place.Geocoding, p Patch, now time.Time, by *owner.
 		if b.KeepLast != nil {
 			next.Backup.KeepLast = clampInt32(*b.KeepLast, MinBackupKeepLast, MaxBackupKeepLast)
 		}
+	}
+
+	if r := p.Registration; r != nil && r.Open != nil {
+		next.Registration.Open = *r.Open
 	}
 
 	res.Geocoding = geo

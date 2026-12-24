@@ -28,6 +28,9 @@ type SetupStatusDTO struct {
 	// NextRegistrationRole is the role the next /auth/register will assign
 	// ("admin" while no admin exists yet, "user" afterwards).
 	NextRegistrationRole string `json:"next_registration_role"`
+	// RegistrationOpen says whether /auth/register would admit a new account:
+	// always while no account exists yet, afterwards as the administrator set.
+	RegistrationOpen bool `json:"registration_open" doc:"Whether a new account can be registered: always while there is none, afterwards as the administrator set."`
 }
 
 // RepositoryDefaultsDTO is the wizard's view of the repository defaults

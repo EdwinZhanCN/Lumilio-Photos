@@ -26,12 +26,12 @@ func TestStatusFollowsThePhase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st != (setup.Status{RuntimeState: "initializing", NextRegistrationRole: "admin"}) {
+	if st != (setup.Status{RuntimeState: "initializing", NextRegistrationRole: "admin", RegistrationOpen: true}) {
 		t.Fatalf("empty: %+v", st)
 	}
 	w.admin()
 	st, _ = w.svc.Status(nil, w.dl())
-	if !st.AdminInitialized || st.Initialized || st.NextRegistrationRole != "user" {
+	if !st.AdminInitialized || st.Initialized || st.NextRegistrationRole != "user" || st.RegistrationOpen {
 		t.Fatalf("admin only: %+v", st)
 	}
 	if ready, _ := w.svc.Ready(w.dl()); ready {

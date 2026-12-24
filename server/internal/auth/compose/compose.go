@@ -1,7 +1,8 @@
 // Package compose is auth-svc's transactions over several units (DESIGN 6.3
 // rule B, amendment 233): the profile and the administrator's PATCH of a user,
 // which write the users row of auth/store and the avatar row of asset/store in
-// one transaction, and the user reads that join the avatar to the users row. It
+// one transaction, the user reads that join the avatar to the users row, and the
+// public registration, which the setting of settings/store opens and closes. It
 // has no schema and writes no SQL of its own.
 package compose
 
@@ -14,6 +15,7 @@ import (
 	"lumilio.dev/server/internal/auth/store"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
+	settingsstore "lumilio.dev/server/internal/settings/store"
 )
 
 // The refusals of an avatar, as asset/store gives them.
@@ -49,6 +51,41 @@ var (
 	users   = store.Users{}
 	avatars = assetstore.Avatars{}
 )
+
+// Registrations is the registration anyone may send.
+type Registrations struct{}
+
+// Open reads whether a registration would be admitted (auth.RegistrationOpen).
+func (Registrations) Open() db.Read[bool] { return registrationOpen }
+
+func registrationOpen(q db.Query) (bool, error) {
+	n, err := users.Count()(q)
+	if err != nil {
+		return false, err
+	}
+	opened, err := settingsstore.Settings{}.RegistrationOpen()(q)
+	if err != nil {
+		return false, err
+	}
+	return auth.RegistrationOpen(n, opened), nil
+}
+
+// Register is store.Users.Register while registration is open, else
+// auth.ErrRegistrationClosed. Both facts are read in the transaction that
+// inserts, so of two concurrent first registrations one is refused, and none
+// passes once the administrator's close has committed.
+func (Registrations) Register(p store.Registration) db.Write[store.Registered] {
+	return func(tx db.Tx) (store.Registered, error) {
+		open, err := registrationOpen(tx)
+		if err != nil {
+			return store.Registered{}, err
+		}
+		if !open {
+			return store.Registered{}, auth.RefuseClosedRegister()
+		}
+		return users.Register(p)(tx)
+	}
+}
 
 func viewOf(q db.Query, u auth.User) (View, error) {
 	aid, ok, err := avatars.Of(q, u.ID)
