@@ -37,6 +37,8 @@ type both interface {
 type fakeAPI struct {
 	both
 	limiter *ops.RateLimiter
+	// registers counts the registrations that reached the operation.
+	registers int
 
 	session  *ops.Session
 	err      error
@@ -56,7 +58,11 @@ func (f *fakeAPI) ValidCSRFToken(refresh, csrf string) bool {
 	return csrf == "v1.proof-"+refresh
 }
 func (f *fakeAPI) Login(wait.Deadline, string, string) (*ops.Session, error) { return f.session, f.err }
-func (f *fakeAPI) Refresh(wait.Deadline, string) (*ops.Session, error)       { return f.session, f.err }
+func (f *fakeAPI) Register(wait.Deadline, string, string) (*ops.Session, error) {
+	f.registers++
+	return f.session, f.err
+}
+func (f *fakeAPI) Refresh(wait.Deadline, string) (*ops.Session, error) { return f.session, f.err }
 func (f *fakeAPI) Logout(token string) error {
 	f.logoutOf = append(f.logoutOf, token)
 	return f.err
@@ -87,9 +93,12 @@ func TestFragmentIsTheContracts(t *testing.T) {
 
 const admin, alice = owner.UserID(1), owner.UserID(2)
 
+// ipAttempts is the limiter's budget of one client address.
+const ipAttempts = 100
+
 func newHandler(t *testing.T, api *fakeAPI) nethttp.Handler {
 	t.Helper()
-	l, err := ops.NewRateLimiter(config.AuthRateLimitConfig{IPAttempts: 100, SubjectAttempts: 2, Window: time.Minute, Lockout: 5 * time.Minute, MaxEntries: 10}, slog.New(slog.DiscardHandler))
+	l, err := ops.NewRateLimiter(config.AuthRateLimitConfig{IPAttempts: ipAttempts, SubjectAttempts: 2, Window: time.Minute, Lockout: 5 * time.Minute, MaxEntries: 10}, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,6 +261,24 @@ func TestRefreshLocksOutAStaleCredential(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"retry_after_seconds":300`) {
 		t.Fatalf("body = %s", rec.Body)
+	}
+}
+
+func TestRegistrationIsClosedAndLimited(t *testing.T) {
+	api := &fakeAPI{err: auth.ErrRegistrationClosed}
+	h := newHandler(t, api)
+	const body = `{"username":"mallory","password":"Correct-Horse-7"}`
+	for i := 1; i <= ipAttempts; i++ {
+		if rec := do(h, "POST", "/api/v1/auth/register/start", "", body); rec.Code != 403 || problemType(t, rec) != typeAbout || len(cookies(rec)) != 0 {
+			t.Fatalf("attempt %d: %d %s", i, rec.Code, rec.Body)
+		}
+	}
+	rec := do(h, "POST", "/api/v1/auth/register/start", "", body)
+	if rec.Code != 429 || problemType(t, rec) != typeRateLimited || rec.Header().Get("Retry-After") != "300" {
+		t.Fatalf("locked: %d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+	if api.registers != ipAttempts {
+		t.Errorf("%d registrations reached the operation, want %d", api.registers, ipAttempts)
 	}
 }
 

@@ -10703,6 +10703,19 @@
                 ],
                 "type": "object"
             },
+            "RegistrationSettingsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "open": {
+                        "description": "Whether anyone who reaches the server may register an account.",
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "open"
+                ],
+                "type": "object"
+            },
             "RegistrationStartRequestDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -13282,6 +13295,10 @@
                     "primary_repository_initialized": {
                         "type": "boolean"
                     },
+                    "registration_open": {
+                        "description": "Whether a new account can be registered: always while there is none, afterwards as the administrator set.",
+                        "type": "boolean"
+                    },
                     "runtime_reason": {
                         "examples": [
                             "storage_recovery_required"
@@ -13300,7 +13317,8 @@
                     "admin_initialized",
                     "primary_repository_initialized",
                     "runtime_state",
-                    "next_registration_role"
+                    "next_registration_role",
+                    "registration_open"
                 ],
                 "type": "object"
             },
@@ -16279,6 +16297,9 @@
                     "ml": {
                         "$ref": "#/components/schemas/MLSettingsDTO"
                     },
+                    "registration": {
+                        "$ref": "#/components/schemas/RegistrationSettingsDTO"
+                    },
                     "updated_at": {
                         "format": "date-time",
                         "type": "string"
@@ -16293,6 +16314,7 @@
                     "ml",
                     "backup",
                     "geocoding",
+                    "registration",
                     "updated_at"
                 ],
                 "type": "object"
@@ -16789,6 +16811,15 @@
                 },
                 "type": "object"
             },
+            "UpdateRegistrationSettingsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "open": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
             "UpdateShareLinkRequestDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -16830,6 +16861,9 @@
                     },
                     "ml": {
                         "$ref": "#/components/schemas/UpdateMLSettingsDTO"
+                    },
+                    "registration": {
+                        "$ref": "#/components/schemas/UpdateRegistrationSettingsDTO"
                     }
                 },
                 "type": "object"
@@ -17435,7 +17469,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.0"
+        "version": "1.1"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -26316,7 +26350,7 @@
         },
         "/api/v1/auth/register/start": {
             "post": {
-                "description": "Create a new account from a username and password and issue session tokens. MFA (TOTP/passkey) is optional and added afterwards.",
+                "description": "Create a new account from a username and password and issue session tokens. The first account is the administrator; afterwards registration is closed unless the administrator opens it in the system settings. MFA (TOTP/passkey) is optional and added afterwards.",
                 "parameters": [
                     {
                         "description": "HttpOnly refresh credential of the current browser session",
@@ -26367,6 +26401,16 @@
                         },
                         "description": "Invalid request data"
                     },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Registration is closed"
+                    },
                     "409": {
                         "content": {
                             "application/problem+json": {
@@ -26376,6 +26420,16 @@
                             }
                         },
                         "description": "User already exists"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RateLimitedProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Too many authentication attempts"
                     },
                     "500": {
                         "content": {

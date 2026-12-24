@@ -84,6 +84,15 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   await page.getByRole("menuitem", { name: t("shell.account.signOut"), exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 
+  // The first account closed registration: the screen offers none, and the
+  // Server refuses one.
+  await expect(page.getByRole("button", { name: t("auth.login.continue") })).toBeVisible();
+  await expect(page.getByRole("link", { name: t("auth.login.register"), exact: true })).toHaveCount(0);
+  const refused = await page.request.post("/api/v1/auth/register/start", {
+    data: { username: "e2e-uninvited", password },
+  });
+  expect(refused.status(), await refused.text()).toBe(403);
+
   await page.getByRole("textbox", { name: t("auth.login.username"), exact: true }).fill(username);
   await page.getByRole("button", { name: t("auth.login.continue") }).click();
   await page.getByRole("textbox", { name: t("auth.login.password"), exact: true }).fill(password);

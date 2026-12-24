@@ -37,7 +37,7 @@ const apiTitle = "Lumilio-Photos API"
 const (
 	// ContractVersion is the version of the contract, the document's
 	// info.version.
-	ContractVersion = "1.0"
+	ContractVersion = "1.1"
 	// OldestCompatibleContractVersion is the oldest contract version whose
 	// clients this server still serves.
 	OldestCompatibleContractVersion = "1.0"

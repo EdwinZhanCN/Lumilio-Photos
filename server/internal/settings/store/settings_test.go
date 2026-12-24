@@ -88,9 +88,10 @@ func TestAbsentRowReadsAsTheSeed(t *testing.T) {
 func TestUpdateRoundTripAndStamp(t *testing.T) {
 	w := newWorld(t)
 	up, err := w.update(settings.Patch{
-		ML:     &settings.MLPatch{OCREnabled: ptr(true), VideoMaxFrames: ptr(int32(12))},
-		Backup: &settings.BackupPatch{Enabled: ptr(false), IntervalHours: ptr(int32(48)), KeepLast: ptr(int32(3))},
-		LLM:    &settings.LLMPatch{Provider: ptr("Ollama"), ModelName: ptr(" llama "), BaseURL: ptr(" http://127.0.0.1:9 ")},
+		ML:           &settings.MLPatch{OCREnabled: ptr(true), VideoMaxFrames: ptr(int32(12))},
+		Backup:       &settings.BackupPatch{Enabled: ptr(false), IntervalHours: ptr(int32(48)), KeepLast: ptr(int32(3))},
+		LLM:          &settings.LLMPatch{Provider: ptr("Ollama"), ModelName: ptr(" llama "), BaseURL: ptr(" http://127.0.0.1:9 ")},
+		Registration: &settings.RegistrationPatch{Open: ptr(true)},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +101,7 @@ func TestUpdateRoundTripAndStamp(t *testing.T) {
 		t.Errorf("read back\n%+v\nwant\n%+v", got.Settings, up.Settings)
 	}
 	s := got.Settings
-	if !s.ML.OCREnabled || s.ML.VideoMaxFrames != 12 || s.Backup != (settings.Backup{IntervalHours: 48, KeepLast: 3}) ||
+	if !s.ML.OCREnabled || s.ML.VideoMaxFrames != 12 || s.Backup != (settings.Backup{IntervalHours: 48, KeepLast: 3}) || !s.Registration.Open ||
 		s.LLM.Provider != "ollama" || s.LLM.ModelName != "llama" || s.LLM.BaseURL != "http://127.0.0.1:9" {
 		t.Errorf("%+v", s)
 	}

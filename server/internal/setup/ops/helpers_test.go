@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	authcompose "lumilio.dev/server/internal/auth/compose"
 	authstore "lumilio.dev/server/internal/auth/store"
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/catalog/catalogtest"
@@ -22,6 +23,7 @@ import (
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
 	"lumilio.dev/server/internal/repofs/repofstest"
+	settingsstore "lumilio.dev/server/internal/settings/store"
 	"lumilio.dev/server/internal/setup"
 	"lumilio.dev/server/internal/setup/ops"
 	setupstore "lumilio.dev/server/internal/setup/store"
@@ -78,6 +80,9 @@ func (c *testCatalog) Phase(*catalog.Reader, wait.Deadline) (setup.Phase, error)
 func (c *testCatalog) Admit(*catalog.Reader, wait.Deadline) error {
 	_, err := rd(c, state.Admit())
 	return err
+}
+func (c *testCatalog) RegistrationOpen(*catalog.Reader, wait.Deadline) (bool, error) {
+	return rd(c, authcompose.Registrations{}.Open())
 }
 func (c *testCatalog) RuntimeFacts(*catalog.Reader, wait.Deadline) (storage.RuntimeFacts, error) {
 	return rd(c, repos.RuntimeFacts())
@@ -201,7 +206,7 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, setupstore.Schema)
+	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, setupstore.Schema, settingsstore.Schema)
 	d.SetNow(epoch)
 	clk := clock.NewFake(epoch)
 	w := &world{t: t, d: d, ids: &id.Sequence{}, cat: &testCatalog{t: t, d: d}, clk: clk, root: t.TempDir(), loc: id.Nth(1001)}

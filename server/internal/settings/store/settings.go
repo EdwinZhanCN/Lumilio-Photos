@@ -40,6 +40,7 @@ func load(q db.Query) (settings.Settings, []byte, error) {
 	s.ML.VideoMaxFrames, s.ML.VideoLongThresholdSeconds = int32(r.MLVideoMaxFrames), int32(r.MLVideoLongThresholdSeconds)
 	s.ML.VideoSceneThreshold = r.MLVideoSceneThreshold
 	s.Backup = settings.Backup{Enabled: r.BackupEnabled == 1, IntervalHours: int32(r.BackupIntervalHours), KeepLast: int32(r.BackupKeepLast)}
+	s.Registration.Open = r.RegistrationOpen == 1
 	if r.UpdatedAt.Valid {
 		s.UpdatedAt = r.UpdatedAt.Time
 	}
@@ -65,6 +66,14 @@ func loadAll(q db.Query) (Stored, error) {
 // Get reads the settings, the geocoding aggregate and the sealed key in one
 // snapshot. The row is the seed while no PATCH has written one.
 func (Settings) Get() db.Read[Stored] { return loadAll }
+
+// RegistrationOpen reads whether the administrator opened registration.
+func (Settings) RegistrationOpen() db.Read[bool] {
+	return func(q db.Query) (bool, error) {
+		s, _, err := load(q)
+		return s.Registration.Open, err
+	}
+}
 
 func b2i(b bool) int64 {
 	if b {
@@ -149,7 +158,7 @@ func write(tx db.Tx, s settings.Settings, sealed []byte) error {
 		MLVideoSemanticEnabled: b2i(s.ML.VideoSemanticEnabled), MLVideoMaxFrames: int64(s.ML.VideoMaxFrames),
 		MLVideoLongThresholdSeconds: int64(s.ML.VideoLongThresholdSeconds), MLVideoSceneThreshold: s.ML.VideoSceneThreshold,
 		BackupEnabled: b2i(s.Backup.Enabled), BackupIntervalHours: int64(s.Backup.IntervalHours),
-		BackupKeepLast: int64(s.Backup.KeepLast), UpdatedAt: db.TimeOf(s.UpdatedAt), UpdatedBy: by,
+		BackupKeepLast: int64(s.Backup.KeepLast), RegistrationOpen: b2i(s.Registration.Open), UpdatedAt: db.TimeOf(s.UpdatedAt), UpdatedBy: by,
 	})
 	if err != nil {
 		return fmt.Errorf("write settings: %w", err)

@@ -30,6 +30,7 @@ type Catalog interface {
 	Passkeys(dl wait.Deadline, id auth.UserID) ([]store.Passkey, error)
 	PendingTOTP(dl wait.Deadline, user auth.UserID, token string, now time.Time) ([]byte, error)
 
+	RegistrationOpen(dl wait.Deadline) (bool, error)
 	Register(dl wait.Deadline, p store.Registration) (store.Registered, error)
 	RecordLogin(dl wait.Deadline, id auth.UserID) (auth.User, error)
 	IssueToken(dl wait.Deadline, p store.Issue) (auth.TokenRow, error)
@@ -63,15 +64,16 @@ type liveCatalog struct {
 }
 
 var (
-	users      = store.Users{}
-	tokens     = store.RefreshTokens{}
-	factors    = store.Factors{}
-	passkeys   = store.Passkeys{}
-	enrolments = store.TOTPEnrollments{}
-	proofs     = store.SecurityVerifications{}
-	recovery   = store.RecoveryCodes{}
-	mfa        = store.MFA{}
-	profiles   = compose.Profiles{}
+	users         = store.Users{}
+	tokens        = store.RefreshTokens{}
+	factors       = store.Factors{}
+	passkeys      = store.Passkeys{}
+	enrolments    = store.TOTPEnrollments{}
+	proofs        = store.SecurityVerifications{}
+	recovery      = store.RecoveryCodes{}
+	mfa           = store.MFA{}
+	profiles      = compose.Profiles{}
+	registrations = compose.Registrations{}
 )
 
 func (c liveCatalog) view(dl wait.Deadline) wait.Deadline  { return dl.Within(wait.ReadSnapshot) }
@@ -105,8 +107,11 @@ func (c liveCatalog) PendingTOTP(dl wait.Deadline, user auth.UserID, token strin
 	return catalog.View(c.reader, c.view(dl), enrolments.Pending(user, token, now))
 }
 
+func (c liveCatalog) RegistrationOpen(dl wait.Deadline) (bool, error) {
+	return catalog.View(c.reader, c.view(dl), registrations.Open())
+}
 func (c liveCatalog) Register(dl wait.Deadline, p store.Registration) (store.Registered, error) {
-	return catalog.Transact(c.fg, c.write(dl), users.Register(p))
+	return catalog.Transact(c.fg, c.write(dl), registrations.Register(p))
 }
 func (c liveCatalog) RecordLogin(dl wait.Deadline, id auth.UserID) (auth.User, error) {
 	return catalog.Transact(c.fg, c.write(dl), users.RecordLogin(id))
