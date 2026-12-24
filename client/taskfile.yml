@@ -40,7 +40,11 @@ tasks:
       - sh: command -v wasm-pack >/dev/null 2>&1
         msg: Install wasm-pack first (cargo install wasm-pack --locked)
     cmds:
-      - for c in blake3 studio; do wasm-pack build "host/crates/$c-wasm" --target web --no-pack --out-dir "../../wasm/$c" || exit 1; rm -f "host/wasm/$c/.gitignore"; done
+      # The hashing module is wasm SIMD, about twice as fast as without. Every
+      # browser a published nsh app runs in has it (Safari 16.4 and later).
+      - RUSTFLAGS="-Ctarget-feature=+simd128" wasm-pack build host/crates/blake3-wasm --target web --no-pack --out-dir ../../wasm/blake3
+      - wasm-pack build host/crates/studio-wasm --target web --no-pack --out-dir ../../wasm/studio
+      - rm -f host/wasm/*/.gitignore
       - task: host
 
   map:
@@ -81,8 +85,7 @@ tasks:
       - pnpm exec oxlint --deny-warnings
       - pnpm exec oxfmt --check
       - for m in crates/*/Cargo.toml ext/*/Cargo.toml; do cargo clippy --quiet --all-targets --manifest-path "$m" -- -D warnings || exit 1; done
-      # The wasm-bindgen crates build only for the web; run from client/,
-      # rustup ignores blake3-wasm's toolchain file and uses the default.
+      # The wasm-bindgen crates build only for the web.
       - for m in host/crates/*/Cargo.toml; do cargo clippy --quiet --target wasm32-unknown-unknown --manifest-path "$m" -- -D warnings || exit 1; done
 
   fmt:

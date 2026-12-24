@@ -1,5 +1,6 @@
 // Saves a Server file (an original, an export) as a download (D10).
 import { host, openUrl, platform } from "nsh";
+import { pickSavePath } from "nsh/desktop";
 
 /** Save locally generated text without putting it in a URL or sending it to the Server. */
 export async function downloadText(text: string, filename: string): Promise<void> {
@@ -31,7 +32,7 @@ export function reloadPage(): void {
 }
 
 /** Sample the developed preview under each overlay caption, in output fractions. */
-export function sampleStudioInk(options: {
+export async function sampleStudioInk(options: {
   url: string;
   adjustments: Record<string, number>;
   crop: { x: number; y: number; width: number; height: number } | null;
@@ -41,13 +42,19 @@ export function sampleStudioInk(options: {
   canvas: unknown;
   regions: { x: number; y: number; width: number; height: number }[];
 }): Promise<number[]> {
+  if (platform.os !== "web") return (await studioRender()).sample(JSON.stringify(options));
   return host.call<number[]>("studio.sample", options, { timeout: 5000 });
 }
 
+/** ext/lumilio-studio, which is linked on the desktops only. */
+const studioRender = async () => (await import("lumilio-studio")).StudioRender;
+
 /**
- * Studio's export (web only): the host's export worker develops the original
- * at `url` with the frozen studio-wasm CPU develop, turned and flipped, and
- * saves it as `filename`. Resolves with what was saved.
+ * Studio's export: the original at `url` developed on the CPU, turned,
+ * framed and drawn over, then saved. On the web the host's export worker does
+ * it and the browser downloads it as `filename`; a desktop app first asks where
+ * to save it. Resolves with what was saved, or null when the user chose no
+ * place.
  */
 export async function exportDeveloped(options: {
   url: string;
@@ -70,8 +77,12 @@ export async function exportDeveloped(options: {
   canvas?: unknown;
   /** Studio's bundled faces; the worker loads those the layers name. */
   fonts?: { family: string; weight: number; style: "normal" | "italic"; url: string }[];
-}): Promise<{ name: string; size: number }> {
-  return host.call<{ name: string; size: number }>("studio.export", options, { timeout: 0 });
+}): Promise<{ name: string; size: number } | null> {
+  if (platform.os === "web") return host.call<{ name: string; size: number }>("studio.export", options, { timeout: 0 });
+  const path = await pickSavePath({ fileName: options.filename });
+  if (path === null) return null;
+  const size = await (await studioRender()).export(JSON.stringify({ type: "image/jpeg", quality: 0.92, ...options }), path);
+  return { name: path.split(/[\\/]/).pop()!, size };
 }
 
 /** Opens a page of the web (a licence, the project) outside the app. */

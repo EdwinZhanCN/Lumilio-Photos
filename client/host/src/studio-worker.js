@@ -1,8 +1,9 @@
 // The Studio export worker (built into host.js by scripts/build-host.mjs, after
-// the frozen studio-wasm wasm-bindgen glue): the original is decoded, turned
-// and flipped on a canvas, developed by studio-wasm's process_rgba (web/'s CPU
-// develop, the same maths as the preview's shader), and encoded. Never on the
-// page thread. `__STUDIO_WASM__` is the base64 module.
+// studio-wasm's wasm-bindgen glue): the original is decoded, turned and flipped
+// on a canvas, developed by develop_rgba (crates/studio-core, the same maths as
+// the preview's shader), and encoded. Never on the page thread.
+// `__STUDIO_WASM__` is the base64 module. A desktop app exports with
+// crates/studio-export instead: a change to what is drawn here goes there too.
 initSync({ module: Uint8Array.from(atob(__STUDIO_WASM__), (c) => c.charCodeAt(0)) });
 
 // web/'s drawTextLayer (renderLayers.ts), first slice: every size and offset is
@@ -226,10 +227,20 @@ function compose(photo, spec) {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, out.width, out.height);
   } else if (bg.kind === "frosted") {
-    const over = 1 + (bg.overscan ?? 0.1);
-    ctx.filter = `blur(${(bg.blur ?? 0.04) * short}px) brightness(${bg.brightness ?? 0.9})`;
-    ctx.drawImage(photo, (out.width - out.width * over) / 2, (out.height - out.height * over) / 2, out.width * over, out.height * over);
+    // The photo covers the output past its bounds, so the blur has a photo to
+    // read at the edges; then it is dimmed (below 0) or lightened.
+    const cover = Math.max(out.width / photo.width, out.height / photo.height) * bg.overscan;
+    const width = photo.width * cover,
+      height = photo.height * cover;
+    ctx.filter = `blur(${bg.blur * Math.min(out.width, out.height)}px)`;
+    ctx.drawImage(photo, (out.width - width) / 2, (out.height - height) / 2, width, height);
     ctx.filter = "none";
+    const level = Math.round((bg.brightness > 0 ? bg.brightness : 1 + bg.brightness) * 255);
+    ctx.save();
+    ctx.globalCompositeOperation = bg.brightness > 0 ? "lighter" : "multiply";
+    ctx.fillStyle = `rgb(${level},${level},${level})`;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.restore();
   } else {
     ctx.fillStyle = bg.color ?? "#ffffff";
     ctx.fillRect(0, 0, out.width, out.height);
@@ -291,7 +302,7 @@ async function loadFaces(fonts, layers) {
   );
 }
 
-// Frozen sampleRegionLuminance: sample every fourth pixel after the scrim,
+// Sample every fourth pixel after the scrim,
 // before drawing any glyphs. Regions are relative to the turned output.
 function luminance(ctx, { x, y, width, height }) {
   const w = ctx.canvas.width,
@@ -350,9 +361,7 @@ async function develop({
   context.drawImage(bitmap, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
   bitmap.close();
   const image = context.getImageData(0, 0, canvas.width, canvas.height);
-  const result = process_rgba(new Uint8Array(image.data.buffer), canvas.width, canvas.height, adjustments);
-  if (!result.success) throw new Error(result.error || "develop failed");
-  image.data.set(result.data);
+  image.data.set(develop_rgba(new Uint8Array(image.data.buffer), canvas.width, adjustments));
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.putImageData(image, 0, 0);
   const out = compose(canvas, spec);

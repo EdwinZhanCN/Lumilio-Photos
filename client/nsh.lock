@@ -16,6 +16,18 @@
       "module": "lumilio-desktop"
     },
     {
+      "name": "lumilio-hash",
+      "version": "0.1.0",
+      "path": "ext/lumilio-hash",
+      "module": "lumilio-hash"
+    },
+    {
+      "name": "lumilio-studio",
+      "version": "0.1.0",
+      "path": "ext/lumilio-studio",
+      "module": "lumilio-studio"
+    },
+    {
       "name": "lumilio-timeline",
       "version": "0.1.0",
       "path": "ext/lumilio-timeline",

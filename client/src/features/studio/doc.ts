@@ -2,7 +2,7 @@
  * # Studio
  *
  * Studio owns editing a photograph: the develop sliders previewed through the
- * frozen shader, rotation and flips, the crop (presets and the box dragged on
+ * shader, rotation and flips, the crop (presets and the box dragged on
  * the photo), a frame around it (border controls, scrim, camera brand logos,
  * and {@link FRAME_TEMPLATES} expanded from `/assets/{id}/exif` via
  * {@link extractFrameExif} and {@link expandTemplate}), text layers, undo,
@@ -44,10 +44,10 @@
  *
  * Save is `PUT /assets/{id}/sidecar` ({@link sidecarRequest}) with the text and
  * logo layers ({@link createTextLayer}, {@link createLogoLayer}, read back by
- * {@link normalizeLayers}); export runs the host's worker over the original,
- * composites any {@link CanvasScrim} and rasterized {@link matchBrand} marks
- * ({@link collectExportLogos}), and draws the layers. The crop is {@link createDefaultCropRect},
- * {@link moveCropRect} and {@link resizeCropRect}. Opening or saving an asset
+ * {@link normalizeLayers}); export develops the original (in the web host's
+ * worker, or in Rust in a desktop app), composites any {@link CanvasScrim} and
+ * rasterized {@link matchBrand} marks ({@link collectExportLogos}), and draws
+ * the layers. The crop is {@link createDefaultCropRect}, {@link moveCropRect} and {@link resizeCropRect}. Opening or saving an asset
  * records it with {@link recordRecentEdit}: the device's own list (nsh's
  * Storage) that Utilities' Edited shows. Text is set in web/'s seven bundled
  * families ({@link STUDIO_FONTS}, faces in {@link FONT_FACE_SOURCES}),

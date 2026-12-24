@@ -62,6 +62,7 @@
       ]
     },
     "audio": true,
+    "picker": true,
     "application": true,
     "windows": {
       "kinds": [
@@ -99,6 +100,22 @@
     },
     "lumilio-desktop": {
       "path": "ext/lumilio-desktop",
+      "targets": [
+        "macos",
+        "windows",
+        "linux"
+      ]
+    },
+    "lumilio-hash": {
+      "path": "ext/lumilio-hash",
+      "targets": [
+        "macos",
+        "windows",
+        "linux"
+      ]
+    },
+    "lumilio-studio": {
+      "path": "ext/lumilio-studio",
       "targets": [
         "macos",
         "windows",

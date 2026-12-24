@@ -1,16 +1,16 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export function process_rgba(rgba: Uint8Array, width: number, height: number, adjustments_js: any): any;
-
-export function start(): void;
+/**
+ * Develops `width` pixels a row of RGBA (a canvas's `ImageData`).
+ */
+export function develop_rgba(rgba: Uint8Array | number[], width: number, adjustments: any): Uint8Array;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly process_rgba: (a: number, b: number, c: number, d: number, e: any) => [number, number, number];
-    readonly start: () => void;
+    readonly develop_rgba: (a: number, b: number, c: number, d: any) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
