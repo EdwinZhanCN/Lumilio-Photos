@@ -40,14 +40,6 @@ deleted; its history is in git.
 
 ## Client
 
-- **A desktop app cannot upload.** Owner: `client/src/platform/upload.ts` and
-  `client/src/platform/files.ts`. A picked file hashes (`ext/lumilio-hash`),
-  but the multipart request that sends it (`uploadForm`) exists only in the web
-  host, so every upload fails after the hash. Files dropped on the window are
-  not taken, and nsh's `Picker` reads each picked file into memory, 512 MiB at
-  most. The fix keeps paths, not bytes: `nsh_core`'s `pick_paths` gives them
-  to an `ext/` crate, which hashes (`content_hash::hash_file`) and sends the
-  file as a stream. Cost: photos reach the Server only through a browser.
 - **A desktop Studio export cannot open AVIF or HEIC originals.** Owner:
   `client/crates/studio-export/src/photo.rs`, which decodes JPEG, PNG, WebP,
   GIF and BMP; a browser also decodes AVIF, and Safari HEIC. Cost: such an

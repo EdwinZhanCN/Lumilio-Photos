@@ -19,7 +19,7 @@ import { getAcceptString, getFormatGroups } from "./model/accept-file-extensions
 import { blockedSentence } from "./copy";
 import { blockedReasonFor, type BlockedReason as Blocked } from "./model/blocked";
 import { partitionFiles } from "./model/intake";
-import { dialogOpen, lastRepositoryId, stageDropsInDialog, startUpload } from "./state";
+import { dialogOpen, dropTarget, lastRepositoryId, readable, stageDropsInDialog, startUpload } from "./state";
 
 /** web/'s SupportedFormats: the formats the Server accepts, grouped by kind, folded away until asked for. */
 function SupportedFormats() {
@@ -73,7 +73,7 @@ export function UploadDialog() {
   // Files dropped while the dialog is open are staged here (web/'s drop zone).
   cleanup(stageDropsInDialog(stage));
   async function choose(kind: "files" | "folder") {
-    stage(await pickFiles(kind, kind === "files" ? getAcceptString() : ""));
+    stage(await readable(kind === "files" ? pickFiles("files", getAcceptString(), t("upload.formats.title")) : pickFiles("folder")));
   }
   function clear() {
     void releaseFiles(files());
@@ -109,7 +109,7 @@ export function UploadDialog() {
         </>
       }
     >
-      <View class="gap-4">
+      <View class="gap-4" {...dropTarget}>
         <Select
           label={t("upload.dialog.repository")}
           value={target()?.id ?? null}

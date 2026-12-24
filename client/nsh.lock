@@ -16,10 +16,10 @@
       "module": "lumilio-desktop"
     },
     {
-      "name": "lumilio-hash",
+      "name": "lumilio-files",
       "version": "0.1.0",
-      "path": "ext/lumilio-hash",
-      "module": "lumilio-hash"
+      "path": "ext/lumilio-files",
+      "module": "lumilio-files"
     },
     {
       "name": "lumilio-studio",

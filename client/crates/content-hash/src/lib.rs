@@ -1,7 +1,7 @@
 //! The content hash that names a file's bytes to the Server: BLAKE3, as
 //! lower-case hex. The web host's worker feeds it slices of a `File`
 //! (`host/crates/blake3-wasm`); a native app has it read the file
-//! (`ext/lumilio-hash`).
+//! (`crates/file-upload`).
 use std::{
     io::{self, Read},
     path::Path,

@@ -467,7 +467,7 @@ export function AssetsPage(props: {
           leadingIcon="lucide/image-up"
           label={t("assets.searchByImage.entry")}
           onPress={() =>
-            void pickFiles("files", SEARCH_BY_IMAGE_ACCEPT).then((files) => {
+            void pickFiles("files", SEARCH_BY_IMAGE_ACCEPT, t("upload.formats.photos")).then((files) => {
               const picture = files.find(isSearchByImageFile);
               if (!picture) return;
               imageQuery.set(picture);

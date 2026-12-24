@@ -14,7 +14,7 @@ import { t } from "nsh/i18n";
 import { reachability } from "../../lib/health";
 import { toast } from "../../lib/toast";
 import type { PickedFile } from "../../platform/files";
-import { onFilesDropped, releaseFiles } from "../../platform/files";
+import { fileDropTarget, onFilesDropped, releaseFiles } from "../../platform/files";
 import { readPreference, writePreference } from "../../platform/storage";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { blockedReasonFor, type BlockedReason } from "./model/blocked";
@@ -225,17 +225,43 @@ export function retryJob(id: string): void {
  * sent waits in the queue. Returns the unsubscribe.
  */
 export function listenForDrops(): () => void {
-  return onFilesDropped((dropped) => {
-    if (dialogOpen() && dialogStage) {
-      dialogStage(dropped);
-      return;
-    }
-    const { accepted, rejected } = partitionFiles(dropped);
-    void releaseFiles(rejected);
-    if (accepted.length === 0) {
-      toast(t("upload.dialog.noneSupported"), { tone: "danger" });
-      return;
-    }
-    void admit(lastRepositoryId() ?? undefined).then((admission) => startUpload(accepted, admission));
-  });
+  return onFilesDropped(takeDrop);
 }
+
+function takeDrop(dropped: PickedFile[]): void {
+  if (dialogOpen() && dialogStage) {
+    dialogStage(dropped);
+    return;
+  }
+  const { accepted, rejected } = partitionFiles(dropped);
+  void releaseFiles(rejected);
+  if (accepted.length === 0) {
+    toast(t("upload.dialog.noneSupported"), { tone: "danger" });
+    return;
+  }
+  void admit(lastRepositoryId() ?? undefined).then((admission) => startUpload(accepted, admission));
+}
+
+/** Files the user chose or dropped, or none and a message when they cannot be read. */
+export async function readable(files: Promise<PickedFile[]>): Promise<PickedFile[]> {
+  try {
+    return await files;
+  } catch (error) {
+    console.warn(String(error));
+    toast(t("upload.dialog.unreadable"), { tone: "danger" });
+    return [];
+  }
+}
+
+/**
+ * Props of the views that take a desktop app's drops, as {@link listenForDrops}
+ * takes the page's on the web: the Shell, and the Upload dialog over it.
+ */
+export const dropTarget = fileDropTarget(async (dropped) => {
+  if (!dropped) {
+    toast(t("upload.dialog.notLocal"), { tone: "danger" });
+    return;
+  }
+  const files = await readable(dropped);
+  if (files.length > 0) takeDrop(files);
+});

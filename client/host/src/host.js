@@ -273,15 +273,7 @@ export function createHost(player) {
       const requestId = "h" + id();
       return ask(requestId, { type: "hash", requestId, file, chunkSize: CHUNK });
     },
-    // Resolves when the last chunk is accepted; the app names the upload so it
-    // can follow `upload.progress` events and abort it meanwhile.
-    "upload.send": ({ uploadId, id: fileId, url, headers, method, chunkSize }) => {
-      const file = files.get(String(fileId));
-      if (!file) throw new Error("unknown file");
-      return ask(String(uploadId), { type: "upload", uploadId: String(uploadId), file, url: new URL(url, location.href).href, headers, method, chunkSize: chunkSize || CHUNK });
-    },
     "upload.abort": ({ uploadId }) => {
-      worker?.postMessage({ type: "abort", uploadId });
       forms.get(String(uploadId))?.abort();
       return null;
     },

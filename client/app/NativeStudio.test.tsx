@@ -37,6 +37,7 @@ async function openNative(options: { body?: object; savePath?: string | null } =
             return options.savePath === undefined ? "/dev/null" : options.savePath;
           },
         },
+        "lumilio-files": { "Files.choose": [{ path: "/dev/null", name: "null", relativePath: "null", size: 0, modified: 0 }] },
       },
     });
     return { app, asked };
@@ -46,14 +47,11 @@ async function openNative(options: { body?: object; savePath?: string | null } =
   }
 }
 
-test("a picked file hashes to its BLAKE3", async () => {
+test("a chosen file hashes to its BLAKE3, by its path", async () => {
   const opened = await openNative();
   if (!opened) return;
-  opened.app.onPick(() => [
-    { name: "empty", data: new Uint8Array() },
-    { name: "abc", data: new Uint8Array([97, 98, 99]) },
-  ]);
-  expect((await answer(opened.app, "Hash")).value).toEqual(["af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262", "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"]);
+  // Of no bytes; crates/content-hash tests others.
+  expect((await answer(opened.app, "Hash")).value).toEqual(["af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"]);
 });
 
 test("a preview is sampled as developed", async () => {

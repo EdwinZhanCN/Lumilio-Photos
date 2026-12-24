@@ -29,7 +29,6 @@
       "files.pick",
       "files.release",
       "files.hash",
-      "upload.send",
       "upload.abort",
       "upload.form",
       "download.url",
@@ -106,8 +105,8 @@
         "linux"
       ]
     },
-    "lumilio-hash": {
-      "path": "ext/lumilio-hash",
+    "lumilio-files": {
+      "path": "ext/lumilio-files",
       "targets": [
         "macos",
         "windows",

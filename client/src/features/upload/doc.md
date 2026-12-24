@@ -15,7 +15,7 @@ from per-file progress and a [TransferMeter](./model/transfer-meter.ts). The pro
 being sent stays outside the signal and is sampled into it at most four
 times a second. [pauseJob](./state.ts), [resumeJob](./state.ts) and [stopJob](./state.ts) act
 on the job's [UploadControl](./model/control.ts); [retryJob](./state.ts) sends a finished job's
-failed files, or a blocked job's, again in its place. The host keeps a
+failed files, or a blocked job's, again in its place. The web host keeps a
 job's files until nothing can send them again. Nothing is persisted.
 [libraryVersion](./process.ts) tells walls that the set of assets changed.
 

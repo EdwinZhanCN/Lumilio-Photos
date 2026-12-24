@@ -15,7 +15,7 @@
  * being sent stays outside the signal and is sampled into it at most four
  * times a second. {@link pauseJob}, {@link resumeJob} and {@link stopJob} act
  * on the job's {@link UploadControl}; {@link retryJob} sends a finished job's
- * failed files, or a blocked job's, again in its place. The host keeps a
+ * failed files, or a blocked job's, again in its place. The web host keeps a
  * job's files until nothing can send them again. Nothing is persisted.
  * {@link libraryVersion} tells walls that the set of assets changed.
  *

@@ -1,0 +1,13 @@
+[package]
+name = "file-upload"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+content-hash = { path = "../content-hash" }
+# The version and trust store of nsh's own `fetch` on Windows and Linux, so an
+# app has one copy.
+ureq = { version = "~3.5.2", default-features = false, features = ["platform-verifier", "rustls"] }

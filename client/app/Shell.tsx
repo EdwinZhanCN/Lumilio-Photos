@@ -23,7 +23,7 @@ import type { Route } from "./router/router";
 import { labels, SideBar } from "./shell/SideBar";
 import { TopBar } from "./shell/TopBar";
 import { Toaster } from "../src/lib/toast";
-import { listenForDrops, UploadDialog, UploadTray } from "../src/features/upload";
+import { dropTarget, listenForDrops, UploadDialog, UploadTray } from "../src/features/upload";
 import { LumenPage } from "../src/features/monitor";
 
 type Navigate = (path: string, replace?: boolean) => void;
@@ -311,7 +311,7 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   return (
     <LumilioAgentStrings>
       <ViewerStack>
-        <View class="flex-1 flex-row bg-bg text-fg">
+        <View class="flex-1 flex-row bg-bg text-fg" {...dropTarget}>
           <If when={!narrow()}>
             <SideBar pathname={props.path.split(/[?#]/)[0]} navigate={props.navigate} isAdmin={user()?.role === "admin"} />
           </If>

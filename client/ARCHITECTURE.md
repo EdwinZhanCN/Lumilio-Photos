@@ -22,10 +22,11 @@ packages/api/     nshm lumilio-api: session, typed client, query adapter, SSE, P
 packages/ui/      nshm lumilio-ui: the only importer of nsh/base controls, tokens,
                   icons (icons/ holds their sources), a gallery/ sub-app
 ext/              nshm Rust crates used in the app (lumilio-timeline; on the
-                  desktops only: lumilio-desktop, lumilio-hash and
+                  desktops only: lumilio-desktop, lumilio-files and
                   lumilio-studio)
 crates/           plain Rust core crates, no nsh or wasm-bindgen types
-                  (timeline-core, content-hash, studio-core, studio-export, and
+                  (timeline-core, content-hash, studio-core, studio-export,
+                  file-upload: files found, hashed and sent off the web, and
                   server-process: lumilio-server as a child process)
 host/             the web host: src/ is its source, host.js is built from it;
                   wasm/ holds the BLAKE3 and Studio wasm-bindgen packages its
@@ -99,18 +100,26 @@ client files.
 
 `src/platform/*` is the only way features reach what differs by platform:
 `locks`, `files`, `hash`, `upload`, `download`, `webauthn`, `clipboard`,
-`storage` and `desktop`. On the web a port calls the host. Each name it calls is granted
-in `nsh.json` `capabilities.host`, and the host keeps browser objects
-(`File`s, credentials) on its side, so the app holds ids. Elsewhere a port
-uses nsh's own modules (`Picker`, `Clipboard`, `Storage`, `openUrl`).
-Hashing and uploads read files in the host's worker, never on the page
-thread, because Rust in an nshm runs on the page thread on the web. An
-upload takes an `AbortSignal` that ends the request in flight. `nsh test`
-also runs `host.js` headless, where browser APIs are missing, so a port must
-not need the host to succeed there.
+`storage` and `desktop`. On the web a port calls the host. Each name it calls
+is granted in `nsh.json` `capabilities.host`, and the host keeps browser objects
+(`File`s, credentials) on its side, so the app holds ids. Elsewhere a port uses
+nsh's own modules (`Clipboard`, `Storage`, `openUrl`) or an `ext/` crate.
+Hashing reads files in the host's worker, never on the page thread, because Rust
+in an nshm runs on the page thread on the web. An upload takes an `AbortSignal`
+that ends the request in flight. `nsh test` also runs `host.js` headless, where
+browser APIs are missing, so a port must not need the host to succeed there.
+
+**Files the user gives the app** are the host's `File`s on the web and paths in
+a desktop app: `ext/lumilio-files` asks for them, walks folders, hashes, and
+streams them from the disk into the same multipart requests the host sends
+(`crates/file-upload`), so their contents never enter the app's memory. A file
+written between its hash and its send fails, and Retry hashes it again. On the
+web a drop anywhere on the page counts; in a desktop app the views with
+`fileDropTarget`'s props take it, which are the Shell and the Upload dialog. A
+desktop upload goes to the Server directly, whatever proxy the system names.
 
 **Hashing and Studio's rendering** are Rust on every platform. On the web the
-host's workers run it as wasm; a desktop app calls `ext/lumilio-hash` and
+host's workers run it as wasm; a desktop app calls `ext/lumilio-files` and
 `ext/lumilio-studio`, which its web build does not contain, so a port imports
 them where it calls them. `crates/studio-core` is the develop, the same maths
 as the preview's shader: its test runs `develop.wgsl` on the machine's GPU
