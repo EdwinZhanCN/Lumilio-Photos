@@ -137,5 +137,9 @@ tasks:
   package:
     desc: Package the static web build into .nsh/out/ and hold its first-screen budget and split
     cmds:
+      # nsh package type checks the app but, for the web, does not write the
+      # types that check reads once the app has crates for the desktops only;
+      # nsh check writes them.
+      - '{{.STRICT}} nsh check'
       - '{{.STRICT}} nsh package --target web'
       - node scripts/bundle-budget.mjs
