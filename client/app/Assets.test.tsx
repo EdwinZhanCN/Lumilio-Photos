@@ -92,6 +92,68 @@ test("the wall shows month groups and tiles, and loads the next page at the end"
   expect(offsets).toEqual([0, 50]);
 });
 
+test("a tile says Processing until its thumbnail is made, then shows it by itself; the warning is for one that failed", async () => {
+  // Photo 1 is processed while the wall shows, 2 fails while it shows, and 3
+  // had failed before.
+  const items = [1, 2, 3].map((n) => photo(n, "2025-03-10T10:00:00Z", { status: { state: n === 3 ? "failed" : "processing" } }));
+  const assets = items.map((item) => item.media_item.primary_asset);
+  const [made, failing, failed] = assets.map((asset) => asset.asset_id) as [string, string, string];
+  const states: Record<string, string> = { [made]: "processing", [failing]: "processing", [failed]: "failed" };
+  const asked: string[] = [];
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    clock: {},
+    network: {
+      ...signedIn,
+      // Late, so the images below fail from their first load.
+      [`POST ${base}/api/v1/assets/list`]: { delay: 1000, body: { items, limit: 50, offset: 0, total_visible: 3 } },
+      [`GET ${base}/api/v1/assets/00000000-*`]: ({ url }: { url: string }) => {
+        const asset = assets.find(({ asset_id }) => url.includes(asset_id))!;
+        asked.push(asset.asset_id);
+        return { body: { ...asset, status: { state: states[asset.asset_id] } } };
+      },
+    },
+  });
+  try {
+    // The first load of photo 1's thumbnail and the one after it miss.
+    await app.failImages(`*/assets/${made}/thumbnail?size=small&mt=*`);
+    await app.failImages(`*/assets/${made}/thumbnail?size=small&retry=1&mt=*`);
+    await app.failImages(`*/assets/${failing}/thumbnail*`);
+    await app.failImages(`*/assets/${failed}/thumbnail*`);
+  } catch (error) {
+    // --target web: real images; this test is headless only.
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return;
+    throw error;
+  }
+  type Node = ReturnType<typeof app.layoutTree>[number];
+  const inside = (nodes: Node[]): Node[] => nodes.flatMap((node) => [node, ...inside(node.children)]);
+  // What a tile shows: its picture fills it, the warning is a small icon.
+  const look = (id: string) => {
+    const tile = inside(app.layoutTree()).find((node) => node.testID === `asset-${id}`)!;
+    const views = inside(tile.children);
+    return views.flatMap(({ type, frame }) => (type === "text" ? ["text"] : type === "image" ? [frame.width === tile.frame.width ? "picture" : "icon"] : []));
+  };
+  const looks = () => [made, failing, failed].map(look);
+
+  await app.waitFor("text:Processing");
+  expect(looks()).toEqual([["text"], ["text"], ["icon"]]);
+  // Two seconds on both ask again: 1 is still processed, 2 failed meanwhile.
+  states[failing] = "failed";
+  await app.wait(2500);
+  expect(asked.toSorted()).toEqual([made, failing]);
+  expect(looks()).toEqual([["text"], ["icon"], ["icon"]]);
+  // Four seconds later 1's thumbnail is there, while other work on it goes on:
+  // the picture is drawn over the word, which goes once the picture is loaded
+  // (a headless run loads no image, so here it stays).
+  await app.wait(4500);
+  expect(looks()).toEqual([["text", "picture"], ["icon"], ["icon"]]);
+  // Nothing asks any more.
+  await app.wait(60_000);
+  expect(asked.toSorted()).toEqual([made, made, failing]);
+});
+
 test("a section's page stays as it was left while another shows: back to Assets, the wall is there without loading again", async () => {
   const offsets: number[] = [];
   const app = await openApp({
