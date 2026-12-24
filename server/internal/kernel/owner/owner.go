@@ -36,8 +36,9 @@ func Of(user UserID) Scope {
 	return Scope{k: one, user: user}
 }
 
-// Everyone is the scope of the places the old server serves everyone's data
-// to a caller (B1 to B4); each use is marked BUG(port).
+// Everyone is the scope of every user's rows: what an administrator may read
+// and change, and the read of rows whose visibility to the caller was decided
+// before. Work that no user asked for takes System.
 func Everyone() Scope { return Scope{k: everyone} }
 
 // System is the scope of work that belongs to no user: loops and deliveries.

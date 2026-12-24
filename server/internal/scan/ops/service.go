@@ -269,8 +269,7 @@ func (s *Service) requestedBy(dl wait.Deadline, user owner.UserID) (string, erro
 }
 
 // Cancel asks a scan to stop at its next turn; a queued scan ends at once. A
-// finished scan only has the flag set (legacy: CancelScan; BUG(port): the old
-// answer, recorded in storage-verification-api).
+// finished scan is answered as it is.
 func (s *Service) Cancel(rq Request, repository, operation string) (scan.Scan, error) {
 	rid, sid, err := parseIDs(repository, operation)
 	if err != nil {

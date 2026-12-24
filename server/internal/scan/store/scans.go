@@ -502,9 +502,9 @@ func (Scans) Finish(e Ending) db.Write[scan.Scan] {
 	}
 }
 
-// Cancel is `cancel-request`: the flag is set whatever the status, and a queued
-// scan ends cancelled in the same transaction (legacy: commands.go:151-178). A
-// scan of another Repository, or none, is ErrNotFound.
+// Cancel is `cancel-request`: the flag of a queued or running scan is set, and
+// a queued scan ends cancelled in the same transaction. A scan that has ended
+// is answered as it is. A scan of another Repository, or none, is ErrNotFound.
 func (Scans) Cancel(repository, scanID id.ID) db.Write[scan.Scan] {
 	return func(tx db.Tx) (scan.Scan, error) {
 		cur, ok, err := byID(tx, scanID)
@@ -518,6 +518,10 @@ func (Scans) Cancel(repository, scanID id.ID) db.Write[scan.Scan] {
 		to, err := scan.DecideCancel(cur)
 		if err != nil {
 			return scan.Scan{}, err
+		}
+		if !cur.Pending() {
+			// An ended scan x cancel-request: nothing is left to stop.
+			return cur, nil
 		}
 		now := micros(tx.Now())
 		if err := requestScanCancellation(tx, requestScanCancellationParams{ScanID: scanID.String(), UpdatedAt: now}); err != nil {

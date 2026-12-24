@@ -70,13 +70,9 @@ var (
 	// ErrEmptyQuery is an aggregate search with a blank query (legacy:
 	// ErrEmptyQuery).
 	ErrEmptyQuery = errors.New("search: aggregate search query is empty")
-	// ErrNoTasks is a rebuild whose task list holds nothing the unit knows.
-	//
-	// BUG(port): the old service answered a plain error here that no handler
-	// mapped, a 500 (indexing/service.go "no valid indexing tasks requested");
-	// the handler rejects every unknown name first, so it cannot be reached
-	// from HTTP. It is a typed refusal of its own, not ErrInvalid.
-	ErrNoTasks = errors.New("search: no valid indexing tasks requested")
+	// ErrNoTasks is a rebuild whose task list holds nothing a rebuild runs
+	// (400).
+	ErrNoTasks = fmt.Errorf("%w: no valid indexing tasks requested", ErrInvalid)
 	// ErrCursor is a reindex cursor that is not a non-negative decimal offset
 	// (legacy: "invalid reindex cursor", a plain error).
 	ErrCursor = errors.New("search: invalid reindex cursor")

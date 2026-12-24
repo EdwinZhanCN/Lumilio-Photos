@@ -482,8 +482,7 @@ type requestScanCancellationParams struct {
 
 // requestScanCancellation runs RequestScanCancellation of queries.sql.
 //
-// cancel-request: the flag, whatever the status (legacy:
-// RequestRepositoryScanCancellation, which has no status guard).
+// cancel-request: the flag of a scan the transaction has read as not ended.
 func requestScanCancellation(tx db.Tx, p requestScanCancellationParams) error {
 	_, err := tx.Exec(requestScanCancellationSQL, p.ScanID, p.UpdatedAt)
 	return err

@@ -141,6 +141,10 @@ func TestRebuildRefusals(t *testing.T) {
 	if rec := do(h, "POST", "/api/v1/assets/indexing/rebuild", "admin", `{"reset_semantic":true,"repository_id":"`+id.Nth(4).String()+`"}`); rec.Code != 400 {
 		t.Errorf("reset of one repository: %d", rec.Code)
 	}
+	f.err = search.ErrNoTasks
+	if rec := do(h, "POST", "/api/v1/assets/indexing/rebuild", "admin", `{}`); rec.Code != 400 {
+		t.Errorf("no known task: %d", rec.Code)
+	}
 	f.err = nil
 	rec := do(h, "POST", "/api/v1/assets/indexing/rebuild", "admin", `{"tasks":["face"]}`)
 	if rec.Code != 200 {

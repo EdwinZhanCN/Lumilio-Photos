@@ -15,7 +15,8 @@ import (
 )
 
 // defaultOnly is the storage service's Catalog as far as an assessment reads
-// it: the Default Storage Location. Any other method is a nil call.
+// it (the Default Storage Location) and an admission: the journal, with no row of
+// the request. Any other method is a nil call.
 type defaultOnly struct {
 	storageops.Catalog
 	w       *world
@@ -29,6 +30,10 @@ func (c defaultOnly) RecordAudit(_ storageops.Lane, _ wait.Deadline, in storage.
 
 func (c defaultOnly) DefaultLocation(*catalog.Reader, wait.Deadline) (storagestore.LocationFound, error) {
 	return c.w.cat.DefaultLocation(nil, c.w.dl())
+}
+
+func (c defaultOnly) OperationByRequest(*catalog.Reader, wait.Deadline, string) (storagestore.OperationFound, error) {
+	return storagestore.OperationFound{}, nil
 }
 
 // A token the storage service answers from POST /storage/assessments (intent

@@ -263,10 +263,10 @@ func TestCancel(t *testing.T) {
 	if got.State != scan.ScanCancelled || !got.CancelRequested || got.FinishedAt == nil {
 		t.Fatalf("queued cancel: %+v", got)
 	}
-	// A cancelled scan's cancel rewrites the flag and updated_at only.
+	// A cancelled scan's cancel writes nothing.
 	w.tick(time.Minute)
 	again := must(w, scans.Cancel(w.r1, q.Scan.ID))
-	if again.State != scan.ScanCancelled || !again.CancelRequested || !again.UpdatedAt.After(got.UpdatedAt) ||
+	if again.State != scan.ScanCancelled || !again.CancelRequested || !again.UpdatedAt.Equal(got.UpdatedAt) ||
 		again.FinishedAt == nil || !again.FinishedAt.Equal(*got.FinishedAt) {
 		t.Fatalf("again: %+v after %+v", again, got)
 	}
@@ -282,9 +282,8 @@ func TestCancel(t *testing.T) {
 	}
 }
 
-// cancel-request leaves an ended scan's status and writes the flag and
-// updated_at, because the UPDATE has no status guard (repository-scan.md:82-85).
-func TestCancelOfAnEndedScanSetsTheFlag(t *testing.T) {
+// cancel-request leaves an ended scan's row as it is: there is nothing to stop.
+func TestCancelOfAnEndedScanWritesNothing(t *testing.T) {
 	for _, o := range []struct {
 		name    string
 		outcome scan.Outcome
@@ -304,7 +303,7 @@ func TestCancelOfAnEndedScanSetsTheFlag(t *testing.T) {
 			}
 			w.tick(time.Minute)
 			got := must(w, scans.Cancel(w.r1, q.Scan.ID))
-			if got.State != o.state || !got.CancelRequested || !got.UpdatedAt.After(ended.UpdatedAt) ||
+			if got.State != o.state || got.CancelRequested || !got.UpdatedAt.Equal(ended.UpdatedAt) ||
 				got.FinishedAt == nil || !got.FinishedAt.Equal(*ended.FinishedAt) || got.ErrorCode != ended.ErrorCode {
 				t.Fatalf("cancelled: %+v after %+v", got, ended)
 			}

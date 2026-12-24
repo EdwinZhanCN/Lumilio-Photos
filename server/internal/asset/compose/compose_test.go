@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"lumilio.dev/server/internal/album"
 	albumstore "lumilio.dev/server/internal/album/store"
 	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/asset/compose"
@@ -510,6 +511,32 @@ func TestDetailRelations(t *testing.T) {
 		if f.ID == int64(replaced.Faces[0]) && (f.ClusterID != nil || f.ClusterName != nil) {
 			t.Errorf("a face in no cluster %+v", f)
 		}
+	}
+}
+
+// The detail carries the albums of the Asset the scope sees, by name: another
+// user's album that holds it (an administrator put it there) is that user's.
+func TestDetailAlbums(t *testing.T) {
+	w := newWorld(t)
+	a := w.insert(w.alice, "a.jpg", asset.Photo)
+	if d := view(w, details.Of(owner.Of(w.alice), a.Asset)); len(d.Albums) != 0 {
+		t.Errorf("an Asset in no album: %+v", d.Albums)
+	}
+	add := func(user owner.UserID, name string, position int64) album.ID {
+		t.Helper()
+		al := must(w, albumstore.Albums{}.Create(owner.Of(user), album.NewAlbum{Name: name}))
+		must(w, albumstore.Albums{}.Add(owner.Everyone(), al.ID, a.Asset, position))
+		return al.ID
+	}
+	zed, abe := add(w.alice, "Zed", 3), add(w.alice, "Abe", 0)
+	add(w.bob, "Bob's", 1)
+
+	got := view(w, details.Of(owner.Of(w.alice), a.Asset)).Albums
+	if len(got) != 2 || got[0].ID != abe || got[0].Name != "Abe" || got[1].ID != zed || got[1].Position != 3 || !got[1].AddedTime.Equal(w.now) {
+		t.Errorf("alice's detail: %+v", got)
+	}
+	if all := view(w, details.Of(owner.Everyone(), a.Asset)).Albums; len(all) != 3 {
+		t.Errorf("an administrator's detail: %+v", all)
 	}
 }
 
