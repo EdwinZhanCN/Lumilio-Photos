@@ -49,7 +49,11 @@ test("@library located photos show as clustered photo markers that open the phot
   // photos are this test's.
   const chooseScope = async () => {
     await page.getByRole("combobox", { name: t("collections.scope.label") }).click();
-    await page.getByRole("option", { name: workspace.repositoryName }).click();
+    const option = page.getByRole("option", { name: workspace.repositoryName });
+    await option.click();
+    // The open list holds a browser history entry too: it leaves before the
+    // next full navigation, which it would otherwise abort.
+    await expect(option).toHaveCount(0);
   };
   await chooseScope();
   // The cluster marker is named by its count; pressing it selects its photos,

@@ -68,6 +68,9 @@ const (
 	// AuthPasskeyNotFound: DELETE /auth/mfa/passkeys/{id} on an account with
 	// no passkey. 404.
 	AuthPasskeyNotFound Code = "auth/passkey-not-found"
+	// AuthRegistrationClosed: POST /auth/register/start while registration
+	// is closed. 403.
+	AuthRegistrationClosed Code = "auth/registration-closed"
 	// UserAvatarInvalid: an administrator's PATCH /users/{id} whose avatar is
 	// not one of the user's photos. 400.
 	UserAvatarInvalid Code = "user/avatar-invalid"
@@ -319,6 +322,7 @@ func allRows() []Row {
 		untyped(OutOfScope, 404, RetryAfter{}),
 		untyped(CloudCredentialNotFound, 404, RetryAfter{}),
 		untyped(AuthPasskeyNotFound, 404, RetryAfter{}),
+		untyped(AuthRegistrationClosed, 403, RetryAfter{}),
 		untyped(UserAvatarInvalid, 400, RetryAfter{}),
 		untyped(StackOwnersDiffer, 400, RetryAfter{}),
 		untyped(AlbumInvalid, 400, RetryAfter{}),

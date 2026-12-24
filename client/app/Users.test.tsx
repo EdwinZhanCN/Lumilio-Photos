@@ -71,3 +71,42 @@ test("a user's role saves, and resetting access shows a temporary password", asy
   await app.waitFor("label:Save user");
   expect(app.count("role:dialog >> label:Reset access")).toBe(0);
 });
+
+test("the registration switch saves, and sign-in offers registration after signing out", async () => {
+  const patches: string[] = [];
+  let open = false;
+  const settings = () => ({ body: { registration: { open } } });
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      [`GET ${base}/api/v1/setup/status`]: () => ({
+        body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready", registration_open: open },
+      }),
+      [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+      [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+      [`POST ${base}/api/v1/auth/logout`]: { body: {} },
+      [`GET ${base}/api/v1/auth/me`]: { body: person(1, "admin", "admin") },
+      [`GET ${base}/api/v1/auth/mfa`]: { body: { totp_enabled: false, passkey_count: 0, recovery_codes_remaining: 0 } },
+      [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { passkey_available: false } },
+      [`GET ${base}/api/v1/users*`]: { body: { users: [person(1, "admin", "admin")], total: 1 } },
+      [`GET ${base}/api/v1/settings/system`]: settings,
+      [`PATCH ${base}/api/v1/settings/system`]: (request: { body?: string | null }) => {
+        patches.push(request.body ?? "");
+        open = JSON.parse(request.body!).registration.open;
+        return settings();
+      },
+    },
+  });
+  await app.press("label:Settings");
+  await app.press("label:Users");
+  await app.waitFor("role:switch");
+  await app.waitUntil(() => app.enabled("role:switch"));
+  await app.press("role:switch");
+  await app.waitUntil(() => patches.length === 1);
+  expect(patches).toEqual(['{"registration":{"open":true}}']);
+  await app.press("label:admin >> nth=0");
+  await app.press("label:Sign out");
+  await app.waitFor("label:Create an account");
+});

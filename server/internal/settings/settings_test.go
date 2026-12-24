@@ -36,6 +36,9 @@ func TestSeedIsTheBaselinesRow(t *testing.T) {
 	if s.Backup != (settings.Backup{Enabled: true, IntervalHours: 24, KeepLast: 14}) {
 		t.Errorf("backup: %+v", s.Backup)
 	}
+	if s.Registration.Open {
+		t.Error("registration starts open")
+	}
 	if !s.UpdatedAt.Equal(time.Unix(0, 0)) || s.UpdatedBy != nil {
 		t.Errorf("stamp: %v %v", s.UpdatedAt, s.UpdatedBy)
 	}

@@ -18,7 +18,7 @@ support/               stack lifecycle, seed, API client, catalogs, media
 scripts/assets-sync.ts the pinned test media (`assets.lock.json`)
 ```
 
-The seed (`support/seed.ts`) leaves a bootstrap admin, the Primary
+The seed (`support/seed.ts`) leaves a bootstrap admin, open registration, the Primary
 Repository and the Agent and ML settings. Every test attempt then gets its own
 admin user and Repository from `support/workspace.ts`, so a retry never sees an
 earlier attempt's state. Specs that need many files read them through the

@@ -345,6 +345,21 @@ func TestDecideRegister(t *testing.T) {
 	fromCell(t, err, ErrUserAlreadyExists, "user-account", "(none)", "Register")
 }
 
+// The first account may always be registered, a later one only while the
+// administrator opened registration.
+func TestRegistrationOpen(t *testing.T) {
+	for _, c := range []struct {
+		users  int64
+		opened bool
+		want   bool
+	}{{0, false, true}, {0, true, true}, {1, false, false}, {2, true, true}} {
+		if got := RegistrationOpen(c.users, c.opened); got != c.want {
+			t.Errorf("%d users, opened %v: %v", c.users, c.opened, got)
+		}
+	}
+	fromCell(t, RefuseClosedRegister(), ErrRegistrationClosed, "user-account", "(none)", "Register")
+}
+
 // The `(none)` row of user-account: a target that names no row, a login of
 // an unknown name, an own change and a completion of a user no row has; and
 // the actor refusals before the target, in the order of amendment 509.

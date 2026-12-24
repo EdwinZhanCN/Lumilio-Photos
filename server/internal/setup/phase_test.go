@@ -182,8 +182,11 @@ func TestStatusOf(t *testing.T) {
 		{PhaseReady, degraded, Status{Initialized: true, AdminInitialized: true, PrimaryRepositoryInitialized: true, RuntimeState: "degraded", RuntimeReason: "storage_recovery_required", NextRegistrationRole: "user"}},
 	}
 	for _, c := range cases {
-		if got := StatusOf(c.p, c.rt); got != c.want {
-			t.Errorf("StatusOf(%s) = %+v, want %+v", c.p, got, c.want)
+		for _, open := range []bool{false, true} {
+			c.want.RegistrationOpen = open
+			if got := StatusOf(c.p, c.rt, open); got != c.want {
+				t.Errorf("StatusOf(%s) = %+v, want %+v", c.p, got, c.want)
+			}
 		}
 	}
 }

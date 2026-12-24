@@ -4,7 +4,7 @@
 // settings (administrators): the user directory, and a user's
 // dialog to change their username, display name, role and whether they may
 // sign in, or to reset their access (a temporary password, every MFA factor
-// cleared). Not yet here: the avatar picker.
+// cleared); below it, the switch that opens registration. Not yet here: the avatar picker.
 import { Clipboard, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Badge, Button, Field, Skeleton } from "lumilio-ui";
@@ -164,6 +164,54 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
   );
 }
 
+// Whether anyone who reaches the Server may create an account. Off until an
+// administrator turns it on; the sign-in screen offers registration with it.
+function RegistrationGroup() {
+  const open = signal<boolean | null>(null);
+  const saving = signal(false);
+  const failure = signal("");
+  const load = () => {
+    failure.set("");
+    void api.GET("/api/v1/settings/system", {}).then(
+      ({ data, error }) => (data ? open.set(data.registration.open) : failure.set(localizeAPIProblem(error, t("settings.users.registration.loadError")))),
+      () => failure.set(t("settings.users.registration.loadError")),
+    );
+  };
+  void Promise.resolve().then(load);
+  async function save(next: boolean) {
+    saving.set(true);
+    failure.set("");
+    try {
+      const { data, error } = await api.PATCH("/api/v1/settings/system", { body: { registration: { open: next } } });
+      if (!data) throw error;
+      open.set(data.registration.open);
+    } catch (error) {
+      failure.set(localizeAPIProblem(error, t("settings.section.saveFailed")));
+    } finally {
+      saving.set(false);
+    }
+  }
+  const label = () => t("settings.users.registration.label");
+  return (
+    <Section label={t("settings.users.registration.title")}>
+      <View class="gap-3">
+        <Group>
+          <Row
+            name={label()}
+            description={t("settings.users.registration.description")}
+            action={<Switch hideLabel label={label()} checked={open() ?? false} disabled={open() === null || saving()} onChange={(value) => void save(value)} />}
+          />
+        </Group>
+        <If when={failure()}>
+          <Alert tone="danger" action={open() === null ? <Button size="sm" label={t("common.retry")} onPress={load} /> : undefined}>
+            {failure()}
+          </Alert>
+        </If>
+      </View>
+    </Section>
+  );
+}
+
 export function UsersSection() {
   const users = signal<User[] | null>(null);
   const failed = signal(false);
@@ -232,6 +280,7 @@ export function UsersSection() {
             </If>
           </If>
         </Section>
+        <RegistrationGroup />
       </If>
       <If when={selected()}>{(entry) => <UserDialog user={entry()} onClose={() => selected.set(null)} onSaved={load} />}</If>
     </LedgerPage>

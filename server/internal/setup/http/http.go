@@ -161,6 +161,7 @@ func status(reads Reads, c *httpapi.Call, _ *struct{}) (*SetupStatusOutput, erro
 	return &SetupStatusOutput{Body: SetupStatusDTO{
 		Initialized: st.Initialized, AdminInitialized: st.AdminInitialized, PrimaryRepositoryInitialized: st.PrimaryRepositoryInitialized,
 		RuntimeState: st.RuntimeState, RuntimeReason: st.RuntimeReason, NextRegistrationRole: st.NextRegistrationRole,
+		RegistrationOpen: st.RegistrationOpen,
 	}}, nil
 }
 

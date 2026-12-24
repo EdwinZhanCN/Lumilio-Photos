@@ -26,6 +26,37 @@ test("the app opens on this computer's Server and names its address", async () =
   expect(app.texts()).toContain("http://localhost:6681");
 });
 
+test("registration on the Server in use follows its switch", async () => {
+  const origin = "http://localhost:6680";
+  const registered: string[] = [];
+  const network = (open: boolean) => ({
+    ...routes(origin),
+    [`GET ${origin}/api/v1/setup/status`]: { body: { ...setup(true).body, registration_open: open } },
+    [`POST ${origin}/api/v1/auth/register/start`]: (request: { body?: string | null }) => {
+      registered.push(request.body ?? "");
+      return { status: 409, headers: { "content-type": "application/problem+json" }, body: { type: "about:blank", status: 409, instance: "urn:lumilio:problem:x" } };
+    },
+  });
+  // A browser (--target web) runs no desktop app: nothing to check there.
+  const closed = await openDesktop(async () => 6680, network(false)).catch((error: { code?: string }) => {
+    if (error.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+    return null;
+  });
+  if (!closed) return;
+  await closed.waitFor("text:Enter your username to continue.");
+  expect(closed.count("label:Create an account")).toBe(0);
+
+  const app = await openDesktop(async () => 6680, network(true));
+  await app.press("label:Create an account");
+  await app.type("label:Admin username", "ana");
+  await app.type("label:Password", "correct horse 1");
+  await app.type("label:Confirm password", "correct horse 1");
+  expect(app.texts()).toContain(origin);
+  await app.press("label:Continue");
+  await app.waitUntil(() => registered.length === 1);
+  expect(registered).toEqual(['{"username":"ana","password":"correct horse 1"}']);
+});
+
 test("closing the window hides it", async () => {
   const app = await openDesktop(async () => 6680, routes("http://localhost:6680"));
   await app.waitFor("text:Enter your username to continue.");
