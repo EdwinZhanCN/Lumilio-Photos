@@ -32,7 +32,18 @@ const photo = {
     media_item_id: id1,
     media_kind: "photo",
     composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
-    primary_asset: { asset_id: id1, content_id: id1, type: "PHOTO", original_filename: "IMG_1.jpg", taken_time: "2025-06-12T10:00:00Z", width: 3, height: 2, mime_type: "image/jpeg", file_size: 1 },
+    primary_asset: {
+      asset_id: id1,
+      content_id: id1,
+      type: "PHOTO",
+      original_filename: "IMG_1.jpg",
+      taken_time: "2025-06-12T10:00:00Z",
+      width: 3,
+      height: 2,
+      mime_type: "image/jpeg",
+      file_size: 1,
+      status: { state: "completed" },
+    },
   },
 };
 // 12–14 June 2025, in microseconds as the Server sends them.

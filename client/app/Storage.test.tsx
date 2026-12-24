@@ -126,6 +126,7 @@ test("a row's commands: Review missing opens the Missing view, which removes the
           type: "PHOTO",
           original_filename: `GONE_${n}.jpg`,
           mime_type: "image/jpeg",
+          status: { state: "completed" },
           taken_time: "2025-03-10T10:00:00Z",
           width: 3,
           height: 2,
