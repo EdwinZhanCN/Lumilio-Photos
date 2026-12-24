@@ -848,6 +848,18 @@ _version: 2
 "settings.users.neverLoggedIn":
   en: "Never"
   zh: "从未登录"
+"settings.users.registration.description":
+  en: "Anyone who can reach this server can register as a regular user from the sign-in page."
+  zh: "任何能访问此服务器的人都可以在登录页注册为普通用户。"
+"settings.users.registration.label":
+  en: "Allow new registrations"
+  zh: "允许注册新账户"
+"settings.users.registration.loadError":
+  en: "Could not load the registration setting."
+  zh: "无法加载注册设置。"
+"settings.users.registration.title":
+  en: "Registration"
+  zh: "注册"
 "settings.users.removeAvatar":
   en: "Remove photo"
   zh: "移除照片"

@@ -247,13 +247,15 @@ func registerSignIn(api *httpapi.API, reads Reads, writes Writes) {
 		Method:      nethttp.MethodPost,
 		Path:        "/api/v1/auth/register/start",
 		Summary:     "Register a new account",
-		Description: "Create a new account from a username and password and issue session tokens. MFA (TOTP/passkey) is optional and added afterwards.",
+		Description: "Create a new account from a username and password and issue session tokens. The first account is the administrator; afterwards registration is closed unless the administrator opens it in the system settings. MFA (TOTP/passkey) is optional and added afterwards.",
 		Tags:        authTags,
 		Access:      httpapi.Write,
 		Success:     "Account created successfully",
 		Problems: []httpapi.Problem{
 			documented(nethttp.StatusBadRequest, "Invalid request data"),
+			documented(nethttp.StatusForbidden, "Registration is closed"),
 			documented(nethttp.StatusConflict, "User already exists"),
+			documented(nethttp.StatusTooManyRequests, "Too many authentication attempts"),
 			documented(nethttp.StatusInternalServerError, "Internal server error"),
 		},
 	}, write(writes, registerStart))
@@ -312,10 +314,15 @@ func registerSignIn(api *httpapi.API, reads Reads, writes Writes) {
 }
 
 func registerStart(writes Writes, c *httpapi.Call, in *StartRegistrationInput) (*AuthOutput, error) {
+	if err := allowNetwork(writes, c, ops.ScopeRegister); err != nil {
+		return nil, err
+	}
 	s, err := writes.Register(c.Deadline(wait.WriteForeground), in.Body.Username, in.Body.Password)
 	switch {
 	case is(err, auth.ErrInvalidUsernameFormat, auth.ErrWeakPassword):
 		return nil, about(problem.AboutBadRequest, err)
+	case is(err, auth.ErrRegistrationClosed):
+		return nil, about(problem.AuthRegistrationClosed, err)
 	case is(err, auth.ErrUserAlreadyExists):
 		return nil, about(problem.AboutConflict, err)
 	case err != nil:

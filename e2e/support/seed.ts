@@ -135,6 +135,9 @@ await request("/api/v1/settings/system", {
       video_long_threshold_seconds: 300,
       video_scene_threshold: 0.4,
     },
+    // Registration closes with the first account; the specs register their own
+    // users.
+    registration: { open: true },
   }),
 });
 

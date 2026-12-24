@@ -87,9 +87,18 @@ func (s *Service) viewOnly(dl wait.Deadline, u auth.User) (*compose.View, error)
 	return &v, nil
 }
 
-// Register creates an account and signs it in; the first account of the
-// catalog is the administrator (legacy: server/internal/auth/passkeys.go:121-186).
+// Register creates an account and signs it in; the catalog's first account is
+// the administrator. While registration is closed it is refused with
+// auth.ErrRegistrationClosed, before the request is judged or its password
+// hashed; the transaction that inserts decides again.
 func (s *Service) Register(dl wait.Deadline, username, password string) (*Session, error) {
+	open, err := s.cfg.Catalog.RegistrationOpen(dl)
+	if err != nil {
+		return nil, err
+	}
+	if !open {
+		return nil, auth.RefuseClosedRegister()
+	}
 	name, err := auth.NormalizeUsername(username)
 	if err != nil {
 		return nil, err

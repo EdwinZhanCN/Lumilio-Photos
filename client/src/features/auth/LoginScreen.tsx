@@ -157,7 +157,8 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
             {errorAlert()}
             <Button variant="primary" fullWidth label={t("auth.login.continue")} pending={busy()} disabled={!usernameValid()} onPress={() => void identify()} />
           </View>
-          {/* web/'s LoginFlow: "New to Lumilio Photos? Create an account". */}
+          {/* web/'s LoginFlow: "New to Lumilio Photos? Create an account",
+              while the Server takes registrations. */}
           <If when={props.onRegister}>
             <View class="flex-row flex-wrap items-center gap-1">
               <Text class="text-sm text-fg-muted">{t("auth.login.registerPrompt")}</Text>
