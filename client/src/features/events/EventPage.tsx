@@ -229,6 +229,7 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
           }}
           header={() => (
             <PageHeader
+              named
               title={title()}
               count={event()?.displayable_count ?? event()?.media_count}
               facts={hasFacts() ? facts() : undefined}

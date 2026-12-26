@@ -1,11 +1,12 @@
-// Settings, Appearance: theme, language and region for this device
+// Settings, Appearance: look, theme, language and region for this device
 // (mirrors web/src/features/settings/flows/appearance/AppearanceSection.tsx).
 import { colorScheme, View } from "nsh";
 import { t } from "nsh/i18n";
+import { look } from "lumilio-ui";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { LedgerPage, PageHeader, Section } from "../../components/page";
 import { Group, Row } from "../../components/ledger";
-import { effectiveLanguage, region, setLanguagePreference, setRegionPreference, setThemePreference, theme, type Language } from "../../lib/preferences";
+import { effectiveLanguage, region, setLanguagePreference, setLookPreference, setRegionPreference, setThemePreference, theme, type Language } from "../../lib/preferences";
 
 export function AppearanceSection() {
   // Read where shown: a component body runs once.
@@ -14,6 +15,21 @@ export function AppearanceSection() {
     <LedgerPage header={<PageHeader title={t("settings.nav.appearance")} />}>
       <Section label={t("settings.appearanceSettings.sectionTitle")} description={t("settings.appearanceSettings.description")}>
         <Group>
+          <Row
+            name={t("settings.appearanceSettings.look.label")}
+            action={
+              <SegmentedControl
+                size="md"
+                label={t("settings.appearanceSettings.look.label")}
+                value={look()}
+                options={[
+                  { value: "lumi", title: t("settings.appearanceSettings.look.lumi") },
+                  { value: "light-table", title: t("settings.appearanceSettings.look.lightTable") },
+                ]}
+                onChange={(next) => void setLookPreference(next === "light-table" ? "light-table" : "lumi")}
+              />
+            }
+          />
           <Row
             name={t("settings.appearanceSettings.theme.label")}
             action={

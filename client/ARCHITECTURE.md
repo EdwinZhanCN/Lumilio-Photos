@@ -72,8 +72,9 @@ enforces the rules a type checker cannot:
   `<View role="link">` (`Link` / `TextLink` carry hover, pressed and focus),
   no `token("text-label")` (`LabelText` / `labelStyle` own the label step),
   and every `<Text>` names a theme colour class (`text-fg`, `text-fg-muted`,
-  ...), except one whose colour is data (`style={{ color }}`), so Dark never
-  shows an unthemed default.
+  ..., or a part's `partClass.<part>.ink`), except one whose colour is data
+  (`style={{ color }}`), so Dark never shows an unthemed default. Every file in
+  `themes/` defines exactly `theme.json`'s roles.
 
 ## Lint and format
 
@@ -246,7 +247,16 @@ the app mounts a second after the first screen. Native release bundles inline
   `text-on-media`, ...) look the same in both appearances, for the
   always-dark viewer. nsh sets the appearance app-wide, so no subtree pins a
   scheme.
-- The theme maps `rounded-sm/md/lg` to 4/6/10 px. nsh resolves `text-<step>`
+- The two looks of [docs/DESIGN.md](../docs/DESIGN.md#two-looks) are two theme
+  files: Lumi's is `theme.json`, the app's own, and Light Table's is
+  `themes/light-table.json`, which `src/lib/preferences.ts` puts in its place
+  with `setTheme` before the first screen and when Appearance changes it. What a
+  theme cannot say, a component asks `isLumi()` (`lumilio-ui`): the entry tile,
+  the empty collection's tile, the share header, the Agent panel's header, the
+  sidebar's bar. `partClass` holds the colour classes of the app's parts, and
+  `headingFace()` the face of a heading; a heading that is a name (`named` on
+  `Heading` and `PageHeader`) keeps the body face. `lumiArt.ts` draws the tiles.
+- The theme maps `rounded-sm/md/lg` to 6/10/14 px (4/6/10 in Light Table). nsh resolves `text-<step>`
   only for Tailwind's own steps, so the 11 px `label` step has one owner:
   `lumilio-ui` `LabelText` (and `labelStyle()` for a text it cannot wrap):
   11 / 16, medium, upper case, 0.06 em tracking, none in Chinese. Group and
@@ -290,6 +300,12 @@ the app mounts a second after the first screen. Native release bundles inline
   falls back to the platform's fonts. An app ships only files inside its own
   directory, so the fonts are the app's: the `lumilio-ui` gallery keeps the
   system font.
+- Lumi's headings use `LumilioRound` (`theme.json`'s `font-heading`), Chiron
+  GoRound TC (OFL) at weight 750, cut to the characters of the catalog's titles
+  (`assets/fonts/heading.woff2`; `heading-font.txt` lists them).
+  `node scripts/heading-font.mjs --check`, part of `task client:check`, fails
+  when a heading has a character the font lacks; the script's header says how to
+  cut it again.
 - Inputs guard submission and picker keys with `compositionGuard`.
   `onCompositionChange` covers editing keys consumed by the native input, and
   hardware keys expose `KeyEvent.isComposing`. In headless tests use

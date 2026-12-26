@@ -102,6 +102,7 @@ export function MusicArtistPage(props: { artistId: string; navigate: (path: stri
           <View class="gap-4">
             <PageHeader
               eyebrow={t("music.artist.label")}
+              named
               title={artist()?.display_name ?? ""}
               actions={
                 <>

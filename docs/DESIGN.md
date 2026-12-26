@@ -17,6 +17,13 @@ colour and the only decoration. Everything the app says about itself (where
 files live, what is being processed, what failed) is written like an archive
 label: short, exact, in plain words.
 
+It is drawn in one of two **looks**, chosen in Appearance: **Lumi**, the
+default, which puts the colours of the product's icon around the photographs,
+and **Light Table**, which puts nothing there. Both are the light table
+described here: the same pages, words, facts, moments and motion, and the same
+neutral walls, viewer and Studio. [Two looks](#two-looks) holds everything they
+do differently; the rest of this document holds for both.
+
 Four words describe it, in priority order when they conflict:
 
 1. **Quiet.** The interface never competes with a photograph.
@@ -24,7 +31,8 @@ Four words describe it, in priority order when they conflict:
    where it will be looked for.
 3. **Ordered.** A page has one organising rule that a person can name.
 4. **Warm by a hair.** Neutrals lean slightly warm and one orange accent
-   marks where you are. Nothing else is tinted.
+   marks where you are. Nothing else is tinted. (Light Table. Lumi's colours
+   stay on the parts of the app that hold no photographs.)
 
 ## 2. Five rules
 
@@ -47,6 +55,41 @@ Anyone can check a screen against these without design training.
    straight bar with its numbers. No gauges, donuts, waffles, or orbits.
 5. **Nothing moves unless something changed.** Motion acknowledges an action
    or a state change and then stops. Nothing loops, pulses, or floats.
+
+### Two looks
+
+Rules 1, 4 and 5 hold in both looks. Lumi departs from the other two, in these
+places only:
+
+| | Light Table | Lumi |
+| --- | --- | --- |
+| Neutrals | hue 75, warm by a hair | white, with violet-grey surfaces and ink |
+| Accent, for "here" | orange | violet; still never a page's background or a decoration |
+| Parts of the app | one colour for all | each part has a blade of the icon's fan: Assets yellow; Explore orange; Collections blue; Music pink; Lumi Intelligence and Lumi Agent purple; Utilities, Trash and Settings grey |
+| Sidebar | icons in `fg-muted`; the active row has the accent bar and `accent-soft` | every icon in its part's colour; the active row is filled with it, without a bar |
+| The app's own headings | Inter 600 | a rounded face in one weight |
+| Corners | 4, 6, 10 px | 6, 10, 14 px |
+| Entry pages | the column alone, centred | a tile beside the column (a low band above it under 900 px), a different colour for each first-run step |
+| An empty collection | one icon, a title, a sentence | its part's tile: the title and sentence, blank prints, and Lumi |
+| Public share | title and facts on the page, the mark in the footer | title, facts and Download on the yellow tile, Lumi in the footer |
+| Lumi Agent's panel | a plain header | a purple header |
+
+- **Photographs stay on neutral ground.** No tile, blade or Lumi stands on or
+  beside a photograph: the walls, the viewer, Studio, the map of meaning, the
+  time jump and selection are drawn alike in both looks. A share's tile stands
+  above its wall, never behind it.
+- **A blade says which part you are in**, and nothing else. It is a ground with
+  the part's own ink on it or a sidebar icon, never a status, a button or a
+  link.
+- **The tile is for a collection that holds nothing yet.** A search or a filter
+  without results, a feature that is turned off and a failure keep the plain
+  empty state.
+- **The rounded face is for the app's own words**: page titles, empty states,
+  entry pages, the product's name. A name a person gave, or a file brought with
+  it (an album, a person, a track, a share), keeps the body face, and so does
+  every dialog.
+- **A drawing is blank prints and Lumi**, flat, in the tile's own colour. It
+  shows where photographs will be; it never imitates one.
 
 ## 3. Three grammars
 
@@ -177,13 +220,15 @@ the map is.
 
 Lumi is a pixel rabbit and the face of Lumi Agent: the one place where the
 interface is lively for its own sake. The Agent is the only thing here that
-answers back, so it may have a character. Nothing else does.
+answers back, so it may have a character. Nothing else does. (The look named
+after it borrows the rabbit, not its behaviour.)
 
 - **Where.** In colour in two places, the island's leading slot and the
   Agent panel's header, one Lumi in each. Everywhere else the Agent is a noun
   like any other and takes the tier-one `ai` icon, which is Lumi's silhouette:
   the answer step, the viewer's Ask button, Settings. Lumi never stands on or
-  beside a photograph, in an empty state, or in a page.
+  beside a photograph. In Light Table it stands in no empty state or page
+  either; the Lumi look draws it on the tiles of [Two looks](#two-looks), still.
 - **The pose is the state.** It changes when the Agent does and at no other
   time.
 
@@ -211,14 +256,14 @@ Everything else that exists today for visual interest is retired
 
 ## 4. Tokens
 
-Two themes: Light and Dark, with a "follow system" setting. The stock theme
-gallery is removed: a product tone cannot hold across thirty palettes, and
-tinted themes bias how photographs are seen.
+Each look has two themes: Light and Dark, with a "follow system" setting. The
+stock theme gallery is removed: a product tone cannot hold across thirty
+palettes, and tinted themes bias how photographs are seen.
 
 ### Colour
 
-Neutrals share hue 75 at a chroma low enough to read as neutral beside
-photographs.
+The roles are the same in both looks. Light Table's values follow; its neutrals
+share hue 75 at a chroma low enough to read as neutral beside photographs.
 
 | Role | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -252,6 +297,45 @@ carries information a person must read.
 Status colours appear on an icon and its word, never as a filled surface
 larger than a badge. There is no info blue and no secondary hue.
 
+Lumi's values, for the roles that differ (the media roles, `canvas` and `scrim`
+do not):
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| `bg` | `#ffffff` | `#17161a` |
+| `bg-sunken` | `#f4f3f6` | `#111013` |
+| `bg-raised` | `#ffffff` | `#222126` |
+| `border` | `#e6e4ea` | `#302e36` |
+| `border-strong` | `#c6c3cc` | `#4a4753` |
+| `fg` | `#2b2140` | `#e9e6ef` |
+| `fg-muted` | `#5b5568` | `#b1acbd` |
+| `fg-subtle` | `#706a7d` | `#928d9f` |
+| `fg-faint` | `#a8a3b2` | `#6b6676` |
+| `accent`, `accent-text` | `#6a35c9` | `#cdb0ff` |
+| `accent-soft` | `#efe6ff` | `#352a49` |
+| `danger` | `#a02e09` | `#ff9c75` |
+| `warning` | `#785000` | `#ffd84a` |
+| `success` | `#05694b` | `#5febb6` |
+
+Each part has a ground, an ink for the words and icon on it, and a colour for
+its icon at rest (`part-<name>`, `-fg`, `-icon`, `-rest`). Ground and ink are
+the same in both themes, except `system`'s.
+
+| Part | Ground | Ink | Icon at rest, light | Icon at rest, dark |
+| --- | --- | --- | --- | --- |
+| `assets` | `#ffd84a` | `#4a2e00` | `#b37a00` | `#ffd84a` |
+| `explore` | `#ff8a5c` | `#4a1204` | `#d9521d` | `#ff8a5c` |
+| `collections` | `#6ccbfa` | `#063a55` | `#1f8fc9` | `#6ccbfa` |
+| `music` | `#ff9fe3` | `#5a0b49` | `#dd4fb1` | `#ff9fe3` |
+| `lumi` | `#be93ff` | `#2a0b57` | `#8a4fe6` | `#be93ff` |
+| `system` | `#d8d7db`, dark `#4a4753` | `#2b2140`, dark `#e9e6ef` | `#706a7d` | `#b1acbd` |
+
+Measured contrast against `bg` and `bg-sunken`, light: `fg` 15.1 and 13.6;
+`fg-muted` 7.1 and 6.5; `fg-subtle` 5.2 and 4.7; `accent-text` 7.1 and 6.4;
+`danger`, `warning`, `success` above 6.0. Dark: `fg` 14.6, `fg-muted` 8.2,
+`fg-subtle` 5.6. Every ink is above 6.5 on its ground, and every icon at rest
+above 3.2 on the sidebar.
+
 ### Type
 
 | Token | Size / line | Weight | Use |
@@ -268,13 +352,16 @@ Inter for Latin; the system face for Chinese (PingFang SC, Microsoft YaHei,
 Noto Sans SC), with body line height 22 px when the language is Chinese.
 `ui-monospace` at 12.5 px for technical strings. Tabular numerals on every
 count, size, date, and duration. Three weights: 400, 500, 600. No other
-sizes, no arbitrary values, no display typeface.
+sizes, no arbitrary values. Light Table has no display typeface. In Lumi the
+app's own headings (`page`, `display`, an empty state's title, the product's
+name) use a rounded one, Chiron GoRound TC at weight 750 under the name
+`LumilioRound`, cut to the characters those headings use.
 
 ### Shape, space, depth
 
 - Radius: `sm` 4 px (badges, checkboxes, cover tiles), `md` 6 px (controls,
   menu items), `lg` 10 px (groups, menus, popovers, dialogs), `full`
-  (people, switches, scrubber). Timeline thumbnails are square.
+  (people, switches, scrubber); 6, 10 and 14 px in Lumi. Timeline thumbnails are square.
 - Controls are 32 px high by default, 28 px in dense toolbars and tables,
   40 px on first-run screens only. Hit targets are at least 28 px.
 - Space is a 4 px grid. Page gutter 24 px. Between sections 32 px. Between a
@@ -299,7 +386,7 @@ Two tiers, split by what the icon stands for.
 | Appears | navigation, section and row labels in Ledgers, kind badges, one per empty state | inside buttons and menus |
 | Sizes | 16 px, and 32 px for an empty state; whole multiples only, so edges stay sharp | 16 px |
 
-- **Tier one has no hue of its own.** Every plane is the current text colour
+- **Tier one has no hue of its own.** (Lumi's sidebar gives it one: its part's.) Every plane is the current text colour
   at a different opacity (about 0.34 for a body, 0.62 for a front plane, 1
   for the key mark, and a 0.16 rim), so one drawing serves both themes and
   inherits its state from the text around it. It is `fg-muted` at rest and
@@ -318,7 +405,8 @@ Two tiers, split by what the icon stands for.
   only when it gains a place in navigation or a kind badge. Everything else
   is a word.
 - **An empty state may carry one tier-one icon** at 32 px in `fg-faint`, above
-  its title. This replaces illustration; it is never boxed.
+  its title. This replaces illustration; it is never boxed. (An empty collection
+  in Lumi has its tile instead.)
 - Tier-one icons are generated from editable source
   (`client/packages/ui/icons`) into `lumilio-ui`. Each
   rigid object in an icon is one group and each real moving part is its own
@@ -417,7 +505,8 @@ opacity change or nothing.
   (administrators only), Utilities, Trash, Settings,
   a one-line system status, and the account menu. Rows are 32 px, each with
   its tier-one icon at 16 px. The active
-  row has a 2 px accent bar and `accent-soft` background.
+  row has a 2 px accent bar and `accent-soft` background; in Lumi, its part's
+  ground.
 - **Top bar** (48 px): breadcrumb on the left; one field in the centre
   (`Ctrl/Cmd+K`), the Search / Agent Island: a search field whose leading
   toggle turns it into Lumi Agent's prompt; Upload and notifications on
@@ -491,7 +580,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
 | Insights | Ledger | rebuild | Shooting statistics as groups of rows with one straight bar each (focal lengths, bodies and lenses, hours, years). One neutral bar colour. No rings, no heat map. |
 | Shared links | Ledger | rebuild | A table: what is shared, link, expiry, state; Copy as the row action, Revoke in the overflow. State filters above the table carry counts. |
-| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark, small, in the footer. No sidebar, no sign-in prompt. |
+| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark (Lumi, in its look), small, in the footer. No sidebar, no sign-in prompt. |
 | Music | Table and Ledger | keep | The structure is right: four tabs, a track table, album tiles, a docked player. Changes are listed under "Music" below. |
 
 ### Music
@@ -532,7 +621,7 @@ the product's nouns, and with nothing otherwise.
 | Section | Verdict | Target |
 | --- | --- | --- |
 | Account | keep | Profile, then Security rows (Password, Authenticator app, Passkeys) each opening a dialog. |
-| Appearance | rebuild | Theme (Light, Dark, System), Language, Region. Three rows. The theme gallery is retired. |
+| Appearance | rebuild | Style (Lumi, Light Table), Theme (Light, Dark, System), Language, Region. Four rows. The theme gallery is retired. |
 | AI | keep | Lumi Agent (enablement, provider, model; the first row says what the agent can do and that everything works without it), then the Lumi Intelligence capability switches. |
 | Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, assets, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
 | Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Diagnostics is a header action. Indexing and the nodes move to Lumi Intelligence. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
@@ -546,7 +635,7 @@ the product's nouns, and with nothing otherwise.
 
 | Page | Verdict | Target |
 | --- | --- | --- |
-| Sign in, register, MFA, password change | keep | One centred 360 px column on `bg`, no card and no shadow: the mark, the title, the fields, one ink button. Warnings use the standard Alert with readable text. |
+| Sign in, register, MFA, password change | keep | One centred 360 px column on `bg`, no card and no shadow: the mark, the title, the fields, one ink button. In Lumi the mark stands on the tile beside the column. Warnings use the standard Alert with readable text. |
 | First-run setup | rebuild | At most five steps with the count visible; account first, storage second, everything else skippable. The final step shows the first photographs arriving. |
 | Not found, error | keep | One sentence, one action. |
 
@@ -580,8 +669,9 @@ the product's nouns, and with nothing otherwise.
 ## 9. Before calling a screen done
 
 - It is one grammar, and you can say which.
-- Hide the media and Lumi: what is left is neutral, with orange only on the
-  selected, focused, or active thing.
+- Hide the media and Lumi: in Light Table what is left is neutral, with orange
+  only on the selected, focused, or active thing. In Lumi, colour is only where
+  [Two looks](#two-looks) puts it, and none touches a photograph.
 - A status page answers "does anything need me?" in its first sentence.
 - Loading, empty, filtered-empty, and error are each designed, and no
   control changes size while it waits.
@@ -589,6 +679,6 @@ the product's nouns, and with nothing otherwise.
 - Nouns carry layered icons in one colour; verbs carry line icons; nothing
   else is an icon. Lumi stands only for Lumi Agent.
 - Everything you touched answered, once, and nothing else moved.
-- It reads correctly in Light and Dark, in English and Chinese, at 1280 px
+- It reads correctly in both looks, in Light and Dark, in English and Chinese, at 1280 px
   and at 390 px.
 - Nothing is moving.
