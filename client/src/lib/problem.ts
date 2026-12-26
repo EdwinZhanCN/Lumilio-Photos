@@ -3,6 +3,7 @@
 // client/locales by nsh check. Normalization lives in lumilio-api.
 import { t } from "nsh/i18n";
 import { isKnownType, normalizeProblem, normalizeProblemReference, type KnownProblemType } from "lumilio-api";
+import { CredentialError } from "../platform/auth";
 import { tn } from "./i18n";
 
 export function localizeProblem(value: unknown, operationFallback: string): string {
@@ -19,6 +20,7 @@ export function localizeProblemReference(value: unknown, operationFallback: stri
 }
 
 export function localizeAPIProblem(value: unknown, operationFallback: string): string {
+  if (value instanceof CredentialError) return t("apiErrors.auth.notKept");
   const normalized = normalizeProblem(value);
   if (normalized.kind === "problem") return localizeProblem(normalized, operationFallback);
   return localizeProblemReference(value, operationFallback);

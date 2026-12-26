@@ -1,4 +1,5 @@
 export { createApiClient, type ApiClient } from "./client";
+export { CONTRACT_VERSION } from "./contractVersion";
 export { createInfiniteQuery, createMutation, createQuery, createQueryClient, queryOptions } from "./query";
 export { createSession, inProcessLock, type Lock, type Session, type SessionOptions } from "./session";
 export {
