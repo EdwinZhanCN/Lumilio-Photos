@@ -208,7 +208,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   packages it under its own id and opens it with a test administrator and an
   empty Primary Repository; `task desktop:sandbox:reset` starts over without
   packaging. State, originals and keychain items go by the app's id, so it
-  never touches the user's library.
+  never touches the user's library. It encodes video on the CPU; only
+  the released app's id uses the video hardware.
 
 ## Screens and splitting
 

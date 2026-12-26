@@ -65,6 +65,8 @@ func TestOperatorInputRules(t *testing.T) {
 		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: "0.0.0.0:6680"}, false},
 		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: ":6680"}, false},
 		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, false},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", HardwareAccel: "none"}, true},
+		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", HardwareAccel: "metal"}, false},
 		{ProfileDesktopLocal, ProfileInputs{StorageDir: "/m"}, false},
 		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s"}, false},
 		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m"}, false}, // not an operator profile
@@ -97,6 +99,23 @@ func TestDesktopLocalManifest(t *testing.T) {
 	}
 	if !slices.Equal(cfg.Lumen.DiscoveryStaticNodes, []string{"127.0.0.1:50051"}) {
 		t.Errorf("static nodes %q", cfg.Lumen.DiscoveryStaticNodes)
+	}
+}
+
+// --hardware-accel replaces the profile's "auto" and leaves it otherwise.
+func TestInitHardwareAccel(t *testing.T) {
+	for want, extra := range map[string][]string{"auto": nil, "none": {"--hardware-accel", "none"}} {
+		path := filepath.Join(t.TempDir(), "server.toml")
+		if _, err := run(t, initArgs(path, extra...)...); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Transcode.HardwareAccel != want {
+			t.Errorf("%q: hardware_accel %q, want %q", extra, cfg.Transcode.HardwareAccel, want)
+		}
 	}
 }
 
