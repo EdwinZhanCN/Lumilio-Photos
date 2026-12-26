@@ -12,7 +12,7 @@
 import { computed, Image, keymap, signal, Text, Video, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Lightbox as MediaOverlay } from "lumilio-ui/overlays";
-import { Button, Icon, IconButton, Pressable, Skeleton } from "lumilio-ui";
+import { Button, Icon, IconButton, isLumi, lumiArt, partClass, Pressable, Skeleton } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
 import logo from "../../components/logo.png";
 import { PageHeader, TablePage, WorkbenchPage } from "../../components/page";
@@ -32,7 +32,9 @@ const GAP = 2;
 function ShareFooter() {
   return (
     <View web={{ element: "footer" }} class="flex-row items-center gap-2 py-8">
-      <Image src={logo} accessibilityElementsHidden class="size-4" style={{ objectFit: "contain" }} />
+      <If when={isLumi()} else={<Image src={logo} accessibilityElementsHidden class="size-4" style={{ objectFit: "contain" }} />}>
+        <Image src={lumiArt("happy", 2)} accessibilityElementsHidden fadeDuration={0} style={{ width: 28, height: 28 }} />
+      </If>
       <Text class="text-xs text-fg-subtle">{t("share.public.footer")}</Text>
     </View>
   );
@@ -157,6 +159,98 @@ function PublicShareGrid(props: { token: string; assets: PublicAsset[]; onOpen: 
   );
 }
 
+const downloadLabel = (downloads: ShareDownloads) => (downloads === "web" ? t("share.public.header.downloadWebVersions") : t("share.public.header.downloadAll"));
+
+interface ShareHeaderProps {
+  share: PublicShare;
+  count: number;
+  downloading: boolean;
+  onDownload: (downloads: Exclude<ShareDownloads, "none">) => void;
+}
+
+const expiryOf = (share: PublicShare) => (share.expires_at ? t("share.public.header.expires", { date: new Intl.DateTimeFormat(effectiveLanguage()).format(new Date(share.expires_at)) }) : "");
+
+function ShareHeader(props: ShareHeaderProps) {
+  return (
+    <If when={isLumi()} else={<LightTableShareHeader {...props} />}>
+      <LumiShareHeader {...props} />
+    </If>
+  );
+}
+
+function LightTableShareHeader(props: ShareHeaderProps) {
+  const downloads = () => shareDownloads(props.share);
+  return (
+    <PageHeader
+      named
+      title={props.share.title}
+      count={props.count}
+      facts={
+        props.share.description || props.share.expires_at ? (
+          <View>
+            <If when={props.share.description}>
+              <Text class="text-sm text-fg-muted">{props.share.description!}</Text>
+            </If>
+            <If when={props.share.expires_at}>
+              <Text class="text-sm text-fg-muted">{expiryOf(props.share)}</Text>
+            </If>
+          </View>
+        ) : undefined
+      }
+      actions={
+        downloads() !== "none" ? (
+          <Button
+            variant="primary"
+            leadingIcon="lucide/download"
+            pending={props.downloading}
+            label={downloadLabel(downloads())}
+            onPress={() => {
+              const wanted = downloads();
+              if (wanted !== "none") props.onDownload(wanted);
+            }}
+          />
+        ) : undefined
+      }
+    />
+  );
+}
+
+/** Lumi's header: the sharer's words and Download on one tile above the wall. */
+function LumiShareHeader(props: ShareHeaderProps) {
+  const downloads = () => shareDownloads(props.share);
+  return (
+    <View testID="share-tile" web={{ element: "header" }} class={`flex-row flex-wrap items-end gap-x-6 gap-y-4 rounded-lg px-6 py-5 ${partClass.assets.ground}`}>
+      <View class="min-w-40 flex-1 gap-1">
+        <View class="min-w-0 flex-row items-baseline gap-2">
+          <Text role="header" accessibilityLevel={1} class={`text-2xl font-semibold ${partClass.assets.ink}`}>
+            {props.share.title}
+          </Text>
+          <Text class={`shrink-0 tabular-nums text-sm ${partClass.assets.ink}`}>{props.count.toLocaleString()}</Text>
+        </View>
+        <If when={props.share.description}>
+          <Text class={`text-sm ${partClass.assets.ink}`}>{props.share.description!}</Text>
+        </If>
+        <If when={props.share.expires_at}>
+          <Text class={`text-sm ${partClass.assets.ink}`}>{expiryOf(props.share)}</Text>
+        </If>
+      </View>
+      <If when={downloads() !== "none"}>
+        <Button
+          variant="onTile"
+          size="lg"
+          leadingIcon="lucide/download"
+          pending={props.downloading}
+          label={downloadLabel(downloads())}
+          onPress={() => {
+            const wanted = downloads();
+            if (wanted !== "none") props.onDownload(wanted);
+          }}
+        />
+      </If>
+    </View>
+  );
+}
+
 export function PublicSharePage(props: { token: string }) {
   const share = signal<PublicShare | null | undefined>(undefined);
   const assets = signal<PublicAsset[]>([]);
@@ -202,7 +296,6 @@ export function PublicSharePage(props: { token: string }) {
       downloading.set(false);
     }
   }
-  const expiry = (iso?: string) => (iso ? t("share.public.header.expires", { date: new Intl.DateTimeFormat(effectiveLanguage()).format(new Date(iso)) }) : "");
 
   const status = (): CollectionStatus => (assetsFailed() ? "error" : !loaded() ? "loading" : assets().length === 0 ? "empty" : "ready");
   return (
@@ -219,38 +312,7 @@ export function PublicSharePage(props: { token: string }) {
         <TablePage
           header={
             <If when={share()} else={<Skeleton width={224} height={32} />}>
-              {(current) => (
-                <PageHeader
-                  title={current().title}
-                  count={current().asset_count ?? total()}
-                  facts={
-                    current().description || current().expires_at ? (
-                      <View>
-                        <If when={current().description}>
-                          <Text class="text-sm text-fg-muted">{current().description!}</Text>
-                        </If>
-                        <If when={current().expires_at}>
-                          <Text class="text-sm text-fg-muted">{expiry(current().expires_at)}</Text>
-                        </If>
-                      </View>
-                    ) : undefined
-                  }
-                  actions={
-                    shareDownloads(current()) !== "none" ? (
-                      <Button
-                        variant="primary"
-                        leadingIcon="lucide/download"
-                        pending={downloading()}
-                        label={shareDownloads(current()) === "web" ? t("share.public.header.downloadWebVersions") : t("share.public.header.downloadAll")}
-                        onPress={() => {
-                          const downloads = shareDownloads(current());
-                          if (downloads !== "none") void downloadAll(downloads);
-                        }}
-                      />
-                    ) : undefined
-                  }
-                />
-              )}
+              {(current) => <ShareHeader share={current()} count={current().asset_count ?? total()} downloading={downloading()} onDownload={(downloads) => void downloadAll(downloads)} />}
             </If>
           }
         >

@@ -207,7 +207,7 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
       </If>
       <CollectionState
         status={status()}
-        empty={<EmptyState icon="music" title={empty().title} sentence={empty().sentence} />}
+        empty={<EmptyState icon="music" part="music" title={empty().title} sentence={empty().sentence} />}
         filteredEmpty={{ onClear: clearFilters, title: t("music.filtered.title"), sentence: t("music.filtered.sentence") }}
         error={{ message: t("music.loadError"), onRetry: () => void load() }}
       >

@@ -102,6 +102,7 @@ export function AlbumPage(props: { albumId: number; path: string; assetId?: stri
   const header = () => (
     <PageHeader
       eyebrow={bio() ? t("collections.albumDetails.bioClip.badge") : undefined}
+      named
       title={name()}
       count={album()?.asset_count}
       facts={facts()}

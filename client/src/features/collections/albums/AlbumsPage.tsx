@@ -88,7 +88,7 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
       <CollectionState
         status={status()}
         loading={<AlbumTilesSkeleton />}
-        empty={<EmptyState icon="albums" title={t("collections.emptyAlbums")} sentence={t("collections.emptyAlbumsSentence")} />}
+        empty={<EmptyState icon="albums" part="collections" title={t("collections.emptyAlbums")} sentence={t("collections.emptyAlbumsSentence")} />}
         error={{ message: failure(), onRetry: () => void load(0) }}
       >
         <TileList
