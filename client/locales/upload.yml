@@ -65,6 +65,9 @@ _version: 2
 "upload.dialog.noneSupported":
   en: "None of those files can be uploaded."
   zh: "这些文件都无法上传。"
+"upload.dialog.notLocal":
+  en: "Only files and folders on this computer can be dropped here."
+  zh: "只能拖入这台电脑上的文件和文件夹。"
 "upload.dialog.repository":
   en: "Repository"
   zh: "资源库"
@@ -77,6 +80,9 @@ _version: 2
 "upload.dialog.title":
   en: "Upload"
   zh: "上传"
+"upload.dialog.unreadable":
+  en: "These files cannot be read."
+  zh: "无法读取这些文件。"
 "upload.drop.here":
   en: "Drop to upload."
   zh: "拖放以上传。"

@@ -1,65 +1,9 @@
-// Chunked upload of a picked file (D10). On the web the host's worker reads
-// and sends it; Stop aborts the request in flight (fixes web/'s
-// uploadFileInChunks, which took no signal).
+// The Server's multipart upload of picked files (D10): the web host sends it
+// with the browser's request, a desktop app with ext/lumilio-files, which
+// streams the files from the disk. That crate is linked on the desktops only,
+// so it loads where it is used.
 import { host, platform } from "nsh";
-import { localFile, type PickedFile } from "./files";
-
-export interface UploadOptions {
-  url: string;
-  headers?: Record<string, string>;
-  /** Bytes per request (the host's default: web/'s 5 MiB fallback). */
-  chunkSize?: number;
-  onProgress?: (sent: number, total: number) => void;
-  signal?: AbortSignal;
-}
-
-let next = 0;
-
-export async function uploadFile(file: PickedFile, options: UploadOptions): Promise<void> {
-  options.signal?.throwIfAborted();
-  if (platform.os !== "web") return uploadLocal(file, options);
-  const uploadId = `app${++next}`;
-  const stop = host.on<{ uploadId: string; sent: number; total: number }>("upload.progress", (event) => {
-    if (event.uploadId === uploadId) options.onProgress?.(event.sent, event.total);
-  });
-  const abort = () => void host.call("upload.abort", { uploadId }).catch(() => null);
-  options.signal?.addEventListener("abort", abort, { once: true });
-  try {
-    await host.call(
-      "upload.send",
-      {
-        uploadId,
-        id: file.id,
-        url: options.url,
-        headers: options.headers,
-        chunkSize: options.chunkSize,
-      },
-      { timeout: 0 },
-    );
-  } finally {
-    stop();
-    options.signal?.removeEventListener("abort", abort);
-  }
-}
-
-// Native: the same requests from the app's own fetch (no hash header yet).
-async function uploadLocal(file: PickedFile, options: UploadOptions) {
-  const blob = localFile(file);
-  if (!blob) throw new Error("unknown file");
-  const chunkSize = options.chunkSize ?? 5 * 1024 * 1024;
-  for (let sent = 0; sent < blob.size; sent += chunkSize) {
-    const part = blob.slice(sent, sent + chunkSize);
-    const end = sent + part.size;
-    const response = await fetch(options.url, {
-      method: "POST",
-      body: part,
-      headers: { ...options.headers, "Content-Range": `bytes ${sent}-${end - 1}/${blob.size}` },
-      signal: options.signal,
-    });
-    if (!response.ok) throw new Error(`chunk rejected: ${response.status}`);
-    options.onProgress?.(end, blob.size);
-  }
-}
+import type { PickedFile } from "./files";
 
 export interface FormPart {
   /** The form field (web/'s `single_<session>` or `chunk_<session>_<i>_<n>`). */
@@ -71,16 +15,24 @@ export interface FormPart {
   filename?: string;
 }
 
+export interface FormOptions {
+  headers?: Record<string, string>;
+  fields?: Record<string, string>;
+  parts: FormPart[];
+  onProgress?: (sent: number, total: number) => void;
+  signal?: AbortSignal;
+}
+
+let next = 0;
+
 /**
- * The Server's multipart upload: fields, then files or byte ranges of them,
- * sent by the host with progress. Resolves with the HTTP status and the JSON
- * body; Stop (`signal`) aborts it. Web only for now; native hosts later.
+ * Posts text fields, then files or byte ranges of them, with progress.
+ * Resolves with the HTTP status and the JSON body; Stop (`signal`) ends the
+ * request in flight.
  */
-export async function uploadForm(
-  url: string,
-  options: { headers?: Record<string, string>; fields?: Record<string, string>; parts: FormPart[]; onProgress?: (sent: number, total: number) => void; signal?: AbortSignal },
-): Promise<{ status: number; body: unknown }> {
+export async function uploadForm(url: string, options: FormOptions): Promise<{ status: number; body: unknown }> {
   options.signal?.throwIfAborted();
+  if (platform.os !== "web") return sendForm(url, options);
   const uploadId = `form${++next}`;
   const stop = host.on<{ uploadId: string; sent: number; total: number }>("upload.progress", (event) => {
     if (event.uploadId === uploadId) options.onProgress?.(event.sent, event.total);
@@ -102,5 +54,29 @@ export async function uploadForm(
   } finally {
     stop();
     options.signal?.removeEventListener("abort", abort);
+  }
+}
+
+async function sendForm(url: string, { headers = {}, fields = {}, parts, onProgress, signal }: FormOptions) {
+  const { Files, FormUpload } = await import("lumilio-files");
+  signal?.throwIfAborted();
+  using upload = new FormUpload();
+  const abort = () => upload.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  try {
+    const files = parts.map(({ name, file, start, end, filename = file.name }) => ({ name, path: file.id, filename, start, end, size: file.size, modified: file.modified ?? 0 }));
+    const { status, body } = await Files.send(upload, url, headers, fields, files, (sent, total) => onProgress?.(sent, total));
+    return { status, body: parse(body) };
+  } finally {
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+/** The JSON in an answer; `null` when it is none, as the web host has it. */
+function parse(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
   }
 }

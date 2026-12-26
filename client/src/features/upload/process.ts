@@ -1,5 +1,5 @@
 // An upload job (web/'s runUploadProcess and upload transport on nsh): each
-// file is hashed (BLAKE3, the host's worker), files up to 10 MiB go in
+// file is hashed (BLAKE3), files up to 10 MiB go in
 // multipart batches to /api/v1/assets/batch (`single_<session>`), larger ones
 // open an upload session (/assets/batch/sessions) and send their chunks
 // (`chunk_<session>_<i>_<n>`, retried with backoff). Every multipart request

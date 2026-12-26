@@ -1,0 +1,13 @@
+[package]
+name = "lumilio-files"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+file-upload = { path = "../../crates/file-upload" }
+nsh-core = "=0.10.1"
+tokio = { version = "1.40", default-features = false, features = ["macros"] }
+url = "2.5.7"
