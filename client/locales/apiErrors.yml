@@ -29,6 +29,9 @@ _version: 2
 "apiErrors.auth.mfaInvalid":
   en: "The verification code is invalid or expired."
   zh: "验证码无效或已过期。"
+"apiErrors.auth.notKept":
+  en: "Your system did not let the app keep the sign-in. Allow it in the system's prompt, then try again."
+  zh: "系统未允许应用保存登录信息。请在系统提示中允许，然后重试。"
 "apiErrors.auth.passkeyUnavailable":
   en: "Passkeys are unavailable in this browser or deployment."
   zh: "当前浏览器或部署环境无法使用通行密钥。"

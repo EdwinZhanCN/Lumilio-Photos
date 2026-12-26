@@ -1,24 +1,42 @@
 // The desktop app around the app, with a stand-in for the native crate that
 // runs the Server. The tray and quitting are the system's: checked by hand.
 import { expect, open, test } from "nsh/test";
+import { identity, nativeAuth, type Routes } from "./nativeAuth";
+
+const LOCAL = "http://localhost:6680";
+const REMOTE = "http://10.0.0.9:6680";
+const SIGN_IN = "text:Enter your username to continue.";
 
 const setup = (admin: boolean) => ({ body: { admin_initialized: admin, primary_repository_initialized: admin, runtime_state: "ready" } });
-const routes = (origin: string) => ({
+const routes = (origin: string): Routes => ({
+  ...identity(origin),
   [`GET ${origin}/api/v1/auth/browser-capabilities`]: { body: { insecure_transport: false, passkey_available: false } },
   [`GET ${origin}/api/v1/setup/status`]: setup(true),
   [`GET ${origin}/api/v1/auth/csrf`]: { status: 401, body: {} },
 });
+const signedIn = (origin: string): Routes => ({
+  ...routes(origin),
+  [`GET ${origin}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+  [`POST ${origin}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+  [`POST ${origin}/api/v1/auth/logout`]: { body: {} },
+  [`GET ${origin}/api/v1/auth/me`]: { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } },
+  [`GET ${origin}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+  [`GET ${origin}/api/v1/health`]: { body: { status: "ok" } },
+  [`POST ${origin}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
+});
 
 // Null in a browser (--target web): it runs no desktop app, so there is nothing
 // to check there. The headless run checks every test here.
-async function openDesktop(start: () => Promise<number>, network: NonNullable<Parameters<typeof open>[1]>["network"]) {
+async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[] } = {}) {
+  const auth = nativeAuth(served, options.calls);
   try {
     return await open("./App.tsx", {
       platform: "macos",
       width: 1280,
       height: 800,
-      network,
-      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true } },
+      network: auth.network,
+      storage: options.server ? { "pref:server": JSON.stringify(options.server) } : {},
+      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true }, "lumilio-auth": auth.module },
     });
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
@@ -87,13 +105,127 @@ test("a Server that does not start says why and can be tried again", async () =>
 });
 
 test("another Server is checked before it is used", async () => {
-  const app = await openDesktop(async () => 6680, { ...routes("http://localhost:6680"), "GET http://10.0.0.9:6680/api/v1/setup/status": { status: 404, body: {} } });
+  const found: { status?: number; body: object | string }[] = [
+    { status: 404, body: {} },
+    { body: "<html>" },
+    { status: 502, body: "" },
+    identity(REMOTE, "9.0", "9.0")[`GET ${REMOTE}/api/server`] as { body: object },
+    identity(REMOTE, "0.9", "0.1")[`GET ${REMOTE}/api/server`] as { body: object },
+  ];
+  const app = await openDesktop(async () => 6680, { ...routes(LOCAL), [`GET ${REMOTE}/api/server`]: () => found.shift()! });
   if (!app) return;
-  await app.waitFor("text:Enter your username to continue.");
+  await app.waitFor(SIGN_IN);
   await app.press("label:Change Server");
   await app.type("label:Server address", "10.0.0.9:6680");
-  await app.press("label:Connect");
-  await app.waitFor("text:No Lumilio Server answered at http://10.0.0.9:6680.");
+  for (const refusal of [
+    `${REMOTE} is not a Lumilio Server.`,
+    `${REMOTE} is not a Lumilio Server.`,
+    `No Lumilio Server answered at ${REMOTE}.`,
+    "The Server is newer and no longer works with this version of the app.",
+    "The Server is too old for this version of the app.",
+  ]) {
+    await app.press("label:Connect");
+    await app.waitFor(`text:${refusal}`);
+  }
+  expect(found).toHaveLength(0);
   await app.press("label:Back");
-  await app.waitFor("text:Enter your username to continue.");
+  await app.waitFor(SIGN_IN);
+});
+
+test("a kept sign-in opens the library, and signing out drops it", async () => {
+  const calls: string[] = [];
+  const app = await openDesktop(async () => 6681, signedIn("http://localhost:6681"), { calls });
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  // By a name of its own: this computer's Server can get another port.
+  expect(calls.slice(0, 3)).toEqual(["open http://localhost:6681 as This computer", "GET /api/v1/auth/csrf", "POST /api/v1/auth/refresh"]);
+  await app.press("label:admin");
+  await app.press("label:Sign out");
+  await app.waitFor(SIGN_IN);
+  expect(calls.indexOf("forget") > calls.indexOf("POST /api/v1/auth/logout")).toBe(true);
+});
+
+test("a chosen Server that is away can be tried again, before anything is signed in", async () => {
+  let away = true;
+  const calls: string[] = [];
+  const served = signedIn(REMOTE);
+  const app = await openDesktop(
+    async () => {
+      throw new Error("this computer's Server is not the one chosen");
+    },
+    { ...served, [`GET ${REMOTE}/api/server`]: () => (away ? { status: 502, body: "" } : (identity(REMOTE)[`GET ${REMOTE}/api/server`] as object)) },
+    { server: REMOTE, calls },
+  );
+  if (!app) return;
+  await app.waitFor("text:The Server does not answer");
+  expect(app.texts()).toContain(REMOTE);
+  expect(calls).toEqual([]);
+  await app.press("label:Use another Server");
+  expect(app.count("label:Use the Server on this computer")).toBe(1);
+  await app.press("label:Back");
+  away = false;
+  await app.press("label:Retry");
+  await app.waitFor("text:No assets yet");
+  expect(calls[0]).toBe(`open ${REMOTE} as ${REMOTE}`);
+});
+
+test("an older Server that still works is mentioned once in the app", async () => {
+  const app = await openDesktop(async () => 6680, { ...signedIn(REMOTE), ...identity(REMOTE, "1.0") }, { server: REMOTE });
+  if (!app) return;
+  await app.waitFor("text:The Server is older than this app");
+  await app.waitFor("text:No assets yet");
+});
+
+test("a Server replaced by one that does not fit covers the app until it is settled", async () => {
+  let served = identity(LOCAL);
+  let expired = false;
+  const calls: string[] = [];
+  const app = await openDesktop(
+    async () => 6680,
+    {
+      ...signedIn(LOCAL),
+      [`GET ${LOCAL}/api/server`]: () => served[`GET ${LOCAL}/api/server`] as object,
+      [`GET ${LOCAL}/api/v1/albums*`]: () => (expired ? { status: 401, body: {} } : { body: { albums: [], total: 0 } }),
+    },
+    { calls },
+  );
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  served = identity(LOCAL, "9.0", "9.0");
+  expired = true;
+  calls.length = 0;
+  await app.press("label:Albums");
+  await app.waitFor("text:Update this app");
+  expect(calls).toEqual([]);
+  served = identity(LOCAL);
+  expired = false;
+  await app.press("label:Retry");
+  await app.waitUntil(() => app.count("text:Update this app") === 0);
+  // Still signed in, where it was.
+  expect(app.texts()).toContain("Albums");
+  expect(app.count(SIGN_IN)).toBe(0);
+});
+
+test("a sign-in the system does not let the app keep says so", async () => {
+  const calls: string[] = [];
+  const served = routes(LOCAL);
+  const auth = nativeAuth(served, calls);
+  let app;
+  try {
+    app = await open("./App.tsx", {
+      platform: "macos",
+      network: auth.network,
+      modules: {
+        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true },
+        "lumilio-auth": { ...auth.module, "Auth.send": async () => ({ status: 0, headers: {}, body: "", unkept: "User canceled the operation." }) },
+      },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return;
+    throw error;
+  }
+  await app.waitFor(SIGN_IN);
+  await app.type("label:Username", "ana");
+  await app.press("label:Continue");
+  await app.waitFor("text:Your system did not let the app keep the sign-in. Allow it in the system's prompt, then try again.");
 });

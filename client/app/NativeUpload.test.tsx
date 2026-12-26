@@ -2,6 +2,7 @@
 // queue, to the requests ext/lumilio-files is asked to send. Finding, hashing
 // and sending are crates/file-upload's own tests'.
 import { expect, open, test, type App } from "nsh/test";
+import { identity, nativeAuth } from "./nativeAuth";
 
 const base = "http://localhost:6680";
 const GIB = 1024 * 1024 * 1024;
@@ -33,6 +34,13 @@ const accepted = (parts: Part[]) => ({
 /** The desktop app, signed in to this computer's Server, with `files` in place of the crate's; null with --target web, which has no desktop app. */
 async function openDesktop(files: Record<string, (...args: any[]) => unknown>, network = {}) {
   const sent: Sent[] = [];
+  const auth = nativeAuth({
+    [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { insecure_transport: false, passkey_available: false } },
+    [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+    [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+    [`GET ${base}/api/v1/auth/me`]: { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } },
+    [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+  });
   let app: App;
   try {
     app = await open("./App.tsx", {
@@ -42,6 +50,7 @@ async function openDesktop(files: Record<string, (...args: any[]) => unknown>, n
       storage: { "pref:uploadRepositoryId": JSON.stringify("repo-f") },
       modules: {
         "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true },
+        "lumilio-auth": auth.module,
         "lumilio-files": {
           "Files.hash": async (path: string) => ({ hash: `hash of ${path}`, size: 2048, modified: 1000 }),
           "Files.send": async (_upload: unknown, url: string, headers: Record<string, string>, fields: Record<string, string>, parts: Part[]) => {
@@ -52,12 +61,8 @@ async function openDesktop(files: Record<string, (...args: any[]) => unknown>, n
         },
       },
       network: {
-        [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { insecure_transport: false, passkey_available: false } },
+        ...identity(base),
         [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
-        [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
-        [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
-        [`GET ${base}/api/v1/auth/me`]: { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } },
-        [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
         [`GET ${base}/api/v1/health`]: { body: { status: "ok" } },
         [`GET ${base}/api/v1/storage/targets`]: { body: { targets: [{ id: "repo-f", name: "Family", role: "primary", upload: { allowed: true, reasons: [] } }] } },
         [`GET ${base}/api/v1/assets/batch/config`]: { body: { chunk_size: 5242880, max_concurrent: 2, max_in_flight_requests: 3, memory_buffer: 0, merge_concurrency: 1 } },

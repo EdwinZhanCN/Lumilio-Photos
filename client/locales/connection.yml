@@ -11,12 +11,18 @@ _version: 2
 "connection.address.label":
   en: "Server address"
   zh: "服务器地址"
+"connection.address.notServer":
+  en: "%{origin} is not a Lumilio Server."
+  zh: "%{origin} 不是 Lumilio 服务器。"
 "connection.address.title":
   en: "Connect to a Server"
   zh: "连接服务器"
 "connection.address.unreachable":
   en: "No Lumilio Server answered at %{origin}."
   zh: "%{origin} 没有 Lumilio 服务器响应。"
+"connection.connecting":
+  en: "Connecting to the Server…"
+  zh: "正在连接服务器…"
 "connection.failed.description":
   en: "Your photographs are untouched. Try again, or use another Server."
   zh: "你的照片未受影响。请重试，或使用其他服务器。"
@@ -32,9 +38,39 @@ _version: 2
 "connection.footer.remote":
   en: "Server"
   zh: "服务器"
+"connection.notServer.description":
+  en: "Something else answers at this address. Check it, or use another Server."
+  zh: "这个地址上是别的服务。请检查地址，或使用其他服务器。"
+"connection.notServer.title":
+  en: "This is not a Lumilio Server"
+  zh: "这不是 Lumilio 服务器"
+"connection.older.description":
+  en: "Some features may be missing until the Server is updated."
+  zh: "更新服务器之前，部分功能可能不可用。"
+"connection.older.title":
+  en: "The Server is older than this app"
+  zh: "服务器版本比此应用旧"
 "connection.starting":
   en: "Starting the Server on this computer…"
   zh: "正在启动本机服务器…"
+"connection.unreachable.description":
+  en: "Check that it is running and that this computer can reach it, then try again."
+  zh: "请确认它正在运行，且本机可以访问它，然后重试。"
+"connection.unreachable.title":
+  en: "The Server does not answer"
+  zh: "服务器没有响应"
+"connection.updateApp.description":
+  en: "The Server is newer and no longer works with this version of the app."
+  zh: "服务器版本较新，已不支持此版本的应用。"
+"connection.updateApp.title":
+  en: "Update this app"
+  zh: "请更新此应用"
+"connection.updateServer.description":
+  en: "The Server is too old for this version of the app."
+  zh: "服务器版本过旧，无法用于此版本的应用。"
+"connection.updateServer.title":
+  en: "Update the Server"
+  zh: "请更新服务器"
 "connection.useAnother":
   en: "Use another Server"
   zh: "使用其他服务器"

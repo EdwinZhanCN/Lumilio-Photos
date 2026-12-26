@@ -105,6 +105,14 @@
         "linux"
       ]
     },
+    "lumilio-auth": {
+      "path": "ext/lumilio-auth",
+      "targets": [
+        "macos",
+        "windows",
+        "linux"
+      ]
+    },
     "lumilio-files": {
       "path": "ext/lumilio-files",
       "targets": [

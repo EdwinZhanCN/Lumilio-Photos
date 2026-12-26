@@ -69,6 +69,50 @@ test("an outage during refresh keeps the session; a refused refresh ends it", as
   expect(expired).toBe(1);
 });
 
+test("a Server that is not ready is sent no refresh, and the session stays", async () => {
+  const paths: string[] = [];
+  let ready = false;
+  let expired = 0;
+  const session = createSession({
+    origin,
+    lock: inProcessLock,
+    onExpired: () => expired++,
+    ready: async () => {
+      if (!ready) throw new TypeError("replaced");
+    },
+    fetch: async (input) => {
+      const path = pathOf(input);
+      paths.push(path);
+      if (path === "/api/v1/auth/csrf") return json(200, { csrfToken: "proof" });
+      if (path === "/api/v1/auth/refresh") return json(200, { token: "new", csrfToken: "proof2" });
+      return auth(input) === "Bearer new" ? json(200, {}) : json(401, {});
+    },
+  });
+  let failure: unknown;
+  await session.request("/api/v1/albums").catch((error) => (failure = error));
+  expect(String(failure)).toContain("replaced");
+  expect(paths).toEqual(["/api/v1/albums"]);
+  expect(expired).toBe(0);
+  ready = true;
+  expect((await session.request("/api/v1/albums")).status).toBe(200);
+});
+
+test("signing out forgets the sign-in even when the Server is away", async () => {
+  let forgotten = 0;
+  const session = createSession({
+    origin,
+    lock: inProcessLock,
+    forget: async () => void forgotten++,
+    fetch: async () => {
+      throw new TypeError("connection refused");
+    },
+  });
+  session.adopt({ token: "t", csrfToken: "c" });
+  expect(await session.logout()).toBe(false);
+  expect(forgotten).toBe(1);
+  expect(session.signedIn()).toBe(false);
+});
+
 test("the in-process lock runs one holder at a time", async () => {
   const order: string[] = [];
   const hold = (name: string, ms: number) =>

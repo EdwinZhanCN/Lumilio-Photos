@@ -189,7 +189,7 @@ tasks:
       - task: generate
       - >-
         git diff --exit-code --
-        client/packages/api/src/schema.d.ts client/packages/api/src/problemRecovery.ts
+        client/packages/api/src/schema.d.ts client/packages/api/src/contractVersion.ts client/packages/api/src/problemRecovery.ts
         client/packages/ui/src/icons.generated.ts client/host/host.js client/assets/map
         client/src/features/studio/developWgsl.ts client/src/features/studio/logoAssets.generated.ts
         client/src/features client/packages/ui/src

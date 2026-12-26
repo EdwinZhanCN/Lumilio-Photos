@@ -29,6 +29,10 @@ export interface SessionOptions {
   fetch?: typeof fetch;
   now?: () => number;
   wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** Runs before each refresh; when it rejects, nothing is sent and the session stays. */
+  ready?: () => Promise<void>;
+  /** Drops the refresh cookie where this app keeps it itself, not a browser. */
+  forget?: () => Promise<void>;
   /** Called once when the session ends (a refused refresh). */
   onExpired?: () => void;
 }
@@ -78,6 +82,7 @@ export function createSession(options: SessionOptions) {
     const started = generation;
     const pending = options
       .lock(REFRESH_LOCK, async () => {
+        await options.ready?.();
         // The cookie may have rotated in another tab: fetch the proof bound to it
         // inside the lock, or the refresh reads as token reuse (S5).
         const proof = await send(options.origin + "/api/v1/auth/csrf", { credentials: "include", signal: timeout() });
@@ -212,11 +217,15 @@ export function createSession(options: SessionOptions) {
         return response.ok;
       })
       .catch(() => false);
+    const forgotten = await (options.forget?.() ?? Promise.resolve()).then(
+      () => true,
+      () => false,
+    );
     generation++;
     token = null;
     csrf = null;
     media = null;
-    return revoked;
+    return revoked && forgotten;
   }
 
   /** Headers for requests the session does not send itself (the host's uploads). */

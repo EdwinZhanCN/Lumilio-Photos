@@ -10,6 +10,8 @@ such choice and never loads this feature's native part.
 [connection](./server.ts) is the Server of this start. The choice is a preference on
 the device ([chooseServer](./server.ts)) and takes effect at the next start, so the
 session in `lib/session` belongs to one Server for the life of the process.
+[trouble](./server.ts) is why that Server cannot be used now; it covers the app
+until it is settled.
 
 ## Flows
 
@@ -17,6 +19,8 @@ session in `lib/session` belongs to one Server for the life of the process.
 flowchart LR
   ConnectionGate --> openConnection
   openConnection --> startLocalServer
+  openConnection --> identify
+  openConnection --> openAuth
   openConnection --> connect
   ConnectionGate --> chooseServer
   chooseServer --> restart
@@ -25,6 +29,11 @@ flowchart LR
 ## Data
 
 [openConnection](./server.ts) starts this computer's Server through
-[startLocalServer](../../platform/desktop.ts) and points the session at it with [connect](../../lib/session.ts).
-[isServer](./server.ts) checks a typed address, read by [originOf](./server.ts), before it
-is kept.
+[startLocalServer](../../platform/desktop.ts), asks what answers ([identify](./identity.ts)) and only then
+opens the kept sign-in ([openAuth](../../platform/auth.ts)) and points the session at the
+Server with [connect](../../lib/session.ts). The session asks again before each refresh. A
+typed address, read by [originOf](./server.ts), is asked the same before it is kept.
+
+[judge](./identity.ts) compares contract versions: a Server that no longer serves
+this client's, or whose major is older, is refused with the side to update;
+an older minor works and is mentioned once.

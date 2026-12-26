@@ -22,11 +22,12 @@ packages/api/     nshm lumilio-api: session, typed client, query adapter, SSE, P
 packages/ui/      nshm lumilio-ui: the only importer of nsh/base controls, tokens,
                   icons (icons/ holds their sources), a gallery/ sub-app
 ext/              nshm Rust crates used in the app (lumilio-timeline; on the
-                  desktops only: lumilio-desktop, lumilio-files and
-                  lumilio-studio)
+                  desktops only: lumilio-auth, lumilio-desktop,
+                  lumilio-files and lumilio-studio)
 crates/           plain Rust core crates, no nsh or wasm-bindgen types
                   (timeline-core, content-hash, studio-core, studio-export,
-                  file-upload: files found, hashed and sent off the web, and
+                  file-upload: files found, hashed and sent off the web,
+                  auth-session: the refresh cookie off the web, and
                   server-process: lumilio-server as a child process)
 host/             the web host: src/ is its source, host.js is built from it;
                   wasm/ holds the BLAKE3 and Studio wasm-bindgen packages its
@@ -100,7 +101,7 @@ client files.
 
 `src/platform/*` is the only way features reach what differs by platform:
 `locks`, `files`, `hash`, `upload`, `download`, `webauthn`, `clipboard`,
-`storage` and `desktop`. On the web a port calls the host. Each name it calls
+`storage`, `auth` and `desktop`. On the web a port calls the host. Each name it calls
 is granted in `nsh.json` `capabilities.host`, and the host keeps browser objects
 (`File`s, credentials) on its side, so the app holds ids. Elsewhere a port uses
 nsh's own modules (`Clipboard`, `Storage`, `openUrl`) or an `ext/` crate.
@@ -165,7 +166,7 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   origin it was served from; the desktop app decides its Server before the app
   mounts ([Desktop](#desktop)). A session belongs to one Server for the life
   of the process. The access token is in memory and the refresh
-  cookie is HttpOnly. CSRF is fetched inside the cross-tab lock, because
+  cookie is HttpOnly in a browser and native in a desktop app. CSRF is fetched inside the cross-tab lock, because
   interleaving it with another tab's refresh reads as token reuse and the
   server then revokes every session. Every non-stream request carries a
   timeout. Only a 401 or 403 from refresh ends the session; outages and 5xx
@@ -191,6 +192,16 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   shutting down all stop the server first, then end the app.
 - **Another Server** (an address the user types) is kept on the device and
   takes effect by restarting the app.
+- **The refresh cookie never enters the app's code.** Every request under
+  `/api/v1/auth/` goes through `ext/lumilio-auth` (`crates/auth-session`),
+  which keeps the cookie in the macOS keychain, one per Server; nsh's `fetch`
+  sends the rest. A new cookie is kept before its answer is given: the Server
+  takes a replaced one for a stolen one and ends every session of the user. On
+  Windows and Linux a sign-in lasts as long as the app runs.
+- **The app checks its Server before it signs in** and before each refresh
+  (`GET /api/server`): it must be a Lumilio Server that still serves the
+  contract the client was generated from. One that is not covers the app with
+  what to do. The web client is served by its own Server and checks nothing.
 - The server's state is in the app's data directory (`server/`), originals in
   `Lumilio Photos` in the user's Pictures folder.
 
@@ -353,6 +364,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 
 | File | Source | Command |
 |---|---|---|
+| `packages/api/src/contractVersion.ts` | `server/internal/httpapi/openapi.json` | `task client:contract` |
 | `packages/api/src/schema.d.ts` | `server/internal/httpapi/openapi.json` | `task client:contract` |
 | `packages/api/src/problemRecovery.ts` | the server's Problem registry | `task client:contract` |
 | `packages/ui/src/icons.generated.ts` | `packages/ui/icons/` | `task client:icons` |
