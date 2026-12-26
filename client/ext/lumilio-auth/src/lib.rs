@@ -65,7 +65,9 @@ pub struct AuthAnswer {
 
 #[cfg(target_os = "macos")]
 fn store() -> Box<dyn Store> {
-    Box::new(auth_session::Keychain { service: "photos.lumilio.app".into() })
+    // The app's id, so an app packaged under another one has its own sign-ins.
+    let id = nsh_core::data_dir().and_then(|dir| Some(dir.file_name()?.to_str()?.to_owned()));
+    Box::new(auth_session::Keychain { service: id.unwrap_or_else(|| "photos.lumilio.app".into()) })
 }
 
 /// Until the app keeps sign-ins with the system here too, one lasts as long as

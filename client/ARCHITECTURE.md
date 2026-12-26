@@ -204,6 +204,11 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   what to do. The web client is served by its own Server and checks nothing.
 - The server's state is in the app's data directory (`server/`), originals in
   `Lumilio Photos` in the user's Pictures folder.
+- **Checking the app by hand uses the sandbox.** `task desktop:sandbox`
+  packages it under its own id and opens it with a test administrator and an
+  empty Primary Repository; `task desktop:sandbox:reset` starts over without
+  packaging. State, originals and keychain items go by the app's id, so it
+  never touches the user's library.
 
 ## Screens and splitting
 
