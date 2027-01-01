@@ -1,15 +1,18 @@
 // What the desktop app has around its window while someone is signed in: the
 // macOS application menu, upload progress on the Dock or the taskbar, and a
-// notification when an upload ends while the user is in another app.
+// notification when an upload ends while the user is in another app. Photos
+// the system opens the app with go to the Upload dialog.
 import { cleanup, computed, effect, Notifications, platform, untracked } from "nsh";
 import { t } from "nsh/i18n";
-import { focusedWindow, Menu, Window } from "nsh/desktop";
+import { Application, focusedWindow, Menu, Window } from "nsh/desktop";
 import { modalOpen } from "lumilio-ui/overlays";
 import { user } from "../../src/features/auth";
-import { finishedNotice, isActivePhase, onJobFinished, overallProgress, uploadDialogOpen, uploadJobs } from "../../src/features/upload";
+import { finishedNotice, isActivePhase, offerUpload, onJobFinished, overallProgress, uploadDialogOpen, uploadJobs } from "../../src/features/upload";
 import { REPOSITORY } from "../../src/features/settings";
 import { shortcuts } from "../../src/lib/shortcuts";
+import { toast } from "../../src/lib/toast";
 import { openExternal } from "../../src/platform/download";
+import { openedFiles } from "../../src/platform/files";
 import { navTargets, type NavKey } from "./navigation";
 import { labels } from "./SideBar";
 
@@ -23,6 +26,16 @@ export function attachDesktop(navigate: Navigate): void {
   if (platform.os === "macos") applicationMenu(navigate);
   uploadProgress();
   uploadNotifications();
+  // Dropped on the app's icon, or Open With. Those that come before someone
+  // signs in wait for this listener.
+  cleanup(
+    Application.on("openFiles", ({ paths }) => {
+      Window.get("main")?.focus();
+      void offerUpload(openedFiles(paths));
+      // nsh keeps the last 64 of those that come at once and drops the others.
+      if (paths.length >= 64) toast(t("desktop.opened.title"), { tone: "danger", description: t("desktop.opened.description") });
+    }),
+  );
 }
 
 /** nsh adds the Edit and Window menus, and its own menu while nobody is signed in. */

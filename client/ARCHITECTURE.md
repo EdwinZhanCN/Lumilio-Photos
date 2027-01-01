@@ -119,7 +119,9 @@ streams them from the disk into the same multipart requests the host sends
 (`crates/file-upload`), so their contents never enter the app's memory. A file
 written between its hash and its send fails, and Retry hashes it again. On the
 web a drop anywhere on the page counts; in a desktop app the views with
-`fileDropTarget`'s props take it, which are the Shell and the Upload dialog. A
+`fileDropTarget`'s props take it, which are the Shell and the Upload dialog.
+What the system opens the app with (its Dock icon, Open With) goes to that
+dialog; `fileTypes` in `nsh.json` names the formats. A
 desktop upload follows the environment's proxy variables, not the proxy in the
 system's settings.
 

@@ -188,6 +188,12 @@ _version: 2
 "desktop.menu.upload":
   en: "Upload…"
   zh: "上传…"
+"desktop.opened.description":
+  en: "An app's icon passes on 64 files at a time. Drop more files, or a folder, into the window instead."
+  zh: "从图标一次最多能打开 64 个文件。更多文件或文件夹，请直接拖进窗口。"
+"desktop.opened.title":
+  en: "Some files may be missing"
+  zh: "可能有文件没收到"
 "desktop.quit.confirm":
   en: "Quit"
   zh: "退出"
