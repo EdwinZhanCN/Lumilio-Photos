@@ -175,9 +175,9 @@ function finish(run: Run): void {
   const kept = new Set(failed.map((failure) => failure.file));
   void releaseFiles(run.files.filter((file) => !kept.has(file)));
   active = null;
+  pump();
   const job = find(run.id);
   if (job) finishedListeners.forEach((listener) => listener(job));
-  pump();
 }
 
 /** Holds the requests not yet sent; the ones in flight finish. */

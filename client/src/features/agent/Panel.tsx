@@ -1,11 +1,12 @@
 // Both hosts share the conversation and size. The active NavPage owns the panel.
-import { cleanup, computed, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
+import { cleanup, computed, Scroll, signal, Text, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, headingFace, Icon, IconButton, isLumi, partClass, Pressable, Spinner, TextLink } from "lumilio-ui";
 import { ResizablePanel, ResizablePanelGroup } from "lumilio-ui/layout";
 import { Sheet, Tooltip } from "lumilio-ui/overlays";
 import { AgentComposer, Lumi, lumiPose, type AgentComposerState, type IslandMention, type LumiState } from "lumilio-ui/agent";
 import { activeContext, exclude } from "../../lib/agent/contextStore";
+import { repeat } from "../../lib/repeat";
 import { readPreference, writePreference } from "../../platform/storage";
 import { user } from "../auth";
 import { turnSucceeded } from "./trace";
@@ -123,17 +124,7 @@ function PanelContent() {
     );
   // Read the capability now and every 5 s while open (an administrator may
   // have just turned the Agent on in Settings).
-  let polling = true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const poll = () =>
-    void refreshAgentAvailability().then(() => {
-      if (polling) timer = setTimeout(poll, AVAILABILITY_POLL_MS);
-    });
-  untracked(poll);
-  cleanup(() => {
-    polling = false;
-    if (timer !== undefined) clearTimeout(timer);
-  });
+  cleanup(repeat(() => AVAILABILITY_POLL_MS, refreshAgentAvailability));
 
   const headerButton = () => (isLumi() ? "onLumi" : "ghost");
   const content = () => (

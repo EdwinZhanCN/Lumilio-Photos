@@ -44,5 +44,13 @@ export function durationText(duration: Duration): string {
 export function finishedText({ summary, stopped, elapsedMs }: Pick<UploadJob, "summary" | "stopped" | "elapsedMs">): string {
   const duration = durationText(describeDuration(elapsedMs));
   if (stopped) return tn("upload.tray.stopped", summary.sentFiles, { duration });
-  return summary.sentFiles > 0 ? tn("upload.tray.finished", summary.sentFiles, { duration }) : t("upload.tray.nothingSent");
+  if (summary.sentFiles > 0) return tn("upload.tray.finished", summary.sentFiles, { duration });
+  return summary.failedFiles > 0 ? tn("upload.tray.notStarted", summary.failedFiles) : t("upload.tray.nothingSent");
+}
+
+/** What a system notification says of a job that has ended; null for one the user stopped. */
+export function finishedNotice(job: Pick<UploadJob, "summary" | "stopped" | "elapsedMs">): { title: string; body?: string } | null {
+  if (job.stopped) return null;
+  const { sentFiles, failedFiles } = job.summary;
+  return { title: finishedText(job), body: sentFiles > 0 && failedFiles > 0 ? tn("upload.tray.failed", failedFiles) : undefined };
 }

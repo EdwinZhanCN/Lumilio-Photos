@@ -277,6 +277,10 @@ test("the macOS menu opens Settings, the Upload dialog and a section", async () 
   await app.waitFor("text:No assets yet");
   await app.keyboard.press("mod+u");
   await app.waitFor("label:Choose files");
+  // The page waits under a dialog.
+  await app.keyboard.press("mod+6");
+  await app.wait(50);
+  expect(app.shows("text:No assets yet")).toBe(true);
   await app.keyboard.press("escape");
   await app.waitFor("label:Choose files", { state: "gone" });
   await app.keyboard.press("mod+,");
@@ -303,4 +307,15 @@ test("the Server is asked again as soon as the computer wakes", async () => {
   up = true;
   await app.waitFor("text:Server not reachable", { state: "gone" });
   expect(asked).toBe(3);
+});
+
+test("a wake during a read has the Server asked again when it ends", async () => {
+  let asked = 0;
+  const health = () => ({ body: { status: "ok" }, delay: ++asked === 1 ? 500 : 0 });
+  const app = await openDesktop(async () => 6680, { ...signedIn(LOCAL), [`GET ${LOCAL}/api/v1/health`]: health });
+  if (!app) return;
+  await app.waitUntil(() => asked === 1);
+  await app.wake();
+  expect(asked).toBe(1);
+  await app.waitUntil(() => asked === 2);
 });

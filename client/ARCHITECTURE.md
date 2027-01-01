@@ -216,8 +216,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   and one that ends while the user is in another app sends a system
   notification. The system is asked for that permission at the first upload,
   and macOS gives it only to a signed app.
-- **Polled reads run again at once when the computer wakes** or its network
-  comes back (`src/lib/repeat.ts`, on the web too).
+- **Polled reads run again at once when the computer wakes** (macOS and
+  Windows) or its network comes back (macOS and the web): `src/lib/repeat.ts`.
 - The server's state is in the app's data directory (`server/`), originals in
   `Lumilio Photos` in the user's Pictures folder.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`
