@@ -34,6 +34,8 @@ const STOP: Duration = Duration::from_secs(15);
 const PROBE: Duration = Duration::from_secs(1);
 /// The end of the server's error output shown when it fails to start.
 const ERROR_TAIL: usize = 2000;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Where the server's program and files are.
 pub struct Config {
@@ -209,6 +211,9 @@ impl Server {
 fn program(config: &Config) -> Command {
     let mut command = Command::new(&config.program);
     command.env("PATH", search_path(&config.tool_dirs));
+    // A program for the console gets a window of its own from one without.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, CREATE_NO_WINDOW);
     // libvips would otherwise load the modules of the installation it was
     // built in, and with them a second copy of itself.
     if let Some(home) = &config.vips_home {
@@ -478,7 +483,7 @@ mod tests {
     #[test]
     fn the_program_gets_the_tools_and_the_modules() {
         let dir = Dir::new();
-        let mut config = dir.config("echo \"$PATH $VIPSHOME\" >&2; exit 2", "");
+        let mut config = dir.config("echo \"PATH=$PATH $VIPSHOME\" >&2; exit 2", "");
         config.tool_dirs = vec!["/tools".into()];
         config.vips_home = Some("/app/Resources".into());
         let error = Server::start(&config, &GO_ON).err().expect("refused").to_string();
@@ -541,5 +546,21 @@ mod tests {
             assert_eq!(is_ready(port), ready, "{answer:?}");
             server.join().unwrap();
         }
+    }
+}
+
+/// The other tests' stand-ins are shell scripts.
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stop_closes_the_lifeline_and_waits() {
+        // It reads its standard input to the end, then ends.
+        let sort = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32\\sort.exe");
+        let child = Command::new(sort).stdin(Stdio::piped()).stdout(Stdio::null()).spawn().unwrap();
+        let mut server = Server { child, port: 0, token: Token::new().unwrap(), errors: PathBuf::new() };
+        assert!(server.is_running());
+        assert!(server.stop());
     }
 }

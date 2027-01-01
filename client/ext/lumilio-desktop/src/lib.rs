@@ -296,27 +296,50 @@ fn home() -> Result<PathBuf, String> {
     Ok(data_dir()?.join("server"))
 }
 
+/// Where the package has the server and what it runs and loads.
+struct Package {
+    server: PathBuf,
+    /// Hold exiftool, ffmpeg and ffprobe.
+    tools: Vec<PathBuf>,
+    /// Holds `lib/`.
+    libraries: PathBuf,
+}
+
+impl Package {
+    fn of(app: &Path) -> Option<Self> {
+        let around = app.parent()?;
+        if cfg!(windows) {
+            // All in a directory of its own, since the libraries are many files.
+            let libraries = around.join("lumilio-server");
+            let server = libraries.join("bin");
+            return Some(Self { tools: vec![server.clone()], server, libraries });
+        }
+        // The bundle's, on macOS.
+        let contents = around.parent()?;
+        let tools = if cfg!(target_os = "macos") { ["Helpers", "Resources/exiftool"].map(|dir| contents.join(dir)).into() } else { vec![] };
+        Some(Self { server: around.into(), tools, libraries: contents.join("Resources") })
+    }
+}
+
 fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let app = std::env::current_exe().map_err(|error| error.to_string())?;
+    let package = Package::of(&app).ok_or("no directory of the app")?;
     let data = data_dir()?;
-    // The bundle's, on macOS.
-    let contents = app.parent().and_then(Path::parent).ok_or("no directory of the app")?;
     let user = std::env::home_dir().ok_or("no home directory")?;
     let mut lumen_nodes = settings.lumen_nodes;
     if !is_released(&data) {
         lumen_nodes.push(::lumi::APART_ADDR.into());
     }
     Ok(Config {
-        program: app.with_file_name(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
+        program: package.server.join(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
         home: home()?,
         storage: settings.storage.map_or_else(|| storage(&data, &user), PathBuf::from),
         lan: settings.lan,
         lumen_nodes,
         external_mdns: bonjour::AVAILABLE,
         hardware_accel: hardware_accel(&data),
-        // ffmpeg and ffprobe, and exiftool.
-        tool_dirs: if cfg!(target_os = "macos") { ["Helpers", "Resources/exiftool"].map(|dir| contents.join(dir)).into() } else { vec![] },
-        vips_home: Some(contents.join("Resources")).filter(|dir| dir.join("lib").is_dir()),
+        tool_dirs: package.tools,
+        vips_home: Some(package.libraries).filter(|dir| dir.join("lib").is_dir()),
     })
 }
 
