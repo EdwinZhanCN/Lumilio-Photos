@@ -1042,9 +1042,9 @@ func TestArchiveKeepsAnEmptyFile(t *testing.T) {
 	}
 }
 
-// A sheet holds the pictures of the one who asks and nobody else's, an
-// administrator's question included; what cannot be read is an empty square.
-func TestASheetShowsOnlyTheAskersPictures(t *testing.T) {
+// A sheet is read in the scope of the one who asks, an administrator's own too;
+// what cannot be read is an empty square.
+func TestASheetIsReadInTheAskersScope(t *testing.T) {
 	w := newWorld(t)
 	thumbnail := func(there bool) id.ID {
 		aid := w.add(alice, asset.Photo, "a.jpg", "image/jpeg", "a.jpg", photoBytes)
@@ -1078,6 +1078,11 @@ func TestASheetShowsOnlyTheAskersPictures(t *testing.T) {
 	w.cat.scopes = nil
 	if _, _, err := w.reads.Sheet(nil, w.streams(), deadline, administrator(), []id.ID{mine}); err != nil || w.cat.scopes[0] != owner.Of(admin) {
 		t.Errorf("an administrator read in %v, %v", w.cat.scopes, err)
+	}
+	stop := wait.NewStop(clock.System())
+	stop.Cancel()
+	if sheet, _, err := w.reads.Sheet(nil, w.streams(), stop.Deadline, session(alice), []id.ID{mine}); err == nil || sheet != nil {
+		t.Errorf("a request given up got %d bytes, %v", len(sheet), err)
 	}
 	if _, _, err := w.reads.Sheet(nil, w.streams(), deadline, ops.Request{}, []id.ID{mine}); refusal(t, err) != problem.AboutUnauthorized {
 		t.Errorf("nobody got %v", err)

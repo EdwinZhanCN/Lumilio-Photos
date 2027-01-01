@@ -94,6 +94,10 @@ func (s *Reads) Sheet(r *catalog.Reader, streams Streams, deadline func() wait.D
 			return nil, false, err
 		}
 	}
+	// Nobody waits for the answer to a request that was given up.
+	if err := deadline().Err(); err != nil {
+		return nil, false, err
+	}
 	sheet, drawn, err := vips.Sheet(pictures, media.SheetAcross, media.SheetEdge)
 	return sheet, !slices.Contains(drawn, false), err
 }

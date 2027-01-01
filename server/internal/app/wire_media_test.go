@@ -59,7 +59,7 @@ func TestMediaWiringNeedsTheAuthService(t *testing.T) {
 	}
 }
 
-// Amendment 483: the wiring registers the ten operations through huma, and
+// Amendment 483: the wiring registers its operations through huma, and
 // adds no loop, step or source.
 func TestMediaWiringRegistersItsOperations(t *testing.T) {
 	g := &Gen{Coordinator: access.New(clock.NewFake(time.Time{}))}

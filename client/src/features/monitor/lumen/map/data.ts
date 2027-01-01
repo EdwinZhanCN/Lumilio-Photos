@@ -2,6 +2,7 @@
 // joined it, and the assets Lumi has still to read.
 import { batch, effect, signal, untracked } from "nsh";
 import type { components } from "lumilio-api";
+import { refreshMediaToken } from "../../../../lib/assets";
 import { api } from "../../../../lib/session";
 import { poll } from "../../poll";
 import type { RegionDTO } from "./regions";
@@ -42,6 +43,8 @@ export function readMeaningMap() {
     });
   }
   poll(5_000, async () => {
+    // The pictures' addresses carry it, and a page may be open for longer than it lasts.
+    await refreshMediaToken();
     if (!revision) return readMap();
     const { data } = await api.GET("/api/v1/lumen/map/arrivals", { params: { query: { revision, after: cursor } } });
     if (!data) return;

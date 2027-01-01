@@ -180,7 +180,7 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fake{}) })
 }
 
-// The ten operations of the manifest row, in the old registration order
+// The operations of the manifest row, in the old registration order
 // (legacy: assetmedia.go:60-70).
 func TestRegistersItsOperationsInTheOldOrder(t *testing.T) {
 	api := httpapi.NewSpecAPI()

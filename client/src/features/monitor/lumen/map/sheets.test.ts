@@ -2,7 +2,7 @@
 import { expect, test } from "nsh/test";
 import { assetUrls } from "../../../../lib/assets";
 import { Points, SIDE } from "./scene";
-import { PICTURE, SHEET, Sheets } from "./sheets";
+import { PICTURE, SHEET, Shelf, Sheets } from "./sheets";
 
 const uuid = (n: number) => `00000000-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 /** `count` assets along the rows of a grid that is `side` wide. */
@@ -53,4 +53,72 @@ test("a sheet's address holds the bytes of its assets' ids", () => {
   expect(address(["550e8400-e29b-41d4-a716-446655440000"])).toBe("VQ6EAOKbQdSnFkRmVUQAAA");
   expect(address(["ffffffff-ffff-ffff-ffff-ffffffffffff", "00000000-0000-0000-0000-000000000001"])).toBe("_____________________wAAAAAAAAAAAAAAAAAAAAE");
   expect(address(["550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440000"]).length).toBe(64);
+});
+
+/** A shelf over `count` assets whose loads the test ends itself. */
+function shelf(count: number) {
+  const loads: { address: string; end: (loaded: boolean) => Promise<void> }[] = [];
+  const came: number[] = [];
+  const of = new Shelf(
+    new Sheets(grid(count, 128)),
+    (address) =>
+      new Promise((resolve, reject) => {
+        const end = async (loaded: boolean) => {
+          loads.splice(loads.indexOf(entry), 1);
+          if (loaded) resolve();
+          else reject(new Error("no image"));
+          await new Promise((next) => setTimeout(next, 0));
+        };
+        const entry = { address, end };
+        loads.push(entry);
+      }),
+    () => came.push(1),
+  );
+  const rows = Array.from({ length: count }, (_, row) => row);
+  const all = async () => {
+    while (loads.length) await loads[0]!.end(true);
+  };
+  return { of, loads, came, rows, all };
+}
+const named = (token: string) => (ids: string[]) => `${token} ${ids[0]}`;
+
+test("a few sheets are asked for at once, no more than 64, and each is drawn from once it is loaded", async () => {
+  const { of, loads, came, rows, all } = shelf(128 * 128);
+  of.want(rows, named("a"));
+  expect([loads.length, of.of(0)]).toEqual([4, undefined]);
+  const first = loads[0]!.address;
+  await loads[0]!.end(true);
+  expect([of.of(0), came.length, loads.length]).toEqual([first, 1, 4]);
+  await all();
+  expect(came.length).toBe(64);
+  // What is no longer wanted is let go.
+  of.want([], null);
+  expect(of.of(0)).toBe(undefined);
+});
+
+test("a loaded sheet keeps its address under a new token, until that no longer answers", async () => {
+  const { of, loads, rows, all } = shelf(64);
+  of.want(rows, named("a"));
+  await all();
+  const first = of.of(0);
+  of.want(rows, named("b"));
+  expect([loads.length, of.of(0)]).toEqual([0, first]);
+  of.want([], null);
+  of.want(rows, named("b"));
+  expect(loads.map(({ address }) => address)).toEqual([first]);
+  await loads[0]!.end(false);
+  expect(loads.map(({ address }) => address.slice(0, 1))).toEqual(["b"]);
+  await all();
+  expect(of.of(0)?.slice(0, 1)).toBe("b");
+});
+
+test("a sheet that failed is asked for again with the next drawing, and without a token none is", async () => {
+  const { of, loads, came, rows } = shelf(64);
+  of.want(rows, null);
+  expect(loads.length).toBe(0);
+  of.want(rows, named("a"));
+  await loads[0]!.end(false);
+  expect([loads.length, came.length, of.of(0)]).toEqual([0, 0, undefined]);
+  of.want(rows, named("a"));
+  expect(loads.length).toBe(1);
 });

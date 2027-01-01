@@ -1,4 +1,4 @@
-// Package http is the HTTP edge of the media unit: the ten operations that
+// Package http is the HTTP edge of the media unit: the operations that
 // serve an Asset's bytes, GET and HEAD of the original, the thumbnail, the web
 // video and the web audio, the export, and the archive of originals,
 // registered through huma as the old server registered them (DESIGN 9.1,

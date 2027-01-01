@@ -72,6 +72,13 @@ deleted; its history is in git.
   served a request, so a request counts only for the one node that could have
   served it; with two nodes of the same model Lumi Intelligence shows a dash
   for both. It needs the node in the SDK's response.
+- **On the web the map of meaning keeps every sheet it drew.** Owner: nsh's
+  web canvas (`canvasImage` in `nsh.js`), drawn by
+  `client/src/features/monitor/lumen/map/MeaningMap.tsx`. It holds each image a
+  canvas drew until the page is closed, so panning all over a map of 100,000
+  assets leaves about 1,500 sheets of some 60 KB, and their decoded pixels for
+  as long as the browser keeps them. It needs images let go once a drawing no
+  longer names them, as the native canvases do.
 - **The map of meaning is not tuned on a real collection.** Owners:
   `server/internal/meaning/regions.go` (`topGain`, `childGain`) and
   `names.go` (`mostInside`, `rareOutside`, `minScore`, `minMargin`,

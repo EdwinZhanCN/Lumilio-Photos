@@ -229,6 +229,23 @@ const openMap = async (map: object, options: Options = {}, network: Record<strin
   return app;
 };
 
+test("the map renews the media token its pictures need", async () => {
+  let given = 0;
+  const app = await openMap(
+    meaningMap(),
+    {},
+    {
+      // Each is over by the time it comes, so whoever needs one asks again.
+      [`GET ${base}/api/v1/auth/media-token`]: () => ({ body: { token: `mt${++given}`, expires_at: "2020-01-01T00:00:00Z" } }),
+    },
+  );
+  await app.waitFor("label:Lumi Intelligence");
+  const before = given;
+  await app.press("label:Lumi Intelligence");
+  await app.waitFor("id:lumen-map");
+  expect(given).toBe(before + 1);
+});
+
 test("a hand, the wheel and the buttons move the map, and a press opens what is under it", async () => {
   const app = await openMap(meaningMap());
   await app.press("label:Lumi Intelligence");

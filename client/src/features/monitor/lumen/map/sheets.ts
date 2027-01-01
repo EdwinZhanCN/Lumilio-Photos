@@ -57,3 +57,74 @@ export class Sheets {
     return rows.map((row) => this.points.ids[row]!);
   }
 }
+
+/** Sheets kept in a drawing at most, each a megabyte of memory, and asked for at once. */
+const MAX_SHEETS = 64;
+const AT_ONCE = 4;
+
+/**
+ * The sheets a map is drawn from. One is drawn from only once it is loaded: a
+ * canvas does not ask again for an image that failed.
+ */
+export class Shelf {
+  /** The addresses of those wanted that are loaded, and of all that ever were: another one would only be loaded again. */
+  readonly #ready = new Map<number, string>();
+  readonly #known = new Map<number, string>();
+  readonly #loading = new Set<number>();
+  #wanted: number[] = [];
+  #address: ((ids: string[]) => string) | null = null;
+
+  /** `came` is called when a sheet can be drawn from. */
+  constructor(
+    readonly sheets: Sheets,
+    private readonly load: (address: string) => Promise<void>,
+    private readonly came: () => void,
+  ) {}
+
+  /** Asks for the sheets of `rows`, the first ones first, and lets go of the others; without `address` none that is new. */
+  want(rows: Iterable<number>, address: ((ids: string[]) => string) | null): void {
+    const wanted = new Set<number>();
+    for (const row of rows) {
+      if (wanted.size === MAX_SHEETS) break;
+      const sheet = this.sheets.sheet(row);
+      if (sheet >= 0) wanted.add(sheet);
+    }
+    for (const sheet of this.#ready.keys()) if (!wanted.has(sheet)) this.#ready.delete(sheet);
+    this.#wanted = [...wanted].filter((sheet) => !this.#ready.has(sheet));
+    this.#address = address;
+    this.#next();
+  }
+  /** The address of a row's sheet; undefined until it is loaded. */
+  of(row: number): string | undefined {
+    return this.#ready.get(this.sheets.sheet(row));
+  }
+  #next(): void {
+    for (const sheet of this.#wanted) {
+      if (this.#loading.size >= AT_ONCE) return;
+      if (!this.#loading.has(sheet)) this.#ask(sheet);
+    }
+  }
+  #ask(sheet: number): void {
+    const known = this.#known.get(sheet);
+    const address = known ?? this.#address?.(this.sheets.ids(sheet));
+    if (!address) return;
+    this.#loading.add(sheet);
+    const done = (loaded: boolean) => {
+      this.#loading.delete(sheet);
+      if (loaded) this.#known.set(sheet, address);
+      else this.#known.delete(sheet);
+      const wanted = this.#wanted.includes(sheet);
+      // One whose old address no longer answers is asked for at a new one; any other waits for the next drawing.
+      if (loaded || !known) this.#wanted = this.#wanted.filter((other) => other !== sheet);
+      if (loaded && wanted) {
+        this.#ready.set(sheet, address);
+        this.came();
+      }
+      this.#next();
+    };
+    this.load(address).then(
+      () => done(true),
+      () => done(false),
+    );
+  }
+}
