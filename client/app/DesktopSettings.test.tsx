@@ -33,6 +33,8 @@ interface Options {
   routes?: Routes;
   settings?: Settings;
   platform?: "macos" | "windows";
+  /** Whether the system's firewall lets others through, as the user answers it. */
+  allowsLan?: () => boolean | Promise<boolean>;
   /** Lumi on this computer; not installed by default. */
   lumi?: Record<string, unknown>;
 }
@@ -78,6 +80,7 @@ async function openApp(options: Options = {}) {
             const ports = options.ports ?? [6680];
             return ports[Math.min(starts.length, ports.length) - 1];
           },
+          "LocalServer.allowLan": async () => options.allowsLan?.() ?? true,
           "LocalServer.stop": async () => {
             stops.count++;
             running = null;
@@ -91,7 +94,7 @@ async function openApp(options: Options = {}) {
         "lumilio-auth": auth.module,
       },
     });
-    return { app, starts, ended, stops };
+    return { app, starts, ended, stops, crash: () => void (running = null) };
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
     throw error;
@@ -121,6 +124,73 @@ test("sharing on the local network restarts the Server and shows its address", a
   await app.press("label:Share on the local network");
   await app.waitFor("text:http://192.168.1.5:6680", { state: "gone" });
   expect(starts.at(-1)).toEqual({ lan: false, lumenNodes: [] });
+});
+
+test("without the permission for the firewall the Server stays as it is, and says why", async () => {
+  const answers = [false, "netsh ended with 1", true];
+  let asked = 0;
+  const opened = await openSettings({
+    platform: "windows",
+    allowsLan: () => {
+      asked++;
+      const answer = answers.shift();
+      if (typeof answer === "string") throw new Error(answer);
+      return answer!;
+    },
+  });
+  if (!opened) return;
+  const { app, starts } = opened;
+  expect(app.texts().join(" ")).toContain("Windows asks once for an administrator");
+  await app.press("label:Share on the local network");
+  await app.waitFor("text:This Server is not shared");
+  expect(app.texts().join(" ")).toContain("choose Yes when Windows asks");
+  await app.press("label:Share on the local network");
+  await app.waitFor("text:/netsh ended with 1/");
+  expect(starts).toHaveLength(1);
+  await app.press("label:Share on the local network");
+  await app.waitFor("text:http://192.168.1.5:6680");
+  expect(app.count("text:This Server is not shared")).toBe(0);
+  expect(starts.slice(1)).toEqual([{ lan: true, lumenNodes: [] }]);
+  // Nothing is asked to end it.
+  await app.press("label:Share on the local network");
+  await app.waitFor("text:http://192.168.1.5:6680", { state: "gone" });
+  expect(starts.at(-1)).toEqual({ lan: false, lumenNodes: [] });
+  expect(asked).toBe(3);
+});
+
+test("the Server runs as before while Windows asks", async () => {
+  let answer: (allowed: boolean) => void = () => {};
+  const answered = new Promise<boolean>((resolve) => (answer = resolve));
+  let ask = () => {};
+  const asked = new Promise<void>((resolve) => (ask = resolve));
+  const opened = await openSettings({ platform: "windows", allowsLan: () => (ask(), answered) });
+  if (!opened) return;
+  const { app, starts } = opened;
+  const pressed = app.press("label:Share on the local network");
+  await asked;
+  expect(app.texts()).toContain("The Server is running");
+  for (const control of ["Share on the local network", "Choose Folder…", "Restart"]) expect(app.enabled(`label:${control}`)).toBe(false);
+  answer(true);
+  await pressed;
+  await app.waitFor("text:http://192.168.1.5:6680");
+  expect(starts).toHaveLength(2);
+});
+
+test("a Server that ends while Windows asks is started again as it was", async () => {
+  let opened: Awaited<ReturnType<typeof openSettings>> = null;
+  opened = await openSettings({
+    platform: "windows",
+    allowsLan: () => {
+      opened!.crash();
+      return false;
+    },
+  });
+  if (!opened) return;
+  const { app, starts } = opened;
+  await app.press("label:Share on the local network");
+  await app.waitFor("text:This Server is not shared");
+  await app.waitFor("text:The Server is running");
+  expect(starts.slice(1)).toEqual([{ lan: false, lumenNodes: [] }]);
 });
 
 test("Shared links says who can open them", async () => {

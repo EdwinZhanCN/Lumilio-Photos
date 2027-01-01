@@ -14,9 +14,23 @@ import { QrCode } from "../../../components/QrCode";
 import { PageActive } from "../../../lib/pageActive";
 import { repeat } from "../../../lib/repeat";
 import { toast } from "../../../lib/toast";
-import { revealServerLogs } from "../../../platform/desktop";
+import { revealServerLogs, windowsFirewall } from "../../../platform/desktop";
 import { user } from "../../auth";
-import { changeable, changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, readLocalServer, refused, startFailureReason } from "../../connection";
+import {
+  asksFirewall,
+  changeable,
+  changeLocalServer,
+  changing,
+  chooseDefaultLocation,
+  choosing,
+  connection,
+  localServer,
+  lumiNode,
+  notShared,
+  readLocalServer,
+  refused,
+  startFailureReason,
+} from "../../connection";
 import { LumiSection } from "./LumiSection";
 
 /** The address in the local network changes with the network. */
@@ -52,6 +66,7 @@ function LocalServerSections() {
   const address = signal<string | null>(null);
   const addressError = signal("");
   const busy = () => !changeable();
+  const restarting = () => changing() && !asksFirewall();
   repeat(() => LOOK_AGAIN_MS, readLocalServer, PageActive());
 
   function share(lan: boolean) {
@@ -85,10 +100,17 @@ function LocalServerSections() {
         <Group>
           <Row
             name={lanLabel()}
-            description={t("desktop.settings.network.hint")}
+            description={windowsFirewall ? `${t("desktop.settings.network.hint")} ${t("desktop.settings.network.asks")}` : t("desktop.settings.network.hint")}
             action={<Switch hideLabel label={lanLabel()} checked={settings()?.lan ?? false} disabled={busy() || !settings()} onChange={share} />}
           />
         </Group>
+        <If when={notShared()}>
+          {(why) => (
+            <Alert tone="warning" title={t("desktop.settings.network.notShared")}>
+              {why().detail ? t("desktop.settings.network.failed", { detail: why().detail! }) : t("desktop.settings.network.declined")}
+            </Alert>
+          )}
+        </If>
         <If when={settings()?.lan && !changing() && localServer()?.storage}>
           <If when={localServer()?.shared} else={<Alert tone="warning">{t("desktop.settings.network.offline")}</Alert>}>
             {(url) => (
@@ -99,6 +121,9 @@ function LocalServerSections() {
                     <Text class="font-mono text-sm text-fg">{url()}</Text>
                   </View>
                   <Text class="text-xs text-fg-muted">{t("desktop.settings.network.open")}</Text>
+                  <If when={windowsFirewall}>
+                    <Text class="text-xs text-fg-muted">{t("desktop.settings.network.private")}</Text>
+                  </If>
                 </View>
               </View>
             )}
@@ -141,8 +166,8 @@ function LocalServerSections() {
       <Section label={t("desktop.settings.status.title")} description={t("desktop.settings.status.description")}>
         <Group>
           <Row
-            name={changing() ? t("connection.starting") : localServer()?.storage ? t("desktop.settings.status.running") : t("desktop.settings.status.stopped")}
-            action={<Button size="sm" label={t("desktop.settings.status.restart")} pending={changing()} disabled={busy()} onPress={() => void changeLocalServer({})} />}
+            name={restarting() ? t("connection.starting") : localServer()?.storage ? t("desktop.settings.status.running") : t("desktop.settings.status.stopped")}
+            action={<Button size="sm" label={t("desktop.settings.status.restart")} pending={restarting()} disabled={busy()} onPress={() => void changeLocalServer({})} />}
           />
           <Row
             name={t("desktop.settings.status.logs")}

@@ -6,7 +6,7 @@ mod lumi;
 
 use discovery::Discovery;
 use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
-use server_process::{Awake, Config, Host, Server, lan_address};
+use server_process::{Awake, Config, Host, Refusal, Server, allow_lan, lan_address};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -110,6 +110,18 @@ impl LocalServer {
         })
         .await
         .map_err(|error| error.to_string())?
+    }
+
+    /// Makes sure that this computer's firewall lets the local network reach the
+    /// server; false when the user declines what the system asks for that.
+    pub async fn allow_lan() -> Result<bool, String> {
+        blocking(|| match allow_lan(&package()?.program()) {
+            Ok(()) => Ok(true),
+            Err(Refusal::Declined) => Ok(false),
+            Err(refusal) => Err(refusal.to_string()),
+        })
+        .await
+        .map_err(text)?
     }
 
     /// Stops the server, a starting one included. Resolves once it has
@@ -319,11 +331,19 @@ impl Package {
         let tools = if cfg!(target_os = "macos") { ["Helpers", "Resources/exiftool"].map(|dir| contents.join(dir)).into() } else { vec![] };
         Some(Self { server: around.into(), tools, libraries: contents.join("Resources") })
     }
+
+    fn program(&self) -> PathBuf {
+        self.server.join(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX))
+    }
+}
+
+fn package() -> Result<Package, String> {
+    let app = std::env::current_exe().map_err(text)?;
+    Package::of(&app).ok_or_else(|| "no directory of the app".into())
 }
 
 fn config(settings: LocalServerSettings) -> Result<Config, String> {
-    let app = std::env::current_exe().map_err(|error| error.to_string())?;
-    let package = Package::of(&app).ok_or("no directory of the app")?;
+    let package = package()?;
     let data = data_dir()?;
     let user = std::env::home_dir().ok_or("no home directory")?;
     let mut lumen_nodes = settings.lumen_nodes;
@@ -331,7 +351,7 @@ fn config(settings: LocalServerSettings) -> Result<Config, String> {
         lumen_nodes.push(::lumi::APART_ADDR.into());
     }
     Ok(Config {
-        program: package.server.join(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
+        program: package.program(),
         home: home()?,
         storage: settings.storage.map_or_else(|| storage(&data, &user), PathBuf::from),
         lan: settings.lan,
