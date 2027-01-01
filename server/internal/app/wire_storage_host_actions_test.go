@@ -315,7 +315,11 @@ func TestStorageHostActionsRunOverTheHostInterface(t *testing.T) {
 	if task.Kind != "authorize_storage_location" || task.Actor != "ann" || task.Name != "Archive" {
 		t.Errorf("task %+v", task)
 	}
-	folder := filepath.Join(t.TempDir(), "photos")
+	parent, err := filepath.EvalSymlinks(t.TempDir()) // macOS: /var is a link
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(parent, "photos")
 	if err := os.MkdirAll(filepath.Join(folder, "kept"), 0o755); err != nil {
 		t.Fatal(err)
 	}
