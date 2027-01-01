@@ -313,16 +313,18 @@ tasks:
       # nsh wrote its installer's script for the app without the server. An
       # update takes away the libraries the last version brought. An app that
       # shares its server runs on without a window, and the uninstaller cannot
-      # delete what runs. The shell itself writes the text: MSYS2's programs read
-      # backslashes in their arguments differently, and cannot append to a file
-      # that Task opened.
+      # delete what runs. Only the server ends with its children: the app's can
+      # be a browser or a mail program that it opened a link in. The shell itself
+      # writes the text: MSYS2's programs read backslashes in their arguments
+      # differently, and cannot append to a file that Task opened.
       - |
         {
           echo
           echo '[InstallDelete]'
           echo 'Type: filesandordirs; Name: "{app}\lumilio-server"'
           echo '[UninstallRun]'
-          echo 'Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ""{{.NAME}}.exe"""; Flags: runhidden; RunOnceId: "EndApp"'
+          echo 'Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ""{{.NAME}}.exe"""; Flags: runhidden; RunOnceId: "EndApp"'
+          echo 'Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM lumilio-server.exe"; Flags: runhidden; RunOnceId: "EndServer"'
         } >> "{{.OUT}}/{{.NAME}}.iss"
       - rm -f "{{.OUT}}/{{.NAME}}.zip" "{{.OUT}}/{{.NAME}}-setup.exe"
       - iscc /Q "/O$(cygpath -w "{{.OUT}}")" "$(cygpath -w "{{.OUT}}/{{.NAME}}.iss")"
