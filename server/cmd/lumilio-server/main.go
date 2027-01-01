@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -40,20 +41,59 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprint(stderr, app.DescribeStartupFailure(fmt.Errorf("load server configuration: %w", err)))
 		return 1
 	}
+	// The token comes before the signals: until the host has sent it, a signal
+	// ends the process as it ends any other.
+	in := bufio.NewReader(stdin)
+	hostToken := ""
+	if opts.hostTokenStdin {
+		if hostToken, err = readHostToken(in); err != nil {
+			_, _ = fmt.Fprint(stderr, app.DescribeStartupFailure(fmt.Errorf("read the host's token: %w", err)))
+			return 1
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), hostfs.TerminationSignals()...)
 	defer stop()
 	if opts.exitOnStdinClose {
 		var cancel context.CancelFunc
-		ctx, cancel = untilClosed(ctx, stdin)
+		ctx, cancel = untilClosed(ctx, in)
 		defer cancel()
 	}
-	if err := app.Run(ctx, cfg, app.Options{Console: stdout}); err != nil {
+	if err := app.Run(ctx, cfg, app.Options{Console: stdout, HostToken: hostToken}); err != nil {
 		// The server owns the classification and the operator guidance; this
 		// host only prints it.
 		_, _ = fmt.Fprint(stderr, app.DescribeStartupFailure(err))
 		return 1
 	}
 	return 0
+}
+
+// The bounds of a host's token.
+const (
+	minHostToken = 32
+	maxHostToken = 512
+)
+
+// readHostToken reads the first line of r, the token of the process that
+// started the server: 32 to 512 visible ASCII characters.
+func readHostToken(r *bufio.Reader) (string, error) {
+	var token []byte
+	for {
+		c, err := r.ReadByte()
+		switch {
+		case err != nil:
+			return "", fmt.Errorf("standard input ended before the end of its first line: %w", err)
+		case c == '\n':
+			if len(token) < minHostToken {
+				return "", fmt.Errorf("it is shorter than %d characters", minHostToken)
+			}
+			return string(token), nil
+		case c <= ' ' || c > '~':
+			return "", errors.New("it holds a character other than visible ASCII")
+		case len(token) == maxHostToken:
+			return "", fmt.Errorf("it is longer than %d characters", maxHostToken)
+		}
+		token = append(token, c)
+	}
 }
 
 // untilClosed returns a context that also ends when r does. A parent process
@@ -72,6 +112,7 @@ func untilClosed(parent context.Context, r io.Reader) (context.Context, context.
 type cliOptions struct {
 	configPath       string
 	exitOnStdinClose bool
+	hostTokenStdin   bool
 }
 
 // parseCLI reads the server's flags. The old server's operator flags
@@ -83,8 +124,9 @@ func parseCLI(args []string, stderr io.Writer) (cliOptions, error) {
 	flags.SetOutput(stderr)
 	configPath := flags.String("config", "", "path to the complete runtime TOML manifest (required)")
 	exitOnStdinClose := flags.Bool("exit-on-stdin-close", false, "shut down when stdin closes, so the server never outlives the process that started it")
+	hostTokenStdin := flags.Bool("host-token-stdin", false, "read a token from the first line of stdin and serve the host interface (/internal/v1, this computer only) to whoever presents it")
 	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "usage: lumilio-server --config <path> [--exit-on-stdin-close]")
+		_, _ = fmt.Fprintln(stderr, "usage: lumilio-server --config <path> [--exit-on-stdin-close] [--host-token-stdin]")
 	}
 	if err := flags.Parse(args); err != nil {
 		return cliOptions{}, err
@@ -97,5 +139,5 @@ func parseCLI(args []string, stderr io.Writer) (cliOptions, error) {
 		flags.Usage()
 		return cliOptions{}, errors.New("unexpected positional arguments")
 	}
-	return cliOptions{configPath: strings.TrimSpace(*configPath), exitOnStdinClose: *exitOnStdinClose}, nil
+	return cliOptions{configPath: strings.TrimSpace(*configPath), exitOnStdinClose: *exitOnStdinClose, hostTokenStdin: *hostTokenStdin}, nil
 }

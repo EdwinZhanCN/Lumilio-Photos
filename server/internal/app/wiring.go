@@ -210,6 +210,16 @@ func (g *Gen) Register(r httpapi.Registration) {
 	g.registrations = append(g.registrations, registration{unit: g.wiring, register: r})
 }
 
+// HasHost reports whether the process that started the server manages it: it
+// gave a token, so the host interface is served.
+func (g *Gen) HasHost() bool { return g.hostToken != "" }
+
+// RegisterHost adds a unit's routes to the host interface, which is served
+// only when HasHost.
+func (g *Gen) RegisterHost(routes ...httpapi.HostRoute) {
+	g.hostRoutes = append(g.hostRoutes, routes...)
+}
+
 // bound is every registration step 9 hands httpapi.Bind: the health and
 // identity operations of internal/app first, then the units' in wiring order.
 func (g *Gen) bound() []registration {

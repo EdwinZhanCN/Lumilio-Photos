@@ -39,6 +39,10 @@ type Options struct {
 	// random identifiers. A test passes its own.
 	Clock clock.Clock
 	IDs   id.Source
+	// HostToken is the token of the process that started the server, which
+	// presents it on the host interface (httpapi.HostInterface); empty when no
+	// such process manages the server, and then there is no such interface.
+	HostToken string
 	// Ready is called after every generation's step 9, with where it listens.
 	Ready func(Info)
 
@@ -238,6 +242,7 @@ func (p *process) generations(ctx context.Context) error {
 // the next one.
 func (p *process) generation(ctx context.Context, postRestore, applied bool) (restart, completed bool, err error) {
 	g := p.newGen(ctx, postRestore)
+	g.hostToken = p.opts.HostToken
 	startErr := g.start(p.opts)
 	var serveErr error
 	if startErr == nil {

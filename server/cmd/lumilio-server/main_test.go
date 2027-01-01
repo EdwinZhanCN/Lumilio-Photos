@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"io"
@@ -40,9 +41,29 @@ func TestParseCLILifeline(t *testing.T) {
 	}{
 		{[]string{"--config", "a"}, cliOptions{configPath: "a"}},
 		{[]string{"--config", "a", "--exit-on-stdin-close"}, cliOptions{configPath: "a", exitOnStdinClose: true}},
+		{[]string{"--config", "a", "--host-token-stdin"}, cliOptions{configPath: "a", hostTokenStdin: true}},
 	} {
 		if got, err := parseCLI(c.args, io.Discard); err != nil || got != c.want {
 			t.Errorf("%v: %+v, %v", c.args, got, err)
+		}
+	}
+}
+
+func TestReadHostToken(t *testing.T) {
+	token := strings.Repeat("a", 32)
+	r := bufio.NewReader(strings.NewReader(token + "\nrest"))
+	if got, err := readHostToken(r); err != nil || got != token {
+		t.Errorf("token = %q, %v", got, err)
+	}
+	if rest, err := io.ReadAll(r); err != nil || string(rest) != "rest" {
+		t.Errorf("after the line: %q, %v", rest, err)
+	}
+	for name, in := range map[string]string{
+		"empty": "", "no end of line": token, "short": token[1:] + "\n", "blank": "\n",
+		"space": token + " \n", "carriage return": token + "\r\n", "long": strings.Repeat("a", 513) + "\n",
+	} {
+		if got, err := readHostToken(bufio.NewReader(strings.NewReader(in))); err == nil {
+			t.Errorf("%s: read %q", name, got)
 		}
 	}
 }
