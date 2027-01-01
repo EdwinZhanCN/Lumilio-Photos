@@ -10,6 +10,7 @@ import { Checkbox, RadioList } from "lumilio-ui/controls";
 import { DefinitionList } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
+import { chooseDefaultLocation, refused, connection, startFailureReason } from "../../connection";
 import { localizeAPIProblem, localizeProblemType } from "../../../lib/problem";
 import { repositoryNameErrorMessage, STORAGE_STRATEGIES, storageRiskLabel, strategyDescription, strategyLabel, validateRepositoryName, type StorageStrategy } from "../../repositories";
 import { adoptPrimary, createPrimary, loadPrimaryTarget, reviewChanged, type PrimaryReview, type PrimaryTarget } from "../bootstrap/flow";
@@ -116,6 +117,27 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
 
   // First-run screens carry 40 px controls; the later gate is an ordinary surface.
   const size = () => (props.variant === "bootstrap" ? "lg" : "md");
+
+  // The desktop app of the Server's own computer chooses the folder here.
+  const atServer = () => connection()?.local === true;
+  async function chooseElsewhere() {
+    if (pending()) return;
+    pending.set(true);
+    error.set("");
+    try {
+      if (await chooseDefaultLocation()) await refresh();
+      else if (refused()) error.set(startFailureReason(refused()!) ?? refused()!);
+    } catch (failure) {
+      error.set(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      pending.set(false);
+    }
+  }
+  const chooseFolder = () => (
+    <View class="flex-row">
+      <Button variant="secondary" size={size()} leadingIcon="lucide/folder-open" label={t("auth.primarySetup.chooseFolder")} disabled={pending()} onPress={() => void chooseElsewhere()} />
+    </View>
+  );
   const checkAgain = () => (
     <View class="flex-row">
       <Button variant="secondary" size={size()} leadingIcon="lucide/refresh-cw" label={t("auth.storageRecovery.checkAgain")} onPress={() => void refresh()} />
@@ -126,7 +148,10 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
       <Text role="header" accessibilityLevel={2} class="text-sm font-medium text-fg">
         {t("auth.primarySetup.freshElsewhere.title")}
       </Text>
-      <Text class="text-sm text-fg-muted">{target()?.native_host ? t("auth.primarySetup.freshElsewhere.desktop") : t("auth.primarySetup.freshElsewhere.server")}</Text>
+      <Text class="text-sm text-fg-muted">
+        {atServer() ? t("auth.primarySetup.freshElsewhere.here") : target()?.native_host ? t("auth.primarySetup.freshElsewhere.desktop") : t("auth.primarySetup.freshElsewhere.server")}
+      </Text>
+      {atServer() ? chooseFolder() : null}
     </View>
   );
   const riskConfirmation = () =>
@@ -149,6 +174,7 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
 
   return (
     <View class="gap-4">
+      {error() ? <Alert tone="danger">{error()}</Alert> : null}
       {loading() && !target() ? (
         <Text class="py-6 text-sm text-fg-muted">{t("auth.primaryRepository.loading")}</Text>
       ) : loadFailed() || !target() ? (
@@ -175,7 +201,6 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
         </View>
       ) : canAdopt() ? (
         <View class="gap-4">
-          {error() ? <Alert tone="danger">{error()}</Alert> : null}
           <Alert tone="neutral" title={t("auth.primarySetup.adopt.title")}>
             {t("auth.primarySetup.adopt.body", { name: review()!.existing!.name || t("auth.primarySetup.adopt.unnamed") })}
           </Alert>
@@ -226,7 +251,6 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
         </View>
       ) : (
         <View class="gap-4">
-          {error() ? <Alert tone="danger">{error()}</Alert> : null}
           <Field
             size={size()}
             required
@@ -239,7 +263,8 @@ export function PrimarySetupPanel(props: { variant: "bootstrap" | "gate"; onComp
           />
           <View class="gap-1">
             <DefinitionList labelWidth={176} items={[{ label: t("auth.primaryRepository.storageLocation"), value: mono(target()!.default_storage?.path ?? "") }]} />
-            <Text class="text-xs text-fg-muted">{t("auth.primaryRepository.storageLocationHint")}</Text>
+            <Text class="text-xs text-fg-muted">{atServer() ? t("auth.primaryRepository.storageLocationHintHere") : t("auth.primaryRepository.storageLocationHint")}</Text>
+            {atServer() ? chooseFolder() : null}
           </View>
           <RadioList
             label={t("manage.repositories.storageStrategy.label")}

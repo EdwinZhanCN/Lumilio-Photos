@@ -14,6 +14,10 @@ session in `lib/session` belongs to one Server for the life of the process.
 until it is settled. [asking](./server.ts) is set while the system seems to ask the
 user whether the app may read the kept sign-in.
 
+What the user set for this computer's own Server ([localSettings](./localSettings.ts): its
+Default Storage Location, whether the local network reaches it, a Lumi node)
+is a preference too, given to the Server at each start.
+
 ## Flows
 
 ```mermaid
@@ -25,6 +29,8 @@ flowchart LR
   openConnection --> connect
   ConnectionGate --> chooseServer
   chooseServer --> restart
+  chooseDefaultLocation --> changeLocalServer
+  changeLocalServer --> restartLocalServer
 ```
 
 ## Data
@@ -36,6 +42,13 @@ the system asks them, and points the session at the Server with
 [connect](../../lib/session.ts). A system that refuses is a trouble to try again. The
 session asks what answers again before each refresh. A typed address, read by
 [originOf](./server.ts), is asked the same before it is kept.
+
+[changeLocalServer](./local.ts) restarts this computer's Server in place, so the
+session goes on. A setting the Server does not start with is taken back, and
+[startFailureReason](./localSettings.ts) says why in the user's words. None can be made
+while the app sends or saves files ([changeable](./local.ts)), which a restart
+would end. A Server that does not start because of its folder takes another
+with [startElsewhere](./server.ts).
 
 [judge](./identity.ts) compares contract versions: a Server that no longer serves
 this client's, or whose major is older, is refused with the side to update;

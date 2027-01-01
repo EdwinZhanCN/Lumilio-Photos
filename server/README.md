@@ -40,7 +40,7 @@ needs `exiftool`, `ffmpeg` and `ffprobe` (paths set in the manifest's `[tools]`)
 The server reads one TOML manifest and nothing else: no environment variables, no defaults, no file search.
 
 ```sh
-# write a manifest from a profile: dev, desktop-local, docker-http or docker-caddy
+# write a manifest from a profile: dev, desktop-local, desktop-lan-http, docker-http or docker-caddy
 bin/lumilio-server config init --profile dev --state-dir ../state --storage-dir ../storage --output server.toml
 
 bin/lumilio-server config validate --config server.toml
@@ -83,15 +83,15 @@ the request-facing host and scheme in standard headers; `server.proxy.trusted_ci
 those headers are ignored, and the server logs a warning, once per peer, that names the peer and the fix (`config init
 --trusted-proxy <cidr>`); a sign-in refused because of it says the same in its log line.
 
-| Profile | `config init` | Shape |
-| --- | --- | --- |
-| `dev` | yes | development behind `tools/devproxy`, API on `127.0.0.1:6680` |
-| `docker-http` | yes | container, HTTP on `:6680` (`--listen` and `--trusted-proxy` adjust it) |
-| `docker-caddy` | yes | container behind a same-host Caddy that terminates HTTPS; the server listens on loopback |
-| `desktop-local` | yes | the desktop app's child process, loopback only; needs `--state-dir` and `--storage-dir`, and `--listen` picks another loopback port |
-| `desktop-lan-http` | no | a desktop host, reachable on the LAN over HTTP |
+| Profile | Shape |
+| --- | --- |
+| `dev` | development behind `tools/devproxy`, API on `127.0.0.1:6680` |
+| `docker-http` | container, HTTP on `:6680` (`--listen` and `--trusted-proxy` adjust it) |
+| `docker-caddy` | container behind a same-host Caddy that terminates HTTPS; the server listens on loopback |
+| `desktop-local` | the desktop app's child process, loopback only; needs `--state-dir` and `--storage-dir`, and `--listen` picks another loopback port |
+| `desktop-lan-http` | the same, reachable on the local network over HTTP |
 
-`--hardware-accel` replaces `transcode.hardware_accel` for any of them; `none` encodes video on the CPU.
+`--lumen-node host:port` adds a Lumi node that discovery does not find to any of them, and `--hardware-accel` replaces `transcode.hardware_accel`; `none` encodes video on the CPU.
 
 ## Layout
 

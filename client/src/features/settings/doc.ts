@@ -2,13 +2,16 @@
  * # Settings
  *
  * Settings owns the Settings sections: Account, Appearance, Storage (from
- * Repositories), Processing (from Monitor), AI, Cloud import, Users, Server and
- * About.
+ * Repositories), Processing (from Monitor), AI, Cloud import, Users, Server,
+ * Desktop app and About.
  *
  * ## State
  *
  * Each section loads its facts and keeps a draft; Save sends the draft and
  * reloads. Appearance and the health check interval are local preferences.
+ * {@link DesktopSection}, which the desktop app alone loads, sets what
+ * {@link changeLocalServer} keeps for this computer's Server; each change
+ * applies at once.
  *
  * ## Flows
  *
@@ -17,6 +20,7 @@
  *   AccountSection --> PasskeysDialog
  *   AISection --> toServerDraft
  *   ServerSection --> BackupSection
+ *   DesktopSection --> changeLocalServer
  *   CloudSection --> Providers["Cloud providers"]
  *   UsersSection --> Users["User directory"]
  * ```
@@ -34,7 +38,9 @@ import type { AccountSection } from "./account/AccountSection";
 import type { PasskeysDialog } from "./account/PasskeysDialog";
 import type { AISection } from "./ai/AISection";
 import type { buildPayload, toServerDraft } from "./ai/aiDraft";
+import type { changeLocalServer } from "../connection";
 import type { CloudSection } from "./cloud/CloudSection";
+import type { DesktopSection } from "./desktop/DesktopSection";
 import type { BackupSection } from "./server/BackupSection";
 import type { ServerSection } from "./server/ServerSection";
 import type { listBackups, restoreBackup } from "./server/backups";

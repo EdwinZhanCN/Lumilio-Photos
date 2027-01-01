@@ -479,3 +479,99 @@ func TestBootstrapRefusesAFreshDefaultOverAPrimary(t *testing.T) {
 		t.Fatalf("the default changed: %+v", def)
 	}
 }
+
+// Before there is a Primary the default follows storage.path to any folder: back
+// to one it was at, and to the root of a library from before, each with the
+// identity its marker carries.
+func TestBootstrapReplacesAnUnusedDefaultByAMarkedFolder(t *testing.T) {
+	w := buildWorld(t, false)
+	first := w.root
+	at := func(dir string, want id.ID) id.ID {
+		t.Helper()
+		w.defaultPath = dir
+		w.restart()
+		if err := w.start(); err != nil {
+			t.Fatalf("start at %s: %v", dir, err)
+		}
+		def, err := catalogtest.Read(t, w.d, storagestore.Locations{}.Default())
+		if err != nil || !def.Found || def.Location.Path != dir || (!want.IsZero() && def.Location.ID != want) {
+			t.Fatalf("default %+v %v", def, err)
+		}
+		if rd := w.fs.Lifecycle.ReadRootMarker(dir); rd.State != repofs.MarkerValid || rd.Marker.ID() != def.Location.ID {
+			t.Fatalf("root marker %s", rd.State)
+		}
+		return def.Location.ID
+	}
+	folder := func() string {
+		dir := tempDir(t)
+		if err := os.Chmod(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	at(folder(), id.ID{})
+	at(first, w.loc)
+
+	library, lid := folder(), id.Nth(7001)
+	rm, err := repofs.NewRootMarker(lid, "My library", epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.fs.Lifecycle.WriteRootMarker(library, rm); err != nil {
+		t.Fatal(err)
+	}
+	w.looseTree(filepath.Join(library, "primary"), id.Nth(7002), "Primary")
+	at(library, lid)
+	if got := w.location(lid).Name; got != "My library" {
+		t.Fatalf("name %q", got)
+	}
+}
+
+// A marked folder is refused while something uses the default, when its
+// Location is registered already, and when it is a Repository.
+func TestBootstrapRefusesAMarkedFolder(t *testing.T) {
+	cases := map[string]struct {
+		primary bool
+		folder  func(w *world) string
+		want    []error
+	}{
+		"over a Primary": {true, func(w *world) string {
+			dir := tempDir(t)
+			rm, err := repofs.NewRootMarker(id.Nth(7001), "Other", epoch)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := w.fs.Lifecycle.WriteRootMarker(dir, rm); err != nil {
+				t.Fatal(err)
+			}
+			return dir
+		}, []error{ops.ErrDefaultMigrationRejected, storage.ErrPrimaryRepositoryExists}},
+		"a registered Location": {false, func(w *world) string { return w.addExternal(id.Nth(3001), "Elsewhere") },
+			[]error{ops.ErrDefaultMigrationRejected, storage.ErrStorageLocationExists}},
+		"a Repository": {false, func(w *world) string {
+			dir := filepath.Join(tempDir(t), "primary")
+			w.looseTree(dir, id.Nth(7002), "Primary")
+			return dir
+		}, []error{ops.ErrDefaultUnavailable}},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			w := buildWorld(t, c.primary)
+			w.defaultPath = c.folder(w)
+			w.restart()
+			before := len(w.operations())
+			err := w.start()
+			for _, want := range c.want {
+				if !errors.Is(err, want) {
+					t.Fatalf("start: %v, want %v", err, want)
+				}
+			}
+			if n := len(w.operations()); n != before {
+				t.Fatalf("journal rows %d, were %d", n, before)
+			}
+			if def, _ := catalogtest.Read(t, w.d, storagestore.Locations{}.Default()); !def.Found || def.Location.ID != w.loc || def.Location.Path != w.root {
+				t.Fatalf("the default changed: %+v", def)
+			}
+		})
+	}
+}

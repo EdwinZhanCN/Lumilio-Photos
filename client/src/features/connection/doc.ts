@@ -14,6 +14,10 @@
  * until it is settled. {@link asking} is set while the system seems to ask the
  * user whether the app may read the kept sign-in.
  *
+ * What the user set for this computer's own Server ({@link localSettings}: its
+ * Default Storage Location, whether the local network reaches it, a Lumi node)
+ * is a preference too, given to the Server at each start.
+ *
  * ## Flows
  *
  * ```mermaid
@@ -25,6 +29,8 @@
  *   openConnection --> connect
  *   ConnectionGate --> chooseServer
  *   chooseServer --> restart
+ *   chooseDefaultLocation --> changeLocalServer
+ *   changeLocalServer --> restartLocalServer
  * ```
  *
  * ## Data
@@ -37,6 +43,13 @@
  * session asks what answers again before each refresh. A typed address, read by
  * {@link originOf}, is asked the same before it is kept.
  *
+ * {@link changeLocalServer} restarts this computer's Server in place, so the
+ * session goes on. A setting the Server does not start with is taken back, and
+ * {@link startFailureReason} says why in the user's words. None can be made
+ * while the app sends or saves files ({@link changeable}), which a restart
+ * would end. A Server that does not start because of its folder takes another
+ * with {@link startElsewhere}.
+ *
  * {@link judge} compares contract versions: a Server that no longer serves
  * this client's, or whose major is older, is refused with the side to update;
  * an older minor works and is mentioned once.
@@ -45,9 +58,11 @@
  */
 import type { connect } from "../../lib/session";
 import type { openAuth } from "../../platform/auth";
-import type { startLocalServer } from "../../platform/desktop";
+import type { restartLocalServer, startLocalServer } from "../../platform/desktop";
 import type { ConnectionGate } from "./ConnectionGate";
 import type { identify, judge } from "./identity";
-import type { asking, chooseServer, connection, openConnection, originOf, trouble } from "./server";
+import type { changeable, changeLocalServer, chooseDefaultLocation } from "./local";
+import type { localSettings, startFailureReason } from "./localSettings";
+import type { asking, chooseServer, connection, openConnection, originOf, startElsewhere, trouble } from "./server";
 
 export {};

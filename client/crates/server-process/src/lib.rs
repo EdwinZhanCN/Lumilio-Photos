@@ -11,7 +11,7 @@ use host::Token;
 use std::{
     fmt, fs,
     io::{self, Read, Write},
-    net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, UdpSocket},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::atomic::{AtomicBool, Ordering},
@@ -41,6 +41,10 @@ pub struct Config {
     pub home: PathBuf,
     /// The Default Storage Location: originals.
     pub storage: PathBuf,
+    /// Whether the local network reaches the server, too.
+    pub lan: bool,
+    /// Lumi nodes (`host:port`) the server does not find by itself.
+    pub lumen_nodes: Vec<String>,
     /// Directories searched for exiftool, ffmpeg and ffprobe after `PATH`.
     pub tool_dirs: Vec<PathBuf>,
     /// Holds `lib/`, with the libvips modules, when the app carries the
@@ -52,7 +56,7 @@ pub struct Config {
 
 #[derive(Debug)]
 pub enum Error {
-    /// No free loopback port.
+    /// No free port.
     NoPort,
     /// `config init` refused; its message.
     Manifest(String),
@@ -100,7 +104,7 @@ impl Server {
     /// `cancelled` is set.
     pub fn start(config: &Config, cancelled: &AtomicBool) -> Result<Self, Error> {
         fs::create_dir_all(&config.home).map_err(io_error(config.home.display()))?;
-        let port = free_port(DEFAULT_PORT, FALLBACK_PORTS, PORT_RELEASE).ok_or(Error::NoPort)?;
+        let port = free_port(listen_on(config.lan), DEFAULT_PORT, FALLBACK_PORTS, PORT_RELEASE).ok_or(Error::NoPort)?;
         let manifest = config.home.join("server.toml");
         write_manifest(config, port, &manifest)?;
 
@@ -132,7 +136,7 @@ impl Server {
         }
     }
 
-    /// The loopback port the server listens on.
+    /// The port the server listens on.
     pub fn port(&self) -> u16 {
         self.port
     }
@@ -194,17 +198,38 @@ fn program(config: &Config) -> Command {
     command
 }
 
+/// The address the server listens on.
+fn listen_on(lan: bool) -> Ipv4Addr {
+    if lan { Ipv4Addr::UNSPECIFIED } else { Ipv4Addr::LOCALHOST }
+}
+
+/// This computer's address in its local network; `None` while it has none. It
+/// is the one multicast leaves from: a VPN that takes all other traffic leaves
+/// that to the network the computer is in. Nothing is sent.
+pub fn lan_address() -> Option<Ipv4Addr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(224, 0, 0, 251), 5353)).ok()?;
+    match socket.local_addr().ok()?.ip() {
+        IpAddr::V4(ip) if !ip.is_loopback() && !ip.is_unspecified() => Some(ip),
+        _ => None,
+    }
+}
+
 fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Error> {
     let mut command = program(config);
     command
-        .args(["config", "init", "--profile", "desktop-local", "--force", "--listen"])
-        .arg(format!("127.0.0.1:{port}"))
+        .args(["config", "init", "--force", "--profile", if config.lan { "desktop-lan-http" } else { "desktop-local" }])
+        .arg("--listen")
+        .arg(SocketAddr::from((listen_on(config.lan), port)).to_string())
         .arg("--state-dir")
         .arg(config.home.join("state"))
         .arg("--storage-dir")
         .arg(&config.storage)
         .arg("--output")
         .arg(manifest);
+    for node in &config.lumen_nodes {
+        command.args(["--lumen-node", node]);
+    }
     if let Some(accel) = config.hardware_accel {
         command.args(["--hardware-accel", accel]);
     }
@@ -223,12 +248,12 @@ fn search_path(extra: &[PathBuf]) -> std::ffi::OsString {
     std::env::join_paths(dirs).unwrap_or(path)
 }
 
-/// The first port from `first` nothing listens on. `first` gets `patience`
-/// to become free.
-fn free_port(first: u16, more: u16, patience: Duration) -> Option<u16> {
+/// The first port of `address` from `first` nothing listens on. `first` gets
+/// `patience` to become free.
+fn free_port(address: Ipv4Addr, first: u16, more: u16, patience: Duration) -> Option<u16> {
     let deadline = Instant::now() + patience;
     loop {
-        if is_free(first) {
+        if is_free(address, first) {
             return Some(first);
         }
         if Instant::now() >= deadline {
@@ -236,17 +261,17 @@ fn free_port(first: u16, more: u16, patience: Duration) -> Option<u16> {
         }
         sleep(POLL);
     }
-    (first + 1..=first + more).find(|&port| is_free(port))
+    (first + 1..=first + more).find(|&port| is_free(address, port))
 }
 
-/// Whether `localhost:port` reaches nothing and can be listened on. A bind
-/// alone does not tell: macOS lets a loopback listener share the port of one
-/// on every address, and a browser may try IPv6 first.
-fn is_free(port: u16) -> bool {
+/// Whether `localhost:port` reaches nothing and `address` can be listened on.
+/// A bind alone does not tell: macOS lets a loopback listener share the port of
+/// one on every address, and a browser may try IPv6 first.
+fn is_free(address: Ipv4Addr, port: u16) -> bool {
     let answers = |address: SocketAddr| TcpStream::connect_timeout(&address, PROBE).is_ok();
     !answers((Ipv4Addr::LOCALHOST, port).into())
         && !answers((Ipv6Addr::LOCALHOST, port).into())
-        && TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
+        && TcpListener::bind((address, port)).is_ok()
 }
 
 /// Whether the server on `port` answers its readiness route with 200.
@@ -299,7 +324,16 @@ mod tests {
             let program = self.0.join("lumilio-server");
             assert!(Command::new("cp").arg(&script).arg(&program).status().unwrap().success());
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![], vips_home: None, hardware_accel: None }
+            Config {
+                program,
+                home: self.0.join("home"),
+                storage: self.0.join("storage"),
+                lan: false,
+                lumen_nodes: vec![],
+                tool_dirs: vec![],
+                vips_home: None,
+                hardware_accel: None,
+            }
         }
     }
 
@@ -384,13 +418,19 @@ mod tests {
     }
 
     #[test]
-    fn the_manifest_gets_the_accelerator_only_when_one_is_set() {
+    fn the_manifest_gets_what_is_set() {
         let dir = Dir::new();
         let mut config = dir.config("echo \"$*\" >&2; exit 2", "");
-        let refused = |config: &Config| Server::start(config, &GO_ON).err().expect("refused").to_string();
-        assert!(!refused(&config).contains("--hardware-accel"));
+        let asked = |config: &Config| write_manifest(config, 7000, Path::new("m")).unwrap_err().to_string();
+        let plain = asked(&config);
+        assert!(plain.contains(" --profile desktop-local --listen 127.0.0.1:7000 "), "{plain}");
+        assert!(!plain.contains("--hardware-accel") && !plain.contains("--lumen-node"), "{plain}");
+        config.lan = true;
+        config.lumen_nodes = vec!["lumi:50051".into()];
         config.hardware_accel = Some("none");
-        assert!(refused(&config).ends_with(" --hardware-accel none"));
+        let full = asked(&config);
+        assert!(full.contains(" --profile desktop-lan-http --listen 0.0.0.0:7000 "), "{full}");
+        assert!(full.ends_with(" --lumen-node lumi:50051 --hardware-accel none"), "{full}");
     }
 
     #[test]
@@ -406,8 +446,10 @@ mod tests {
     fn a_taken_port_is_passed_over() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let taken = listener.local_addr().unwrap().port();
-        assert!(!is_free(taken));
-        let port = free_port(taken, 20, Duration::ZERO).expect("a free port after it");
+        for address in [Ipv4Addr::LOCALHOST, Ipv4Addr::UNSPECIFIED] {
+            assert!(!is_free(address, taken));
+        }
+        let port = free_port(Ipv4Addr::LOCALHOST, taken, 20, Duration::ZERO).expect("a free port after it");
         assert!(port > taken);
     }
 

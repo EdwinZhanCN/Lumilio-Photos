@@ -11,11 +11,11 @@ import { WindowStrip } from "../../components/page/WindowStrip";
 import { EntryShell } from "../auth/EntryShell";
 import { user } from "../auth/state";
 import { identify, type Mismatch } from "./identity";
-import { asking, chooseServer, chosen, connection, openConnection, originOf, trouble, type Trouble } from "./server";
+import { aboutLocation, startFailureReason } from "./localSettings";
+import { asking, chooseServer, choosing, chosen, connection, openConnection, originOf, startElsewhere, trouble, type Trouble } from "./server";
 
 /** `restart` ends the app, its Server first, and starts it again. */
 export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JSX.Element }) => JSX.Element; restart: () => Promise<void> }) {
-  const choosing = signal(false);
   const use = async (origin: string | null) => {
     await chooseServer(origin);
     await props.restart();
@@ -74,15 +74,15 @@ function Starting() {
 
 function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; onChoose: () => void }) {
   const busy = signal(false);
-  const retry = async () => {
+  const run = async (work: () => Promise<void>) => {
     busy.set(true);
-    await props.onRetry();
+    await work().catch((error: unknown) => console.warn(String(error)));
     busy.set(false);
   };
   const words = (): [title: string, description: string] => {
     switch (props.trouble.kind) {
       case "startFailed":
-        return [t("connection.failed.title"), t("connection.failed.description")];
+        return [t("connection.failed.title"), startFailureReason(props.trouble.detail) ?? t("connection.failed.description")];
       case "signInLocked":
         return [t("connection.signInLocked.title"), t("connection.signInLocked.description")];
       case "unreachable":
@@ -99,7 +99,10 @@ function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; 
     <EntryShell title={words()[0]} description={words()[1]} detail={"origin" in props.trouble ? props.trouble.origin : undefined}>
       <If when={props.trouble.kind === "startFailed" ? props.trouble.detail : null}>{(detail) => <Alert tone="danger">{detail()}</Alert>}</If>
       <View class="gap-2">
-        <Button variant="primary" size="lg" fullWidth disabled={busy()} label={t("common.retry")} onPress={() => void retry()} />
+        <Button variant="primary" size="lg" fullWidth disabled={busy()} label={t("common.retry")} onPress={() => void run(props.onRetry)} />
+        <If when={props.trouble.kind === "startFailed" && aboutLocation(props.trouble.detail)}>
+          <Button fullWidth disabled={busy()} label={t("connection.chooseFolder")} onPress={() => void run(startElsewhere)} />
+        </If>
         <Button variant="ghost" fullWidth label={t("connection.useAnother")} onPress={props.onChoose} />
       </View>
     </EntryShell>
