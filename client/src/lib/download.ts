@@ -90,6 +90,7 @@ async function save(files: ServerFile[], destination: Destination, control: Abor
   const end = progressToast(many ? tn("download.savingFiles", files.length) : t("download.saving", { name }), progress, () => control.abort());
   const paths: string[] = [];
   let failed = 0;
+  let reason: string | undefined;
   for (const [index, file] of files.entries()) {
     if (many) progress.set(t("download.progress", { saved: index, total: files.length }));
     try {
@@ -103,13 +104,14 @@ async function save(files: ServerFile[], destination: Destination, control: Abor
       );
     } catch (error) {
       if (control.signal.aborted) break;
-      console.warn(`${file.name}: ${String(error)}`);
       failed++;
+      // Such as a full disk, in the system's words; a refusal says nothing more.
+      if (!(error instanceof DownloadRefused) && error instanceof Error) reason = error.message;
     }
   }
   end();
   if (paths.length > 0) saySaved(paths);
-  if (failed > 0) toast(many ? tn("download.failedFiles", failed) : t("download.failed", { name }), { tone: "danger" });
+  if (failed > 0) toast(many ? tn("download.failedFiles", failed) : t("download.failed", { name }), { tone: "danger", description: reason });
 }
 
 /** Saves a file; a sign-in that ran out is renewed once, as for the session's own requests. */

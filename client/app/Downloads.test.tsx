@@ -205,7 +205,7 @@ test("Cancel ends a download and says nothing more; no place chosen starts none"
   expect(declined!.app.texts().filter((text) => /Download(ing| started)/.test(text))).toEqual([]);
 });
 
-test("a sign-in that ran out is renewed once; what the Server still refuses fails", async () => {
+test("a sign-in that ran out is renewed once; what cannot be saved says why", async () => {
   const opened = await openDesktop({ save: ({ headers }) => (headers.Authorization === "Bearer t1" ? 401 : null) });
   if (!opened) return;
   await downloadBackup(opened.app);
@@ -215,11 +215,12 @@ test("a sign-in that ran out is renewed once; what the Server still refuses fail
     ["Bearer t1", "Bearer t2"].map((token) => [`${base}/api/v1/settings/backups/library.sqlite3/download`, token, "/home/me/chosen"]),
   );
 
-  const refused = await openDesktop({ save: () => 404 });
-  await downloadBackup(refused!.app);
-  await refused!.app.waitFor("text:chosen could not be saved.");
-  expect(refused!.saves).toHaveLength(1);
-  await refused!.app.waitFor("text:/^Downloading /", { state: "gone" });
+  const full = await openDesktop({ save: ({ path }) => Promise.reject(new Error(`${path}: No space left on device`)) });
+  await downloadBackup(full!.app);
+  await full!.app.waitFor("text:chosen could not be saved.");
+  await full!.app.waitFor("text:/No space left on device/");
+  expect(full!.saves).toHaveLength(1);
+  await full!.app.waitFor("text:/^Downloading /", { state: "gone" });
 });
 
 test("recovery codes are written where the user says, or the app says they are not", async () => {
