@@ -4,6 +4,7 @@
 // module ever holds state of two.
 import { UrlScheme } from "nsh";
 import { createApiClient, createQueryClient, createSession, type ApiClient, type Session, type SessionOptions } from "lumilio-api";
+import { CredentialError } from "../platform/auth";
 import { lock } from "../platform/locks";
 
 // Refresh exhaustion ends the session; the app root listens (web/'s
@@ -26,6 +27,26 @@ export function connect(origin: string, native?: Pick<SessionOptions, "fetch" | 
   api = createApiClient(session);
 }
 connect(new URL(UrlScheme.url() ?? "http://localhost/").origin);
+
+/** Before a start that could not ask about the cookie asks again. */
+const RESTORE_AGAIN_MS = [250, 1000];
+
+/**
+ * Continues the cookie's session at the app's start: its token, or `null` when
+ * the Server says there is none. A Server that is busy or away for a moment
+ * says nothing about it, so it is asked again before the user has to sign in.
+ */
+export async function restoreSession(): Promise<string | null> {
+  for (const pause of RESTORE_AGAIN_MS) {
+    try {
+      return await session.refresh();
+    } catch (error) {
+      if (error instanceof CredentialError) throw error;
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
+  }
+  return session.refresh();
+}
 
 export const queries = createQueryClient();
 
