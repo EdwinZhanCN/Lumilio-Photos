@@ -152,6 +152,40 @@ jobs:
             - name: Run the server gate
               run: task server:test:ci
 
+    # The desktop app runs the server on macOS, so the same gate runs there.
+    server-macos:
+        name: server (macOS)
+        needs: changes
+        if: needs.changes.outputs.server == 'true'
+        runs-on: macos-15
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: server/go.mod
+                  cache-dependency-path: server/go.sum
+
+            - name: Install libvips, libraw and the media tools
+              env:
+                  HOMEBREW_NO_AUTO_UPDATE: '1'
+                  HOMEBREW_NO_INSTALL_CLEANUP: '1'
+              run: brew install pkgconf vips libraw exiftool ffmpeg
+
+            # vips.pc names libarchive, which Homebrew keeps off the default
+            # search path because macOS has one of its own.
+            - name: Put libarchive on the pkg-config path
+              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig" >> "$GITHUB_ENV"
+
+            - name: Run the server gate
+              run: task server:test:ci
+
     # golangci-lint type-checks with cgo, so it needs the same headers; it
     # runs beside the tests rather than before them.
     server-lint:
@@ -271,7 +305,7 @@ jobs:
     ci-required:
         name: CI required
         if: always()
-        needs: [changes, repository, generated, server, server-lint, client]
+        needs: [changes, repository, generated, server, server-macos, server-lint, client]
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
@@ -282,6 +316,7 @@ jobs:
                   GENERATED_RESULT: ${{ needs.generated.result }}
                   SERVER_CHANGED: ${{ needs.changes.outputs.server }}
                   SERVER_RESULT: ${{ needs.server.result }}
+                  SERVER_MACOS_RESULT: ${{ needs.server-macos.result }}
                   SERVER_LINT_RESULT: ${{ needs.server-lint.result }}
                   CLIENT_CHANGED: ${{ needs.changes.outputs.client }}
                   CLIENT_RESULT: ${{ needs.client.result }}
@@ -311,5 +346,6 @@ jobs:
                   require "repository gates" "$REPOSITORY_RESULT"
                   check_job "generated files" "$GENERATED_CHANGED" "$GENERATED_RESULT"
                   check_job server "$SERVER_CHANGED" "$SERVER_RESULT"
+                  check_job "server (macOS)" "$SERVER_CHANGED" "$SERVER_MACOS_RESULT"
                   check_job "server lint" "$SERVER_CHANGED" "$SERVER_LINT_RESULT"
                   check_job client "$CLIENT_CHANGED" "$CLIENT_RESULT"
