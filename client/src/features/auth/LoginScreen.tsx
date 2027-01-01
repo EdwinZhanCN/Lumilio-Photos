@@ -10,7 +10,7 @@ import { Alert, Button, Field, PasswordInput, TextLink } from "lumilio-ui";
 import { localizeAPIProblem } from "../../lib/problem";
 import { passkeysAvailable } from "../../platform/webauthn";
 import { BrowserSecurityNotice, EntryShell, OneTimeCodeInput } from "./EntryShell";
-import { browserCapabilities, completePasswordChange, loginOptions, signIn, signInWithPasskey, verifyMFA, type BrowserCapabilities, type MFAMethod, type User } from "./state";
+import { browserCapabilities, completePasswordChange, leftBehind, loginOptions, signIn, signInWithPasskey, verifyMFA, type BrowserCapabilities, type MFAMethod, type User } from "./state";
 
 const USERNAME_MIN_LENGTH = 3;
 
@@ -50,7 +50,7 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
   // A refused refresh's notice is the first step's error until the next
   // attempt clears it (web/'s AUTH_IDLE on Continue).
   const noticeShown = signal(true);
-  const shownError = () => error() || (step() === "username" && noticeShown() ? (props.notice ?? "") : "");
+  const shownError = () => error() || (step() === "username" && noticeShown() ? (props.notice ?? (leftBehind() ? t("apiErrors.auth.notForgotten") : "")) : "");
   const errorAlert = () => (
     <If when={shownError()}>
       <Alert tone="danger">{shownError()}</Alert>

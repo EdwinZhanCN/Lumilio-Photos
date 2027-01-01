@@ -85,9 +85,9 @@ Use the root Task targets (`task --list`).
   `server/internal/httpapi/api.go` (an additive change bumps the minor, a
   change that breaks a client generated before it bumps the major), and keep
   `task server:test:contract` green, then run
-  `task client:contract` to regenerate the client's `schema.d.ts` and
-  `problemRecovery.ts`. Never hand-edit those two files or cast around a stale
-  type.
+  `task client:contract` to regenerate the client's `schema.d.ts`,
+  `contractVersion.ts` and `problemRecovery.ts`. Never hand-edit those files or
+  cast around a stale type.
 - **One strict manifest.** The server reads one complete, schema-versioned
   TOML manifest and nothing else: no code defaults, no environment overrides,
   no file search. `lumilio-server config init --profile <name>` writes one.

@@ -50,6 +50,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	force := flags.Bool("force", false, "replace an existing output file")
 	stateDir := flags.String("state-dir", "", "application state path (uses the profile default when empty)")
 	storageDir := flags.String("storage-dir", "", "media storage path (uses the profile default when empty)")
+	hardwareAccel := flags.String("hardware-accel", "", strings.Join(hardwareAccelValues, ", ")+" (uses the profile default when empty)")
 	var trusted repeatedStrings
 	flags.Var(&trusted, "trusted-proxy", "proxy CIDR whose forwarded host, scheme and client IP are believed (repeatable)")
 	if err := flags.Parse(args); err != nil {
@@ -66,6 +67,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 		TrustedProxyCIDRs: trusted,
 		StateDir:          strings.TrimSpace(*stateDir),
 		StorageDir:        strings.TrimSpace(*storageDir),
+		HardwareAccel:     strings.TrimSpace(*hardwareAccel),
 	})
 	if err != nil {
 		return err

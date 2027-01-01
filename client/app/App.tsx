@@ -11,6 +11,7 @@ import { effectiveLanguage, loadPreferences } from "../src/lib/preferences";
 import { setupStatus, type SetupStatus } from "../src/features/auth/bootstrap/flow";
 import { Alert, Button, UIStringsContext } from "lumilio-ui";
 import { onSessionExpired, session } from "../src/lib/session";
+import { CredentialError } from "../src/platform/auth";
 import { desktop } from "../src/platform/desktop";
 import { readPreference, writePreference } from "../src/platform/storage";
 import { t } from "nsh/i18n";
@@ -116,8 +117,12 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
   if (untracked(() => publicShareToken(path()))) void Promise.all([loadPreferences().catch(() => null), loadPublicShare()]);
   // Apply the saved theme and language, and restore the cookie session as
   // web/ does, before the first screen; otherwise sign in.
-  else
-    Promise.all([loadPreferences().catch(() => null), session.refresh().catch(() => null), setupStatus().catch(() => null)]).then(async ([, token, initial]) => {
+  else {
+    const restored = session.refresh().catch((error: unknown) => {
+      if (error instanceof CredentialError) notice.set(t("apiErrors.auth.notKept"));
+      return null;
+    });
+    Promise.all([loadPreferences().catch(() => null), restored, setupStatus().catch(() => null)]).then(async ([, token, initial]) => {
       setup.set(initial);
       if (initial && !initial.admin_initialized) {
         await loadBootstrap();
@@ -137,6 +142,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
       // Signed out: fetch the shell a second after the login screen shows.
       if (!signedIn) setTimeout(() => void loadShell(), 1000);
     });
+  }
 
   // Coarse screen discriminator: navigating between signed-in routes or
   // updating query params (search, map viewport) keeps screen() === "shell",

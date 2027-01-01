@@ -24,7 +24,7 @@ tasks:
       - pnpm install --frozen-lockfile
 
   contract:
-    desc: Generate packages/api's schema.d.ts and problemRecovery.ts from the server's API contract and Problem registry
+    desc: Generate packages/api's schema.d.ts, contractVersion.ts and problemRecovery.ts from the server's API contract and Problem registry
     cmds:
       - node scripts/gen-schema.mjs
       - go -C ../server run ./tools/problemcatalog ../site/docs/public/problems ../client/packages/api/src/problemRecovery.ts
