@@ -10,6 +10,7 @@ E2E stack run. None of them is part of the shipped server.
 | `terminology` | `task terminology:check` | checks product vocabulary in the client, the user manual, the READMEs and the API contract |
 | `devstate` | `task dev:config`, `dev:clean`, `dev:reset`, `dev:purge` | owns the repository-local `.local/dev` state of the development server |
 | `dylibbundle` | `task desktop:package` on macOS | copies the Homebrew libraries `lumilio-server` loads into the app and points it at the copies |
+| `dllbundle` | `task desktop:package` on Windows | puts `lumilio-server`, ffmpeg and the MSYS2 DLLs they load into the app |
 | `fakelumen` | the E2E stack (`e2e/support/fakelumen.Dockerfile`) | a record/replay Home Native node for ML inference |
 | `fakeollama` | the E2E stack (`e2e/support/fakeollama.Dockerfile`) | a deterministic, keyless Ollama endpoint for the Agent |
 

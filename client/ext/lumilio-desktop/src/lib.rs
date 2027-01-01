@@ -259,21 +259,41 @@ fn home() -> Result<PathBuf, String> {
     Ok(nsh_core::data_dir().ok_or("no data directory")?.join("server"))
 }
 
+/// Where the package has the server: beside the app, and on Windows, where its
+/// libraries are many files, in a directory with them.
+fn server_dir(app: &Path) -> PathBuf {
+    if cfg!(windows) { app.join("server") } else { app.into() }
+}
+
+/// Where exiftool, ffmpeg and ffprobe are: on macOS where Homebrew links them,
+/// on Windows with the server.
+fn tool_dirs(server: PathBuf) -> Vec<PathBuf> {
+    if cfg!(target_os = "macos") {
+        ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into()
+    } else if cfg!(windows) {
+        vec![server]
+    } else {
+        vec![]
+    }
+}
+
 fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let app = std::env::current_exe().map_err(|error| error.to_string())?;
+    let around = app.parent().ok_or("no app directory")?;
+    let server = server_dir(around);
     let data = nsh_core::data_dir().ok_or("no data directory")?;
-    let resources = app.parent().and_then(|dir| dir.parent()).map(|contents| contents.join("Resources"));
+    // On Windows all that the server loads and runs lies with it.
+    let libraries = if cfg!(windows) { Some(server.clone()) } else { around.parent().map(|contents| contents.join("Resources")) };
     let user = std::env::home_dir().ok_or("no home directory")?;
     Ok(Config {
-        program: app.with_file_name(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
+        program: server.join(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
         home: home()?,
         storage: settings.storage.map_or_else(|| storage(&data, &user), PathBuf::from),
         lan: settings.lan,
         lumen_nodes: settings.lumen_nodes,
         hardware_accel: hardware_accel(&data),
-        // Where Homebrew links exiftool, ffmpeg and ffprobe.
-        tool_dirs: if cfg!(target_os = "macos") { ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into() } else { vec![] },
-        vips_home: resources.filter(|dir| dir.join("lib").is_dir()),
+        tool_dirs: tool_dirs(server),
+        vips_home: libraries.filter(|dir| dir.join("lib").is_dir()),
     })
 }
 
