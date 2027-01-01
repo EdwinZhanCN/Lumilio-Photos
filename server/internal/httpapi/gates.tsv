@@ -66,6 +66,7 @@ POST	/api/v1/assets/timeline	Initialized|OptionalUser
 POST	/api/v1/assets/trash	Initialized|OptionalUser
 GET	/api/v1/assets/trash-holds	Initialized|OptionalUser
 GET	/api/v1/assets/types	Initialized|OptionalUser
+GET	/api/v1/assets/thumbnail-sheet	Initialized|OptionalUser
 DELETE	/api/v1/assets/{id}	Initialized|OptionalUser
 GET	/api/v1/assets/{id}	Initialized|OptionalUser
 PUT	/api/v1/assets/{id}	Initialized|OptionalUser
@@ -158,6 +159,11 @@ GET	/api/v1/health/ready	Open
 GET	/api/v1/locations/clusters	Initialized|OptionalUser
 GET	/api/v1/locations/places	Initialized|OptionalUser
 POST	/api/v1/locations/rebuild	Initialized|OptionalUser|User|Admin
+GET	/api/v1/lumen/map	User|Initialized
+GET	/api/v1/lumen/map/arrivals	User|Initialized
+GET	/api/v1/lumen/map/waiting	User|Initialized
+GET	/api/v1/lumen/map/assets/{id}	User|Initialized
+PATCH	/api/v1/lumen/map/regions/{id}	User|Initialized
 GET	/api/v1/music/albums	User|Initialized
 POST	/api/v1/music/albums	User|Initialized
 GET	/api/v1/music/albums/{id}	User|Initialized

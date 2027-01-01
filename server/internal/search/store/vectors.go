@@ -263,8 +263,9 @@ type NearestQuery struct {
 	// search.ExpandedKNN(topK) vectors under the space, lifecycle, owner and
 	// type alone and applies the relational filters (album, person, tag,
 	// Repository, dates, places) afterwards, through search.GroupHits with
-	// allow = those filters. Assets is only for set retrieval's exact-cutoff
-	// path.
+	// allow = those filters. Assets is for the reads that compare a vector with
+	// every one of a known set: set retrieval's exact cutoff, and a picture's
+	// place on the map of meaning.
 	Assets []id.ID
 	// Limit is how many vectors are kept, nearest first.
 	Limit int

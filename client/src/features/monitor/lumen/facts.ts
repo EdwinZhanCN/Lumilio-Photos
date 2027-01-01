@@ -38,7 +38,7 @@ export function nodeFactOf(node: NodeRuntime): LumenNodeFact {
     // The video reading is the same Image Semantic Analysis capability.
     if (capability === "semantic") capabilities.add("video_semantic");
   }
-  return { id: node.id ?? node.endpoint ?? "", verdict: nodeVerdict(node), capabilities: [...capabilities], ratePerMinute: null, errorCode: node.error_code ?? null };
+  return { id: node.id ?? node.endpoint ?? "", verdict: nodeVerdict(node), capabilities: [...capabilities], ratePerMinute: node.rate_per_minute ?? null, errorCode: node.error_code ?? null };
 }
 
 type Stats = Schemas["AssetIndexingStatsResponseDTO"];
