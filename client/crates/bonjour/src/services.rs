@@ -32,13 +32,13 @@ pub struct Location {
     pub txt: BTreeMap<String, String>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Known {
     location: Option<Location>,
     addresses: BTreeSet<Ipv4Addr>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Services(BTreeMap<Instance, Known>);
 
 impl Services {
@@ -71,6 +71,17 @@ impl Services {
         }
     }
 
+    /// Both, where `newer` knows better.
+    pub fn joined(&self, newer: &Self) -> Self {
+        let mut all = self.clone();
+        for (instance, known) in &newer.0 {
+            let to = all.0.entry(instance.clone()).or_default();
+            to.location = known.location.clone().or(to.location.take());
+            to.addresses.extend(&known.addresses);
+        }
+        all
+    }
+
     /// Every service that can be reached, by name; those that say they are `own`
     /// are this process's.
     pub fn found(&self, own: &str) -> Vec<Found> {
@@ -95,15 +106,24 @@ impl Services {
     }
 }
 
-/// Reads a TXT record: strings that each follow their length, `key=value` or
-/// only a key. The first of two with one key counts (RFC 6763, section 6.4).
+/// Reads a TXT record: strings that each follow their length.
 pub fn txt(mut record: &[u8]) -> BTreeMap<String, String> {
-    let mut entries = BTreeMap::new();
-    while let [length, rest @ ..] = record {
-        let (entry, rest) = rest.split_at(rest.len().min(usize::from(*length)));
+    let strings = std::iter::from_fn(|| {
+        let [length, rest @ ..] = record else { return None };
+        let (string, rest) = rest.split_at(rest.len().min(usize::from(*length)));
         record = rest;
-        let entry = String::from_utf8_lossy(entry);
-        let (key, value) = entry.split_once('=').unwrap_or((&entry, ""));
+        Some(String::from_utf8_lossy(string))
+    });
+    entries(strings)
+}
+
+/// The entries of a TXT record's strings, `key=value` or only a key. The first
+/// of two with one key counts (RFC 6763, section 6.4).
+pub fn entries(strings: impl IntoIterator<Item = impl AsRef<str>>) -> BTreeMap<String, String> {
+    let mut entries = BTreeMap::new();
+    for string in strings {
+        let string = string.as_ref();
+        let (key, value) = string.split_once('=').unwrap_or((string, ""));
         if !key.is_empty() {
             entries.entry(key.to_owned()).or_insert_with(|| value.to_owned());
         }

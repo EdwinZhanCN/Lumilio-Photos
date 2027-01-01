@@ -5,20 +5,17 @@
 //! [`Operations::next`]. So a callback never runs beside the code that owns what
 //! it writes to.
 use super::{
-    Found,
+    Found, ID,
     services::{Instance, Location, OWN, Services, txt},
 };
 use std::{
-    collections::hash_map::RandomState,
     ffi::{CStr, CString, c_char, c_int, c_void},
     fmt,
-    hash::BuildHasher,
     io::{self, Read},
     net::Ipv4Addr,
     os::fd::AsRawFd,
     os::unix::net::UnixStream,
     ptr::{null, null_mut},
-    sync::LazyLock,
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -28,9 +25,6 @@ pub const AVAILABLE: bool = true;
 /// Before the system is asked again after it refused or its responder ended.
 /// The user may have allowed the local network since.
 const AGAIN: Duration = Duration::from_secs(10);
-
-/// What this process's announcements are known by.
-static ID: LazyLock<String> = LazyLock::new(|| format!("{:016x}", RandomState::new().hash_one(0)));
 
 /// The thread of a browse or an announcement. Dropping it ends both.
 pub struct Running {
