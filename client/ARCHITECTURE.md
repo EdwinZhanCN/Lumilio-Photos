@@ -344,7 +344,7 @@ the app mounts a second after the first screen. Native release bundles inline
   track (the state badge, the action, a column without a width) in an
   `onLayout` listener, and the group gives every row and the header the
   widest, so a badge in one row never moves another row's cells
-  (`app/DesignGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
+  (`app/GroupGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
   link stretched under the row, its leading slot and action still pressable.
   `Table`'s pressable `TableRow` works the same way and stays a row; a cell
   holding its own control is `interactive`.
@@ -399,6 +399,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 |---|---|---|
 | Headless (QuickJS) | `app/**/*.test.tsx`; `src/**/*.test.ts` (run by path); package `tests/` and `gallery/` sub-apps; the Rust cores' `cargo test` | `task client:test` |
 | Web engine | the same app and `src` tests in Chromium | `task client:test:web` |
+| Desktop window | the tests that need no stand-in for a crate, in the system's own window off the screen | `task client:test:desktop` (macOS and Windows) |
 | E2E | the Playwright suite in the top-level `e2e/` against the Compose stack | `task e2e:*` |
 
 - `nsh test` needs an app entry, and finds tests only under the entry's
