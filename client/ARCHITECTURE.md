@@ -242,10 +242,10 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   Servers that the connection page offers.
 - **The refresh cookie never enters the app's code.** Every request under
   `/api/v1/auth/` goes through `ext/lumilio-auth` (`crates/auth-session`),
-  which keeps the cookie in the macOS keychain, one per Server; nsh's `fetch`
-  sends the rest. A new cookie is kept before its answer is given: the Server
-  takes a replaced one for a stolen one and ends every session of the user. On
-  Windows and Linux a sign-in lasts as long as the app runs.
+  which keeps the cookie in the macOS keychain or the Windows Credential
+  Manager, one per Server; nsh's `fetch` sends the rest. A new cookie is kept
+  before its answer is given: the Server takes a replaced one for a stolen one
+  and ends every session of the user.
 - **macOS may ask the user before it gives the cookie**, as it does after an
   ad hoc signed app is updated. The app reads the cookie before its first
   request, writes it back to learn whether it may, and says what it waits for;

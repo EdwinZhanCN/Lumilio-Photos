@@ -1,6 +1,7 @@
 //! Signing in from the desktop apps: every request under `/api/v1/auth/` to
 //! the one Server of this process, and its refresh cookie, which stays in here
-//! and in the system's keychain. On the web the browser does this.
+//! and with the system: in the macOS keychain or the Windows Credential
+//! Manager. On the web the browser does this.
 use auth_session::{AuthSession, Error, Store};
 use nsh_core::prelude::*;
 use std::{
@@ -80,16 +81,27 @@ pub struct AuthAnswer {
     pub unkept: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
-fn store() -> Box<dyn Store> {
-    // The app's id, so an app packaged under another one has its own sign-ins.
+/// What the sign-ins are kept under: the app's id, so an app packaged under
+/// another one has its own.
+#[cfg(any(target_os = "macos", windows))]
+fn service() -> String {
     let id = nsh_core::data_dir().and_then(|dir| Some(dir.file_name()?.to_str()?.to_owned()));
-    Box::new(auth_session::Keychain { service: id.unwrap_or_else(|| "photos.lumilio.app".into()) })
+    id.unwrap_or_else(|| "photos.lumilio.app".into())
 }
 
-/// Until the app keeps sign-ins with the system here too, one lasts as long as
+#[cfg(target_os = "macos")]
+fn store() -> Box<dyn Store> {
+    Box::new(auth_session::Keychain { service: service() })
+}
+
+#[cfg(windows)]
+fn store() -> Box<dyn Store> {
+    Box::new(auth_session::Credentials { service: service() })
+}
+
+/// Only tests run the app on another system; there a sign-in lasts as long as
 /// the app runs.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 fn store() -> Box<dyn Store> {
     Box::new(auth_session::Memory::default())
 }
