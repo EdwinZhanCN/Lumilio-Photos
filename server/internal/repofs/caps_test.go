@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -25,15 +26,6 @@ import (
 	"lumilio.dev/server/internal/repofs/repofstest"
 )
 
-func umask() fs.FileMode {
-	m := syscall.Umask(0)
-	syscall.Umask(m)
-	return fs.FileMode(m)
-}
-
-// mode is what a creation at perm leaves under the process umask.
-func mode(perm fs.FileMode) fs.FileMode { return perm &^ umask() }
-
 func adm(f *repofstest.Fixture) proof.Admission { return proof.MintAdmission(f.Repo.ID, 1) }
 
 func media(t *testing.T, s string) repofs.Path { return mustMedia(t, s) }
@@ -44,12 +36,12 @@ func TestInitIsTheWorkedExample(t *testing.T) {
 	// 12.1: the tree after creating a flat Repository (quarantine does not exist yet)
 	want := map[string]fs.FileMode{
 		".lumiliorepo": mode(0o644),
-		"inbox":        fs.ModeDir | 0o755, ".lumilio": fs.ModeDir | 0o755,
-		".lumilio/cache": fs.ModeDir | 0o755, ".lumilio/cache/CACHEDIR.TAG": mode(0o644), ".lumilio/cache/artifacts": fs.ModeDir | 0o755,
-		".lumilio/logs": fs.ModeDir | 0o755, ".lumilio/logs/error.log": mode(0o644), ".lumilio/logs/operations.log": mode(0o644),
-		".lumilio/trash": fs.ModeDir | 0o755, ".lumilio/trash/files": fs.ModeDir | 0o755, ".lumilio/trash/info": fs.ModeDir | 0o755,
-		".lumilio/user": fs.ModeDir | 0o755, ".lumilio/user/assets": fs.ModeDir | 0o755, ".lumilio/user/studio": fs.ModeDir | 0o755,
-		".lumilio/work": fs.ModeDir | 0o700, ".lumilio/work/tmp": fs.ModeDir | 0o700, ".lumilio/work/uploads": fs.ModeDir | 0o700,
+		"inbox":        fs.ModeDir | set(0o755), ".lumilio": fs.ModeDir | set(0o755),
+		".lumilio/cache": fs.ModeDir | set(0o755), ".lumilio/cache/CACHEDIR.TAG": mode(0o644), ".lumilio/cache/artifacts": fs.ModeDir | set(0o755),
+		".lumilio/logs": fs.ModeDir | set(0o755), ".lumilio/logs/error.log": mode(0o644), ".lumilio/logs/operations.log": mode(0o644),
+		".lumilio/trash": fs.ModeDir | set(0o755), ".lumilio/trash/files": fs.ModeDir | set(0o755), ".lumilio/trash/info": fs.ModeDir | set(0o755),
+		".lumilio/user": fs.ModeDir | set(0o755), ".lumilio/user/assets": fs.ModeDir | set(0o755), ".lumilio/user/studio": fs.ModeDir | set(0o755),
+		".lumilio/work": fs.ModeDir | set(0o700), ".lumilio/work/tmp": fs.ModeDir | set(0o700), ".lumilio/work/uploads": fs.ModeDir | set(0o700),
 	}
 	if len(snap) != len(want) {
 		t.Errorf("entries: %v", repofstest.Names(snap))
@@ -87,7 +79,7 @@ func TestInitAppliesModesAndNeverTruncates(t *testing.T) {
 		t.Fatal(err)
 	}
 	snap := repofstest.Snapshot(t, f.Dir)
-	if snap[".lumilio/work"].Mode != fs.ModeDir|0o700 {
+	if snap[".lumilio/work"].Mode != fs.ModeDir|set(0o700) {
 		t.Errorf("work mode %v", snap[".lumilio/work"].Mode)
 	}
 	if snap[".lumilio/logs/operations.log"].Content != "line\n" || snap[".lumilio/cache/CACHEDIR.TAG"].Content != "edited" {
@@ -460,16 +452,6 @@ func TestCreateNewIsExclusive(t *testing.T) {
 	if err := f.Gen.Upload.CreateNew(f.Repo, a, mustPrivate(t, ".lumilio/x"), nil); !errors.Is(err, repofs.ErrPathNamespace) {
 		t.Errorf("private path: %v", err)
 	}
-}
-
-func ident(t *testing.T, path string) (uint64, uint64) {
-	t.Helper()
-	info, err := os.Lstat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := info.Sys().(*syscall.Stat_t)
-	return uint64(st.Dev), uint64(st.Ino) //nolint:unconvert // int32 on other unixes
 }
 
 func TestTrashFSDeleteRestoreAndIdentity(t *testing.T) {
@@ -1396,7 +1378,7 @@ func TestMarkerReadStatesFromDisk(t *testing.T) {
 	if rd := lc.ReadRootMarker(f.Dir); rd.State != repofs.MarkerAbsent {
 		t.Errorf("no root marker: %s", rd.State)
 	}
-	if os.Geteuid() != 0 {
+	if os.Geteuid() != 0 && runtime.GOOS != "windows" { // no mode bits there
 		if err := os.Chmod(filepath.Join(f.Dir, ".lumiliorepo"), 0); err != nil {
 			t.Fatal(err)
 		}
@@ -1541,6 +1523,9 @@ func TestProveUnavailable(t *testing.T) {
 	}
 	if err := os.Remove(marker); err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		return // a path below a file is one that does not exist
 	}
 	f.Write(t, "a-file", "x", 0o644)
 	below := f.Repo

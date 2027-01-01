@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 )
 
 func TestEveryProfileBuildsAndLoads(t *testing.T) {
@@ -91,7 +93,7 @@ func TestDesktopLocalManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Server.Listen != "127.0.0.1:7000" || cfg.Database.Path != "/app data/server/library.sqlite3" || cfg.Storage.Path != "/pictures" {
+	if cfg.Server.Listen != "127.0.0.1:7000" || cfg.Database.Path != filepath.FromSlash("/app data/server/library.sqlite3") || cfg.Storage.Path != filepath.FromSlash("/pictures") {
 		t.Errorf("listen %q, database %q, storage %q", cfg.Server.Listen, cfg.Database.Path, cfg.Storage.Path)
 	}
 	if !cfg.Lumen.DiscoveryMDNSEnabled {
@@ -140,10 +142,7 @@ func TestInitCreatesLoadableManifest0600(t *testing.T) {
 	if !strings.Contains(out, "wrote "+path) || !strings.Contains(out, "security warning") {
 		t.Fatalf("out = %q", out)
 	}
-	st, _ := os.Stat(path)
-	if st.Mode().Perm() != 0o600 {
-		t.Fatalf("mode = %v", st.Mode())
-	}
+	hostfstest.CheckMode(t, path, 0o600)
 	if _, err := Load(path); err != nil {
 		t.Fatal(err)
 	}

@@ -85,16 +85,17 @@ func (p Path) IsPrivate() bool { return p.space == nsPrivate }
 // Base is the last element.
 func (p Path) Base() string { return path.Base(p.value) }
 
-// Local is the path in the host's separators.
+// Local is the name the Repository's os.Root takes: the slash path, which Root
+// accepts on every system and package path can split, once the host could hold
+// a file of that name.
 func (p Path) Local() (string, error) {
 	if p.IsZero() {
 		return "", fmt.Errorf("%w: zero path", ErrPathInvalid)
 	}
-	l, err := filepath.Localize(p.value)
-	if err != nil {
+	if _, err := filepath.Localize(p.value); err != nil {
 		return "", fmt.Errorf("%w: %q: %w", ErrPathInvalid, p.value, err)
 	}
-	return l, nil
+	return p.value, nil
 }
 
 // Dir is the parent of a private path below the private root.

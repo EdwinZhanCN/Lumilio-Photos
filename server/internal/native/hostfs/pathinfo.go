@@ -79,7 +79,7 @@ func inspectPath(path string, probe bool) PathInfo {
 	info.NetworkFilesystem = IsNetworkFilesystem(vol.Filesystem)
 	info.CapacityGroupKey = capacityKey(capacityKind, vol.FilesystemID, vol.Filesystem)
 	clean := strings.ToLower(strings.ReplaceAll(info.CanonicalPath, `\`, "/"))
-	info.RemovableLikely = strings.HasPrefix(clean, "/media/") || strings.HasPrefix(clean, "/run/media/") || strings.HasPrefix(clean, "/volumes/")
+	info.RemovableLikely = strings.HasPrefix(clean, "/media/") || strings.HasPrefix(clean, "/run/media/") || strings.HasPrefix(clean, "/volumes/") || plat.Removable
 	info.CloudSyncProvider = CloudSyncProvider(info.CanonicalPath)
 	sum := sha256.Sum256([]byte(strings.Join([]string{plat.MountID, plat.MountSource, plat.Device, vol.Filesystem}, "\x00")))
 	info.MountFingerprint = hex.EncodeToString(sum[:])
@@ -98,6 +98,7 @@ type platformInfo struct {
 	Device                          string
 	Inode                           uint64
 	EffectiveUID, EffectiveGID      string
+	Removable                       bool // the platform says so, apart from the path
 }
 
 // canonicalPath makes path absolute before resolving its links, because the
@@ -179,14 +180,6 @@ func RequireMaterializable(path string) error {
 		}
 		return nil
 	})
-}
-
-// SyncDirectory makes the entries of an open directory durable.
-func SyncDirectory(directory *os.File) error {
-	if err := directory.Sync(); err != nil {
-		return fmt.Errorf("sync directory: %w", err)
-	}
-	return nil
 }
 
 // IsLinuxMountPoint reports whether path is itself a mount point. It is false

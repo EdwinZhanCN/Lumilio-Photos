@@ -3,6 +3,7 @@ package ops_test
 import (
 	"errors"
 	"io"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -45,7 +46,7 @@ func TestUploadOneStagesAndRecordsTheCommit(t *testing.T) {
 	}
 	snap := repofstest.Snapshot(t, r.fx.Dir)
 	got, ok := snap[commit.StagingPath]
-	if !ok || got.Content != "hello" || got.Mode.Perm() != 0o600 {
+	if !ok || got.Content != "hello" || (runtime.GOOS != "windows" && got.Mode.Perm() != 0o600) {
 		t.Errorf("staged file %q = %+v (ok %v)", commit.StagingPath, got, ok)
 	}
 }

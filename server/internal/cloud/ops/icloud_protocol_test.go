@@ -20,6 +20,7 @@ import (
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 )
 
 // fakeApple is the iCloud web services of a test: the identity service with the
@@ -328,9 +329,7 @@ func TestICloudSignInAndImport(t *testing.T) {
 	if !apple.signedIn {
 		t.Fatal("the server never accepted the SRP proof")
 	}
-	if fi, err := os.Stat(dir); err != nil || fi.Mode().Perm() != 0o700 {
-		t.Errorf("session dir = %v %v", fi, err)
-	}
+	hostfstest.CheckMode(t, dir, 0o700)
 	var session map[string]string
 	bs, err := os.ReadFile(filepath.Join(dir, "session_data.json"))
 	if err != nil || json.Unmarshal(bs, &session) != nil || session["session_token"] != "token-1" || session["scnt"] != "scnt-1" || session["session_id"] != "sess-1" || session["account_country"] != "USA" {

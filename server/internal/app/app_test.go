@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -246,9 +247,15 @@ func TestAnIncompleteQuiesceRetainsOwnership(t *testing.T) {
 		g.Quiescer("trash-ops", func(wait.Deadline) error { return errors.New("a file step is hung") })
 		return nil
 	}})
-	s := startServer(t, t.TempDir())
+	// Not t.TempDir: what the server keeps open cannot be removed on Windows.
+	dir, err := os.MkdirTemp("", "lumilio-retained-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	s := startServer(t, dir)
 	s.awaitReady()
-	err := s.stop()
+	err = s.stop()
 	if !errors.Is(err, ErrOwnershipRetained) {
 		t.Fatalf("Run = %v, want ErrOwnershipRetained: nothing may be released after an incomplete quiesce (DESIGN 8.3)", err)
 	}

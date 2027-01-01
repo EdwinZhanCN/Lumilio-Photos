@@ -11,6 +11,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 // PrivateDir creates dir (and parents) mode 0700 and makes it private.
@@ -18,7 +20,7 @@ func PrivateDir(dir string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("statefs: create %s: %w", dir, err)
 	}
-	if err := os.Chmod(dir, 0o700); err != nil {
+	if err := hostfs.ApplyDirectoryMode(dir, 0o700); err != nil {
 		return fmt.Errorf("statefs: secure %s: %w", dir, err)
 	}
 	return nil
@@ -46,8 +48,8 @@ func SyncDir(dir string) error {
 		return fmt.Errorf("statefs: open directory for sync: %w", err)
 	}
 	defer func() { _ = d.Close() }()
-	if err := d.Sync(); err != nil {
-		return fmt.Errorf("statefs: sync directory: %w", err)
+	if err := hostfs.SyncDirectory(d); err != nil {
+		return fmt.Errorf("statefs: %w", err)
 	}
 	return nil
 }

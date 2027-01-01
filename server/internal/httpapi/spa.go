@@ -37,10 +37,26 @@ func serveSPA(web fs.FS, w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 	w.Header().Set("Cross-Origin-Embedder-Policy", "credentialless")
 	if name, ok := staticFile(web, p); ok {
+		if typ, known := bundleTypes[path.Ext(name)]; known {
+			w.Header().Set("Content-Type", typ)
+		}
 		http.ServeFileFS(w, r, web, name)
 		return
 	}
 	http.ServeFileFS(w, r, web, "index.html")
+}
+
+// bundleTypes are the media types of the bundle's files. net/http would ask
+// the operating system first, and Windows answers from a registry any program
+// may have changed; a browser runs no module script of another type.
+var bundleTypes = map[string]string{
+	".css":  "text/css; charset=utf-8",
+	".html": "text/html; charset=utf-8",
+	".js":   "text/javascript; charset=utf-8",
+	".json": "application/json",
+	".mjs":  "text/javascript; charset=utf-8",
+	".svg":  "image/svg+xml",
+	".wasm": "application/wasm",
 }
 
 // staticFile maps a request path to the name of a regular file of the
