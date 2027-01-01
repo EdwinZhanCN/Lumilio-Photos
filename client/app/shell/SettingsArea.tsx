@@ -49,7 +49,7 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
     items: [
       { section: "users", label: () => t("settings.nav.users"), icon: "users", admin: true },
       { section: "server", label: () => t("settings.nav.server"), icon: "server" },
-      { section: "desktop", label: () => t("settings.nav.desktop"), icon: "lucide/monitor", desktop: true },
+      { section: "desktop", label: () => t("settings.nav.desktop"), icon: "computer", desktop: true },
       { section: "about", label: () => t("settings.nav.about"), icon: "about" },
     ],
   },
