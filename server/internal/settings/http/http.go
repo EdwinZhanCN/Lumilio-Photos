@@ -171,6 +171,7 @@ func systemDTO(v ops.View) SystemSettingsDTO {
 			Language: v.Geocoding.Language, UserAgent: v.Geocoding.UserAgent,
 		},
 		Registration: RegistrationSettingsDTO{Open: s.Registration.Open},
+		Tailscale:    TailscaleSettingsDTO{Enabled: s.Tailscale.Enabled},
 		UpdatedAt:    s.UpdatedAt,
 	}
 	if s.UpdatedBy != nil {
@@ -201,6 +202,9 @@ func (d UpdateSystemSettingsDTO) patch() settings.Patch {
 	}
 	if r := d.Registration; r != nil {
 		p.Registration = &settings.RegistrationPatch{Open: r.Open}
+	}
+	if t := d.Tailscale; t != nil {
+		p.Tailscale = &settings.TailscalePatch{Enabled: t.Enabled}
 	}
 	return p
 }

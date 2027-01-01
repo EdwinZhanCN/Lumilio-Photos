@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"reflect"
 	"slices"
 	"sort"
@@ -151,6 +152,12 @@ type loop struct {
 	fn   func(stop wait.Deadline)
 }
 
+type front struct {
+	name  string
+	run   func(stop wait.Deadline, h http.Handler)
+	ended *wait.Gate
+}
+
 type namedStop struct {
 	name string
 	fn   func(dl wait.Deadline) error
@@ -227,6 +234,14 @@ func (g *Gen) bound() []registration {
 		{unit: coreUnit, register: g.registerHealth},
 		{unit: coreUnit, register: g.registerIdentity},
 	}, g.registrations...)
+}
+
+// Front adds another way into the generation's HTTP edge than the listener of
+// the manifest: run serves h from step 9 on, when that listener answers, until
+// stop ends, and returns once nothing is served anymore. Shutdown ends it
+// before it quiesces anything.
+func (g *Gen) Front(name string, run func(stop wait.Deadline, h http.Handler)) {
+	g.fronts = append(g.fronts, front{name: name, run: run, ended: wait.NewGate()})
 }
 
 // Quiescer adds a command fence of DESIGN 8.3 (the backup journal, trash

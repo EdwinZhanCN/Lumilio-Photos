@@ -121,7 +121,7 @@ func TestCapabilitiesWithoutNode(t *testing.T) {
 			`"unavailable_node_count":0,"pending_node_count":0,"incompatible_node_count":0,"tasks":{` +
 			`"semantic_image_embed":{"enabled":false,"available":false},"semantic_text_embed":{"enabled":false,"available":false},` +
 			`"bioclip_classify":{"enabled":false,"available":false},"ocr":{"enabled":false,"available":false},` +
-			`"face_recognition":{"enabled":false,"available":false}}},"llm":{"availability":"disabled","agent_enabled":false,"configured":false}}`
+			`"face_recognition":{"enabled":false,"available":false}}},"llm":{"availability":"disabled","agent_enabled":false,"configured":false},"tailscale":{"available":true}}`
 		if got := strings.TrimSpace(rec.Body.String()); got != want {
 			t.Fatalf("as %q:\n got %s\nwant %s", as, got, want)
 		}

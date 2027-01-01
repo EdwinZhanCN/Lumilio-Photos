@@ -36,6 +36,7 @@ const keyScope = "settings.llm-api-key"
 type Catalog interface {
 	Get(r *catalog.Reader, dl wait.Deadline) (store.Stored, error)
 	Update(dl wait.Deadline, sc owner.Scope, by owner.UserID, p settings.Patch, sealed []byte) (store.Updated, error)
+	TailscaleEnabled(dl wait.Deadline) (bool, error)
 }
 
 // NewCatalog is the Catalog over the generation's catalog: the read on the
@@ -62,6 +63,10 @@ func (c liveCatalog) Update(dl wait.Deadline, sc owner.Scope, by owner.UserID, p
 	return catalog.Transact(c.fg, dl, table.Update(sc, by, p, sealed))
 }
 
+func (c liveCatalog) TailscaleEnabled(dl wait.Deadline) (bool, error) {
+	return catalog.View(c.reader, dl.Within(wait.ReadSnapshot), table.TailscaleEnabled())
+}
+
 // Validator is the provider check of a draft: one reply from the model.
 type Validator func(ctx context.Context, cfg llm.Config) error
 
@@ -84,6 +89,8 @@ type Service struct {
 	log *slog.Logger
 
 	box *cell.Cell[*statefs.Box]
+	// changed is notified after every PATCH that was written.
+	changed wait.Signal
 }
 
 // New returns the service.
@@ -143,6 +150,7 @@ func (s *Service) Update(dl wait.Deadline, by owner.UserID, p settings.Patch) (V
 	if err != nil {
 		return View{}, err
 	}
+	s.changed.Notify()
 	return View{Settings: up.Settings, Geocoding: up.Geocoding}, nil
 }
 
@@ -210,6 +218,14 @@ func (s *Service) Backup(r *catalog.Reader, dl wait.Deadline) (settings.Backup, 
 	st, err := s.cfg.Catalog.Get(r, dl)
 	return st.Settings.Backup, err
 }
+
+// TailscaleEnabled is the stored Tailscale switch.
+func (s *Service) TailscaleEnabled(dl wait.Deadline) (bool, error) {
+	return s.cfg.Catalog.TailscaleEnabled(dl)
+}
+
+// Changed is notified after every PATCH that was written.
+func (s *Service) Changed() *wait.Signal { return &s.changed }
 
 // Draft is the body of POST /settings/system/validate-llm.
 type Draft struct {

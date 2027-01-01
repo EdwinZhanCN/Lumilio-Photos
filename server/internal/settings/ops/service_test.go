@@ -49,6 +49,10 @@ func (f *fake) Update(_ wait.Deadline, _ owner.Scope, by owner.UserID, p setting
 	return store.Updated{Settings: res.Settings, Geocoding: res.Geocoding}, nil
 }
 
+func (f *fake) TailscaleEnabled(wait.Deadline) (bool, error) {
+	return f.st.Settings.Tailscale.Enabled, nil
+}
+
 func ptr[T any](v T) *T { return &v }
 
 func newSvc(t *testing.T, f *fake, v ops.Validator) *ops.Service {
@@ -277,5 +281,21 @@ func TestValidateDraft(t *testing.T) {
 	}
 	if last := got[len(got)-1]; last.APIKey != "sk-stored" {
 		t.Errorf("stored key not used: %+v", last)
+	}
+}
+
+// A written PATCH wakes who follows the switch; a refused one does not.
+func TestAPatchIsAnnounced(t *testing.T) {
+	s := newSvc(t, newFake(), nil)
+	w := s.Changed().Waiter()
+	woken := func() bool { return w.Wait(wait.TryOnly.Start(clock.System())) == nil }
+	if _, err := s.Update(dl, 1, settings.Patch{LLM: &settings.LLMPatch{Provider: ptr("skynet")}}); err == nil || woken() {
+		t.Errorf("a refused patch: %v", err)
+	}
+	if _, err := s.Update(dl, 1, settings.Patch{Tailscale: &settings.TailscalePatch{Enabled: ptr(true)}}); err != nil || !woken() {
+		t.Errorf("a written patch was not announced: %v", err)
+	}
+	if on, err := s.TailscaleEnabled(dl); err != nil || !on {
+		t.Errorf("switch: %t %v", on, err)
 	}
 }

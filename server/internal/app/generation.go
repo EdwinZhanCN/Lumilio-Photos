@@ -81,6 +81,7 @@ type Gen struct {
 	repairs   []work.Repair
 	quiescers []namedStop
 	closers   []namedStop
+	fronts    []front
 
 	// registrations are the units' operations, each with the unit whose
 	// wiring handed it over (Register); wiring is the unit whose Wire runs.
@@ -103,6 +104,8 @@ type Gen struct {
 	stopStream context.CancelFunc
 
 	transport *httpapi.Transport
+	// frontStop ends the fronts; nil until they run.
+	frontStop *wait.Stop
 	ready     atomic.Bool
 	restart   atomic.Bool
 	failed    atomic.Pointer[error]
@@ -285,6 +288,13 @@ func (g *Gen) serve(opts Options) error {
 			g.fail(err)
 		}
 	})
+	g.frontStop = wait.NewStop(g.Clock)
+	for _, f := range g.fronts {
+		g.Group.Go(f.name, func(wait.Deadline) {
+			defer f.ended.Open()
+			f.run(g.frontStop.Deadline(), handler)
+		})
+	}
 	g.ready.Store(true)
 	info := Info{Addr: tr.Addr().String()}
 	g.Log.Info("server is ready", "addr", info.Addr, "version", g.Version)

@@ -1,5 +1,5 @@
-// Package settings is the domain of the system settings: the LLM, ML, backup
-// and registration blocks the administrator changes at run time, the rules a PATCH
+// Package settings is the domain of the system settings: the LLM, ML, backup,
+// registration and Tailscale blocks the administrator changes at run time, the rules a PATCH
 // applies to them (clamps, the credential bound to a provider, the agent
 // switch) and the read-only runtime info. The geocoding block is the place
 // unit's aggregate (amendment 408); a PATCH of it passes through Apply as a
@@ -132,12 +132,19 @@ type Registration struct {
 	Open bool
 }
 
+// Tailscale is the switch of the server's own node on the administrator's
+// tailnet (internal/tailnet), which serves it at an https://….ts.net address.
+type Tailscale struct {
+	Enabled bool
+}
+
 // Settings is the stored system settings other than geocoding.
 type Settings struct {
 	LLM          LLM
 	ML           ML
 	Backup       Backup
 	Registration Registration
+	Tailscale    Tailscale
 	UpdatedAt    time.Time
 	UpdatedBy    *owner.UserID
 }
@@ -146,7 +153,7 @@ type Settings struct {
 // environment). It is what a catalog that has never been patched holds: the column
 // defaults of the old baseline's seeded row (every ML toggle off whatever the
 // environment, backups on, every 24 hours, keeping 14, registration closed,
-// updated at the epoch).
+// updated at the epoch), and Tailscale off.
 func Seed() Settings {
 	return Settings{
 		ML: ML{
@@ -166,6 +173,7 @@ type Patch struct {
 	Backup       *BackupPatch
 	Geocoding    *GeocodingPatch
 	Registration *RegistrationPatch
+	Tailscale    *TailscalePatch
 }
 
 // LLMPatch is the llm block of a PATCH.
@@ -199,6 +207,11 @@ type BackupPatch struct {
 // RegistrationPatch is the registration block of a PATCH.
 type RegistrationPatch struct {
 	Open *bool
+}
+
+// TailscalePatch is the tailscale block of a PATCH.
+type TailscalePatch struct {
+	Enabled *bool
 }
 
 // GeocodingPatch is the geocoding block of a PATCH.
@@ -360,6 +373,10 @@ func Apply(cur Settings, geo place.Geocoding, p Patch, now time.Time, by *owner.
 
 	if r := p.Registration; r != nil && r.Open != nil {
 		next.Registration.Open = *r.Open
+	}
+
+	if t := p.Tailscale; t != nil && t.Enabled != nil {
+		next.Tailscale.Enabled = *t.Enabled
 	}
 
 	res.Geocoding = geo

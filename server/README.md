@@ -78,9 +78,20 @@ each key's description); `task server:config:schema` writes it to `site/docs/pub
 publishes it, and `task verify:generated` fails when it drifts. It states presence, types, closed value sets and
 integer minimums only; `config validate` is the authority on the rest.
 
-The listener serves plain HTTP only. Where HTTPS is wanted, a reverse proxy in front of it terminates TLS and forwards
-the request-facing host and scheme in standard headers; `server.proxy.trusted_cidrs` names the proxies whose
-`Forwarded` and `X-Forwarded-*` headers (host, scheme and client address) the server believes. From any other peer
+The listener serves plain HTTP only. HTTPS comes from a reverse proxy in front of it, or from Tailscale.
+
+**Tailscale.** Settings, Server, Remote access (`tailscale.enabled` of the system settings) makes the server a device of
+the administrator's tailnet, which its other devices reach at `https://lumilio.<tailnet>.ts.net`. Off until an
+administrator turns it on; `GET /api/v1/settings/tailscale` says what is left to do (a sign-in, an approval, MagicDNS and
+HTTPS certificates in Tailscale's settings) and then the address. Nothing else changes: the listener above stays as it is,
+and the public internet reaches neither. The node (`internal/native/tailscale`) runs in the server's process, needs no
+Tailscale app and no privileges, and keeps its identity in `tailscale/` beside the catalog. It sends Tailscale no logs,
+so it stops in a tailnet with network flow logs turned on. Its certificate is from Let's Encrypt, which publishes every
+name it certifies: the name of the server, not its address, can be looked up by anyone.
+
+**Reverse proxy.** A proxy in front of the listener terminates TLS and forwards the request-facing host and scheme in
+standard headers; `server.proxy.trusted_cidrs` names the proxies whose `Forwarded` and `X-Forwarded-*` headers (host,
+scheme and client address) the server believes. From any other peer
 those headers are ignored, and the server logs a warning, once per peer, that names the peer and the fix (`config init
 --trusted-proxy <cidr>`); a sign-in refused because of it says the same in its log line.
 
@@ -105,7 +116,7 @@ those headers are ignored, and the server logs a warning, once per peer, that na
 | `internal/<domain>` | one package per domain (asset, upload, scan, storage, trash, album, people, event, search, music, share, agent, ...), each with its `store` (SQLite), `ops` (behaviour) and `http` (handlers) |
 | `internal/repofs`, `internal/statefs` | the only code that touches Repositories and the state directory |
 | `internal/work` | in-process background work: derivation, scheduling, retries |
-| `internal/native` | wrappers for libvips, libraw, exiftool, ffmpeg and the host filesystem; the mDNS announcer |
+| `internal/native` | wrappers for libvips, libraw, exiftool, ffmpeg and the host filesystem; the mDNS announcer; the Tailscale node |
 | `internal/kernel` | shared building blocks: clock, deadlines, state tables, ids |
 | `tools/sqlcgen` | the sqlc plugin that generates each store's `queries.sql.go` |
 

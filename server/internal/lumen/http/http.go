@@ -86,6 +86,13 @@ type LumenRuntimeOutput struct{ Body LumenRuntimeDTO }
 type CapabilitiesResponseDTO struct {
 	ML  MLCapabilitiesDTO  `json:"ml"`
 	LLM LLMCapabilitiesDTO `json:"llm"`
+	// Tailscale says that the server can serve on a tailnet itself.
+	Tailscale TailscaleCapabilitiesDTO `json:"tailscale"`
+}
+
+// TailscaleCapabilitiesDTO is the contract's TailscaleCapabilitiesDTO.
+type TailscaleCapabilitiesDTO struct {
+	Available bool `json:"available"`
 }
 
 // MLCapabilitiesDTO is the contract's MLCapabilitiesDTO.
@@ -235,6 +242,7 @@ func capabilitiesDTO(v settingsops.View, snap lumen.Snapshot, avail map[string]b
 			Availability: availability, AgentEnabled: l.AgentEnabled, Configured: configured,
 			Provider: l.Provider, ModelName: l.ModelName,
 		},
+		Tailscale: TailscaleCapabilitiesDTO{Available: true},
 	}
 }
 

@@ -21,6 +21,7 @@ flowchart LR
   AccountSection --> PasskeysDialog
   AISection --> toServerDraft
   ServerSection --> BackupSection
+  ServerSection --> TailscaleSection
   DesktopSection --> changeLocalServer
   CloudSection --> Providers["Cloud providers"]
   UsersSection --> Users["User directory"]
@@ -30,4 +31,5 @@ flowchart LR
 
 The sections read and patch `/settings/system`, `/users`, `/cloud/*`,
 `/auth/mfa*` and the backups ([listBackups](./server/backups.ts), [restoreBackup](./server/backups.ts));
+[TailscaleSection](./server/TailscaleSection.tsx) follows `/settings/tailscale`;
 the AI draft is [toServerDraft](./ai/aiDraft.ts) and [buildPayload](./ai/aiDraft.ts).

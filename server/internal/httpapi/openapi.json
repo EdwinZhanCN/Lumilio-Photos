@@ -3769,11 +3769,15 @@
                     },
                     "ml": {
                         "$ref": "#/components/schemas/MLCapabilitiesDTO"
+                    },
+                    "tailscale": {
+                        "$ref": "#/components/schemas/TailscaleCapabilitiesDTO"
                     }
                 },
                 "required": [
                     "ml",
-                    "llm"
+                    "llm",
+                    "tailscale"
                 ],
                 "type": "object"
             },
@@ -17178,6 +17182,9 @@
                     "registration": {
                         "$ref": "#/components/schemas/RegistrationSettingsDTO"
                     },
+                    "tailscale": {
+                        "$ref": "#/components/schemas/TailscaleSettingsDTO"
+                    },
                     "updated_at": {
                         "format": "date-time",
                         "type": "string"
@@ -17193,6 +17200,7 @@
                     "backup",
                     "geocoding",
                     "registration",
+                    "tailscale",
                     "updated_at"
                 ],
                 "type": "object"
@@ -17337,6 +17345,67 @@
                 },
                 "required": [
                     "tags"
+                ],
+                "type": "object"
+            },
+            "TailscaleCapabilitiesDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "available": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "available"
+                ],
+                "type": "object"
+            },
+            "TailscaleSettingsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "enabled": {
+                        "description": "Whether the server joins a tailnet and serves there over HTTPS too.",
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "enabled"
+                ],
+                "type": "object"
+            },
+            "TailscaleStatusDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "sign_in_url": {
+                        "description": "Where to add the server to a tailnet, with needs_sign_in.",
+                        "type": "string"
+                    },
+                    "state": {
+                        "description": "What is left before the server answers at its tailnet address.",
+                        "enum": [
+                            "off",
+                            "starting",
+                            "needs_sign_in",
+                            "needs_approval",
+                            "needs_https",
+                            "on",
+                            "failed"
+                        ],
+                        "examples": [
+                            "on"
+                        ],
+                        "type": "string"
+                    },
+                    "url": {
+                        "description": "The server's tailnet address, with on.",
+                        "examples": [
+                            "https://lumilio.example.ts.net"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "state"
                 ],
                 "type": "object"
             },
@@ -17786,6 +17855,18 @@
                     },
                     "registration": {
                         "$ref": "#/components/schemas/UpdateRegistrationSettingsDTO"
+                    },
+                    "tailscale": {
+                        "$ref": "#/components/schemas/UpdateTailscaleSettingsDTO"
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateTailscaleSettingsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
                     }
                 },
                 "type": "object"
@@ -18415,7 +18496,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.8"
+        "version": "1.9"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -34236,6 +34317,42 @@
                     }
                 ],
                 "summary": "Validate an LLM settings draft",
+                "tags": [
+                    "settings"
+                ]
+            }
+        },
+        "/api/v1/settings/tailscale": {
+            "get": {
+                "description": "Return where the server's own Tailscale node stands. PATCH /api/v1/settings/system turns it on and off.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TailscaleStatusDTO"
+                                }
+                            }
+                        },
+                        "description": "Tailscale status retrieved successfully"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get Tailscale status",
                 "tags": [
                     "settings"
                 ]

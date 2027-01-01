@@ -16,6 +16,7 @@ type SystemSettingsDTO struct {
 	Backup       BackupSettingsDTO       `json:"backup"`
 	Geocoding    GeocodingSettingsDTO    `json:"geocoding"`
 	Registration RegistrationSettingsDTO `json:"registration"`
+	Tailscale    TailscaleSettingsDTO    `json:"tailscale"`
 	UpdatedAt    time.Time               `json:"updated_at"`
 	UpdatedBy    *int32                  `json:"updated_by,omitempty"`
 }
@@ -30,6 +31,11 @@ type BackupSettingsDTO struct {
 // RegistrationSettingsDTO is the contract's RegistrationSettingsDTO.
 type RegistrationSettingsDTO struct {
 	Open bool `json:"open" doc:"Whether anyone who reaches the server may register an account."`
+}
+
+// TailscaleSettingsDTO is the contract's TailscaleSettingsDTO.
+type TailscaleSettingsDTO struct {
+	Enabled bool `json:"enabled" doc:"Whether the server joins a tailnet and serves there over HTTPS too."`
 }
 
 // GeocodingSettingsDTO is the contract's GeocodingSettingsDTO.
@@ -76,6 +82,7 @@ type UpdateSystemSettingsDTO struct {
 	Backup       *UpdateBackupSettingsDTO       `json:"backup,omitempty"`
 	Geocoding    *UpdateGeocodingSettingsDTO    `json:"geocoding,omitempty"`
 	Registration *UpdateRegistrationSettingsDTO `json:"registration,omitempty"`
+	Tailscale    *UpdateTailscaleSettingsDTO    `json:"tailscale,omitempty"`
 }
 
 // UpdateBackupSettingsDTO is the contract's UpdateBackupSettingsDTO.
@@ -88,6 +95,11 @@ type UpdateBackupSettingsDTO struct {
 // UpdateRegistrationSettingsDTO is the contract's UpdateRegistrationSettingsDTO.
 type UpdateRegistrationSettingsDTO struct {
 	Open *bool `json:"open,omitempty"`
+}
+
+// UpdateTailscaleSettingsDTO is the contract's UpdateTailscaleSettingsDTO.
+type UpdateTailscaleSettingsDTO struct {
+	Enabled *bool `json:"enabled,omitempty"`
 }
 
 // UpdateGeocodingSettingsDTO is the contract's UpdateGeocodingSettingsDTO.

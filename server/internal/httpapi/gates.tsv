@@ -231,6 +231,7 @@ GET	/api/v1/settings/runtime-info	User|Admin|Initialized
 GET	/api/v1/settings/system	User|Admin|Initialized
 PATCH	/api/v1/settings/system	User|Admin|Initialized
 POST	/api/v1/settings/system/validate-llm	User|Admin|Initialized
+GET	/api/v1/settings/tailscale	User|Admin|Initialized
 POST	/api/v1/setup/primary-repository	User
 POST	/api/v1/setup/primary-repository/adopt	User|Admin
 GET	/api/v1/setup/primary-target	User|Admin

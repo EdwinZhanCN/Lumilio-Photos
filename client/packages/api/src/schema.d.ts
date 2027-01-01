@@ -14608,6 +14608,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/tailscale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tailscale status
+         * @description Return where the server's own Tailscale node stands. PATCH /api/v1/settings/system turns it on and off.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tailscale status retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TailscaleStatusDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/setup/primary-repository": {
         parameters: {
             query?: never;
@@ -19018,6 +19066,7 @@ export interface components {
         CapabilitiesResponseDTO: {
             llm: components["schemas"]["LLMCapabilitiesDTO"];
             ml: components["schemas"]["MLCapabilitiesDTO"];
+            tailscale: components["schemas"]["TailscaleCapabilitiesDTO"];
         };
         ChangePasswordRequestDTO: {
             current_password: string;
@@ -23724,6 +23773,7 @@ export interface components {
             llm: components["schemas"]["LLMSettingsDTO"];
             ml: components["schemas"]["MLSettingsDTO"];
             registration: components["schemas"]["RegistrationSettingsDTO"];
+            tailscale: components["schemas"]["TailscaleSettingsDTO"];
             /** Format: date-time */
             updated_at: string;
             /** Format: int32 */
@@ -23772,6 +23822,28 @@ export interface components {
         };
         TagSummaryListResponseDTO: {
             tags: components["schemas"]["TagSummaryDTO"][];
+        };
+        TailscaleCapabilitiesDTO: {
+            available: boolean;
+        };
+        TailscaleSettingsDTO: {
+            /** @description Whether the server joins a tailnet and serves there over HTTPS too. */
+            enabled: boolean;
+        };
+        TailscaleStatusDTO: {
+            /** @description Where to add the server to a tailnet, with needs_sign_in. */
+            sign_in_url?: string;
+            /**
+             * @description What is left before the server answers at its tailnet address.
+             * @example on
+             * @enum {string}
+             */
+            state: "off" | "starting" | "needs_sign_in" | "needs_approval" | "needs_https" | "on" | "failed";
+            /**
+             * @description The server's tailnet address, with on.
+             * @example https://lumilio.example.ts.net
+             */
+            url?: string;
         };
         TimeBucket: {
             /** Format: int64 */
@@ -23914,6 +23986,10 @@ export interface components {
             llm?: components["schemas"]["UpdateLLMSettingsDTO"];
             ml?: components["schemas"]["UpdateMLSettingsDTO"];
             registration?: components["schemas"]["UpdateRegistrationSettingsDTO"];
+            tailscale?: components["schemas"]["UpdateTailscaleSettingsDTO"];
+        };
+        UpdateTailscaleSettingsDTO: {
+            enabled?: boolean;
         };
         UploadConfigResponseDTO: {
             /** Format: int64 */
