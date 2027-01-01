@@ -1,9 +1,10 @@
 // web/'s `refetchInterval` for the monitor's reads: read now, then again
 // `ms` after each read settles, for as long as the calling component lives.
 // A page the Shell keeps hidden (PageActive) reads nothing until it shows
-// again, and then reads at once.
+// again, and then reads at once, as it does when the computer wakes.
 import { cleanup, effect, untracked } from "nsh";
 import { PageActive } from "../../lib/pageActive";
+import { onWake } from "../../lib/repeat";
 
 /**
  * Starts polling `read`; the owner's cleanup stops it. Call from a component
@@ -33,6 +34,11 @@ export function poll(ms: number, read: () => Promise<unknown>): void {
       waiting = false;
       untracked(tick);
     }
+  });
+  onWake(() => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    tick();
   });
   cleanup(() => {
     stopped = true;

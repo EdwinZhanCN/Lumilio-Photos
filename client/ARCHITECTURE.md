@@ -210,6 +210,14 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   (`GET /api/server`): it must be a Lumilio Server that still serves the
   contract the client was generated from. One that is not covers the app with
   what to do. The web client is served by its own Server and checks nothing.
+- **While someone is signed in** (`app/shell/desktop.ts`), macOS has the app's
+  menu: Settings, Upload, the sections, and the commands bound to ⌘ keys
+  (`registerShortcuts`). Uploads show as one bar on the Dock or the taskbar,
+  and one that ends while the user is in another app sends a system
+  notification. The system is asked for that permission at the first upload,
+  and macOS gives it only to a signed app.
+- **Polled reads run again at once when the computer wakes** or its network
+  comes back (`src/lib/repeat.ts`, on the web too).
 - The server's state is in the app's data directory (`server/`), originals in
   `Lumilio Photos` in the user's Pictures folder.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`

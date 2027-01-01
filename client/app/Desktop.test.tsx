@@ -270,3 +270,37 @@ test("a sign-in the system does not let the app keep says so", async () => {
   await app.press("label:Continue");
   await app.waitFor("text:Your system did not let the app keep the sign-in. Allow it in the system's prompt, then try again.");
 });
+
+test("the macOS menu opens Settings, the Upload dialog and a section", async () => {
+  const app = await openDesktop(async () => 6680, signedIn(LOCAL));
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  await app.keyboard.press("mod+u");
+  await app.waitFor("label:Choose files");
+  await app.keyboard.press("escape");
+  await app.waitFor("label:Choose files", { state: "gone" });
+  await app.keyboard.press("mod+,");
+  await app.waitFor("text:Appearance");
+  await app.keyboard.press("mod+1");
+  await app.waitFor("text:No assets yet");
+});
+
+test("the Server is asked again as soon as the computer wakes", async () => {
+  let up = true;
+  let asked = 0;
+  const health = () => {
+    asked++;
+    return up ? { body: { status: "ok" } } : { status: 502, body: "" };
+  };
+  const app = await openDesktop(async () => 6680, { ...signedIn(LOCAL), [`GET ${LOCAL}/api/v1/health`]: health });
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  await app.waitUntil(() => asked === 1);
+  up = false;
+  await app.wake();
+  await app.waitFor("text:Server not reachable");
+  // The network comes up a little later: no half-minute wait for it.
+  up = true;
+  await app.waitFor("text:Server not reachable", { state: "gone" });
+  expect(asked).toBe(3);
+});

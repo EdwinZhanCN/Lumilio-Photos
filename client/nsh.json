@@ -63,6 +63,7 @@
     "audio": true,
     "picker": true,
     "application": true,
+    "notifications": true,
     "windows": {
       "kinds": [
         "normal"

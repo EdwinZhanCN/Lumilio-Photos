@@ -2,7 +2,7 @@
 // process by ext/lumilio-desktop. That crate is linked on the desktops only,
 // so it loads behind `desktop`.
 import { platform } from "nsh";
-import { isAvailable } from "nsh/desktop";
+import { Application, isAvailable } from "nsh/desktop";
 
 /** Whether this is the desktop app, which chooses its Server. */
 export const desktop = isAvailable && platform.os !== "web";
@@ -20,3 +20,16 @@ export async function stopLocalServer(): Promise<void> {
   const { LocalServer } = await import("lumilio-desktop");
   if (!(await LocalServer.stop())) console.warn("lumilio-server did not end in time and was killed");
 }
+
+/** Stops the Server, then ends the app with `end`; only the first call counts. */
+let leaving = false;
+async function leave(end: () => void) {
+  if (leaving) return;
+  leaving = true;
+  // A Server that cannot be stopped ends with this process: its lifeline closes.
+  await stopLocalServer().catch((error: unknown) => console.warn(String(error)));
+  end();
+}
+export const quitApp = () => leave(() => Application.quit());
+/** Starts the app anew, as a browser reloads its page. */
+export const restartApp = () => leave(() => Application.restart());
