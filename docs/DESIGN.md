@@ -519,7 +519,8 @@ opacity change or nothing.
 - **Assets is the home page.** There is no dashboard. The system status line
   in the sidebar is the only ambient operational signal; it reads "Up to
   date", "Processing 12 files", or "1 item needs attention" and links to
-  Processing.
+  Processing. That is the whole Server's work for an administrator; anyone
+  else reads how their own files stand, without a link.
 - **Administration lives in Settings.** Settings is one area with its own
   left sub-navigation: *Personal* (Account, Appearance), *Media* (Storage,
   Processing, AI, Cloud import), *Server* (Users, Server, About). Storage,

@@ -268,8 +268,8 @@ func mediaOverview(q db.Query) (mediaOverviewRow, error) {
 
 const ownerOverviewSQL = `WITH asset_work AS (
   SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
-  FROM asset_pipeline_state s
-  JOIN assets a ON a.asset_id = s.asset_id
+  FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
+  CROSS JOIN assets a ON a.asset_id = s.asset_id
   WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active' AND a.owner_id = ?1
   GROUP BY s.asset_id
 )
@@ -288,7 +288,8 @@ type ownerOverviewRow struct {
 
 // ownerOverview runs OwnerOverview of queries.sql.
 //
-// MediaOverview for one owner's Assets (Of).
+// MediaOverview for one owner's Assets (Of). Every client asks every few
+// seconds, so it reads only the rows with work left, statistics or not.
 func ownerOverview(q db.Query, p ownerOverviewParams) (ownerOverviewRow, error) {
 	var r ownerOverviewRow
 	err := q.Row(ownerOverviewSQL, p.OwnerID).Scan(&r.InProgress, &r.Failed)

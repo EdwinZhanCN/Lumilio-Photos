@@ -169,7 +169,8 @@ type Playlist struct {
 	Revision    int64
 	EntryCount  int64
 	// Duration adds up the tracks that are there to play, in seconds; nil
-	// while one of them has none recorded.
+	// while one of them has none recorded. It and UpdatedAt are read by
+	// music/compose, for the routes.
 	Duration  *float64
 	UpdatedAt time.Time
 }

@@ -235,7 +235,7 @@ func getGroup(q db.Query, p getGroupParams) (getGroupRow, error) {
 }
 
 const listMembersSQL = `SELECT m.asset_id, m.role, m.file_size, CAST(COALESCE((
-		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = e.repository_id
+		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = +e.repository_id
 		WHERE e.asset_id = m.asset_id AND e.kind = 'file' AND e.state = 'present' ORDER BY e.path LIMIT 1), '') AS TEXT) AS path
 	FROM duplicate_group_assets m WHERE m.group_id = ?1 ORDER BY m.file_size DESC, m.asset_id ASC`
 
@@ -254,7 +254,8 @@ type listMembersRow struct {
 //
 // The members of a group, largest file first (loadMembers; legacy:
 // GetDuplicateGroupAssets), each with the path of its present file in the
-// group's Repository, empty when it has none.
+// group's Repository, empty when it has none. The + keeps SQLite on the
+// Asset's entries instead of the Repository's.
 func listMembers(q db.Query, p listMembersParams) ([]listMembersRow, error) {
 	rows := q.Rows(listMembersSQL, p.GroupID)
 	defer func() { _ = rows.Close() }()

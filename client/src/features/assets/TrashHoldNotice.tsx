@@ -13,8 +13,8 @@ import { toast } from "../../lib/toast";
 
 export function TrashHoldNotice(props: { repositoryId?: string; version: number }) {
   const count = signal(0);
-  /** Undefined until the Server answers; null when it did not say. */
-  const days = signal<number | null | undefined>(undefined);
+  /** Null until the Server says how many; the sentence then names no number. */
+  const days = signal<number | null>(null);
   const confirming = signal(false);
   const load = () =>
     void api
@@ -44,9 +44,7 @@ export function TrashHoldNotice(props: { repositoryId?: string; version: number 
   }
   return (
     <>
-      <If when={days() !== undefined}>
-        <Text class="text-sm text-fg-muted">{days() ? tn("assets.lifecycle.trashRetentionDays", days()!) : t("assets.lifecycle.trashRetention")}</Text>
-      </If>
+      <Text class="text-sm text-fg-muted">{days() ? tn("assets.lifecycle.trashRetentionDays", days()!) : t("assets.lifecycle.trashRetention")}</Text>
       {count() > 0 ? (
         <View>
           <Alert

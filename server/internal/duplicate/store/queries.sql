@@ -63,9 +63,10 @@ SELECT group_id, repository_id, owner_id, method, status, asset_count, total_siz
 -- name: ListMembers :many
 -- The members of a group, largest file first (loadMembers; legacy:
 -- GetDuplicateGroupAssets), each with the path of its present file in the
--- group's Repository, empty when it has none.
+-- group's Repository, empty when it has none. The + keeps SQLite on the
+-- Asset's entries instead of the Repository's.
 SELECT m.asset_id, m.role, m.file_size, CAST(COALESCE((
-		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = e.repository_id
+		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = +e.repository_id
 		WHERE e.asset_id = m.asset_id AND e.kind = 'file' AND e.state = 'present' ORDER BY e.path LIMIT 1), '') AS TEXT) AS path
 	FROM duplicate_group_assets m WHERE m.group_id = sqlc.arg(group_id) ORDER BY m.file_size DESC, m.asset_id ASC;
 

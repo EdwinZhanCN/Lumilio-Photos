@@ -85,7 +85,9 @@ WHERE e.event_id = sqlc.arg(event_id) AND e.owner_id = sqlc.arg(owner_id) AND e.
 -- A page of the owner's active events that hold a member of kind photo,
 -- video or live_photo (with an active occurrence in the Repository when one is
 -- named), newest first, after the cursor's event when one is given (legacy:
--- ListIDs, commands.go:34-69). An empty repository or cursor is none.
+-- ListIDs, commands.go:34-69). An empty repository or cursor is none. The CROSS
+-- JOINs start each EXISTS at the event's own members: without statistics, which
+-- a catalog has only after its first clean stop, SQLite starts at the library.
 -- param include_hidden: int64
 -- param repository_id: string
 -- param after_event_id: string
@@ -95,12 +97,12 @@ SELECT e.event_id FROM events e
 WHERE e.owner_id = sqlc.arg(owner_id) AND e.status = 'active' AND (sqlc.arg(include_hidden) OR e.is_hidden = 0)
   AND EXISTS (
     SELECT 1 FROM event_media_items emi
-    JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+    CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
     WHERE emi.event_id = e.event_id AND emi.owner_id = e.owner_id
       AND mi.media_kind IN ('photo', 'video', 'live_photo')
       AND (sqlc.arg(repository_id) = '' OR EXISTS (
         SELECT 1 FROM media_item_assets scoped_membership
-        JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+        CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
         WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = sqlc.arg(repository_id))))
   AND (sqlc.arg(after_event_id) = '' OR e.start_at < sqlc.arg(after_start_at)
        OR (e.start_at = sqlc.arg(after_start_at) AND e.event_id < sqlc.arg(after_event_id)))
@@ -115,12 +117,12 @@ SELECT COUNT(*) AS total FROM events e
 WHERE e.owner_id = sqlc.arg(owner_id) AND e.status = 'active' AND (sqlc.arg(include_hidden) OR e.is_hidden = 0)
   AND EXISTS (
     SELECT 1 FROM event_media_items emi
-    JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+    CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
     WHERE emi.event_id = e.event_id AND emi.owner_id = e.owner_id
       AND mi.media_kind IN ('photo', 'video', 'live_photo')
       AND (sqlc.arg(repository_id) = '' OR EXISTS (
         SELECT 1 FROM media_item_assets scoped_membership
-        JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+        CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
         WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = sqlc.arg(repository_id))));
 
 -- name: OrderedEventAssets :many

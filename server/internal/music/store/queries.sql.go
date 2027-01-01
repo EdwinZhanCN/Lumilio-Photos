@@ -1524,10 +1524,8 @@ func updateArtistRow(tx db.Tx, p updateArtistRowParams) (int64, error) {
 	return res.RowsAffected()
 }
 
-const selectPlaylistSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count,
-		p.updated_at, CAST(CASE WHEN SUM(a.asset_id IS NOT NULL AND a.duration IS NULL) > 0 THEN NULL ELSE COALESCE(SUM(a.duration), 0) END AS REAL) AS duration
+const selectPlaylistSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count
 	FROM music_playlists p LEFT JOIN music_playlist_entries pe ON pe.playlist_id = p.playlist_id
-	LEFT JOIN assets a ON a.asset_id = pe.track_id AND a.owner_id = p.owner_id AND a.lifecycle_state = 'active'
 	WHERE p.playlist_id = ?1 AND p.owner_id = ?2 GROUP BY p.playlist_id`
 
 type selectPlaylistParams struct {
@@ -1542,24 +1540,17 @@ type selectPlaylistRow struct {
 	Description string
 	Revision    int64
 	EntryCount  int64
-	UpdatedAt   db.Time
-	Duration    *float64
 }
 
 // selectPlaylist runs SelectPlaylist of queries.sql.
-//
-// The duration adds up the tracks that are there to play; NULL while one of
-// them has none recorded.
 func selectPlaylist(q db.Query, p selectPlaylistParams) (selectPlaylistRow, error) {
 	var r selectPlaylistRow
-	err := q.Row(selectPlaylistSQL, p.PlaylistID, p.OwnerID).Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.EntryCount, &r.UpdatedAt, &r.Duration)
+	err := q.Row(selectPlaylistSQL, p.PlaylistID, p.OwnerID).Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.EntryCount)
 	return r, err
 }
 
-const playlistPageSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count,
-		p.updated_at, CAST(CASE WHEN SUM(a.asset_id IS NOT NULL AND a.duration IS NULL) > 0 THEN NULL ELSE COALESCE(SUM(a.duration), 0) END AS REAL) AS duration
+const playlistPageSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count
 	FROM music_playlists p LEFT JOIN music_playlist_entries pe ON pe.playlist_id = p.playlist_id
-	LEFT JOIN assets a ON a.asset_id = pe.track_id AND a.owner_id = p.owner_id AND a.lifecycle_state = 'active'
 	WHERE p.owner_id = ?1 GROUP BY p.playlist_id ORDER BY p.updated_at DESC, p.playlist_id LIMIT ?2 OFFSET ?3`
 
 type playlistPageParams struct {
@@ -1575,20 +1566,16 @@ type playlistPageRow struct {
 	Description string
 	Revision    int64
 	EntryCount  int64
-	UpdatedAt   db.Time
-	Duration    *float64
 }
 
 // playlistPage runs PlaylistPage of queries.sql.
-//
-// Each row as SelectPlaylist reads it.
 func playlistPage(q db.Query, p playlistPageParams) ([]playlistPageRow, error) {
 	rows := q.Rows(playlistPageSQL, p.OwnerID, p.Limit, p.Offset)
 	defer func() { _ = rows.Close() }()
 	var out []playlistPageRow
 	for rows.Next() {
 		var r playlistPageRow
-		if err := rows.Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.EntryCount, &r.UpdatedAt, &r.Duration); err != nil {
+		if err := rows.Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.EntryCount); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

@@ -355,14 +355,14 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fakeAPI{}, &fakeAPI{}) })
 }
 
-func TestRegistersTheFourOperationsInTheOldOrder(t *testing.T) {
+func TestRegistersTheOperationsInTheOldOrder(t *testing.T) {
 	api := httpapi.NewSpecAPI()
 	Register(api, &fakeAPI{}, &fakeAPI{})
 	if err := api.Err(); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
-		"GET /api/v1/admin/processing", "GET /api/v1/admin/processing/diagnostics",
+		"GET /api/v1/processing", "GET /api/v1/admin/processing", "GET /api/v1/admin/processing/diagnostics",
 		"GET /api/v1/admin/processing/stages/{stage}/items", "POST /api/v1/admin/processing/stages/{stage}/retry",
 	}
 	if got := api.Operations(); strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -381,6 +381,7 @@ func TestTheRetryIsTheOneWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]httpapi.Access{
+		"GET /api/v1/processing":       httpapi.Read,
 		"GET /api/v1/admin/processing": httpapi.Read, "GET /api/v1/admin/processing/diagnostics": httpapi.Read,
 		"GET /api/v1/admin/processing/stages/{stage}/items":  httpapi.Read,
 		"POST /api/v1/admin/processing/stages/{stage}/retry": httpapi.Write,

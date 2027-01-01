@@ -31,11 +31,11 @@ type AgentPlaylist struct {
 	SkipExisting bool
 }
 
-// playlistOf is a playlist with the number of its entries and how long they
-// play, as SelectPlaylist reads it; PlaylistPage's rows convert to this one.
+// playlistOf is a playlist with the number of its entries, as SelectPlaylist
+// reads it; PlaylistPage's rows convert to this one.
 func playlistOf(r selectPlaylistRow) (music.Playlist, error) {
 	p := music.Playlist{Owner: owner.UserID(r.OwnerID), Title: r.Title, Description: r.Description,
-		Revision: r.Revision, EntryCount: r.EntryCount, Duration: r.Duration, UpdatedAt: r.UpdatedAt.Time}
+		Revision: r.Revision, EntryCount: r.EntryCount}
 	var err error
 	if p.ID, err = parseID(r.PlaylistID); err != nil {
 		return music.Playlist{}, err
