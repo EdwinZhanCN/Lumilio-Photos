@@ -15,8 +15,8 @@ export const MAX_TILE = 220;
 const DENSITY_BELOW = 3.5;
 /** A cell of the density is this wide. */
 const CELL = 7;
-/** More assets than this on the screen are drawn as density, whatever the zoom. */
-const MAX_ITEMS = 6000;
+/** More assets than this in one drawing are drawn as density, whatever the zoom. */
+const MAX_ITEMS = 8000;
 /** How much of the shorter side the whole map fills. */
 const FIT = 0.86;
 
@@ -78,11 +78,11 @@ export function grow(box: Box, by: number): Box {
 }
 export const contains = (outer: Box, inner: Box) => outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom;
 
-/** Whether the assets in `view` are drawn one by one; else only how many there are. */
-export function oneByOne(points: Points, view: Box, scale: number): boolean {
+/** Whether the assets in `box` are drawn one by one; else only how many there are. */
+export function oneByOne(points: Points, box: Box, scale: number): boolean {
   if (tileEdge(points.ids.length, scale) < DENSITY_BELOW) return false;
   let count = 0;
-  for (let row = 0; row < points.ids.length; row++) if (within(points, row, view) && ++count > MAX_ITEMS) return false;
+  for (let row = 0; row < points.ids.length; row++) if (within(points, row, box) && ++count > MAX_ITEMS) return false;
   return true;
 }
 
@@ -93,36 +93,45 @@ export function rowsIn(points: Points, box: Box, lit: (region: number) => boolea
   return rows;
 }
 
-/** A square of the density; `x` and `y` are its middle, `size` is on the screen. */
-export type Cell = { x: number; y: number; size: number; color: number; alpha: number };
+/** Draws a square of the density: its middle, its size on the screen, its colour (-1 for none known) and how solid it is. */
+export type Square = (x: number, y: number, size: number, color: number, alpha: number) => void;
 
 /**
  * Assets too small or too many to tell apart, gathered into cells that hold
- * still while the scale does: the more in one, the more solid it is.
+ * still while the scale does: the more in one, the more solid it is. `rows`
+ * are in `box`.
  */
-export function density(points: Points, rows: number[], scale: number): Cell[] {
+export function density(points: Points, rows: number[], box: Box, scale: number, draw: Square): void {
   const step = (CELL / scale) * SIDE;
-  const columns = 1 << 20;
-  const cells = new Map<number, { row: number; count: number; known: number; r: number; g: number; b: number }>();
+  const left = Math.floor(box.left / step);
+  const top = Math.floor(box.top / step);
+  const columns = Math.floor(box.right / step) - left + 1;
+  const length = columns * (Math.floor(box.bottom / step) - top + 1);
+  const counts = new Int32Array(length);
+  const last = new Int32Array(length);
+  // How many of a cell's assets have a colour, and the sums of its parts.
+  const known = new Int32Array(length);
+  const sums = [new Int32Array(length), new Int32Array(length), new Int32Array(length)] as const;
   for (const row of rows) {
-    const key = Math.floor(points.y[row]! / step + columns / 2) * columns + Math.floor(points.x[row]! / step + columns / 2);
-    let cell = cells.get(key);
-    if (!cell) cells.set(key, (cell = { row, count: 0, known: 0, r: 0, g: 0, b: 0 }));
-    cell.count++;
+    const at = (Math.floor(points.y[row]! / step) - top) * columns + Math.floor(points.x[row]! / step) - left;
+    counts[at]!++;
+    last[at] = row;
     const value = points.colors[row]!;
     if (value < 0) continue;
-    cell.known++;
-    cell.r += value >> 16;
-    cell.g += (value >> 8) & 255;
-    cell.b += value & 255;
+    known[at]!++;
+    sums[0][at]! += value >> 16;
+    sums[1][at]! += (value >> 8) & 255;
+    sums[2][at]! += value & 255;
   }
   const speck = Math.max(2, tileEdge(points.ids.length, scale));
-  return [...cells].map(([key, { row, count, known, r, g, b }]) => {
-    const mean = known ? (Math.round(r / known) << 16) | (Math.round(g / known) << 8) | Math.round(b / known) : -1;
-    if (count === 1) return { x: points.x[row]!, y: points.y[row]!, size: speck, color: mean, alpha: 0.9 };
-    const middle = (index: number) => (index - columns / 2 + 0.5) * step;
-    return { x: middle(key % columns), y: middle(Math.floor(key / columns)), size: CELL + 0.5, color: mean, alpha: Math.min(1, 0.3 + 0.2 * Math.log2(count + 1)) };
-  });
+  for (let at = 0; at < length; at++) {
+    const count = counts[at]!;
+    if (!count) continue;
+    const mean = (sum: Int32Array) => Math.round(sum[at]! / known[at]!);
+    const color = known[at] ? (mean(sums[0]) << 16) | (mean(sums[1]) << 8) | mean(sums[2]) : -1;
+    if (count === 1) draw(points.x[last[at]!]!, points.y[last[at]!]!, speck, color, 0.9);
+    else draw((left + (at % columns) + 0.5) * step, (top + Math.floor(at / columns) + 0.5) * step, CELL + 0.5, color, Math.min(1, 0.3 + 0.2 * Math.log2(count + 1)));
+  }
 }
 
 /** The nearest of `rows` to a place, within `reach` millionths; -1 for none. */
@@ -140,10 +149,12 @@ export function nearest(points: Points, rows: number[], x: number, y: number, re
 
 /** Waiting assets shown at most; how many there are is said in words. */
 export const MAX_WAITING = 1200;
-const WAITING = { spacing: 14, bottom: 64, rows: 3, side: 16 };
+const WAITING = { spacing: 14, rows: 3, side: 16 };
+/** Kept for them above the foot. */
+export const WAITING_HEIGHT = 64;
 
-/** Where the waiting assets stand: rows of points along the foot of the map, centred. */
-export function waitingPlaces(count: number, { width, height }: Size): { x: number; y: number }[] {
+/** Where the waiting assets stand: centred rows of points, the last of them `foot` above the lower edge. */
+export function waitingPlaces(count: number, { width, height }: Size, foot: number): { x: number; y: number }[] {
   const shown = Math.min(count, MAX_WAITING);
   const room = Math.max(1, Math.floor((width - WAITING.side * 2) / WAITING.spacing));
   const rows = Math.min(WAITING.rows, Math.ceil(shown / room));
@@ -151,6 +162,6 @@ export function waitingPlaces(count: number, { width, height }: Size): { x: numb
   return Array.from({ length: Math.min(shown, rows * columns) }, (_, index) => {
     const row = Math.floor(index / columns);
     const inRow = Math.min(columns, shown - row * columns);
-    return { x: width / 2 + ((index % columns) - (inRow - 1) / 2) * WAITING.spacing, y: height - WAITING.bottom - (rows - 1 - row) * WAITING.spacing };
+    return { x: width / 2 + ((index % columns) - (inRow - 1) / 2) * WAITING.spacing, y: height - foot - (rows - 1 - row) * WAITING.spacing };
   });
 }

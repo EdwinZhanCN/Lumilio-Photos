@@ -1,6 +1,6 @@
 // The map's own reads: the whole of it once per revision, then only what
 // joined it, and the assets Lumi has still to read.
-import { effect, signal, untracked } from "nsh";
+import { batch, effect, signal, untracked } from "nsh";
 import type { components } from "lumilio-api";
 import { api } from "../../../../lib/session";
 import { poll } from "../../poll";
@@ -27,16 +27,19 @@ export function readMeaningMap() {
   let cursor = 0;
 
   async function readMap() {
-    const { data } = await api.GET("/api/v1/lumen/map", {});
+    const { data } = await api.GET("/api/v1/lumen/map", {}).catch(() => ({ data: undefined }));
     if (!data) {
       if (!untracked(points)) status.set("error");
       return;
     }
     if (untracked(points) && data.revision === revision) return;
     ({ revision, cursor } = data);
-    regions.set(data.regions);
-    points.set(new Points(data.assets));
-    status.set(revision ? "ready" : "none");
+    // The assets' regions are indices into the regions: neither is right without the other.
+    batch(() => {
+      regions.set(data.regions);
+      points.set(new Points(data.assets));
+      status.set(revision ? "ready" : "none");
+    });
   }
   poll(5_000, async () => {
     if (!revision) return readMap();
@@ -67,17 +70,23 @@ export function readMeaningMap() {
   };
 }
 
-/** What Lumi found in the asset `id` names, a moment after it does; undefined until it is read, and null when there is nothing. */
-export function readAsset(id: () => string | null, after = 0): () => AssetDetail | null | undefined {
-  const read = signal<{ id: string; detail: AssetDetail | null } | null>(null);
+/** What was read of an asset: null when Lumi knows nothing of it. */
+export type Finding = AssetDetail | null | "failed";
+
+/** What Lumi found in the asset `id` names, a moment after it does; undefined until it is read. */
+export function readAsset(id: () => string | null, after = 0): () => Finding | undefined {
+  const read = signal<{ id: string; found: Finding } | null>(null);
   effect(() => {
     const wanted = id();
     if (!wanted) return;
     const timer = setTimeout(async () => {
-      const { data } = await api.GET("/api/v1/lumen/map/assets/{id}", { params: { path: { id: wanted } } });
-      if (untracked(id) === wanted) read.set({ id: wanted, detail: data ?? null });
+      const found = await api.GET("/api/v1/lumen/map/assets/{id}", { params: { path: { id: wanted } } }).then(
+        ({ data, response }) => data ?? (response.status === 404 ? null : ("failed" as const)),
+        () => "failed" as const,
+      );
+      if (untracked(id) === wanted) read.set({ id: wanted, found });
     }, after);
     return () => clearTimeout(timer);
   });
-  return () => (read()?.id === id() ? read()?.detail : undefined);
+  return () => (read()?.id === id() ? read()?.found : undefined);
 }

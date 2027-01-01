@@ -13,6 +13,7 @@ import {
   createAnimatedValue,
   effect,
   Image,
+  platform,
   reduceMotion,
   signal,
   token,
@@ -30,7 +31,7 @@ import { assetUrls } from "../../../../lib/assets";
 import { tn } from "../../../../lib/i18n";
 import type { Arrival, Waiting } from "./data";
 import { countsIn, placeNames, type Region } from "./regions";
-import { color as colorOf, contains, density, fitScale, grow, nearest, oneByOne, rowsIn, scaleLimits, SIDE, tileEdge, waitingPlaces, type Box, type Points, type Size } from "./scene";
+import { color as colorOf, contains, density, fitScale, grow, nearest, oneByOne, rowsIn, scaleLimits, SIDE, tileEdge, WAITING_HEIGHT, waitingPlaces, type Box, type Points, type Size } from "./scene";
 
 /** A tile this large shows its picture, while no more than this many do. */
 const PICTURE_FROM = 40;
@@ -47,12 +48,18 @@ const ZOOM_MS = 250;
 /** A drag let go slower than this (points a second) stops at once; COAST is the speed a map keeps each millisecond. */
 const COAST_FROM = 60;
 const COAST = 0.996;
+/** A coast is over once it moves less than this in a look: its end is too slow to see. */
+const COAST_END = 2;
+const LOOK_MS = 120;
 /** An asset that was just read flies from the foot to its place, one shortly after another. */
 const FLIGHT_MS = 700;
 const STAGGER_MS = 120;
 const RING_MS = 420;
 const MAX_FLIGHTS = 60;
 const ARC = 46;
+
+/** Where two fingers can pinch the map, the platform does it, around the middle; elsewhere a touchpad's pinch is heard (onPinch). */
+const TOUCH = platform.os === "web" || platform.os === "ios" || platform.os === "android";
 
 type Point = { x: number; y: number };
 /** Where the map stands while the animated values rest: the map at `scale`, with its point `x`, `y` at the top left corner. */
@@ -81,6 +88,8 @@ export type MeaningMapProps = {
   /** The assets beside the one under the pointer, else beside the selected one. */
   beside: string[];
   label: string;
+  /** How much of the lower edge something else covers. */
+  foot: number;
   onSelect: (id: string | null) => void;
   onHover: (id: string | null) => void;
 };
@@ -109,6 +118,10 @@ export function MeaningMap(props: MeaningMapProps) {
   let gone = false;
   /** A hand moved the map: it no longer fits itself to its size. */
   let moved = false;
+  /** The scale a timed move goes to, which the next press of a button goes on from. */
+  let aim = 0;
+  /** A press that stopped the map is no press on an asset. */
+  let stopping = false;
 
   /** What the values come to on the screen, a pinch being around the middle. */
   const on = computed(() => {
@@ -180,10 +193,14 @@ export function MeaningMap(props: MeaningMapProps) {
   function track() {
     clearInterval(follower);
     const mine = turn;
+    let last: Shift | null = null;
     follower = setInterval(async () => {
       const at = await read();
-      if (mine === turn && !gone) cover(at);
-    }, 120);
+      if (mine !== turn || gone) return;
+      if (mode === "coast" && last && Math.hypot(at.x - last.x, at.y - last.y) < COAST_END) return void stop();
+      last = at;
+      cover(at);
+    }, LOOK_MS);
   }
   /** The end of every move: a new frame where the map is, drawn for it. */
   function settle(at: Shift) {
@@ -203,6 +220,10 @@ export function MeaningMap(props: MeaningMapProps) {
     settle(at);
     void glide(bounded(REST));
   }
+  /** Stops a coasting map where it is. */
+  const stop = async () => {
+    if (await halt()) land(shift);
+  };
   async function stopDrag() {
     const mine = ++turn;
     const at = await read();
@@ -214,6 +235,7 @@ export function MeaningMap(props: MeaningMapProps) {
     if (reduceMotion()) return settle(to);
     const mine = ++turn;
     mode = "zoom";
+    aim = scaleOf(to);
     // One drawing for the whole way, as coarse as its widest end.
     const a = viewOf(shift);
     const b = viewOf(to);
@@ -228,8 +250,10 @@ export function MeaningMap(props: MeaningMapProps) {
   }
   const middle = (): Point => ({ x: size().width / 2, y: size().height / 2 });
   const zoomBy = (by: number) => {
+    if (!frame) return;
     moved = true;
-    void go(() => bounded(shiftAround(middle(), by)));
+    const wanted = (mode === "zoom" ? aim : scaleOf(shift)) * by;
+    void go(() => bounded(shiftAround(middle(), wanted / scaleOf(shift))));
   };
   const whole = () => shiftTo(SIDE / 2, SIDE / 2, fitScale(size()));
   const fit = () => {
@@ -269,11 +293,12 @@ export function MeaningMap(props: MeaningMapProps) {
   }
   const ready = () => frame !== null && (mode === "rest" || mode === "follow");
   function wheel(e: WheelEvent) {
-    if (mode === "coast") return void halt().then((stopped) => stopped && land(shift));
+    if (mode === "coast") return void stop();
     if (!ready()) return;
     const turned = e.delta.y * (e.deltaMode === "lines" ? 40 : 1);
-    // A touchpad's pinch comes as Control and small turns.
-    nudge(shiftAround(e.position, Math.exp(-turned * (e.modifiers.control ? 0.01 : 0.0016))));
+    // A touchpad's pinch comes as Control and small turns; a notch of a wheel is a large one.
+    const pinched = e.modifiers.control && Math.abs(turned) < 40;
+    nudge(shiftAround(e.position, Math.exp(-turned * (pinched ? 0.01 : 0.0016))));
   }
   function pinch(e: PinchEvent) {
     if (!ready()) return;
@@ -282,6 +307,7 @@ export function MeaningMap(props: MeaningMapProps) {
     } else nudge(shiftAround(e.position, Math.max(0.1, 1 + e.delta)), 1000);
   }
   function key(e: KeyEvent) {
+    if (e.modifiers.control || e.modifiers.alt || e.modifiers.platform) return;
     const step = (x: number, y: number) => ready() && nudge({ ...shift, x: shift.x + x, y: shift.y + y });
     if (e.key === "ArrowLeft") step(48, 0);
     else if (e.key === "ArrowRight") step(-48, 0);
@@ -291,6 +317,11 @@ export function MeaningMap(props: MeaningMapProps) {
     else if (e.key === "-") zoomBy(1 / 1.5);
     else if (e.key === "0") fit();
     else if (e.key === "Escape") props.onSelect(null);
+    else if (e.key === "Enter") {
+      // The asset nearest the middle, which the arrows bring there.
+      const found = pick(middle(), Infinity);
+      if (found >= 0) props.onSelect(props.points.ids[found]!);
+    }
   }
 
   // --- What is drawn ---
@@ -315,7 +346,11 @@ export function MeaningMap(props: MeaningMapProps) {
     const row = hovered();
     untracked(() => props.onHover(props.points.ids[row] ?? null));
   });
-  effect(() => void fade(veil, props.beside.length > 0 ? VEILED : 1));
+  effect(() => {
+    // Until what sits beside the next asset is read, the map stays as it is: it does not flash on the way from one to another.
+    if (props.beside.length > 0) void fade(veil, VEILED);
+    else if (hovered() < 0 && props.selected === null) void fade(veil, 1);
+  });
 
   const drawn = computed(() => {
     joined();
@@ -327,7 +362,7 @@ export function MeaningMap(props: MeaningMapProps) {
       shot: at,
       points,
       edge: tileEdge(points.ids.length, at.scale),
-      single: oneByOne(points, at.view, at.scale),
+      single: oneByOne(points, at.box, at.scale),
       others: rowsIn(points, at.box, (region) => !light?.has(region)),
       bright: light ? rowsIn(points, at.box, (region) => light.has(region)) : [],
     };
@@ -353,7 +388,7 @@ export function MeaningMap(props: MeaningMapProps) {
       cx.fillRect(to.x - (wide * unit) / 2, to.y - (wide * unit) / 2, wide * unit, wide * unit);
     };
     if (single) for (const row of now[which]) square(points.x[row]!, points.y[row]!, edge, points.colors[row]!, 1);
-    else for (const cell of density(points, now[which], at.scale)) square(cell.x, cell.y, cell.size, cell.color, cell.alpha);
+    else density(points, now[which], at.box, at.scale, square);
   }
 
   /** An asset drawn as its picture. */
@@ -366,7 +401,8 @@ export function MeaningMap(props: MeaningMapProps) {
     const now = drawn();
     if (!now?.single || now.edge < PICTURE_FROM) return [];
     const { points, shot: at, edge } = now;
-    const reach = grow(at.view, (edge / size().width) * 0.5);
+    const half = (edge / 2 / at.scale) * SIDE;
+    const reach = { left: at.view.left - half, top: at.view.top - half, right: at.view.right + half, bottom: at.view.bottom + half };
     const rows = [...now.others, ...now.bright].filter((row) => points.x[row]! >= reach.left && points.x[row]! <= reach.right && points.y[row]! >= reach.top && points.y[row]! <= reach.bottom);
     return rows.length > MAX_PICTURES ? [] : rows.map((row) => spot(row, (edge * at.frame.scale) / at.scale));
   });
@@ -392,13 +428,15 @@ export function MeaningMap(props: MeaningMapProps) {
     return spots;
   });
 
+  /** The lowest row of the waiting assets, over the foot. */
+  const lowest = () => props.foot + 8;
   let shown: ReadonlySet<string> = new Set();
   const names = computed(() => {
     const now = drawn();
     if (!now) return [];
     const { view, frame: from } = now.shot;
     const regions = props.regions;
-    const placed = placeNames(regions, countsIn(now.points, regions, view), view, size(), shown);
+    const placed = placeNames(regions, countsIn(now.points, regions, view), view, size(), lowest() + WAITING_HEIGHT, shown);
     shown = new Set(placed.map(({ region }) => regions[region]!.id));
     // From the screen back into the frame, so the names move with the map.
     return placed.map((name) => {
@@ -409,12 +447,12 @@ export function MeaningMap(props: MeaningMapProps) {
   });
 
   /** The asset under a point of the screen; -1 for none, and where assets are not drawn one by one. */
-  function pick(p: Point): number {
+  function pick(p: Point, within = 0): number {
     const now = drawn();
     if (!now?.single || mode !== "rest") return -1;
     const view = viewOf(shift);
     const k = SIDE / scaleOf(shift);
-    return nearest(now.points, lit() ? now.bright : now.others, view.left + p.x * k, view.top + p.y * k, Math.max(now.edge / 2, 10) * k);
+    return nearest(now.points, lit() ? now.bright : now.others, view.left + p.x * k, view.top + p.y * k, Math.max(now.edge / 2, 10, within) * k);
   }
 
   // --- Assets that wait, and those that were just read ---
@@ -423,8 +461,8 @@ export function MeaningMap(props: MeaningMapProps) {
     joined();
     const flying = new Set(flights().map(({ asset }) => asset.asset_id));
     const left = props.waiting.assets.filter(({ asset_id }) => !props.points.rows.has(asset_id) && !flying.has(asset_id));
-    const places = waitingPlaces(left.length, size());
-    return { total: Math.max(0, props.waiting.total - (props.waiting.assets.length - left.length)), places, colors: left.map((asset) => asset.color) };
+    const places = waitingPlaces(left.length, size(), lowest());
+    return { total: Math.max(0, props.waiting.total - (props.waiting.assets.length - left.length)), assets: left, places };
   });
   const regionOf = (asset: Arrival) => props.regions.findIndex(({ id }) => id === asset.region_id);
   const place = (points: Points, assets: Arrival[]) => {
@@ -436,9 +474,9 @@ export function MeaningMap(props: MeaningMapProps) {
     const points = props.points;
     const fresh = assets.filter(({ asset_id }) => !points.rows.has(asset_id));
     const flying = reduceMotion() || !frame ? [] : fresh.slice(0, MAX_FLIGHTS - flights().length);
-    const { places } = waiting();
-    const stood = new Map(props.waiting.assets.filter(({ asset_id }) => !points.rows.has(asset_id)).map(({ asset_id }, at) => [asset_id, places[at]]));
-    const foot = { x: size().width / 2, y: size().height - 72 };
+    const { places, assets: standing } = waiting();
+    const stood = new Map(places.map((at, n) => [standing[n]!.asset_id, at]));
+    const foot = { x: size().width / 2, y: size().height - lowest() };
     const added = flying.map((asset) => ({ asset, from: stood.get(asset.asset_id) ?? foot, way: createAnimatedValue(0), ring: createAnimatedValue(0) }));
     const now = new Set(flying);
     place(
@@ -527,10 +565,10 @@ export function MeaningMap(props: MeaningMapProps) {
         testID="lumen-map"
         focusable
         captureKeys={["left", "right", "up", "down"]}
-        class={`absolute inset-0 ${hovered() >= 0 ? "cursor-pointer" : "cursor-grab"}`}
+        class={`absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${hovered() >= 0 ? "cursor-pointer" : "cursor-grab"}`}
         onKeyDown={key}
         pan={{ x: panX, y: panY }}
-        pinch={{ scale: fingers }}
+        pinch={TOUCH ? { scale: fingers } : undefined}
         onPanStart={() => {
           moved = true;
           hovered.set(-1);
@@ -555,10 +593,12 @@ export function MeaningMap(props: MeaningMapProps) {
         onPinchEnd={() => void stopDrag()}
         onPressDown={() => {
           // A hand on a coasting map stops it.
-          if (mode === "coast") void halt().then((stopped) => stopped && land(shift));
+          stopping = mode === "coast";
+          if (stopping) void stop();
         }}
         onPress={(e) => {
-          if (!e.clickCount) return;
+          // A map on its way has no asset under the press yet.
+          if (!e.clickCount || stopping || mode !== "rest") return;
           const found = pick(e.position);
           props.onSelect(found < 0 ? null : props.points.ids[found]!);
         }}
@@ -592,14 +632,14 @@ export function MeaningMap(props: MeaningMapProps) {
               class="absolute inset-0"
               style={{ opacity: 0.75 }}
               draw={(cx) => {
-                const { places, colors } = waiting();
+                const { places, assets } = waiting();
                 places.forEach(({ x, y }, at) => {
-                  cx.fillStyle = color(colors[at]!);
+                  cx.fillStyle = color(assets[at]!.color);
                   cx.fillRect(x - 4, y - 4, 8, 8);
                 });
               }}
             />
-            <View class="absolute left-4" style={{ top: waiting().places[0]!.y - 30 }}>
+            <View class="absolute left-2 rounded-sm bg-bg-raised/80 px-1.5 py-0.5" style={{ top: waiting().places[0]!.y - 32 }}>
               <LabelText tone="muted">{tn("monitor.lumen.map.waiting", waiting().total)}</LabelText>
             </View>
           </If>
@@ -659,7 +699,7 @@ export function MeaningMap(props: MeaningMapProps) {
           </Each>
         </View>
       </View>
-      <View class="absolute bottom-3 right-3 rounded-md border border-border bg-bg-raised">
+      <View class="absolute right-3 top-3 rounded-md border border-border bg-bg-raised">
         <IconButton size="sm" label={t("collections.places.zoomIn")} icon={<Icon name="lucide/plus" />} onPress={() => zoomBy(2)} />
         <IconButton size="sm" label={t("collections.places.zoomOut")} icon={<Icon name="lucide/minus" />} onPress={() => zoomBy(0.5)} />
         <IconButton size="sm" label={t("monitor.lumen.map.fit")} icon={<Icon name="lucide/maximize-2" />} onPress={fit} />

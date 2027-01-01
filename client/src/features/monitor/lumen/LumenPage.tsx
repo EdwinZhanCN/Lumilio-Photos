@@ -320,12 +320,17 @@ export function LumenPage() {
   /** The subject whose chip is pressed. */
   const chip = signal<string | null>(null);
   const look = signal<Box | null>(null);
+  /** How much of the map's lower edge the status sentence takes. */
+  const foot = signal(0);
   const selected = signal<string | null>(null);
   const hovered = signal<string | null>(null);
-  const detail = readAsset(selected);
+  const chosen = readAsset(selected);
   // A pointer that only passes over an asset does not ask for it.
-  const hoveredDetail = readAsset(hovered, 200);
-  const beside = computed(() => ((hovered() ? hoveredDetail() : detail())?.neighbours ?? []).map((neighbour) => neighbour.asset_id));
+  const passing = readAsset(hovered, 200);
+  const beside = computed(() => {
+    const found = hovered() ? passing() : chosen();
+    return found && found !== "failed" ? found.neighbours.map((neighbour) => neighbour.asset_id) : [];
+  });
   const found = computed(() => (chip() ? regions().filter(({ id }) => id === chip()) : searchRegions(regions(), query())));
   const lit = computed(() => (found().length ? withInner(regions(), (region) => found().includes(region)) : null));
   const noMatch = () => map.status() === "ready" && !chip() && query().trim() !== "" && found().length === 0;
@@ -339,7 +344,15 @@ export function LumenPage() {
     const next = chip() === region.id ? null : region;
     chip.set(next?.id ?? null);
     query.set("");
-    look.set(next);
+    look.set(next && { ...next });
+  };
+  const correct: Correct = async (id, change) => {
+    // A subject that a search found keeps its light under a name the search may not find.
+    if (!chip() && found().length === 1 && found()[0]!.id === id) {
+      chip.set(id);
+      query.set("");
+    }
+    await map.correct(id, change);
   };
   const regionOf = (id: string): Region | null => {
     const points = map.points();
@@ -394,11 +407,11 @@ export function LumenPage() {
           stacked={stacked}
           mapped={map.status() === "ready"}
           subject={found().length === 1 ? found()[0]! : null}
-          correct={map.correct}
+          correct={correct}
         />
       }
     >
-      {(id) => <AssetPanel id={id()} detail={detail()} region={regionOf(id())} stacked={stacked} correct={map.correct} onBack={() => selected.set(null)} onSelect={selected.set} />}
+      {(id) => <AssetPanel id={id()} found={chosen()} region={regionOf(id())} stacked={stacked} correct={correct} onBack={() => selected.set(null)} onSelect={selected.set} />}
     </If>
   );
   return (
@@ -407,24 +420,7 @@ export function LumenPage() {
     <View class={`min-h-0 flex-1 ${inset()}`}>
       <View class="min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
         <WorkbenchPage surround="canvas" panel={wide() ? panel(false) : null} footer={wide() ? null : panel(true)}>
-          <If when={map.points()} else={<View role="image" accessibilityLabel={t("monitor.lumen.map.labelUnavailable")} class="absolute inset-0" />}>
-            {(points) => (
-              <MeaningMap
-                points={points()}
-                arrived={map.arrived()}
-                regions={regions()}
-                waiting={map.waiting()}
-                lit={lit()}
-                look={look()}
-                selected={selected()}
-                beside={beside()}
-                label={map.status() === "ready" ? t("monitor.lumen.map.label") : t("monitor.lumen.map.labelUnavailable")}
-                onSelect={selected.set}
-                onHover={hovered.set}
-              />
-            )}
-          </If>
-          <View class="absolute inset-x-0 top-0 flex-row flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3">
+          <View class="shrink-0 flex-row flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3">
             <Text role="header" accessibilityLevel={1} class="text-base font-semibold text-fg">
               {t("shell.nav.lumen")}
             </Text>
@@ -443,7 +439,7 @@ export function LumenPage() {
               />
             </View>
             <If when={chips().length > 0}>
-              <View role="group" accessibilityLabel={t("monitor.lumen.chips.label")} class="flex-row flex-wrap gap-1">
+              <View role="group" accessibilityLabel={t("monitor.lumen.chips.label")} class="max-w-full flex-row flex-wrap gap-1">
                 <Each of={chips()} key={(region) => region.id}>
                   {(region) => <Button size="sm" variant="ghost" label={region().name!} pressed={chip() === region().id} onPress={() => press(region())} />}
                 </Each>
@@ -455,12 +451,32 @@ export function LumenPage() {
               </Text>
             </If>
           </View>
-          {/* The foot: the status sentence on a raised chip. */}
-          <View class="absolute inset-x-0 bottom-0 flex-row flex-wrap items-end justify-between gap-3 px-2 py-3" style={{ pointerEvents: "box-none" }}>
-            <View testID="lumen-status" class="min-w-0 rounded-md border border-border bg-bg-raised px-2 py-1">
-              <StatusSentence tone={sentence().tone} caption={mapNote()}>
-                {sentence().text}
-              </StatusSentence>
+          <View class="relative min-h-0 flex-1">
+            <If when={map.points()} else={<View role="image" accessibilityLabel={t("monitor.lumen.map.labelUnavailable")} class="absolute inset-0" />}>
+              {(points) => (
+                <MeaningMap
+                  points={points()}
+                  arrived={map.arrived()}
+                  regions={regions()}
+                  waiting={map.waiting()}
+                  lit={lit()}
+                  look={look()}
+                  selected={selected()}
+                  beside={beside()}
+                  foot={foot()}
+                  label={map.status() === "ready" ? t("monitor.lumen.map.label") : t("monitor.lumen.map.labelUnavailable")}
+                  onSelect={selected.set}
+                  onHover={hovered.set}
+                />
+              )}
+            </If>
+            {/* The foot: the status sentence on a raised chip. */}
+            <View class="absolute inset-x-0 bottom-0 flex-row px-2 py-3" style={{ pointerEvents: "box-none" }} onLayout={({ bounds }) => foot.set(bounds.size.height)}>
+              <View testID="lumen-status" class="min-w-0 max-w-full shrink rounded-md border border-border bg-bg-raised px-2 py-1">
+                <StatusSentence tone={sentence().tone} caption={mapNote()}>
+                  {sentence().text}
+                </StatusSentence>
+              </View>
             </View>
           </View>
         </WorkbenchPage>

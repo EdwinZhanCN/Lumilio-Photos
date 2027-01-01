@@ -146,6 +146,9 @@ _version: 2
 "monitor.lumen.asset.faces":
   en: "People"
   zh: "人物"
+"monitor.lumen.asset.failed":
+  en: "What Lumi found in this asset could not be read."
+  zh: "无法读取 Lumi 在此资源中的发现。"
 "monitor.lumen.asset.noDetail":
   en: "Lumi has no findings for this asset yet."
   zh: "Lumi 尚未识别出此资源的任何内容。"

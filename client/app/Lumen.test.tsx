@@ -203,3 +203,89 @@ test("the map names its regions, lights a subject, opens an asset and takes new 
   await app.drag("id:lumen-map", { x: 120, y: 40 });
   await app.press("label:Show the whole map");
 });
+
+/** The page over a map, with what Lumi knows of an asset being its number. */
+const openMap = async (map: object, options: Options = {}, network: Record<string, unknown> = {}) => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    reducedMotion: true,
+    ...options,
+    network: {
+      ...signedIn,
+      [`GET ${base}/api/v1/assets/indexing/stats*`]: { body: { photo_total: 121, video_total: 0, reindex_jobs: 0, tasks: { semantic: task(100, 121) } } },
+      [`GET ${base}/api/v1/admin/lumen/runtime`]: { body: { discovery_state: "healthy", nodes: [] } },
+      [`GET ${base}/api/v1/lumen/map`]: { body: map },
+      [`GET ${base}/api/v1/lumen/map/waiting*`]: { body: { total: 0, assets: [] } },
+      [`GET ${base}/api/v1/lumen/map/arrivals*`]: { body: { revision: 3, cursor: 121, assets: [] } },
+      [`GET ${base}/api/v1/lumen/map/assets/*`]: ({ url }: { url: string }) => {
+        const asked = new URL(url, "http://x").pathname.split("/").at(-1)!;
+        return { body: { asset_id: asked, name: `IMG_${Number(asked.slice(-3))}.jpg`, faces: 0, species: [], neighbours: [] } };
+      },
+      ...network,
+    } as Options["network"],
+  });
+  return app;
+};
+
+test("a hand, the wheel and the buttons move the map, and a press opens what is under it", async () => {
+  const app = await openMap(meaningMap());
+  await app.press("label:Lumi Intelligence");
+  await app.waitFor("id:lumen-map");
+  const { width, height } = (await app.layout("id:lumen-map"))!;
+  // How far apart the assets of the grid are when the whole map shows.
+  const cell = (0.86 * Math.min(width, height)) / 11;
+  const at = (right: number, down: number) => ({ position: { x: width / 2 + right, y: height / 2 + down } });
+  const opens = async (n: number, right = 0, down = 0) => {
+    await app.press("id:lumen-map", at(right, down));
+    await app.waitFor(`text:IMG_${n}.jpg`);
+  };
+  await opens(60);
+  await opens(72, cell, cell);
+  // Between them there is nothing: the summary is back.
+  await app.press("id:lumen-map", at(cell / 2, cell / 2));
+  await app.waitFor("text:Choose a subject to rename it or hide its name.");
+
+  await app.drag("id:lumen-map", { x: cell, y: -2 * cell });
+  await opens(81);
+  await app.press("label:Zoom in");
+  await opens(81);
+  await opens(82, 2 * cell);
+  // The wheel keeps what is under the pointer where it is.
+  await app.wheel("id:lumen-map", { y: 120 });
+  await app.wait(300);
+  await opens(81);
+  await app.press("label:Show the whole map");
+  await opens(60);
+});
+
+test("on a phone every subject can be reached, and a name typed for one never goes to another", async () => {
+  const sent: string[] = [];
+  const map = meaningMap();
+  const [beach] = map.regions;
+  const subjects = ["Beach", "City at night", "Weddings", "Mountains", "Concerts", "Flowers", "Documents", "Museums", "Trains"];
+  const app = await openMap(
+    { ...map, regions: subjects.map((en, n) => ({ ...beach, id: id(901 + n), count: 100 - n, name: { en, zh: en } })) },
+    { width: 390, height: 844 },
+    {
+      [`PATCH ${base}/api/v1/lumen/map/regions/*`]: ({ url }: { url: string }) => {
+        sent.push(url.split("/").at(-1)!);
+        return { status: 500, body: {} };
+      },
+    },
+  );
+  await app.press("label:Open menu");
+  await app.press("label:Lumi Intelligence");
+  await app.press("role:group >> label:Beach");
+  await app.press("label:Subject name");
+  await app.type("label:Subject name", " day");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => sent.length === 1);
+  await app.press("role:group >> label:Trains");
+  await app.press("label:Subject name");
+  await app.keyboard.press("enter");
+  await app.wait(300);
+  expect(sent).toEqual([id(901)]);
+  await app.press("label:Show the whole map");
+});

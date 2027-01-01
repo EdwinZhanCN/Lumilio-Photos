@@ -53,7 +53,8 @@ test("assets are drawn one by one while there is room, and as density when not",
 
 test("a density cell has the mean colour of its assets, those without one left out", () => {
   const points = new Points({ ids: ["a", "b", "c", "d"], x: [100, 200, 300, 900_000], y: [100, 100, 100, 900_000], colors: [0x100000, 0x300000, -1, -1], regions: [0, 0, 0, 0] });
-  const cells = density(points, [0, 1, 2, 3], 1000);
+  const cells: { x: number; y: number; color: number; alpha: number }[] = [];
+  density(points, [0, 1, 2, 3], whole, 1000, (x, y, _, color, alpha) => cells.push({ x, y, color, alpha }));
   expect(cells).toHaveLength(2);
   expect(cells[0]!.color).toBe(0x200000);
   expect(Math.abs(cells[0]!.alpha - 0.7)).toBeLessThan(1e-9);
@@ -96,7 +97,7 @@ test("a region gives way to the named ones inside it once it is large", () => {
   const counts = countsIn(points, all, whole);
   expect(counts).toEqual([400, 200, 200]);
   const named = (view: typeof whole, screen: typeof size, list: Region[] = all, shown = new Set<string>()) =>
-    placeNames(list, countsIn(points, list, view), view, screen, shown).map(({ name }) => name);
+    placeNames(list, countsIn(points, list, view), view, screen, 96, shown).map(({ name }) => name);
   expect(named(whole, { width: 400, height: 400 })).toEqual(["outdoors"]);
   expect(named(whole, size)).toEqual(["beach", "forest"]);
   // With one of them hidden there is nothing to give way to.
@@ -106,11 +107,21 @@ test("a region gives way to the named ones inside it once it is large", () => {
   expect(named(whole, { width: 130, height: 130 }, all, new Set(["outdoors"]))).toEqual(["outdoors"]);
 });
 
+test("a region without a name between two others hides neither", () => {
+  const points = grid(20);
+  const inner = ["beach", "forest"].map((id, at) => region(id, at ? [half, 0, SIDE, SIDE] : [0, 0, half, SIDE], 200, { level: 2, parent_id: "quiet" }));
+  const nested = readRegions([region("outdoors", [0, 0, SIDE, SIDE], 400), region("quiet", [0, 0, SIDE, SIDE], 400, { level: 1, parent_id: "outdoors", name: undefined }), ...inner], "en");
+  points.regions.forEach((at, row) => (points.regions[row] = at + 1));
+  const named = (wide: number) => placeNames(nested, countsIn(points, nested, whole), whole, { width: wide, height: wide }, 96, new Set()).map(({ name }) => name);
+  expect(named(400)).toEqual(["outdoors"]);
+  expect(named(1000)).toEqual(["beach", "forest"]);
+});
+
 test("names do not lie over one another", () => {
   const points = grid(20);
   const same = readRegions([region("one", [0, 0, SIDE, SIDE], 300), region("two", [0, 0, SIDE, SIDE], 400)], "en");
   points.regions.forEach((at, row) => (points.regions[row] = at - 1));
-  expect(placeNames(same, countsIn(points, same, whole), whole, size, new Set()).map(({ name }) => name)).toEqual(["two"]);
+  expect(placeNames(same, countsIn(points, same, whole), whole, size, 96, new Set()).map(({ name }) => name)).toEqual(["two"]);
 });
 
 test("subjects are the largest named regions; a search finds hidden ones too", () => {
@@ -123,10 +134,10 @@ test("subjects are the largest named regions; a search finds hidden ones too", (
 });
 
 test("waiting assets stand in at most three centred rows", () => {
-  expect(waitingPlaces(0, size)).toEqual([]);
-  const places = waitingPlaces(3, size);
+  expect(waitingPlaces(0, size, 64)).toEqual([]);
+  const places = waitingPlaces(3, size, 64);
   expect(places.map(({ x }) => x)).toEqual([486, 500, 514]);
-  const many = waitingPlaces(1000, size);
+  const many = waitingPlaces(1000, size, 64);
   expect(new Set(many.map(({ y }) => y)).size).toBe(3);
   expect(Math.min(...many.map(({ x }) => x))).toBeGreaterThan(0);
 });

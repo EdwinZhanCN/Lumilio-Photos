@@ -1,6 +1,6 @@
 // The Lumen fixture (tools/fakelumen) reads the image, the Server puts it on
 // its owner's map of meaning, and Lumi Intelligence draws the map: the only
-// asset of a new owner sits in the middle, where a press opens it.
+// asset of a new owner sits in the middle, where Enter or a press opens it.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
@@ -24,8 +24,14 @@ test("@library an asset that Lumi has read sits on the map of meaning and opens 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/lumen");
   const map = page.getByRole("img", { name: t("monitor.lumen.map.label") });
-  await map.click();
-  await expect(page.getByRole("complementary", { name })).toBeVisible();
+  const asset = page.getByRole("complementary", { name });
+  // The map draws the asset a moment after it is there.
+  await expect(async () => {
+    await map.press("Enter");
+    await expect(asset).toBeVisible({ timeout: 2000 });
+  }).toPass();
   await page.getByRole("button", { name: t("monitor.lumen.asset.back"), exact: true }).click();
   await expect(page.getByRole("complementary", { name: t("monitor.lumen.panel.label") })).toBeVisible();
+  await map.click();
+  await expect(asset).toBeVisible();
 });

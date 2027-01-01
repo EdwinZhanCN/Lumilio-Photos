@@ -28,8 +28,8 @@ const MAX_NAMES = 9;
 const KEEP = 0.85;
 /** From this length on a region gives way to the named ones inside it. */
 const EXPAND_SPAN = 480;
-/** Kept clear for the bar and the foot. */
-const MARGIN = { top: 64, bottom: 96, side: 12 };
+/** Kept clear around the names. */
+const MARGIN = { top: 20, side: 12 };
 
 export function readRegions(regions: RegionDTO[], locale: string): Region[] {
   const index = new Map(regions.map((region, at) => [region.id, at]));
@@ -93,22 +93,27 @@ export type PlacedName = { region: number; name: string; x: number; y: number; w
 
 /**
  * The names for what shows: of regions long enough and with enough assets in
- * view, those already `shown` and the larger first, none over another. Places
- * are on the screen.
+ * view, those already `shown` and the larger first, none over another and none
+ * in the `foot` points at the lower edge. Places are on the screen.
  */
-export function placeNames(regions: Region[], counts: number[], view: Box, size: Size, shown: ReadonlySet<string>): PlacedName[] {
+export function placeNames(regions: Region[], counts: number[], view: Box, size: Size, foot: number, shown: ReadonlySet<string>): PlacedName[] {
   const scale = size.width / (view.right - view.left);
   const span = (region: Region) => Math.max(region.right - region.left, region.bottom - region.top) * scale;
   const passes = regions.map((region, at) => {
     const ease = shown.has(region.id) ? KEEP : 1;
     return Boolean(region.name) && !region.hidden && span(region) >= MIN_SPAN * ease && counts[at]! >= MIN_VISIBLE * ease;
   });
+  /** The nearest region around one whose name could show, past those without a name. */
+  const outer = regions.map(() => -1);
   const inner = regions.map(() => 0);
-  regions.forEach((region, at) => passes[at] && region.parent >= 0 && inner[region.parent]!++);
+  regions.forEach((region, at) => {
+    if (region.parent >= 0) outer[at] = passes[region.parent] ? region.parent : outer[region.parent]!;
+    if (passes[at] && outer[at]! >= 0) inner[outer[at]!]!++;
+  });
   const gaveWay = regions.map((region, at) => passes[at]! && span(region) >= EXPAND_SPAN && inner[at]! >= 2);
   const named = regions
     .map((region, at) => ({ region, at }))
-    .filter(({ region, at }) => passes[at] && !gaveWay[at] && (region.parent < 0 || gaveWay[region.parent] || !passes[region.parent]))
+    .filter(({ at }) => passes[at] && !gaveWay[at] && (outer[at]! < 0 || gaveWay[outer[at]!]))
     .sort((a, b) => Number(shown.has(b.region.id)) - Number(shown.has(a.region.id)) || b.region.count - a.region.count || a.region.id.localeCompare(b.region.id));
   const placed: PlacedName[] = [];
   for (const { region, at } of named) {
@@ -119,7 +124,7 @@ export function placeNames(regions: Region[], counts: number[], view: Box, size:
     const py = (region.y - view.top) * scale;
     if (px < -width || px > size.width + width || py < 0 || py > size.height) continue;
     const x = Math.min(size.width - MARGIN.side - width / 2, Math.max(MARGIN.side + width / 2, px));
-    const y = Math.min(size.height - MARGIN.bottom, Math.max(MARGIN.top, py));
+    const y = Math.min(size.height - foot, Math.max(MARGIN.top, py));
     if (placed.some((other) => Math.abs(other.x - x) < (other.width + width) / 2 && Math.abs(other.y - y) < 24)) continue;
     placed.push({ region: at, name, x, y, width });
   }

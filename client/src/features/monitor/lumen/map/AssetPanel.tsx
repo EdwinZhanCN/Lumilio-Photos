@@ -10,14 +10,22 @@ import { SidePanel } from "../../../../components/page";
 import { assetUrls } from "../../../../lib/assets";
 import { localizeAPIProblem } from "../../../../lib/problem";
 import { toast } from "../../../../lib/toast";
-import type { AssetDetail } from "./data";
+import type { Finding } from "./data";
 import type { Region } from "./regions";
 
 type Correction = components["schemas"]["UpdateLumenRegionRequestDTO"];
 export type Correct = (id: string, change: Correction) => Promise<void>;
 
-/** A subject's name, and whether it shows. */
+/** A subject's name, and whether it shows. Another subject has an editor of its own: what was typed for one never goes to another. */
 export function SubjectName(props: { region: Region; correct: Correct }) {
+  return (
+    <Each of={[props.region]} key={(region) => region.id}>
+      {(region) => <NameEditor region={region()} correct={props.correct} />}
+    </Each>
+  );
+}
+
+function NameEditor(props: { region: Region; correct: Correct }) {
   const failed = (error: unknown) => localizeAPIProblem(error, t("monitor.lumen.subject.failed"));
   return (
     <View class="gap-2">
@@ -46,18 +54,18 @@ export function SubjectName(props: { region: Region; correct: Correct }) {
   );
 }
 
-/** `detail` is undefined while it is read, and null when Lumi has none. */
-export function AssetPanel(props: {
-  id: string;
-  detail: AssetDetail | null | undefined;
-  region: Region | null;
-  stacked: boolean;
-  correct: Correct;
-  onBack: () => void;
-  onSelect: (id: string) => void;
-}) {
-  const name = () => props.detail?.name || t("monitor.lumen.asset.unnamed");
-  const neighbours = () => props.detail?.neighbours ?? [];
+/** `found` is undefined while it is read. */
+export function AssetPanel(props: { id: string; found: Finding | undefined; region: Region | null; stacked: boolean; correct: Correct; onBack: () => void; onSelect: (id: string) => void }) {
+  const detail = () => (props.found === "failed" ? null : props.found);
+  const name = () => detail()?.name || t("monitor.lumen.asset.unnamed");
+  const neighbours = () => detail()?.neighbours ?? [];
+  /** Only what there is: an asset without people or text says nothing of them. */
+  const findings = () =>
+    [
+      { label: t("monitor.lumen.asset.faces"), value: detail()?.faces },
+      { label: t("monitor.lumen.asset.text"), value: detail()?.text },
+      { label: t("monitor.lumen.asset.species"), value: detail()?.species.join(", ") },
+    ].filter(({ value }) => value);
   return (
     <SidePanel width={240} stacked={props.stacked} label={name()}>
       <View class="gap-3 pt-4">
@@ -65,19 +73,10 @@ export function AssetPanel(props: {
           <Button size="sm" variant="ghost" leadingIcon="lucide/arrow-left" label={t("monitor.lumen.asset.back")} onPress={props.onBack} />
         </View>
         <Image src={assetUrls.thumbnail(props.id, "medium")} accessibilityLabel={name()} class="rounded-sm bg-bg-sunken" style={{ width: "100%", aspectRatio: 1, objectFit: "contain" }} />
-        <If when={props.detail !== undefined} else={<Skeleton width={160} height={16} />}>
+        <If when={props.found !== undefined} else={<Skeleton width={160} height={16} />}>
           <Text class="text-sm font-medium text-fg">{name()}</Text>
-          <If when={props.detail} else={<Text class="text-xs text-fg-muted">{t("monitor.lumen.asset.noDetail")}</Text>}>
-            {(detail) => (
-              <DefinitionList
-                labelWidth={56}
-                items={[
-                  { label: t("monitor.lumen.asset.faces"), value: detail().faces || null },
-                  { label: t("monitor.lumen.asset.text"), value: detail().text || null },
-                  { label: t("monitor.lumen.asset.species"), value: detail().species.join(", ") || null },
-                ]}
-              />
-            )}
+          <If when={findings().length > 0} else={<Text class="text-xs text-fg-muted">{props.found === "failed" ? t("monitor.lumen.asset.failed") : t("monitor.lumen.asset.noDetail")}</Text>}>
+            <DefinitionList labelWidth={56} items={findings()} />
           </If>
         </If>
         <If when={props.region}>
