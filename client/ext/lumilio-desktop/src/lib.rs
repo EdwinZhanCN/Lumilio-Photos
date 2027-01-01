@@ -1,5 +1,8 @@
 //! What the desktop app does natively: runs the `lumilio-server` packaged
-//! beside its own executable, and picks the folders it is asked for.
+//! beside its own executable, picks the folders it is asked for, and installs and
+//! controls Lumi.
+mod lumi;
+
 use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
 use server_process::{Awake, Config, Host, Server, lan_address};
 use std::{
@@ -13,7 +16,7 @@ use std::{
 
 #[native_module("lumilio-desktop")]
 fn native(registry: &mut Registry) {
-    registry.module::<LocalServer>().module::<Folders>();
+    registry.module::<LocalServer>().module::<Folders>().module::<lumi::Lumi>();
 }
 
 /// The process's one server, and where its originals are. Whoever starts or
@@ -254,14 +257,18 @@ fn storage(data: &Path, user: &Path) -> PathBuf {
     around.join("Lumilio Photos")
 }
 
+fn data_dir() -> Result<PathBuf, String> {
+    nsh_core::data_dir().ok_or_else(|| "no data directory".into())
+}
+
 /// The manifest, the server's state and its error output.
 fn home() -> Result<PathBuf, String> {
-    Ok(nsh_core::data_dir().ok_or("no data directory")?.join("server"))
+    Ok(data_dir()?.join("server"))
 }
 
 fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let app = std::env::current_exe().map_err(|error| error.to_string())?;
-    let data = nsh_core::data_dir().ok_or("no data directory")?;
+    let data = data_dir()?;
     let resources = app.parent().and_then(|dir| dir.parent()).map(|contents| contents.join("Resources"));
     let user = std::env::home_dir().ok_or("no home directory")?;
     Ok(Config {

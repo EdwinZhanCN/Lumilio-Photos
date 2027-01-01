@@ -11,6 +11,8 @@ const REJECTED = "lumilio-server ended: exit status: 1\nserver exited with error
 /** What names a path on screen: `text:/` begins a regular expression. */
 const path = (of: string) => `text:/^${of.replaceAll("/", "\\/")}$/`;
 
+const ABSENT = { installed: false, running: false, models: [] };
+
 interface Settings {
   storage?: string | null;
   lan: boolean;
@@ -31,6 +33,8 @@ interface Options {
   routes?: Routes;
   settings?: Settings;
   platform?: "macos" | "windows";
+  /** Lumi on this computer; not installed by default. */
+  lumi?: Record<string, unknown>;
 }
 
 const routes = (origin: string, role: string): Routes => ({
@@ -64,6 +68,8 @@ async function openApp(options: Options = {}) {
       storage,
       modules: {
         "lumilio-desktop": {
+          "Lumi.state": async () => ABSENT,
+          ...options.lumi,
           "LocalServer.start": async (settings: Settings) => {
             starts.push(settings);
             await options.onStart?.(starts.length);
@@ -315,4 +321,109 @@ test("first-run setup says why another folder is not used, whatever the one ther
   if (!opened) return;
   await opened.app.press("label:Choose Another Folder…");
   await opened.app.waitFor("text:/This folder can't become the Default Storage Location/");
+});
+
+const CHOSEN = { siglip: true, siglipModel: "siglip2-base-patch16-224", face: true, ocr: true, bioclip: false, region: "other", runtime: "metal", cacheDir: "/Users/ana/.lumi/cache" };
+const PLAN = { unchanged: false, downloadBytes: 900 * 1024 * 1024, memoryBytes: 2 * 1024 ** 3, reindex: false, warnings: ["firewall"], blocking: [] };
+
+test("Lumi is installed, set up and started", async () => {
+  let state: Record<string, unknown> = ABSENT;
+  const calls: unknown[] = [];
+  const opened = await openSettings({
+    lumi: {
+      "Lumi.state": async () => state,
+      "Lumi.install": async (language: string) => {
+        calls.push(["install", language]);
+        state = { ...ABSENT, installed: true };
+      },
+      "Lumi.plan": async (_language: string, settings: object) => {
+        calls.push(["plan", settings]);
+        return PLAN;
+      },
+      "Lumi.apply": async (_language: string, settings: object, start: boolean) => {
+        calls.push(["apply", settings, start]);
+        const model = { id: "siglip2-base-patch16-224", capability: "siglip", phase: "downloading", bytesDone: 100 * 1024 * 1024, bytesTotal: 800 * 1024 * 1024 };
+        state = { installed: true, settings: CHOSEN, running: true, phase: "starting", version: "0.1.4", models: [model] };
+      },
+    },
+  });
+  if (!opened) return;
+  const { app } = opened;
+  await app.press("label:Install");
+  await app.waitFor("text:Install Lumi on this computer?");
+  expect(calls).toEqual([]);
+  await app.press("role:alertdialog >> label:Install");
+  await app.waitFor("text:Set up Lumi");
+  await app.press("label:BioCLIP Species Recognition");
+  await app.press("label:Continue");
+  await app.waitFor("text:/Download: 900 MB/");
+  expect(app.texts().join(" ")).toContain("lumid may accept connections");
+  await app.press("label:Save and Start");
+  await app.waitFor("text:Downloading 100 MB of 800 MB");
+  const settings = { ...CHOSEN, bioclip: true, runtime: "auto" } as Record<string, unknown>;
+  delete settings.cacheDir;
+  expect(calls).toEqual([
+    ["install", "en"],
+    ["plan", settings],
+    ["apply", settings, true],
+  ]);
+  expect(app.texts()).toContain("lumid 0.1.4");
+});
+
+test("a change Lumi refuses can be corrected, and one while it does not run only saves", async () => {
+  const applied: unknown[] = [];
+  const opened = await openSettings({
+    lumi: {
+      "Lumi.state": async () => ({ installed: true, settings: CHOSEN, running: false, models: [] }),
+      "Lumi.plan": async (_language: string, settings: { ocr: boolean; bioclip: boolean }) => {
+        if (!settings.ocr) throw new Error("the cache is in use");
+        return { ...PLAN, blocking: settings.bioclip ? ["disk_full"] : [] };
+      },
+      "Lumi.apply": async (...call: unknown[]) => void applied.push(call),
+    },
+  });
+  if (!opened) return;
+  const { app } = opened;
+  await app.waitFor("text:Not running");
+  await app.press("label:Change…");
+  await app.press("label:OCR Text Recognition");
+  await app.press("label:Continue");
+  await app.waitFor("text:the cache is in use");
+  await app.press("label:OCR Text Recognition");
+  await app.press("label:BioCLIP Species Recognition");
+  await app.press("label:Continue");
+  await app.waitFor("text:There is not enough free disk space for the models.");
+  expect(app.enabled("role:dialog >> label:Save")).toBe(false);
+  await app.press("label:BioCLIP Species Recognition");
+  await app.press("label:Continue");
+  await app.press("role:dialog >> label:Save");
+  await app.waitUntil(() => app.count("role:dialog") === 0);
+  expect(applied).toEqual([["en", CHOSEN, false]]);
+});
+
+test("Lumi is started, stopped and updated, and says why it could not", async () => {
+  let running = false;
+  const opened = await openSettings({
+    server: REMOTE,
+    role: "user",
+    lumi: {
+      "Lumi.state": async () => ({ installed: true, settings: CHOSEN, running, phase: running ? "ready" : undefined, version: "0.1.4", models: [] }),
+      "Lumi.start": async () => void (running = true),
+      "Lumi.stop": async () => void (running = false),
+      "Lumi.logs": async () => "INFO lumid listening",
+      "Lumi.update": async () => {
+        throw new Error("no connection to lumi.lumilio.org");
+      },
+    },
+  });
+  if (!opened) return;
+  const { app } = opened;
+  await app.press("label:Start");
+  await app.waitFor("text:Running");
+  await app.press("label:Stop");
+  await app.waitFor("text:Not running");
+  await app.press("label:Update");
+  await app.waitFor("text:no connection to lumi.lumilio.org");
+  await app.press("label:Show");
+  await app.waitFor("text:INFO lumid listening");
 });

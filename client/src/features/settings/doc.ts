@@ -11,7 +11,8 @@
  * reloads. Appearance and the health check interval are local preferences.
  * {@link DesktopSection}, which the desktop app alone loads, sets what
  * {@link changeLocalServer} keeps for this computer's Server; each change
- * applies at once.
+ * applies at once. Its {@link LumiSection} keeps nothing: what it shows and
+ * changes is Lumi's own on this computer.
  *
  * ## Flows
  *
@@ -41,6 +42,7 @@ import type { buildPayload, toServerDraft } from "./ai/aiDraft";
 import type { changeLocalServer } from "../connection";
 import type { CloudSection } from "./cloud/CloudSection";
 import type { DesktopSection } from "./desktop/DesktopSection";
+import type { LumiSection } from "./desktop/LumiSection";
 import type { BackupSection } from "./server/BackupSection";
 import type { ServerSection } from "./server/ServerSection";
 import type { listBackups, restoreBackup } from "./server/backups";

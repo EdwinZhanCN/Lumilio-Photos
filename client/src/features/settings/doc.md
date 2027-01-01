@@ -11,7 +11,8 @@ Each section loads its facts and keeps a draft; Save sends the draft and
 reloads. Appearance and the health check interval are local preferences.
 [DesktopSection](./desktop/DesktopSection.tsx), which the desktop app alone loads, sets what
 [changeLocalServer](../connection) keeps for this computer's Server; each change
-applies at once.
+applies at once. Its [LumiSection](./desktop/LumiSection.tsx) keeps nothing: what it shows and
+changes is Lumi's own on this computer.
 
 ## Flows
 

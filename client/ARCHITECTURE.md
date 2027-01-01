@@ -222,6 +222,13 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   preference of the app, passed to `config init`. A change restarts the Server
   under the running app and is taken back when the Server does not start with
   it. First-run setup offers the folder before the Primary Repository is made.
+- **Lumi is the user's own program, not a part of the app.** Settings, Desktop
+  app installs it with Lumi's installer into the user's home folder and then
+  runs its `lumi` command (`crates/lumi`), as a terminal does: the same
+  settings, the same `lumid`. That daemon is no child of the app, which neither
+  starts it by itself nor stops it when it ends. The Server finds it at
+  `127.0.0.1:50051` and uses any that speaks its protocol; when it reports
+  another, Lumi is updated there.
 - **Another Server** (an address the user types) is kept on the device and
   takes effect by restarting the app.
 - **The refresh cookie never enters the app's code.** Every request under
