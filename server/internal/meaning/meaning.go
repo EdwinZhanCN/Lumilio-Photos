@@ -16,7 +16,10 @@ package meaning
 
 import (
 	"math"
+	"strings"
 	"time"
+
+	"lumilio.dev/server/internal/kernel/id"
 )
 
 const (
@@ -85,6 +88,12 @@ func Next(s State, now time.Time) Step {
 // pictures.
 func Spacing(n int) float64 { return 1 / math.Sqrt(float64(max(n, 16))) }
 
+// Scale is how many steps a side of the map has where it is stored and served.
+const Scale = 1_000_000
+
+// Units is a coordinate in those steps.
+func Units(v float64) int64 { return int64(math.Round(clampUnit(v) * Scale)) }
+
 func clampUnit(v float64) float64 { return min(1, max(0, v)) }
 
 // splitmix is a small seeded generator (SplitMix64): the sequence is part of
@@ -109,4 +118,74 @@ func (s *splitmix) intn(n int) int { return int(s.next() % uint64(n)) }
 func (s *splitmix) normal() float64 {
 	u := max(s.unit(), 1e-12)
 	return math.Sqrt(-2*math.Log(u)) * math.Cos(2*math.Pi*s.unit())
+}
+
+// Head is a stored map without its contents.
+type Head struct {
+	// Space is the vector space it was computed from.
+	Space      int64
+	Revision   int64
+	Computed   int
+	LastSeq    int64
+	ComputedAt time.Time
+}
+
+// Placed is a picture on a stored map.
+type Placed struct {
+	Asset id.ID
+	At    Point
+	// Region is its deepest region, zero for none.
+	Region id.ID
+	// Seq is zero for a picture the computation placed, and the place in the
+	// line of arrivals for one that joined since.
+	Seq int64
+	// Color is the picture's average colour, "#rrggbb", empty while unknown.
+	Color string
+}
+
+// Area is a stored region.
+type Area struct {
+	ID, Parent id.ID
+	Level      int
+	Shape
+	// Custom is the name a person gave it, and Hidden whether they hid its name.
+	Custom string
+	Hidden bool
+}
+
+// Unread is a picture that has not been read yet.
+type Unread struct {
+	Asset id.ID
+	Color string
+}
+
+// Found is what was found in one picture.
+type Found struct {
+	Name string
+	// Region is its deepest region on the map, zero for none.
+	Region  id.ID
+	Faces   int
+	Text    string
+	Species []string
+}
+
+// Named is a picture with its name.
+type Named struct {
+	Asset id.ID
+	Name  string
+}
+
+// MaxName is the longest name a region takes, in characters.
+const MaxName = 60
+
+// excerpt is how much of a picture's text is told.
+const excerpt = 160
+
+// Excerpt joins the texts read in a picture, cut to a line or two.
+func Excerpt(texts []string) string {
+	text := strings.Join(strings.Fields(strings.Join(texts, " ")), " ")
+	if r := []rune(text); len(r) > excerpt {
+		return strings.TrimSpace(string(r[:excerpt])) + "…"
+	}
+	return text
 }

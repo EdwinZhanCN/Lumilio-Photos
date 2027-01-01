@@ -21,7 +21,7 @@ func TestRunServesHealthAndEndsCleanly(t *testing.T) {
 		"/api/v1/health":       `{"status":"ok","version":"dev"}`,
 		"/api/v1/health/live":  `{"status":"ok"}`,
 		"/api/v1/health/ready": `{"status":"ok"}`,
-		"/api/server":          `{"product":"lumilio-photos","product_version":"dev","contract_version":"1.6","oldest_compatible_contract_version":"1.0"}`,
+		"/api/server":          `{"product":"lumilio-photos","product_version":"dev","contract_version":"1.7","oldest_compatible_contract_version":"1.0"}`,
 	} {
 		if code, body := s.get(path); code != 200 || strings.TrimSpace(body) != want {
 			t.Errorf("GET %s = %d %q, want 200 %s", path, code, body, want)
@@ -152,7 +152,7 @@ func TestLoopNamesAreStepEightsList(t *testing.T) {
 		"deriver", "dispatcher", "storage-reconciler", "capacity-monitor", "scan-periodic", "scan-watcher",
 		"trash-maintenance", "upload-staging-sweep", "upload-manifest-writer", "lumen-discovery",
 		"backup-periodic", "agent-janitor", "artifact-cleaner", "initial-scan-retry", "classifier-prototypes",
-		"vector-index",
+		"vector-index", "meaning-maps",
 	}
 	if !slices.Equal(LoopNames, want) {
 		t.Errorf("LoopNames = %v, want %v (DESIGN 8.2 step 8)", LoopNames, want)

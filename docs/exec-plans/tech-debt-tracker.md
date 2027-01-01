@@ -67,3 +67,8 @@ deleted; its history is in git.
   (`lumid`), run by the `ml` profile of `deploy/compose/compose.yml`. SigLIP,
   faces and OCR keep about 2.5 GB resident with no tasks queued, which is why
   the bundled node is opt-in.
+- **A node's rate is unknown when several nodes offer one model.** Owner:
+  `server/internal/lumen/meter.go`. The Lumi SDK does not say which node
+  served a request, so a request counts only for the one node that could have
+  served it; with two nodes of the same model Lumi Intelligence shows a dash
+  for both. It needs the node in the SDK's response.

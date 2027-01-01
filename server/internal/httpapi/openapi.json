@@ -7216,6 +7216,110 @@
                 ],
                 "type": "object"
             },
+            "LumenArrivalDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "asset_id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "color": {
+                        "description": "The average colour as 0xRRGGBB, -1 while it is not known",
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "region_id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "x": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "y": {
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "x",
+                    "y",
+                    "color"
+                ],
+                "type": "object"
+            },
+            "LumenArrivalsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "assets": {
+                        "items": {
+                            "$ref": "#/components/schemas/LumenArrivalDTO"
+                        },
+                        "type": "array"
+                    },
+                    "cursor": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "revision": {
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "revision",
+                    "cursor",
+                    "assets"
+                ],
+                "type": "object"
+            },
+            "LumenAssetDetailDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "asset_id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "faces": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "neighbours": {
+                        "description": "Up to five assets of the map, the nearest in meaning first",
+                        "items": {
+                            "$ref": "#/components/schemas/LumenNeighbourDTO"
+                        },
+                        "type": "array"
+                    },
+                    "region_id": {
+                        "description": "The deepest region it is in",
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "species": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "text": {
+                        "description": "The start of the text read in it",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "name",
+                    "faces",
+                    "species",
+                    "neighbours"
+                ],
+                "type": "object"
+            },
             "LumenBackendStatusDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -7329,6 +7433,110 @@
                 ],
                 "type": "object"
             },
+            "LumenMapAssetsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "colors": {
+                        "description": "The average colour as 0xRRGGBB, -1 while it is not known",
+                        "items": {
+                            "format": "int64",
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    },
+                    "ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "regions": {
+                        "description": "The index in regions of the deepest region the asset is in, -1 for none",
+                        "items": {
+                            "format": "int64",
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    },
+                    "x": {
+                        "description": "Millionths of the map's width, from the left",
+                        "items": {
+                            "format": "int64",
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    },
+                    "y": {
+                        "description": "Millionths of the map's height, from the top",
+                        "items": {
+                            "format": "int64",
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "ids",
+                    "x",
+                    "y",
+                    "colors",
+                    "regions"
+                ],
+                "type": "object"
+            },
+            "LumenMapDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "assets": {
+                        "$ref": "#/components/schemas/LumenMapAssetsDTO"
+                    },
+                    "computed_at": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "cursor": {
+                        "description": "Where arrivals continue",
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "regions": {
+                        "description": "Parents before their children",
+                        "items": {
+                            "$ref": "#/components/schemas/LumenRegionDTO"
+                        },
+                        "type": "array"
+                    },
+                    "revision": {
+                        "description": "0 while there is no map",
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "revision",
+                    "cursor",
+                    "assets",
+                    "regions"
+                ],
+                "type": "object"
+            },
+            "LumenNeighbourDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "asset_id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "name"
+                ],
+                "type": "object"
+            },
             "LumenNodeRuntimeDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -7352,6 +7560,11 @@
                     "last_observed_at": {
                         "format": "date-time",
                         "type": "string"
+                    },
+                    "rate_per_minute": {
+                        "description": "Assets finished a minute over the last five minutes, by the node's busiest task; absent when several nodes could have done the work",
+                        "format": "double",
+                        "type": "number"
                     },
                     "sources": {
                         "items": {
@@ -7407,6 +7620,98 @@
                 "required": [
                     "task",
                     "model"
+                ],
+                "type": "object"
+            },
+            "LumenRegionDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "count": {
+                        "description": "Its assets, those of its children included",
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "custom_name": {
+                        "description": "The name the user gave it",
+                        "type": "string"
+                    },
+                    "hidden": {
+                        "description": "The user hid its name",
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "level": {
+                        "format": "int64",
+                        "maximum": 2,
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "max_x": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "max_y": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "min_x": {
+                        "description": "The box around it, its outliers left out, in millionths",
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "min_y": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "parent_id": {
+                        "description": "The region around it; absent for a top-level one",
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "x": {
+                        "description": "Where its name goes, in millionths",
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "y": {
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "level",
+                    "hidden",
+                    "x",
+                    "y",
+                    "min_x",
+                    "min_y",
+                    "max_x",
+                    "max_y",
+                    "count"
+                ],
+                "type": "object"
+            },
+            "LumenRegionNameDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "custom_name": {
+                        "type": "string"
+                    },
+                    "hidden": {
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "format": "uuid",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "hidden"
                 ],
                 "type": "object"
             },
@@ -7486,6 +7791,45 @@
                     "counts",
                     "backends",
                     "nodes"
+                ],
+                "type": "object"
+            },
+            "LumenWaitingAssetDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "asset_id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "color": {
+                        "description": "The average colour as 0xRRGGBB, -1 while it is not known",
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "color"
+                ],
+                "type": "object"
+            },
+            "LumenWaitingDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "assets": {
+                        "items": {
+                            "$ref": "#/components/schemas/LumenWaitingAssetDTO"
+                        },
+                        "type": "array"
+                    },
+                    "total": {
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "total",
+                    "assets"
                 ],
                 "type": "object"
             },
@@ -17249,6 +17593,19 @@
                 },
                 "type": "object"
             },
+            "UpdateLumenRegionRequestDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "hidden": {
+                        "type": "boolean"
+                    },
+                    "name": {
+                        "description": "The user's name for the region; empty takes it away again",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "UpdateMLSettingsDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -18037,7 +18394,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.6"
+        "version": "1.7"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -29242,6 +29599,208 @@
                 "summary": "Queue location cluster rebuild",
                 "tags": [
                     "locations"
+                ]
+            }
+        },
+        "/api/v1/lumen/map": {
+            "get": {
+                "description": "The signed-in user's assets that Image Semantic Analysis has read, placed so that assets with similar meaning sit together, and the regions they form. The places hold still: a new revision is computed only when the collection has changed enough, and assets read in between join the current one (see arrivals).",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LumenMapDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get the map of meaning",
+                "tags": [
+                    "lumen"
+                ]
+            }
+        },
+        "/api/v1/lumen/map/arrivals": {
+            "get": {
+                "description": "The assets that joined the given revision after the given cursor, in the order they were read. When the revision in the answer is another one, the map was computed again: read it anew.",
+                "parameters": [
+                    {
+                        "explode": false,
+                        "in": "query",
+                        "name": "revision",
+                        "required": true,
+                        "schema": {
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "The cursor of the map or of the last arrivals",
+                        "explode": false,
+                        "in": "query",
+                        "name": "after",
+                        "required": true,
+                        "schema": {
+                            "description": "The cursor of the map or of the last arrivals",
+                            "format": "int64",
+                            "minimum": 0,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LumenArrivalsDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get the assets that joined the map",
+                "tags": [
+                    "lumen"
+                ]
+            }
+        },
+        "/api/v1/lumen/map/assets/{id}": {
+            "get": {
+                "description": "What Lumi found in one of the signed-in user's assets, and the assets it sits beside in meaning.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LumenAssetDetailDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get what was found in an asset",
+                "tags": [
+                    "lumen"
+                ]
+            }
+        },
+        "/api/v1/lumen/map/regions/{id}": {
+            "patch": {
+                "description": "Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateLumenRegionRequestDTO"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LumenRegionNameDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Correct a region's name",
+                "tags": [
+                    "lumen"
+                ]
+            }
+        },
+        "/api/v1/lumen/map/waiting": {
+            "get": {
+                "description": "The signed-in user's photos and videos that Image Semantic Analysis has not read, in the order they came in, and how many there are.",
+                "parameters": [
+                    {
+                        "explode": false,
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "default": 1200,
+                            "format": "int64",
+                            "maximum": 2000,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LumenWaitingDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get the assets not read yet",
+                "tags": [
+                    "lumen"
                 ]
             }
         },

@@ -92,6 +92,18 @@ func TestBasisOfFewDirections(t *testing.T) {
 	}
 }
 
+func TestUsable(t *testing.T) {
+	nan, inf := float32(math.NaN()), float32(math.Inf(1))
+	for _, v := range [][]float32{nil, {0, 0}, {1, nan}, {inf, 1}} {
+		if Usable(v) {
+			t.Errorf("%v is usable", v)
+		}
+	}
+	if !Usable([]float32{0, 0.5}) {
+		t.Error("an ordinary vector is not usable")
+	}
+}
+
 func TestDivide(t *testing.T) {
 	vectors, kind := collection(900, 64, 6, 7)
 	regions := Divide(reduced(vectors))
@@ -269,15 +281,20 @@ func TestLayoutOfAFew(t *testing.T) {
 			}
 		}
 	}
-	// One picture kept many times has no direction to lay out along.
-	same := make([][]float32, 40)
+	// One picture kept many times has no direction to lay out along, and its
+	// copies still get places of their own, without a pair of them being looked
+	// at twice over.
+	same := make([][]float32, 20_000)
 	for i := range same {
 		same[i] = []float32{1, 0, 0}
 	}
 	points := lay(same, nil)
-	slices.SortFunc(points, func(a, b Point) int { return int(math.Copysign(1, a.X-b.X)) })
-	if len(slices.Compact(points)) != len(same) {
-		t.Error("equal pictures share a place")
+	places := map[Point]bool{}
+	for _, p := range points {
+		places[p] = true
+	}
+	if len(places) != len(same) {
+		t.Errorf("%d equal pictures share %d places", len(same), len(places))
 	}
 }
 
@@ -285,16 +302,19 @@ func TestLayoutOfAFew(t *testing.T) {
 func TestAlign(t *testing.T) {
 	rng := splitmix(4)
 	for _, mirrored := range []float64{1, -1} {
-		old := make([]*Point, 50)
-		points := make([]Point, len(old)+1)
-		for i := range old {
+		const known = 50
+		old := make([]*Point, known+1)
+		points := make([]Point, known+1)
+		for i := range known {
 			old[i] = &Point{rng.unit(), rng.unit()}
 			x, y := old[i].X*3, old[i].Y*3*mirrored
 			points[i] = Point{x*math.Cos(2) - y*math.Sin(2) + 5, x*math.Sin(2) + y*math.Cos(2) - 4}
 		}
-		points[len(old)] = points[0]
-		align(points, append(old, nil))
-		for i, o := range append(old, old[0]) {
+		// A picture the map did not hold moves with the rest.
+		points[known] = points[0]
+		align(points, old)
+		old[known] = old[0]
+		for i, o := range old {
 			if math.Hypot(points[i].X-o.X, points[i].Y-o.Y) > 1e-9 {
 				t.Fatalf("mirrored %v: point %d at %v, was %v", mirrored, i, points[i], *o)
 			}

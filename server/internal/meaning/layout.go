@@ -350,6 +350,9 @@ func spread(points []Point) []Point {
 	}
 	heads := make([]int, cells*cells)
 	links := make([]int, n)
+	// A picture meets this many others of a cell: of a pile of thousands, as a
+	// burst makes, a few are enough to push it out.
+	const crowd = 12
 	for range 24 {
 		for i := range heads {
 			heads[i] = -1
@@ -366,7 +369,9 @@ func spread(points []Point) []Point {
 				var x, y float64
 				for row := max(0, cy-1); row <= min(cells-1, cy+1); row++ {
 					for column := max(0, cx-1); column <= min(cells-1, cx+1); column++ {
-						for o := heads[row*cells+column]; o >= 0; o = links[o] {
+						met := 0
+						for o := heads[row*cells+column]; o >= 0 && met < crowd; o = links[o] {
+							met++
 							dx, dy := p.X-points[o].X, p.Y-points[o].Y
 							d := math.Hypot(dx, dy)
 							if o == i || d >= apart || d == 0 {

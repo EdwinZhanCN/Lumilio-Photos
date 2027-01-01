@@ -47,6 +47,7 @@ func (d *Discovery) EmbedImage(dl wait.Deadline, img lumen.EncodedImage, space s
 	if err != nil {
 		return lumen.Embedding{}, err
 	}
+	d.finished(lumen.TaskSemanticImageEmbed, modelRef(e.Model))
 	return embedding(e), nil
 }
 
@@ -66,6 +67,7 @@ func (d *Discovery) ClassifySpecies(dl wait.Deadline, img lumen.EncodedImage, to
 		return lumen.Classification{}, err
 	}
 	out := lumen.Classification{LabelSet: c.LabelSet, Model: modelRef(c.Model)}
+	d.finished(lumen.TaskSpeciesClassify, out.Model)
 	for _, l := range c.Labels {
 		out.Labels = append(out.Labels, lumen.Label{Label: l.Label, Score: l.Score})
 	}
@@ -87,6 +89,7 @@ func (d *Discovery) RecognizeFaces(dl wait.Deadline, img lumen.EncodedImage) (lu
 		return lumen.Faces{}, err
 	}
 	out := lumen.Faces{Space: f.Space, Model: modelRef(f.Model)}
+	d.finished(lumen.TaskFaceRecognition, out.Model)
 	for _, x := range f.Faces {
 		out.Faces = append(out.Faces, lumen.Face{
 			Box:        lumen.Box{X: x.Box.X, Y: x.Box.Y, Width: x.Box.Width, Height: x.Box.Height},
@@ -111,6 +114,7 @@ func (d *Discovery) OCR(dl wait.Deadline, img lumen.EncodedImage) (lumen.TextReg
 		return lumen.TextRegions{}, err
 	}
 	out := lumen.TextRegions{Model: modelRef(r.Model)}
+	d.finished(lumen.TaskOCR, out.Model)
 	for _, x := range r.Regions {
 		out.Regions = append(out.Regions, lumen.TextRegion{Text: x.Text, Confidence: x.Confidence, Polygon: x.Polygon})
 	}

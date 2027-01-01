@@ -37,6 +37,7 @@ test("Lumi Intelligence states what Lumi has read and reindexes a capability", a
           nodes: [
             {
               id: "studio",
+              rate_per_minute: 12.5,
               endpoint: "studio:50051",
               transport: "ready",
               compatibility: "compatible",
@@ -61,6 +62,7 @@ test("Lumi Intelligence states what Lumi has read and reindexes a capability", a
   await app.waitFor("text:The map itself needs positions the Server does not provide yet.");
   await app.waitFor("text:garage is unavailable.");
   await app.waitFor("text:4 of 10");
+  await app.waitFor("text:12.5 a minute");
   // OCR: no active node provides it.
   await app.waitFor("text:No connected node provides this.");
 

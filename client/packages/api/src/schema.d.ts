@@ -10479,6 +10479,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lumen/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the map of meaning
+         * @description The signed-in user's assets that Image Semantic Analysis has read, placed so that assets with similar meaning sit together, and the regions they form. The places hold still: a new revision is computed only when the collection has changed enough, and assets read in between join the current one (see arrivals).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenMapDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the assets that joined the map
+         * @description The assets that joined the given revision after the given cursor, in the order they were read. When the revision in the answer is another one, the map was computed again: read it anew.
+         */
+        get: {
+            parameters: {
+                query: {
+                    revision: number;
+                    /** @description The cursor of the map or of the last arrivals */
+                    after: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenArrivalsDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what was found in an asset
+         * @description What Lumi found in one of the signed-in user's assets, and the assets it sits beside in meaning.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenAssetDetailDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map/regions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct a region's name
+         * @description Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateLumenRegionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenRegionNameDTO"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/lumen/map/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the assets not read yet
+         * @description The signed-in user's photos and videos that Image Semantic Analysis has not read, in the order they came in, and how many there are.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenWaitingDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/music/albums": {
         parameters: {
             query?: never;
@@ -19915,6 +20124,45 @@ export interface components {
             password: string;
             username: string;
         };
+        LumenArrivalDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            /**
+             * Format: int64
+             * @description The average colour as 0xRRGGBB, -1 while it is not known
+             */
+            color: number;
+            /** Format: uuid */
+            region_id?: string;
+            /** Format: int64 */
+            x: number;
+            /** Format: int64 */
+            y: number;
+        };
+        LumenArrivalsDTO: {
+            assets: components["schemas"]["LumenArrivalDTO"][];
+            /** Format: int64 */
+            cursor: number;
+            /** Format: int64 */
+            revision: number;
+        };
+        LumenAssetDetailDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: int64 */
+            faces: number;
+            name: string;
+            /** @description Up to five assets of the map, the nearest in meaning first */
+            neighbours: components["schemas"]["LumenNeighbourDTO"][];
+            /**
+             * Format: uuid
+             * @description The deepest region it is in
+             */
+            region_id?: string;
+            species: string[];
+            /** @description The start of the text read in it */
+            text?: string;
+        };
         LumenBackendStatusDTO: {
             /** Format: int64 */
             consecutive_failures: number;
@@ -19958,6 +20206,39 @@ export interface components {
              */
             type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
         };
+        LumenMapAssetsDTO: {
+            /** @description The average colour as 0xRRGGBB, -1 while it is not known */
+            colors: number[];
+            ids: string[];
+            /** @description The index in regions of the deepest region the asset is in, -1 for none */
+            regions: number[];
+            /** @description Millionths of the map's width, from the left */
+            x: number[];
+            /** @description Millionths of the map's height, from the top */
+            y: number[];
+        };
+        LumenMapDTO: {
+            assets: components["schemas"]["LumenMapAssetsDTO"];
+            /** Format: date-time */
+            computed_at?: string;
+            /**
+             * Format: int64
+             * @description Where arrivals continue
+             */
+            cursor: number;
+            /** @description Parents before their children */
+            regions: components["schemas"]["LumenRegionDTO"][];
+            /**
+             * Format: int64
+             * @description 0 while there is no map
+             */
+            revision: number;
+        };
+        LumenNeighbourDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            name: string;
+        };
         LumenNodeRuntimeDTO: {
             /** @enum {string} */
             compatibility: "pending" | "compatible" | "incompatible";
@@ -19966,6 +20247,11 @@ export interface components {
             id: string;
             /** Format: date-time */
             last_observed_at?: string;
+            /**
+             * Format: double
+             * @description Assets finished a minute over the last five minutes, by the node's busiest task; absent when several nodes could have done the work
+             */
+            rate_per_minute?: number;
             sources: string[];
             tasks: components["schemas"]["LumenNodeTaskDTO"][];
             /** @enum {string} */
@@ -19976,6 +20262,50 @@ export interface components {
             model: string;
             /** @enum {string} */
             task: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
+        };
+        LumenRegionDTO: {
+            /**
+             * Format: int64
+             * @description Its assets, those of its children included
+             */
+            count: number;
+            /** @description The name the user gave it */
+            custom_name?: string;
+            /** @description The user hid its name */
+            hidden: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            level: number;
+            /** Format: int64 */
+            max_x: number;
+            /** Format: int64 */
+            max_y: number;
+            /**
+             * Format: int64
+             * @description The box around it, its outliers left out, in millionths
+             */
+            min_x: number;
+            /** Format: int64 */
+            min_y: number;
+            /**
+             * Format: uuid
+             * @description The region around it; absent for a top-level one
+             */
+            parent_id?: string;
+            /**
+             * Format: int64
+             * @description Where its name goes, in millionths
+             */
+            x: number;
+            /** Format: int64 */
+            y: number;
+        };
+        LumenRegionNameDTO: {
+            custom_name?: string;
+            hidden: boolean;
+            /** Format: uuid */
+            id: string;
         };
         LumenRuntimeCountsDTO: {
             /** Format: int64 */
@@ -19999,6 +20329,20 @@ export interface components {
             /** @enum {string} */
             discovery_state: "disabled" | "starting" | "healthy" | "degraded";
             nodes: components["schemas"]["LumenNodeRuntimeDTO"][];
+        };
+        LumenWaitingAssetDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            /**
+             * Format: int64
+             * @description The average colour as 0xRRGGBB, -1 while it is not known
+             */
+            color: number;
+        };
+        LumenWaitingDTO: {
+            assets: components["schemas"]["LumenWaitingAssetDTO"][];
+            /** Format: int64 */
+            total: number;
         };
         LumilioSidecarSourceDTO: {
             /**
@@ -23420,6 +23764,11 @@ export interface components {
         UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
+        };
+        UpdateLumenRegionRequestDTO: {
+            hidden?: boolean;
+            /** @description The user's name for the region; empty takes it away again */
+            name?: string;
         };
         UpdateMLSettingsDTO: {
             bioclip_enabled?: boolean;

@@ -65,6 +65,12 @@ func distance2(a, b []float32) float32 {
 	return s0 + s1 + s2 + s3
 }
 
+// Usable reports a vector with a direction: of a finite length above zero.
+func Usable(v []float32) bool {
+	length := float64(dot(v, v))
+	return length > 0 && !math.IsInf(length, 0) && !math.IsNaN(length)
+}
+
 // Basis is the reduction of the vectors: their mean and the directions in which
 // they differ the most (the principal components), largest first.
 type Basis struct {
