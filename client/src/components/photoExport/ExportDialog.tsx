@@ -37,7 +37,8 @@ export function ExportDialog(props: {
   /** The composed output's pixel size: the crop, turned, with its frame. */
   width: number;
   height: number;
-  onExport: () => Promise<void>;
+  /** Resolves with whether it exported; the dialog stays when the user chose no place. */
+  onExport: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const busy = signal(false);
@@ -52,8 +53,7 @@ export function ExportDialog(props: {
     busy.set(true);
     failure.set("");
     try {
-      await props.onExport();
-      props.onClose();
+      if (await props.onExport()) props.onClose();
     } catch {
       failure.set(t("photoExport.failed"));
     } finally {

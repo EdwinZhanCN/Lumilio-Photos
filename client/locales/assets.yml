@@ -213,8 +213,8 @@ _version: 2
   en: "Moved %{count} assets to Trash."
   zh: "已将 %{count} 个资源移入回收站。"
 "assets.assetsPageHeader.messages.downloadError":
-  en: "Failed to start download"
-  zh: "启动下载失败"
+  en: "Download failed"
+  zh: "下载失败"
 "assets.assetsPageHeader.messages.downloadStart":
   en: "Download started"
   zh: "下载已开始"
