@@ -182,6 +182,9 @@ type RepositoryView struct {
 	Counts     compose.Counts
 	// Verification is nil when no scan exists.
 	Verification *VerificationSummary
+	// LastScanAt is when that scan finished, else when it started or was
+	// queued; nil when no scan exists.
+	LastScanAt *time.Time
 	// Path is what the sampled filesystem showed (never the catalog's path).
 	Path hostfs.PathInfo
 	// GroupID is the capacity pool the Repository is in, "" when unknown.
@@ -196,6 +199,8 @@ type RepositoryView struct {
 type LocationView struct {
 	Impact LocationImpact
 	Policy policy.LocationPolicy
+	// GroupID is the capacity pool the Location's folder is in.
+	GroupID string
 }
 
 // CapacityGroup is one shared backing capacity pool.
@@ -217,8 +222,8 @@ type View struct {
 
 // View builds the administrator storage read model: Storage Locations with the
 // commands their kind-aware policy admits, Repositories with the role-aware
-// policy, catalog counts and the latest verification, and the capacity pools of
-// the sampled paths (legacy: api/storage/view.go storageView).
+// policy, catalog counts and the latest verification, and the capacity pools the
+// folders of both are in (legacy: api/storage/view.go storageView).
 func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 	cat := s.cfg.Catalog
 	locs, err := cat.Locations(r, dl)
@@ -249,9 +254,14 @@ func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 		}
 		out.Locations = append(out.Locations, LocationView{Impact: imp, Policy: policy.DeriveLocationActions(facts)})
 	}
-	infos := make([]hostfs.PathInfo, len(repos))
-	for i, rp := range repos {
-		infos[i] = hostfs.InspectPathReadOnly(rp.Path)
+	// The Repositories' folders first, then the Locations': a pool they share
+	// is one group.
+	infos := make([]hostfs.PathInfo, 0, len(repos)+len(locs))
+	for _, rp := range repos {
+		infos = append(infos, hostfs.InspectPathReadOnly(rp.Path))
+	}
+	for _, l := range locs {
+		infos = append(infos, hostfs.InspectPathReadOnly(l.Path))
 	}
 	groupOf := map[int]string{}
 	for gi, g := range hostfs.GroupCapacityByBackingStorage(infos) {
@@ -260,6 +270,9 @@ func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 		for _, m := range g.MemberIndices {
 			groupOf[m] = gid
 		}
+	}
+	for i := range locs {
+		out.Locations[i].GroupID = groupOf[len(repos)+i]
 	}
 	for i, rp := range repos {
 		rv := RepositoryView{
@@ -282,12 +295,24 @@ func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 		switch {
 		case err == nil:
 			rv.Verification = &VerificationSummary{OperationID: latest.ID.String(), Status: string(latest.State), Mode: string(latest.Trigger)}
+			rv.LastScanAt = scannedAt(latest)
 		case !errors.Is(err, scan.ErrNotFound):
 			return View{}, fmt.Errorf("load verification summary: %w", err)
 		}
 		out.Repositories = append(out.Repositories, rv)
 	}
 	return out, nil
+}
+
+// scannedAt is when a scan finished, else when it started or was queued.
+func scannedAt(s scan.Scan) *time.Time {
+	switch {
+	case s.FinishedAt != nil:
+		return s.FinishedAt
+	case s.StartedAt != nil:
+		return s.StartedAt
+	}
+	return &s.CreatedAt
 }
 
 // locationOriginal is what the registered root of a Location shows: online when

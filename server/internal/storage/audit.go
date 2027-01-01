@@ -30,14 +30,18 @@ const (
 // AuditInput is the complete decision context of one lifecycle outcome. Paths
 // are kept in the local catalog; the support bundle redacts on export.
 type AuditInput struct {
-	Actor            string
-	ActorUserID      *int64
-	HostInstanceID   string
-	RequestID        string
-	OperationID      string
-	Action           string
-	TargetType       string
-	TargetID         string
+	Actor          string
+	ActorUserID    *int64
+	HostInstanceID string
+	RequestID      string
+	OperationID    string
+	Action         string
+	TargetType     string
+	TargetID       string
+	// TargetName is the target's name as the caller knows it. The store writes
+	// the name of the target's row and this only when the row is gone (a
+	// removal), so a caller sets it for a target it removes.
+	TargetName       string
 	Source           string
 	ConfirmationType string
 	OldPath          string
@@ -52,6 +56,9 @@ type AuditRecord struct {
 	EventID    string
 	OccurredAt time.Time
 	AuditInput
+	// ActorName is the name of the signed-in actor as it is now; "" for the
+	// server's own work and for a user who is gone.
+	ActorName string
 	// DetailsJSON is Details as stored.
 	DetailsJSON json.RawMessage
 }

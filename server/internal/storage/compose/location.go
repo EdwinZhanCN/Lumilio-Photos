@@ -39,7 +39,7 @@ func DetachLocation(d LocationDetach) db.Write[struct{}] {
 			return struct{}{}, err
 		}
 		in := d.Audit
-		in.Action, in.TargetType, in.TargetID = "remove_storage_location", "storage_location", d.Location.String()
+		in.Action, in.TargetType, in.TargetID, in.TargetName = "remove_storage_location", "storage_location", d.Location.String(), d.Name
 		in.OldPath, in.ConfirmationType = d.Path, "summary"
 		if in.Result == "" {
 			in.Result = storage.AuditResultSucceeded

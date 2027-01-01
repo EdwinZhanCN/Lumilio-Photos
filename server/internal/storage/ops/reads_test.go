@@ -11,6 +11,8 @@ import (
 	"lumilio.dev/server/internal/catalog/catalogtest"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/repofs"
+	"lumilio.dev/server/internal/scan"
+	scanstore "lumilio.dev/server/internal/scan/store"
 	"lumilio.dev/server/internal/storage"
 	"lumilio.dev/server/internal/storage/ops"
 	storagestore "lumilio.dev/server/internal/storage/store"
@@ -54,7 +56,20 @@ func TestViewCarriesPoliciesAndCounts(t *testing.T) {
 	if l.Impact.CanRemove || l.Impact.BlockingReason != "default_storage_location" || l.Impact.RepositoryCount != 2 {
 		t.Errorf("default location impact %+v", l.Impact)
 	}
+	// The Location's folder is on the same filesystem as its Repositories': one
+	// pool, when grouping can be proved here at all.
+	if l.Impact.Location.Path != w.root || l.GroupID == "" {
+		t.Errorf("default location folder %q in pool %q", l.Impact.Location.Path, l.GroupID)
+	}
+	for _, g := range v.Groups {
+		if g.ID == l.GroupID && g.GroupingKnown && v.Repositories[0].GroupID != g.ID {
+			t.Errorf("the Location is in pool %q, its Repository in %q", l.GroupID, v.Repositories[0].GroupID)
+		}
+	}
 	for _, rv := range v.Repositories {
+		if rv.LastScanAt != nil {
+			t.Errorf("%s: last scan %v with no scan", rv.Repository.Name, rv.LastScanAt)
+		}
 		allowed := 0
 		for _, vd := range rv.Policy.Verdicts {
 			if vd.Allowed() {
@@ -73,6 +88,23 @@ func TestViewCarriesPoliciesAndCounts(t *testing.T) {
 	}
 	if v.ObservedAt.IsZero() {
 		t.Error("no observation time")
+	}
+}
+
+// The last scan is when it was queued until it starts.
+func TestViewCarriesTheLastScan(t *testing.T) {
+	w := newWorld(t)
+	if _, err := catalogtest.Write(t, w.d, scanstore.Scans{}.Request(w.one, scan.Request{Trigger: scan.TriggerManual, RequestedBy: "test"})); err != nil {
+		t.Fatal(err)
+	}
+	v, err := w.svc.View(nil, w.dl())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rv := range v.Repositories {
+		if got := rv.LastScanAt != nil; got != (rv.Repository.ID == w.one) {
+			t.Errorf("%s: last scan %v", rv.Repository.Name, rv.LastScanAt)
+		}
 	}
 }
 

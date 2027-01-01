@@ -36,6 +36,7 @@ func JournalAudit(op OperationRow, result, failureStage string, outcome any) Aud
 	if outcome != nil {
 		details["outcome"] = outcome
 	}
+	name, _ := payload["name"].(string)
 	path, _ := payload["path"].(string)
 	oldPath, _ := payload["old_path"].(string)
 	newPath, _ := payload["new_path"].(string)
@@ -63,7 +64,7 @@ func JournalAudit(op OperationRow, result, failureStage string, outcome any) Aud
 	}
 	return AuditInput{
 		Actor: op.Actor, ActorUserID: op.ActorUserID, HostInstanceID: op.HostInstanceID, RequestID: op.RequestID,
-		OperationID: op.OperationID, Action: op.Kind, TargetType: op.TargetType, TargetID: op.TargetID,
+		OperationID: op.OperationID, Action: op.Kind, TargetType: op.TargetType, TargetID: op.TargetID, TargetName: name,
 		Source: source, ConfirmationType: confirmation, OldPath: oldPath, NewPath: newPath,
 		Result: result, FailureStage: failureStage, Details: details,
 	}

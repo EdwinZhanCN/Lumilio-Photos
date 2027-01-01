@@ -42,12 +42,16 @@ type StorageTargetsResponseDTO struct {
 	Targets httpapi.List[StorageTargetDTO] `json:"targets"`
 }
 
-// StorageLocationViewDTO carries registration identity and the Location
+// StorageLocationViewDTO carries registration identity, the Location's folder
+// with its reachability and the capacity pool it is in, and the Location
 // commands the kind-aware policy admits (legacy: types.go:35-53).
 type StorageLocationViewDTO struct {
 	ID              string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name            string `json:"name" example:"Default Storage"`
 	Kind            string `json:"kind" example:"default" enum:"default,external"`
+	Path            string `json:"path" example:"/data/storage"`
+	Reachability    string `json:"reachability" example:"active" enum:"active,offline,error,maintenance"`
+	CapacityGroupID string `json:"capacity_group_id" example:"0"`
 	CanRemove       bool   `json:"can_remove"`
 	BlockingReason  string `json:"blocking_reason,omitempty" example:"registered_repositories"`
 	FilesPreserved  bool   `json:"files_preserved" example:"true"`
@@ -79,8 +83,9 @@ type StorageRepositoryVerificationSummaryDTO struct {
 // filesystem is mounted on the host running the Server, raw host data, empty
 // when the mount could not be resolved. TrashHeldCount is how many trashed
 // files are inherited and held out of automatic expiry; RecoveryItemCount is
-// how many preserved private files still await a decision. Actions are the
-// row commands the role-aware policy admits; UnavailableActions explain the
+// how many preserved private files still await a decision. LastScanAt is when
+// the latest scan finished, or started while it runs. Actions are the row
+// commands the role-aware policy admits; UnavailableActions explain the
 // withheld ones.
 type StorageRepositoryViewDTO struct {
 	ID                 string                                   `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
@@ -100,6 +105,7 @@ type StorageRepositoryViewDTO struct {
 	RecoveryItemCount  int64                                    `json:"recovery_item_count"`
 	AssetCount         *int64                                   `json:"asset_count,omitempty" example:"1240"`
 	Verification       *StorageRepositoryVerificationSummaryDTO `json:"verification,omitempty"`
+	LastScanAt         *time.Time                               `json:"last_scan_at,omitempty"`
 	Actions            httpapi.List[string]                     `json:"actions" example:"verify,rename,detach" enum:"verify,rename,detach,reconnect"`
 	UnavailableActions httpapi.List[RepositoryActionBlockDTO]   `json:"unavailable_actions"`
 }
@@ -273,18 +279,22 @@ type RemoveRepositoryRequestDTO struct {
 }
 
 // LifecycleAuditEventDTO is one durable administrator lifecycle event
-// (legacy: types.go:352-371).
+// (legacy: types.go:352-371). ActorName is the signed-in actor's name now,
+// absent for the Server's own work; TargetName is the Repository's or Storage
+// Location's name at the time of the event.
 type LifecycleAuditEventDTO struct {
 	EventID          string          `json:"event_id"`
 	OccurredAt       time.Time       `json:"occurred_at"`
 	Actor            string          `json:"actor"`
 	ActorUserID      *int32          `json:"actor_user_id,omitempty"`
+	ActorName        string          `json:"actor_name,omitempty"`
 	HostInstanceID   string          `json:"host_instance_id,omitempty"`
 	RequestID        string          `json:"request_id,omitempty"`
 	OperationID      string          `json:"operation_id,omitempty"`
 	Action           string          `json:"action"`
 	TargetType       string          `json:"target_type"`
 	TargetID         string          `json:"target_id,omitempty"`
+	TargetName       string          `json:"target_name,omitempty"`
 	Source           string          `json:"source"`
 	ConfirmationType string          `json:"confirmation_type"`
 	OldPath          string          `json:"old_path,omitempty"`

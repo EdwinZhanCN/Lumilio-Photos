@@ -6437,6 +6437,9 @@
                     "actor": {
                         "type": "string"
                     },
+                    "actor_name": {
+                        "type": "string"
+                    },
                     "actor_user_id": {
                         "format": "int32",
                         "type": "integer"
@@ -6479,6 +6482,9 @@
                         "type": "string"
                     },
                     "target_id": {
+                        "type": "string"
+                    },
+                    "target_name": {
                         "type": "string"
                     },
                     "target_type": {
@@ -14660,6 +14666,12 @@
                     "can_remove": {
                         "type": "boolean"
                     },
+                    "capacity_group_id": {
+                        "examples": [
+                            "0"
+                        ],
+                        "type": "string"
+                    },
                     "files_preserved": {
                         "examples": [
                             true
@@ -14688,6 +14700,24 @@
                         ],
                         "type": "string"
                     },
+                    "path": {
+                        "examples": [
+                            "/data/storage"
+                        ],
+                        "type": "string"
+                    },
+                    "reachability": {
+                        "enum": [
+                            "active",
+                            "offline",
+                            "error",
+                            "maintenance"
+                        ],
+                        "examples": [
+                            "active"
+                        ],
+                        "type": "string"
+                    },
                     "repository_count": {
                         "examples": [
                             2
@@ -14706,6 +14736,9 @@
                     "id",
                     "name",
                     "kind",
+                    "path",
+                    "reachability",
+                    "capacity_group_id",
                     "can_remove",
                     "files_preserved",
                     "repository_count",
@@ -15189,6 +15222,10 @@
                         "examples": [
                             "550e8400-e29b-41d4-a716-446655440000"
                         ],
+                        "type": "string"
+                    },
+                    "last_scan_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "missing_count": {
@@ -17469,7 +17506,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.1"
+        "version": "1.2"
     },
     "openapi": "3.1.0",
     "paths": {

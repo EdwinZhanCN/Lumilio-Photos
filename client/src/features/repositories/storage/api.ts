@@ -1,4 +1,4 @@
-// The Storage page's Server calls (web/'s useStorageView, useRepositoryLatestScan,
+// The Storage page's Server calls (web/'s useStorageView,
 // useStorageAssessment, useCreateRepository and the scan command).
 import type { components } from "lumilio-api";
 import { api, session } from "../../../lib/session";
@@ -11,13 +11,6 @@ export async function loadStorageView(): Promise<StorageView> {
   const { data, error } = await api.GET("/api/v1/storage/view");
   if (!data) throw error ?? new Error("storage view failed");
   return buildStorageView(data as Schemas["StorageViewResponseDTO"]);
-}
-
-/** When the last scan finished, or started while it runs; null when never (404). */
-export async function latestScanAt(repositoryId: string): Promise<string | null> {
-  const { data } = await api.GET("/api/v1/storage/repositories/{id}/verifications/latest", { params: { path: { id: repositoryId } } });
-  const run = data as Schemas["RepositoryScanRunDTO"] | undefined;
-  return run?.finished_at ?? run?.started_at ?? run?.created_at ?? null;
 }
 
 export async function scanRepository(repositoryId: string): Promise<Schemas["RepositoryScanQueuedDTO"]> {

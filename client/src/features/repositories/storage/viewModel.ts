@@ -2,6 +2,7 @@ import type { components } from "lumilio-api";
 type StorageViewResponse = components["schemas"]["StorageViewResponseDTO"];
 import { normalizeRepositoryRole } from "../options";
 import { deriveStorageLabel, type StorageLabel } from "./labels";
+import type { LocationFacts } from "./storageStatus";
 
 type StorageRepositoryViewDTO = components["schemas"]["StorageRepositoryViewDTO"];
 type StorageLocationViewDTO = components["schemas"]["StorageLocationViewDTO"];
@@ -59,6 +60,8 @@ export type RepositoryRow = {
   /** Preserved private files awaiting a decision in the recovery inventory. */
   recoveryItemCount?: number;
   verification: VerificationState;
+  /** When the last scan finished, or started while it runs; null when never. */
+  lastScanAt: string | null;
   storageLocationId: string | null;
   storage: StorageLabel;
   filesystem: string;
@@ -100,6 +103,8 @@ export type StorageLocationGroup = {
    */
   actions: StorageLocationAction[];
   unavailableActions: StorageLocationActionBlock[];
+  /** Its folder, whether it can be reached, and the capacity measured there. */
+  facts: LocationFacts;
   repositories: RepositoryRow[];
 };
 
@@ -194,6 +199,7 @@ function mapRepositoryRow(repository: StorageRepositoryViewDTO, capacityGroups: 
     trashHeldCount: repository.trash_held_count ?? 0,
     recoveryItemCount: repository.recovery_item_count ?? 0,
     verification: mapVerification(repository.verification),
+    lastScanAt: repository.last_scan_at ?? null,
     storageLocationId: repository.storage_location_id ?? null,
     storage: deriveStorageLabel(repository.mount_path),
     filesystem: repository.filesystem ?? "",
@@ -210,6 +216,23 @@ function mapRepositoryRow(repository: StorageRepositoryViewDTO, capacityGroups: 
           ]
         : [],
     ),
+  };
+}
+
+/** Every figure is null when it was not measured, so the page draws a dash rather than a guess. */
+function mapLocationFacts(location: StorageLocationViewDTO, groups: Map<string, CapacityFacts>): LocationFacts {
+  const group = groups.get(location.capacity_group_id);
+  const total = group?.capacityKnown ? group.totalBytes : null;
+  const free = group?.capacityKnown ? group.availableBytes : null;
+  const measured = total !== null && free !== null && total >= free;
+  return {
+    path: location.path || null,
+    usedBytes: measured ? total - free : null,
+    freeBytes: measured ? free : null,
+    totalBytes: measured ? total : null,
+    capacityGroupId: location.capacity_group_id || null,
+    sharingKnown: group?.groupingKnown === true,
+    offline: location.reachability === "offline" || location.reachability === "error",
   };
 }
 
@@ -263,6 +286,7 @@ export function buildStorageView(data?: StorageViewResponse): StorageView {
             ]
           : [],
       ),
+      facts: mapLocationFacts(location, capacityGroups),
       repositories: rowsByLocation.get(id) ?? [],
     });
   }

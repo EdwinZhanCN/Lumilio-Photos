@@ -66,7 +66,7 @@ func RemoveRepository(r Removal) db.Write[Removed] {
 			return Removed{}, err
 		}
 		in := r.Audit
-		in.Action, in.TargetType, in.TargetID = "remove_repository", "repository", r.Repository.String()
+		in.Action, in.TargetType, in.TargetID, in.TargetName = "remove_repository", "repository", r.Repository.String(), r.Name
 		in.OldPath = r.Path
 		if in.Result == "" {
 			in.Result = storage.AuditResultSucceeded

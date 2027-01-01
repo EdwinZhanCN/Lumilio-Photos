@@ -239,7 +239,7 @@ func TestAuditPassesTheFilterAndDefaultsTheLimit(t *testing.T) {
 }
 
 func TestSupportBundleIsRedactedAndAnAttachment(t *testing.T) {
-	api := &fakeAPI{records: []storage.AuditRecord{{AuditInput: storage.AuditInput{Action: "x", OldPath: "/home/me/p", NewPath: "/home/me/q", Result: "succeeded"}, DetailsJSON: []byte(`{"p":"/home/me/p"}`)}}}
+	api := &fakeAPI{records: []storage.AuditRecord{{AuditInput: storage.AuditInput{Action: "x", OldPath: "/home/me/p", NewPath: "/home/me/q", Result: "succeeded"}, ActorName: "Mina", DetailsJSON: []byte(`{"p":"/home/me/p"}`)}}}
 	rec := do(newHandler(t, api), "GET", "/api/v1/storage/support-bundle", "admin", "")
 	if rec.Code != 200 || !strings.Contains(rec.Header().Get("Content-Disposition"), "lumilio-storage-support.json") {
 		t.Fatalf("%d %v", rec.Code, rec.Header())
@@ -249,6 +249,9 @@ func TestSupportBundleIsRedactedAndAnAttachment(t *testing.T) {
 	}
 	if strings.Contains(rec.Body.String(), "/home/me") {
 		t.Errorf("a path leaked into the bundle: %s", rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), "Mina") {
+		t.Errorf("a person is named in the bundle: %s", rec.Body)
 	}
 	if got := decode[StorageSupportBundleDTO](t, rec); !got.PathsRedacted || len(got.AuditEvents) != 1 {
 		t.Errorf("%+v", got)

@@ -1,5 +1,5 @@
 // The Storage page (web/'s StoragePanelFlow): a status Ledger. web/'s status
-// sentence (only facts the view and diagnostics carry; free space only when
+// sentence (only facts the view carries; free space only when
 // every reachable Location was measured, shared storage counted once) and its
 // Attention group, each row with its one action; then one Group per Storage
 // Location (web/'s StorageLocationSection: its folder, capacity bar and spec
@@ -12,7 +12,7 @@
 // error inside. Not here: the native host actions (Reconnect, Authorize,
 // reveal, the pending-approval note), offered by web/ only when a Desktop host
 // serves them; Authorize says so, as web/ does without one.
-import { computed, resource, signal, Text, View } from "nsh";
+import { computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Count, Icon, IconButton, Link, type BadgeTone, type IconName } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
@@ -36,7 +36,6 @@ import {
   detectDuplicates,
   detectStacks,
   emptyRepositoryTrash,
-  latestScanAt,
   loadStorageView,
   rebuildEvents,
   rebuildLocations,
@@ -47,25 +46,11 @@ import {
 import { downloadAuthenticated } from "../../../platform/download";
 import { tn } from "../../../lib/i18n";
 import { storageActionLabel, storageStateLabel } from "./stateCopy";
-import { locationFactsFrom, summarizeStorage, type LocationFacts, type StorageDiagnostic } from "./storageStatus";
+import { summarizeStorage } from "./storageStatus";
 import { repositoryAttentionCopy } from "./attentionCopy";
 import { formatBytes } from "../../../lib/format";
-import { api, session } from "../../../lib/session";
+import { session } from "../../../lib/session";
 import { EMPTY_STORAGE_VIEW, type RepositoryRow, type RepositoryState, type StorageLocationGroup, type StorageView } from "./viewModel";
-
-function LastScan(props: { repositoryId: string; version: number }) {
-  // Again whenever the page refreshes its facts (a scan, a reload); the
-  // previous time stays while it reloads, as web/'s query does.
-  const at = resource(
-    () => `${props.repositoryId}:${props.version}`,
-    () => latestScanAt(props.repositoryId).catch(() => null),
-  );
-  return (
-    <If when={at.state() !== "pending" && at.state() !== "unresolved"} else={<Text class="text-sm text-fg-faint">—</Text>}>
-      <Timestamp value={at()} absent={t("storagePanel.lastScan.never")} />
-    </If>
-  );
-}
 
 type Command =
   | "scan"
@@ -159,7 +144,7 @@ const repositoryColumns = (): GroupColumn[] => [
 const repositoryName = (row: RepositoryRow) => (row.role === "primary" ? t("productTerms.primaryRepository") : row.name);
 
 /** web/'s RepositoryRows: the Repositories of one group. */
-function RepositoryRows(props: { rows: RepositoryRow[]; version: number; scanning: ReadonlySet<string>; onCommand: (command: Command, row: RepositoryRow) => void }) {
+function RepositoryRows(props: { rows: RepositoryRow[]; scanning: ReadonlySet<string>; onCommand: (command: Command, row: RepositoryRow) => void }) {
   return (
     <Each of={props.rows} key={(row) => row.id}>
       {(row) => (
@@ -167,7 +152,7 @@ function RepositoryRows(props: { rows: RepositoryRow[]; version: number; scannin
           testID={`repository-row-${row().id}`}
           icon="repository"
           name={repositoryName(row())}
-          cells={[<Count value={row().assetCount} zeroMuted />, <LastScan repositoryId={row().id} version={props.version} />]}
+          cells={[<Count value={row().assetCount} zeroMuted />, <Timestamp value={row().lastScanAt} absent={t("storagePanel.lastScan.never")} />]}
           state={stateBadge(row().state)}
           action={repositoryAction(row(), props.scanning.has(row().id), props.onCommand)}
           menu={repositoryMenu(row())}
@@ -182,8 +167,6 @@ function RepositoryRows(props: { rows: RepositoryRow[]; version: number; scannin
 /** web/'s StorageLocationSection: a Group whose lead is the location (name, kind, folder, capacity, its menu) over its Repositories. */
 function LocationGroup(props: {
   group: StorageLocationGroup;
-  facts: LocationFacts;
-  version: number;
   scanning: ReadonlySet<string>;
   onCommand: (command: Command, row: RepositoryRow) => void;
   onAddRepository: () => void;
@@ -191,7 +174,7 @@ function LocationGroup(props: {
 }) {
   const name = () => locationName(props.group);
   const size = (bytes: number | null) => (bytes === null ? null : formatBytes(bytes, 1));
-  const measured = () => props.facts.usedBytes !== null && props.facts.totalBytes !== null;
+  const measured = () => props.group.facts.usedBytes !== null && props.group.facts.totalBytes !== null;
   const lead = () => (
     <View class="gap-3">
       <View class="flex-row items-start gap-3">
@@ -207,7 +190,7 @@ function LocationGroup(props: {
               <Badge>{t("storagePanel.kind.external")}</Badge>
             </If>
           </View>
-          <Text class={`truncate font-mono text-xs ${props.facts.path ? "text-fg-muted" : "text-fg-faint"}`}>{props.facts.path ?? "—"}</Text>
+          <Text class={`truncate font-mono text-xs ${props.group.facts.path ? "text-fg-muted" : "text-fg-faint"}`}>{props.group.facts.path ?? "—"}</Text>
         </View>
         <Menu
           trigger={<IconButton size="sm" label={t("storagePanel.locationActions", { name: name() })} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
@@ -220,13 +203,13 @@ function LocationGroup(props: {
         />
       </View>
       <If when={measured()}>
-        <CapacityBar label={t("storagePanel.capacityBar", { name: name() })} used={props.facts.usedBytes ?? 0} total={props.facts.totalBytes ?? 0} />
+        <CapacityBar label={t("storagePanel.capacityBar", { name: name() })} used={props.group.facts.usedBytes ?? 0} total={props.group.facts.totalBytes ?? 0} />
       </If>
       <SpecStrip
         items={[
-          { label: t("storagePanel.capacity.used"), value: size(props.facts.usedBytes) },
-          { label: t("storagePanel.capacity.free"), value: size(props.facts.freeBytes) },
-          { label: t("storagePanel.capacity.total"), value: size(props.facts.totalBytes) },
+          { label: t("storagePanel.capacity.used"), value: size(props.group.facts.usedBytes) },
+          { label: t("storagePanel.capacity.free"), value: size(props.group.facts.freeBytes) },
+          { label: t("storagePanel.capacity.total"), value: size(props.group.facts.totalBytes) },
         ]}
       />
     </View>
@@ -241,14 +224,14 @@ function LocationGroup(props: {
           </View>
         }
       >
-        <RepositoryRows rows={props.group.repositories} version={props.version} scanning={props.scanning} onCommand={props.onCommand} />
+        <RepositoryRows rows={props.group.repositories} scanning={props.scanning} onCommand={props.onCommand} />
       </If>
     </Group>
   );
 }
 
 /** web/'s RemoveStorageLocationModal: the registration only; the folder, its marker and every file stay. */
-function RemoveLocationDialog(props: { group: StorageLocationGroup; facts: LocationFacts; onClose: () => void; onDone: () => void }) {
+function RemoveLocationDialog(props: { group: StorageLocationGroup; onClose: () => void; onDone: () => void }) {
   const failure = signal("");
   const name = locationName(props.group);
   async function remove() {
@@ -280,9 +263,9 @@ function RemoveLocationDialog(props: { group: StorageLocationGroup; facts: Locat
         items={[
           {
             label: t("manage.repositories.storageLocationFolder"),
-            value: props.facts.path ? (
+            value: props.group.facts.path ? (
               <View selectable>
-                <Text class="font-mono text-xs text-fg">{props.facts.path}</Text>
+                <Text class="font-mono text-xs text-fg">{props.group.facts.path}</Text>
               </View>
             ) : null,
           },
@@ -294,14 +277,14 @@ function RemoveLocationDialog(props: { group: StorageLocationGroup; facts: Locat
 }
 
 /** web/'s status sentence: the first clause leads, the rest follow; then when it was checked. */
-function StorageStatus(props: { view: StorageView | null; failed: boolean; diagnostics: StorageDiagnostic[] | undefined }) {
+function StorageStatus(props: { view: StorageView | null; failed: boolean }) {
   const content = (): { tone: "ok" | "busy" | "attention"; clauses: string[]; caption?: string } => {
     if (props.failed) return { tone: "attention", clauses: [t("storagePanel.status.unknown")] };
     if (!props.view) return { tone: "busy", clauses: [t("storagePanel.status.checking")] };
     const view = props.view;
     const caption = view.observedAt ? t("storagePanel.status.checked", { time: formatRelativeTime(new Date(view.observedAt), effectiveLanguage()) }) : undefined;
     if (view.locations.length === 0 && view.unlinked.length === 0) return { tone: "ok", clauses: [t("storagePanel.status.none")], caption };
-    const summary = summarizeStorage(view, (id) => locationFactsFrom(props.diagnostics, id));
+    const summary = summarizeStorage(view);
     const clauses: string[] = [];
     if (summary.unreachableLocations.length > 0) clauses.push(tn("storagePanel.status.locationsUnreachable", summary.unreachableLocations.length));
     if (summary.offlineRepositories.length > 0) clauses.push(tn("storagePanel.status.repositoriesOffline", summary.offlineRepositories.length));
@@ -327,8 +310,8 @@ function StorageStatus(props: { view: StorageView | null; failed: boolean; diagn
 type AttentionItem = { key: string; danger: boolean; title: string; description: string; action?: { label: string; run: () => void; link?: boolean } };
 
 /** web/'s Attention group: only what needs the person, each row with its one action. */
-function attentionItems(view: StorageView, diagnostics: StorageDiagnostic[] | undefined, onCommand: (command: Command, row: RepositoryRow) => void): AttentionItem[] {
-  const summary = summarizeStorage(view, (id) => locationFactsFrom(diagnostics, id));
+function attentionItems(view: StorageView, onCommand: (command: Command, row: RepositoryRow) => void): AttentionItem[] {
+  const summary = summarizeStorage(view);
   const out: AttentionItem[] = [];
   for (const group of summary.unreachableLocations)
     out.push({
@@ -372,17 +355,12 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
   const lifecycleAction = signal<{ kind: "removeMissing" | "emptyTrash"; row: RepositoryRow } | null>(null);
   const lifecycleFailure = signal("");
   const version = signal(0);
-  const diagnostics = signal<StorageDiagnostic[] | undefined>(undefined);
   // Scan requests in flight (web/'s scanningIds): the row's Scan waits on its own.
   const scanning = signal<ReadonlySet<string>>(new Set());
   const bundling = signal(false);
   const rebuildingEvents = signal(false);
   const rebuildingPeople = signal(false);
   async function refresh() {
-    void api.GET("/api/v1/storage/diagnostics" as never, {} as never).then(
-      ({ data }: { data?: unknown }) => diagnostics.set((data as { items?: StorageDiagnostic[] } | undefined)?.items ?? []),
-      () => null,
-    );
     try {
       view.set(await loadStorageView());
       failed.set(false);
@@ -478,7 +456,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
     toast(t("assets.lifecycle.actionComplete"), { tone: "success" });
     void refresh();
   }
-  const attention = computed(() => (view() ? attentionItems(view()!, diagnostics(), command) : []));
+  const attention = computed(() => (view() ? attentionItems(view()!, command) : []));
   const sectionStatus = computed<CollectionStatus>(() => (failed() ? "error" : !view() ? "loading" : view()!.locations.length === 0 && view()!.unlinked.length === 0 ? "empty" : "ready"));
   return (
     <LedgerPage
@@ -518,7 +496,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
           }
         />
       }
-      status={<StorageStatus view={view()} failed={failed()} diagnostics={diagnostics()} />}
+      status={<StorageStatus view={view()} failed={failed()} />}
       attention={
         <AttentionGroup show={attention().length > 0}>
           <Each of={attention()} key={(item) => item.key}>
@@ -557,8 +535,6 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
               {(group) => (
                 <LocationGroup
                   group={group()}
-                  facts={locationFactsFrom(diagnostics(), group().id)}
-                  version={version()}
                   scanning={scanning()}
                   onCommand={command}
                   onAddRepository={() => {
@@ -576,7 +552,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
       <If when={sectionStatus() === "ready" && (view()?.unlinked.length ?? 0) > 0}>
         <Section label={t("storagePanel.unlinked.title")} description={t("storagePanel.unlinked.description")}>
           <Group label={t("storagePanel.unlinked.title")} nameLabel={t("storagePanel.column.name")} columns={repositoryColumns()}>
-            <RepositoryRows rows={view()?.unlinked ?? []} version={version()} scanning={scanning()} onCommand={command} />
+            <RepositoryRows rows={view()?.unlinked ?? []} scanning={scanning()} onCommand={command} />
           </Group>
         </Section>
       </If>
@@ -640,7 +616,6 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
       {removingLocation() ? (
         <RemoveLocationDialog
           group={removingLocation()!}
-          facts={locationFactsFrom(diagnostics(), removingLocation()!.id)}
           onClose={() => removingLocation.set(null)}
           onDone={() => {
             removingLocation.set(null);

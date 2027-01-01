@@ -19344,6 +19344,7 @@ export interface components {
         LifecycleAuditEventDTO: {
             action: string;
             actor: string;
+            actor_name?: string;
             /** Format: int32 */
             actor_user_id?: number;
             confirmation_type: string;
@@ -19360,6 +19361,7 @@ export interface components {
             result: string;
             source: string;
             target_id?: string;
+            target_name?: string;
             target_type: string;
         };
         LifecycleReceiptDTO: {
@@ -22107,6 +22109,8 @@ export interface components {
             /** @example registered_repositories */
             blocking_reason?: string;
             can_remove: boolean;
+            /** @example 0 */
+            capacity_group_id: string;
             /** @example true */
             files_preserved: boolean;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -22118,6 +22122,13 @@ export interface components {
             kind: "default" | "external";
             /** @example Default Storage */
             name: string;
+            /** @example /data/storage */
+            path: string;
+            /**
+             * @example active
+             * @enum {string}
+             */
+            reachability: "active" | "offline" | "error" | "maintenance";
             /**
              * Format: int64
              * @example 2
@@ -22327,6 +22338,8 @@ export interface components {
             filesystem?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             id: string;
+            /** Format: date-time */
+            last_scan_at?: string;
             /** Format: int64 */
             missing_count: number;
             /** @example /data/storage */
