@@ -52,7 +52,7 @@ type Reads interface {
 	CameraLenses(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, limit int64) ([]store.CameraLens, error)
 	TimeDistribution(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, monthly bool) ([]store.TimeBucket, error)
 	DailyActivity(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, in browse.HeatmapInput, repository string, now time.Time) ([]store.DayActivity, error)
-	AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]int, error)
+	AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error)
 }
 
 var _ Reads = (*ops.Service)(nil)
@@ -526,6 +526,7 @@ func assetDTO(a assetstore.Asset) dto.AssetDTO {
 		OriginalFilename: a.OriginalFilename, MimeType: a.MimeType, Width: narrow32(a.Width), Height: narrow32(a.Height), Duration: a.Duration,
 		UploadTime: a.UploadTime.UTC(), GPSLatitude: a.GPSLatitude, GPSLongitude: a.GPSLongitude, Rating: narrow32(a.Rating),
 		LifecycleState: string(a.Lifecycle), Status: dto.AssetStatusDTO{State: statusState(a.Status)},
+		Colors: dto.ColorsOf(a.Colors),
 	}
 	if a.TakenTime != nil {
 		t := a.TakenTime.UTC()
@@ -714,7 +715,7 @@ func mapPoints(reads Reads, c *httpapi.Call, in *mapPointsInput) (*mapPointsOutp
 	for _, p := range page.Points {
 		out.Points = append(out.Points, AssetMapPointDTO{
 			AssetID: p.Asset.String(), OriginalFilename: p.OriginalFilename, UploadTime: p.UploadTime.UTC(), TakenTime: utc(p.TakenTime),
-			GPSLatitude: p.Latitude, GPSLongitude: p.Longitude,
+			GPSLatitude: p.Latitude, GPSLongitude: p.Longitude, PlaceName: p.Place,
 		})
 	}
 	return &mapPointsOutput{Body: out}, nil
@@ -930,5 +931,10 @@ func availableYears(reads Reads, c *httpapi.Call, in *RepositoryFilter) (*availa
 	if err != nil {
 		return nil, err
 	}
-	return &availableYearsOutput{Body: AvailableYearsResponse{Years: years}}, nil
+	out := AvailableYearsResponse{Years: make(httpapi.List[int], 0, len(years)), Counts: make(httpapi.List[YearCountDTO], 0, len(years))}
+	for _, y := range years {
+		out.Years = append(out.Years, y.Year)
+		out.Counts = append(out.Counts, YearCountDTO{Year: y.Year, Count: y.Count})
+	}
+	return &availableYearsOutput{Body: out}, nil
 }

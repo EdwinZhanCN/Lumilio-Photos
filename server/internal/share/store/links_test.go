@@ -50,9 +50,9 @@ func TestCreateRefusals(t *testing.T) {
 		in   store.NewLink
 		want error
 	}{
-		"empty":    {store.NewLink{TokenHash: []byte("h1"), Title: "t", SourceKind: share.SourceAlbum}, share.ErrSourceEmpty},
-		"too many": {store.NewLink{TokenHash: []byte("h2"), Title: "t", SourceKind: share.SourceAlbum, AssetIDs: many}, share.ErrTooLarge},
-		"bad kind": {store.NewLink{TokenHash: []byte("h3"), Title: "t", SourceKind: "folder", AssetIDs: []id.ID{a.Asset}}, share.ErrInvalidSource},
+		"empty":    {store.NewLink{TokenHash: []byte("h1"), TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAlbum}, share.ErrSourceEmpty},
+		"too many": {store.NewLink{TokenHash: []byte("h2"), TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAlbum, AssetIDs: many}, share.ErrTooLarge},
+		"bad kind": {store.NewLink{TokenHash: []byte("h3"), TokenSeed: []byte("seed"), Title: "t", SourceKind: "folder", AssetIDs: []id.ID{a.Asset}}, share.ErrInvalidSource},
 	} {
 		before := w.snapshot()
 		if _, err := do(w, links.Create(as, c.in)); !errors.Is(err, c.want) {
@@ -64,11 +64,11 @@ func TestCreateRefusals(t *testing.T) {
 	}
 	// the limit itself is taken
 	many = many[:share.MaxAssets]
-	if l := must(w, links.Create(as, store.NewLink{TokenHash: []byte("h4"), Title: "t", SourceKind: share.SourceAlbum, SourceRef: str("3"), AssetIDs: many})); l.AssetCount != share.MaxAssets {
+	if l := must(w, links.Create(as, store.NewLink{TokenHash: []byte("h4"), TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAlbum, SourceRef: str("3"), AssetIDs: many})); l.AssetCount != share.MaxAssets {
 		t.Errorf("%d", l.AssetCount)
 	}
 	// a token hash is unique
-	if _, err := do(w, links.Create(as, store.NewLink{TokenHash: []byte("h4"), Title: "t", SourceKind: share.SourceAlbum, AssetIDs: []id.ID{a.Asset}})); err == nil {
+	if _, err := do(w, links.Create(as, store.NewLink{TokenHash: []byte("h4"), TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAlbum, AssetIDs: []id.ID{a.Asset}})); err == nil {
 		t.Error("two links with one token hash")
 	}
 }
@@ -293,7 +293,7 @@ func TestOwnerScope(t *testing.T) {
 	for _, sc := range []owner.Scope{owner.Of(w.bob), {}, owner.Everyone(), owner.System()} {
 		if _, ok := sc.User(); !ok {
 			// only a user makes a link: no other scope has an owner to give it
-			if _, e := do(w, links.Create(sc, store.NewLink{TokenHash: []byte("zz"), SourceKind: "album", AssetIDs: []id.ID{a.Asset}})); !errors.Is(e, share.ErrNotFound) {
+			if _, e := do(w, links.Create(sc, store.NewLink{TokenHash: []byte("zz"), TokenSeed: []byte("seed"), SourceKind: "album", AssetIDs: []id.ID{a.Asset}})); !errors.Is(e, share.ErrNotFound) {
 				t.Errorf("%v create: %v", sc, e)
 			}
 		}
@@ -490,7 +490,7 @@ func TestSettingsReadBackInTheirOwnFields(t *testing.T) {
 		}
 	}
 	l := must(w, links.Create(as, store.NewLink{
-		TokenHash: hash, Title: "Title", Description: str("desc"), SourceKind: share.SourceAlbum, SourceRef: str("ref"),
+		TokenHash: hash, TokenSeed: []byte("seed"), Title: "Title", Description: str("desc"), SourceKind: share.SourceAlbum, SourceRef: str("ref"),
 		AssetIDs: []id.ID{a.Asset}, AllowDownload: true, IncludeOriginals: false,
 	}))
 	created := want{title: "Title", description: "desc", sourceRef: "ref", allow: true, originals: false}

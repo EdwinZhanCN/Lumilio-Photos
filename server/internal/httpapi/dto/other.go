@@ -86,6 +86,7 @@ type CreateShareLinkResponseDTO struct {
 	RevokedAt        *time.Time `json:"revoked_at,omitempty"`
 	LastViewedAt     *time.Time `json:"last_viewed_at,omitempty"`
 	ViewCount        int64      `json:"view_count"`
+	PasswordSet      bool       `json:"password_set" doc:"Whether the link asks for a password"`
 }
 
 // StorageAssessmentDTO is the Server's read-only review of one create target

@@ -24,6 +24,8 @@ type Extracted struct {
 	Duration         *float64
 	Rating           *int64
 	Keywords         []string
+	// Colors are the colours of the picture, nil when they were not read.
+	Colors *asset.Colors
 	// ComponentRelation, when set, is the relation the metadata confirmed for
 	// the Asset's component of its media item.
 	ComponentRelation asset.Relation
@@ -36,6 +38,22 @@ type Applied struct {
 	Type            asset.Type
 	Specific        json.RawMessage // the document stored
 	FirstExtraction bool
+}
+
+func colorsColumn(c *asset.Colors) *string {
+	if c == nil {
+		return nil
+	}
+	column := c.Column()
+	return &column
+}
+
+// SetColors writes the colours of an Asset's picture, in any lifecycle state.
+func (Assets) SetColors(tx db.Tx, aid id.ID, c asset.Colors) error {
+	if err := setColors(tx, setColorsParams{AssetID: aid.String(), Colors: colorsColumn(&c)}); err != nil {
+		return fmt.Errorf("write the colours of an Asset: %w", err)
+	}
+	return nil
 }
 
 // ApplyExtractedMetadata writes a metadata read into an active Asset: its
@@ -84,9 +102,9 @@ func ApplyExtractedMetadata(tx db.Tx, x Extracted) (Applied, error) {
 			capture_offset_minutes = COALESCE(?5, capture_offset_minutes),
 			gps_latitude = ?6, gps_longitude = ?7, gps_geohash_5 = ?8, gps_geohash_7 = ?9,
 			width = COALESCE(?10, width), height = COALESCE(?11, height), duration = COALESCE(?12, duration),
-			rating = COALESCE(?13, rating)
+			rating = COALESCE(?13, rating), colors = COALESCE(?14, colors)
 		WHERE asset_id = ?1`, x.Asset.String(), string(spec), exif, optionalTime(x.TakenTime), x.CaptureOffset,
-		lat, lng, g5, g7, x.Width, x.Height, x.Duration, imp.Rating); err != nil {
+		lat, lng, g5, g7, x.Width, x.Height, x.Duration, imp.Rating, colorsColumn(x.Colors)); err != nil {
 		return Applied{}, fmt.Errorf("write extracted metadata: %w", err)
 	}
 	if first {

@@ -111,6 +111,8 @@ async function downloadSelected(app: App, photos: number, started?: Promise<void
   await app.press("label:Actions");
   const pressed = app.press("label:Download All");
   await (started ?? pressed);
+  // Until it has closed, the menu takes what is pressed next.
+  await app.waitUntil(() => app.count("role:menuitem") === 0);
 }
 
 async function downloadBackup(app: App) {
@@ -229,7 +231,9 @@ test("signing out ends the downloads before the sign-in goes", async () => {
   if (!opened) return;
   const { app, saves } = opened;
   await downloadSelected(app, 2, started);
-  void app.press("label:admin");
+  await app.waitFor("text:Downloading 2 files");
+  // Awaited, so the wait for the menu starts once the presses before it are over.
+  await app.press("label:admin");
   await app.waitFor("label:Sign out");
   void app.press("label:Sign out");
   await app.wait(400);

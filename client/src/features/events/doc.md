@@ -22,4 +22,5 @@ flowchart LR
 
 [listEvents](./api.ts), [getEvent](./api.ts), [patchEvent](./api.ts), [splitEvent](./api.ts),
 [mergeEvents](./api.ts), [addToEvent](./api.ts), [removeFromEvent](./api.ts) and
-[rebuildEvents](./api.ts); [eventTitle](./model.ts) names an event.
+[rebuildEvents](./api.ts); [eventTitle](./model.ts) names an event. The Server chooses
+the frames of its contact sheet, names its places and draws up its route.

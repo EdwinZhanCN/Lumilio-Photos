@@ -68,7 +68,7 @@ func presentFiles(q db.Query, p presentFilesParams) ([]presentFilesRow, error) {
 
 const assetDetailSQL = `SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height,
 		a.duration, a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata,
-		a.rating, a.liked, a.status, a.gps_latitude, a.gps_longitude, c.full_hash, c.file_size
+		a.rating, a.liked, a.status, a.gps_latitude, a.gps_longitude, a.colors, c.full_hash, c.file_size
 	FROM assets a JOIN content_objects c ON c.content_id = a.content_id
 	WHERE a.asset_id = ?1 AND (?2 IS NULL OR a.owner_id = ?2)`
 
@@ -97,6 +97,7 @@ type assetDetailRow struct {
 	Status               string
 	GPSLatitude          *float64
 	GPSLongitude         *float64
+	Colors               *string
 	FullHash             string
 	FileSize             int64
 }
@@ -108,7 +109,32 @@ type assetDetailRow struct {
 // owner.
 func assetDetail(q db.Query, p assetDetailParams) (assetDetailRow, error) {
 	var r assetDetailRow
-	err := q.Row(assetDetailSQL, p.AssetID, p.OwnerID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.GPSLatitude, &r.GPSLongitude, &r.FullHash, &r.FileSize)
+	err := q.Row(assetDetailSQL, p.AssetID, p.OwnerID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.GPSLatitude, &r.GPSLongitude, &r.Colors, &r.FullHash, &r.FileSize)
+	return r, err
+}
+
+const assetPlacementSQL = `SELECT r.repo_id, r.name, r.role, e.path FROM repository_entries e JOIN repositories r ON r.repo_id = e.repository_id
+	WHERE e.asset_id = ?1 AND e.kind = 'file'
+	ORDER BY e.state <> 'present', e.repository_id, e.path LIMIT 1`
+
+type assetPlacementParams struct {
+	AssetID string
+}
+
+type assetPlacementRow struct {
+	RepoID string
+	Name   string
+	Role   string
+	Path   string
+}
+
+// assetPlacement runs AssetPlacement of queries.sql.
+//
+// Where the user finds the Asset's file: the entry media I/O would open, in
+// Facts.Places' order, else one that is missing or in the Trash (Detail.Of).
+func assetPlacement(q db.Query, p assetPlacementParams) (assetPlacementRow, error) {
+	var r assetPlacementRow
+	err := q.Row(assetPlacementSQL, p.AssetID).Scan(&r.RepoID, &r.Name, &r.Role, &r.Path)
 	return r, err
 }
 

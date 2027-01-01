@@ -460,6 +460,18 @@ func TestFirstEmbeddedRating(t *testing.T) {
 	if got := w.asset(a.Asset); *got.Rating != 3 {
 		t.Errorf("a re-read replaced the rating: %d", *got.Rating)
 	}
+	// The colours read with the metadata are stored; a read that gives none
+	// keeps them, as the thumbnail may have given them meanwhile.
+	colors := asset.Colors{Average: "#102030", Top: "#405060", Bottom: "#708090"}
+	for _, x := range []*asset.Colors{&colors, nil} {
+		w.must(func(tx db.Tx) error {
+			_, err := store.ApplyExtractedMetadata(tx, store.Extracted{Asset: a.Asset, SpecificMetadata: json.RawMessage(`{}`), ExifRaw: json.RawMessage(`{}`), Colors: x})
+			return err
+		})
+		if got := w.asset(a.Asset).Colors; got == nil || *got != colors {
+			t.Errorf("colours = %+v after reading %+v", got, x)
+		}
+	}
 	if err := w.write(func(tx db.Tx) error {
 		_, err := store.ApplyExtractedMetadata(tx, store.Extracted{Asset: a.Asset, SpecificMetadata: json.RawMessage(`{`)})
 		return err

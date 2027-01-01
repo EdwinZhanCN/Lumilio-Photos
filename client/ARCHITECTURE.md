@@ -229,8 +229,13 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   starts it by itself nor stops it when it ends. The Server finds it at
   `127.0.0.1:50051` and uses any that speaks its protocol; when it reports
   another, Lumi is updated there.
-- **Another Server** (an address the user types) is kept on the device and
-  takes effect by restarting the app.
+- **Another Server** (an address the user types, or one found in the local
+  network) is kept on the device and takes effect by restarting the app.
+- **The app does the mDNS on macOS**, with the system's Bonjour
+  (`crates/bonjour`); its Server runs with `--mdns=external`.
+  `ext/lumilio-desktop` tells the Server the Lumi nodes, those of the last run
+  first, and announces it while it is shared. `ext/lumilio-mdns` finds the
+  Servers that the connection page offers.
 - **The refresh cookie never enters the app's code.** Every request under
   `/api/v1/auth/` goes through `ext/lumilio-auth` (`crates/auth-session`),
   which keeps the cookie in the macOS keychain, one per Server; nsh's `fetch`
@@ -351,7 +356,7 @@ the app mounts a second after the first screen. Native release bundles inline
   track (the state badge, the action, a column without a width) in an
   `onLayout` listener, and the group gives every row and the header the
   widest, so a badge in one row never moves another row's cells
-  (`app/DesignGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
+  (`app/GroupGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
   link stretched under the row, its leading slot and action still pressable.
   `Table`'s pressable `TableRow` works the same way and stays a row; a cell
   holding its own control is `interactive`.
@@ -406,6 +411,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 |---|---|---|
 | Headless (QuickJS) | `app/**/*.test.tsx`; `src/**/*.test.ts` (run by path); package `tests/` and `gallery/` sub-apps; the Rust cores' `cargo test` | `task client:test` |
 | Web engine | the same app and `src` tests in Chromium | `task client:test:web` |
+| Desktop window | the tests that need no stand-in for a crate, in the system's own window off the screen | `task client:test:desktop` (macOS and Windows) |
 | E2E | the Playwright suite in the top-level `e2e/` against the Compose stack | `task e2e:*` |
 
 - `nsh test` needs an app entry, and finds tests only under the entry's

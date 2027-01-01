@@ -265,8 +265,8 @@ func TestAnalyzeAPhotoReadsItsMetadata(t *testing.T) {
 	if w.cat.analysed[0].Stage != pipeline.Analyze {
 		t.Errorf("identity %+v", w.cat.analysed[0].Identity)
 	}
-	if len(w.gov.steps) != 1 || w.gov.steps[0].Class != states.ClassBackground {
-		t.Errorf("governor steps %+v: one background step", w.gov.steps)
+	if len(w.gov.steps) != 2 || w.gov.steps[0].Class != states.ClassBackground || w.gov.steps[1].Class != states.ClassBackground {
+		t.Errorf("governor steps %+v: the colours and the metadata, in the background", w.gov.steps)
 	}
 }
 

@@ -1,8 +1,10 @@
 //! What the desktop app does natively: runs the `lumilio-server` packaged
-//! beside its own executable, picks the folders it is asked for, and installs and
-//! controls Lumi.
+//! beside its own executable, does the mDNS for it, picks the folders it is
+//! asked for, and installs and controls Lumi.
+mod discovery;
 mod lumi;
 
+use discovery::Discovery;
 use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
 use server_process::{Awake, Config, Host, Server, lan_address};
 use std::{
@@ -19,13 +21,38 @@ fn native(registry: &mut Registry) {
     registry.module::<LocalServer>().module::<Folders>().module::<lumi::Lumi>();
 }
 
-/// The process's one server, and where its originals are. Whoever starts or
-/// stops it holds the lock.
-static SERVER: Mutex<Option<(Server, PathBuf)>> = Mutex::new(None);
+/// The process's one server. Whoever starts or stops it holds the lock.
+static SERVER: Mutex<Option<Running>> = Mutex::new(None);
 /// Set while a stop waits for a start to give up.
 static STOPPING: AtomicBool = AtomicBool::new(false);
 
-fn server() -> MutexGuard<'static, Option<(Server, PathBuf)>> {
+struct Running {
+    discovery: Option<Discovery>,
+    server: Server,
+    /// Where its originals are.
+    storage: PathBuf,
+}
+
+impl Running {
+    /// Whether the server still runs. One that ended by itself is not announced
+    /// any longer.
+    fn is_running(&mut self) -> bool {
+        let runs = self.server.is_running();
+        if !runs {
+            self.discovery = None;
+        }
+        runs
+    }
+
+    /// Whether the server ended by itself. The local network hears first that
+    /// it goes.
+    fn stop(mut self) -> bool {
+        self.discovery = None;
+        self.server.stop()
+    }
+}
+
+fn server() -> MutexGuard<'static, Option<Running>> {
     SERVER.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -67,16 +94,19 @@ impl LocalServer {
                 std::fs::create_dir_all(pictures).map_err(|error| format!("{}: {error}", pictures.display()))?;
             }
             let mut slot = server();
-            if let Some((running, _)) = slot.as_mut()
+            if let Some(running) = slot.as_mut()
                 && running.is_running()
             {
-                return Ok(running.port().into());
+                return Ok(running.server.port().into());
             }
             *slot = None;
-            let started = Server::start(&config, &STOPPING).map_err(|error| error.to_string())?;
+            let server = Server::start(&config, &STOPPING).map_err(|error| error.to_string())?;
+            let port = server.port();
+            let discovery = config.external_mdns.then(|| Discovery::start(server.host(), &config.home, config.lan.then_some(port)));
+            *slot = Some(Running { discovery, server, storage: config.storage });
             static AWAKE: Once = Once::new();
             AWAKE.call_once(|| drop(std::thread::spawn(keep_awake)));
-            Ok(slot.insert((started, config.storage)).0.port().into())
+            Ok(port.into())
         })
         .await
         .map_err(|error| error.to_string())?
@@ -89,7 +119,7 @@ impl LocalServer {
             STOPPING.store(true, Ordering::Relaxed);
             let running = server().take();
             STOPPING.store(false, Ordering::Relaxed);
-            running.is_none_or(|(server, _)| server.stop())
+            running.is_none_or(Running::stop)
         })
         .await
         .map_err(|error| error.to_string())
@@ -105,8 +135,8 @@ impl LocalServer {
     pub async fn state() -> Result<Option<LocalServerState>, String> {
         blocking(|| {
             let mut slot = server();
-            let (running, storage) = slot.as_mut()?;
-            running.is_running().then(|| LocalServerState { storage: storage.display().to_string(), address: lan_address().map(|ip| ip.to_string()) })
+            let running = slot.as_mut()?;
+            running.is_running().then(|| LocalServerState { storage: running.storage.display().to_string(), address: lan_address().map(|ip| ip.to_string()) })
         })
         .await
         .map_err(text)
@@ -121,7 +151,7 @@ impl LocalServer {
 
 fn ended() -> Option<String> {
     let mut slot = server();
-    let why = match slot.as_mut()?.0.ended() {
+    let why = match slot.as_mut()?.server.ended() {
         Ok(None) => return None,
         Ok(Some(why)) | Err(why) => why.to_string(),
     };
@@ -218,8 +248,8 @@ impl Folders {
 
 fn running() -> Option<Host> {
     let mut slot = server();
-    let (server, _) = slot.as_mut()?;
-    server.is_running().then(|| server.host())
+    let running = slot.as_mut()?;
+    running.is_running().then(|| running.server.host())
 }
 
 fn host() -> Result<Host, String> {
@@ -281,6 +311,7 @@ fn config(settings: LocalServerSettings) -> Result<Config, String> {
         storage: settings.storage.map_or_else(|| storage(&data, &user), PathBuf::from),
         lan: settings.lan,
         lumen_nodes,
+        external_mdns: bonjour::AVAILABLE,
         hardware_accel: hardware_accel(&data),
         // Where Homebrew links exiftool, ffmpeg and ffprobe.
         tool_dirs: if cfg!(target_os = "macos") { ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into() } else { vec![] },

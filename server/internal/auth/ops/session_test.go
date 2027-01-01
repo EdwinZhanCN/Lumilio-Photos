@@ -6,9 +6,11 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/auth"
+	"lumilio.dev/server/internal/auth/compose"
 	"lumilio.dev/server/internal/auth/ops"
 	"lumilio.dev/server/internal/auth/store"
 	"lumilio.dev/server/internal/kernel/problem"
+	"lumilio.dev/server/internal/kernel/wait"
 )
 
 const password = "Judge-Pass-2026!"
@@ -284,6 +286,26 @@ func TestFullChallengeLedgerFailsClosed(t *testing.T) {
 	code, _ = ops.TOTPCode(rfcSecret, clk.Now())
 	if _, err := svc.VerifyLoginMFA(deadline(clk), tok, code, "totp"); err != nil {
 		t.Fatalf("after expiry: %v", err)
+	}
+}
+
+// rotated is a catalog that rotates and then cannot read the user.
+type rotated struct{ fakeCatalog }
+
+func (rotated) Refresh(wait.Deadline, store.Rotation) (store.Rotated, error) {
+	return store.Rotated{Plan: auth.RefreshPlan{Outcome: auth.RefreshRotate}, User: auth.User{ID: 1}}, nil
+}
+
+func (rotated) ViewOf(wait.Deadline, auth.User) (compose.View, error) {
+	return compose.View{}, wait.ErrTimeout
+}
+
+// ErrTimeout says that the credential can be presented again, which would
+// revoke every session of the user once it was rotated.
+func TestRefreshIsNoTimeoutOnceItRotated(t *testing.T) {
+	svc, clk := newService(t, &rotated{})
+	if _, err := svc.Refresh(deadline(clk), "old"); err == nil || errors.Is(err, wait.ErrTimeout) {
+		t.Fatal(err)
 	}
 }
 

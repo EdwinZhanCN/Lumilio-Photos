@@ -317,13 +317,16 @@ func TestRebindCases(t *testing.T) {
 	t.Run("repoint", func(t *testing.T) {
 		w := newWorld(t)
 		in := w.photo(w.alice, w.r1, "a.jpg")
+		w.must(func(tx db.Tx) error {
+			return store.Assets{}.SetColors(tx, in.Asset, asset.Colors{Average: "#102030", Top: "#405060", Bottom: "#708090"})
+		})
 		edit(w, in, 0)
 		out := bind(w, in, "edited", 77)
 		if out.Rebind != asset.Repoint || out.Asset != in.Asset || out.Created || out.Content == in.Content {
 			t.Errorf("bound = %+v", out)
 		}
-		if a := w.asset(in.Asset); a.ContentID != out.Content {
-			t.Errorf("the Asset keeps its id and takes the content: %+v", a)
+		if a := w.asset(in.Asset); a.ContentID != out.Content || a.Colors != nil {
+			t.Errorf("the Asset keeps its id, takes the content and drops the old one's colours: %+v", a)
 		}
 	})
 	t.Run("new asset when a copy exists", func(t *testing.T) {

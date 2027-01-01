@@ -23,7 +23,7 @@ func panics(t *testing.T, sub string, f func()) {
 	f()
 }
 
-func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
+func TestCodesAreUniqueAndTypedRowsAre47(t *testing.T) {
 	seen := map[Code]bool{}
 	types := map[string]bool{}
 	typed, untyped := 0, 0
@@ -42,8 +42,8 @@ func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
 			untyped++
 		}
 	}
-	if typed != 43 {
-		t.Fatalf("%d typed rows, want the contract's 43", typed)
+	if typed != 47 {
+		t.Fatalf("%d typed rows, want the contract's 47", typed)
 	}
 	wantUntyped := []Code{
 		CatalogBusy, BootstrapNotImplemented, OutOfScope, CloudCredentialNotFound,
@@ -62,7 +62,7 @@ func TestCodesAreUniqueAndTypedRowsAre43(t *testing.T) {
 			t.Errorf("%s: not a registered untyped row", c)
 		}
 	}
-	if len(TypedRows()) != 43 || len(Rows()) != 43+len(wantUntyped) {
+	if len(TypedRows()) != 47 || len(Rows()) != 47+len(wantUntyped) {
 		t.Fatal("listings disagree with the count")
 	}
 }

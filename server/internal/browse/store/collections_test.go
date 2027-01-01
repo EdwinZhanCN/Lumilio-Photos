@@ -82,6 +82,21 @@ func TestMapPoints(t *testing.T) {
 	if p := page.Points[0]; p.Latitude != 48.85 || p.Longitude != 2.35 || p.TakenTime == nil || p.Asset.IsZero() || p.UploadTime.IsZero() {
 		t.Errorf("point = %+v", p)
 	}
+	// A point has the name of its place once that is known.
+	named := page.Points[0].Asset
+	w.run(func(tx db.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO location_clusters (cluster_id, owner_id, repository_id, geohash, centroid_latitude, centroid_longitude, city, geocode_status, created_at, updated_at)
+			VALUES (?1, ?2, ?3, 'u09', 48.85, 2.35, 'Paris', 'resolved', 1, 1)`, id.Nth(9001).String(), int64(w.alice), w.r1.String()); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`INSERT INTO location_cluster_assets (cluster_id, asset_id, created_at) VALUES (?1, ?2, 1)`, id.Nth(9001).String(), named.String())
+		return err
+	})
+	for _, p := range points(all, store.MapQuery{}).Points {
+		if (p.Place != nil && *p.Place == "Paris") != (p.Asset == named) {
+			t.Errorf("%s is in %v", p.OriginalFilename, p.Place)
+		}
+	}
 	if page := points(all, store.MapQuery{Limit: 1, Offset: 1}); len(page.Points) != 1 || page.Points[0].OriginalFilename != "tokyo.jpg" || page.Total != 3 {
 		t.Errorf("a page = %+v", page)
 	}
@@ -416,8 +431,18 @@ func TestStats(t *testing.T) {
 		t.Errorf("days = %+v", days)
 	}
 	years := view(w, stats.AvailableYears(all, nil))
-	if len(years) != 3 || years[0] != 2026 || years[1] != 2025 || years[2] != 2024 {
+	if len(years) != 3 || years[0].Year != 2026 || years[1].Year != 2025 || years[2].Year != 2024 {
 		t.Errorf("years = %v", years)
+	}
+	// A year counts what its days add up to.
+	for _, y := range years {
+		var n int64
+		for _, d := range view(w, stats.DailyActivity(all, nil, time.Date(y.Year, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(y.Year, 12, 31, 23, 59, 59, 0, time.UTC))) {
+			n += d.Count
+		}
+		if n != y.Count || n == 0 {
+			t.Errorf("%d has %d photos, its days %d", y.Year, y.Count, n)
+		}
 	}
 	if got := view(w, stats.AvailableYears(all, ptr(w.r2.String()))); len(got) != 0 {
 		t.Errorf("repository two = %v", got)

@@ -69,6 +69,8 @@ test("an Event opens from the index, is renamed and shared", async () => {
     pending_rebuild: false,
     ...june,
     title_override: titleOverride,
+    frame_asset_ids: [1, 2, 3, 4].map((n) => `00000000-0000-4000-8000-00000000000${n}`),
+    place_names: ["Grindelwald", "Wengen"],
   });
   const app = await openApp({
     platform: "web",
@@ -76,6 +78,17 @@ test("an Event opens from the index, is renamed and shared", async () => {
     height: 1000,
     network: {
       ...signedIn,
+      [`GET ${base}/api/v1/events/ev1/route`]: () => {
+        calls.push("route ev1");
+        return {
+          body: {
+            points: [
+              { latitude: 46.5, longitude: 7.9 },
+              { latitude: 46.6, longitude: 8.0 },
+            ],
+          },
+        };
+      },
       [`GET ${base}/api/v1/events/ev1*`]: () => ({ body: event() }),
       [`GET ${base}/api/v1/events*`]: () => ({ body: { events: [event()] } }),
       [`PATCH ${base}/api/v1/events/ev1`]: (request: { body?: string | null }) => {
@@ -88,17 +101,7 @@ test("an Event opens from the index, is renamed and shared", async () => {
         return { body: { share_id: "s1", token: "tok", asset_count: 1, title: "Lake trip", expires_at: "2099-01-01T00:00:00Z" } };
       },
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
-        const { filter } = JSON.parse(request.body ?? "{}");
-        // The route asks for the Event's located assets (web/'s useEventRoute).
-        if (filter.location) {
-          calls.push(`route ${filter.event_id}`);
-          const at = (n: number, lat: number, lng: number) => ({
-            ...photo,
-            media_item: { ...photo.media_item, primary_asset: { ...photo.media_item.primary_asset, asset_id: `a${n}`, taken_time: `2025-06-1${n}T10:00:00Z`, gps_latitude: lat, gps_longitude: lng } },
-          });
-          return { body: { items: [at(3, 46.6, 8.0), at(2, 46.5, 7.9)], limit: 200, offset: 0, total_visible: 2 } };
-        }
-        calls.push(`list ${filter.event_id}`);
+        calls.push(`list ${JSON.parse(request.body ?? "{}").filter.event_id}`);
         return { body: { items: [photo], limit: 50, offset: 0, total_visible: 1 } };
       },
     },
@@ -106,8 +109,22 @@ test("an Event opens from the index, is renamed and shared", async () => {
   await app.press("label:Events");
   await app.waitUntil(() => candidates.some((text) => app.count(`label:${text}`) > 0));
   const dates = candidates.find((text) => app.count(`label:${text}`) > 0)!;
+  // Its tile is a contact sheet of one large frame and three small ones, over where it was.
+  await app.waitFor("text:Grindelwald, Wengen");
+  type Node = ReturnType<typeof app.layoutTree>[number];
+  const images = (nodes: Node[]): Node[] => nodes.flatMap((node) => [...(node.type === "image" ? [node] : []), ...images(node.children)]);
+  const find = (nodes: Node[]): Node | undefined => nodes.map((node) => (node.testID === "contact-sheet" ? node : find(node.children))).find(Boolean);
+  try {
+    const sheet = find(app.layoutTree())!;
+    expect(images([sheet]).map(({ frame }) => Math.round((frame.width / sheet.frame.width) * 4))).toEqual([3, 1, 1, 1]);
+  } catch (error) {
+    // --target web has no layout tree; the headless run holds the geometry.
+    if ((error as { code?: string }).code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+  }
   await app.press(`label:${dates}`);
   await app.waitFor("label:Photo: IMG_1.jpg");
+  // The page says where it was too.
+  await app.waitFor("text:Grindelwald, Wengen");
   expect(calls).toContain("list ev1");
   // Two located photos make a route.
   await app.waitFor("label:The route of this Event, in the order it was photographed.");
@@ -160,7 +177,7 @@ test("an Event's corrections: split before, remove, merge another in, and add as
     network: {
       ...signedIn,
       [`GET ${base}/api/v1/events/ev1*`]: { body: ev("ev1", "Lake") },
-      [`GET ${base}/api/v1/events*`]: { body: { events: [ev("ev1", "Lake"), ev("ev2", "Hike")] } },
+      [`GET ${base}/api/v1/events*`]: { body: { events: [ev("ev1", "Lake"), ev("ev2", "Hike")], total: 84 } },
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
         const { filter } = JSON.parse(request.body ?? "{}");
         if (filter.location) return { body: { items: [], limit: 200, offset: 0, total_visible: 0 } };
@@ -186,6 +203,8 @@ test("an Event's corrections: split before, remove, merge another in, and add as
     },
   });
   await app.press("label:Events");
+  // All of them, not the page that is loaded.
+  await app.waitFor("text:84");
   await app.press("label:Lake");
   await app.waitFor("label:Photo: IMG_1.jpg");
 

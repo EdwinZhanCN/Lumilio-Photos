@@ -581,7 +581,11 @@ type TextQuery struct {
 // ran in their order, whether the semantic channel could not run, and OK false
 // when no channel ran.
 type Fused struct {
-	Refs     []Ref
+	Refs []Ref
+	// Best is the cut between the best matches and the rest, best first: the
+	// items with a member that a channel matched by words (a file name, text in
+	// the picture, a place) or that reaches the semantic channel's strict bar.
+	Best     []Ref
 	Sources  []string
 	Degraded bool
 	OK       bool
@@ -596,11 +600,12 @@ func (Search) Text(tq TextQuery) db.Read[Fused] {
 		out := Fused{Sources: []string{}}
 		life := lifecycleOf(tq.Params)
 		var hits []search.Hit
+		var strict float64
 		semRan := false
 		if tq.Semantic == nil {
 			out.Degraded = true
 		} else {
-			h, ran, failed, err := setHits(q, tq.Filter, *tq.Semantic, tq.Query, life)
+			h, bar, ran, failed, err := setHits(q, tq.Filter, *tq.Semantic, tq.Query, life)
 			switch {
 			case err != nil:
 				return Fused{}, err
@@ -612,7 +617,7 @@ func (Search) Text(tq TextQuery) db.Read[Fused] {
 			case !ran:
 				out.Degraded = true
 			default:
-				hits, semRan = h, true
+				hits, strict, semRan = h, bar, true
 			}
 		}
 		// The place and filename channels' errors leave them out of the set, as
@@ -672,15 +677,25 @@ func (Search) Text(tq TextQuery) db.Read[Fused] {
 			return out, nil
 		}
 		fused := search.FuseSet(all, fusedWeights)
+		matched := make(map[id.ID]bool, len(all))
+		for _, c := range all {
+			if c.Source != search.SourceEmbedding || c.RawScore <= strict {
+				matched[c.Asset] = true
+			}
+		}
 		order := make([]id.ID, len(fused))
+		var top []id.ID
 		best := make(map[id.ID]*int32, len(fused))
 		for i, m := range fused {
 			order[i] = m.Asset
 			if m.BestTsMs != nil {
 				best[m.Asset] = m.BestTsMs
 			}
+			if matched[m.Asset] {
+				top = append(top, m.Asset)
+			}
 		}
-		out.Refs, out.OK = refsOf(order, best, e, id.ID{}), true
+		out.Refs, out.Best, out.OK = refsOf(order, best, e, id.ID{}), refsOf(top, best, e, id.ID{}), true
 		return out, nil
 	}
 }
@@ -688,37 +703,40 @@ func (Search) Text(tq TextQuery) db.Read[Fused] {
 // setHits is the semantic channel's set retrieval: every vector within the
 // calibrated cutoff of the query at normal strictness, exactly (legacy:
 // RetrieveSet, search/setretrieve.go:158-260, whose flat-index answer is the
-// exact one). ran is false when the channel could not run because the query's
-// space does not compare with it; failed is the retrieval's own error, which
-// leaves the channel out; err is the snapshot's.
-func setHits(q db.Query, f Filter, v Vector, query, life string) (hits []search.Hit, ran bool, failed, err error) {
+// exact one). strict is the cutoff of the strict bar. ran is false when the
+// channel could not run because the query's space does not compare with it;
+// failed is the retrieval's own error, which leaves the channel out; err is the
+// snapshot's.
+func setHits(q db.Query, f Filter, v Vector, query, life string) (hits []search.Hit, strict float64, ran bool, failed, err error) {
 	sp, err := spaceFor(q, v)
 	if errors.Is(err, search.ErrSemanticUnavailable) {
-		return nil, false, nil, nil
+		return nil, strict, false, nil, nil
 	}
 	if err != nil {
-		return nil, false, nil, err
+		return nil, strict, false, nil, err
 	}
 	if sp == nil {
-		return nil, true, nil, nil
+		return nil, strict, true, nil, nil
 	}
 	model := sp.Model
 	if model == "" {
 		model = v.Model
 	}
-	cutoff := search.SetCutoff(search.SelectProfile(model, "", query).CosFloor(search.StrictnessNormal))
+	profile := search.SelectProfile(model, "", query)
+	cutoff := search.SetCutoff(profile.CosFloor(search.StrictnessNormal))
+	strict = search.SetCutoff(profile.CosFloor(search.StrictnessStrict))
 	who, types, none := knnFilter(f)
 	if none {
-		return nil, true, nil, nil
+		return nil, strict, true, nil, nil
 	}
 	hits, failed = embeddings.Nearest(f.Scope, searchstore.NearestQuery{
 		Space: sp.ID, Vector: v.Values, Lifecycle: life, Owner: who, Types: types,
 		Limit: search.MaxKNN, MaxDistance2: cutoff * cutoff,
 	})(q)
 	if failed != nil {
-		return nil, false, fmt.Errorf("semantic set retrieval: %w", failed), nil
+		return nil, strict, false, fmt.Errorf("semantic set retrieval: %w", failed), nil
 	}
-	return hits, true, nil, nil
+	return hits, strict, true, nil, nil
 }
 
 // ---------------------------------------------------------------------------

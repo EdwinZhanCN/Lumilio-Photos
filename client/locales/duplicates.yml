@@ -29,6 +29,9 @@ _version: 2
 "duplicates.fact.format":
   en: "Format"
   zh: "格式"
+"duplicates.fact.path":
+  en: "Path"
+  zh: "路径"
 "duplicates.fact.repository":
   en: "Repository"
   zh: "资源库"
