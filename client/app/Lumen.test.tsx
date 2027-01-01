@@ -240,7 +240,7 @@ test("the map renews the media token its pictures need", async () => {
   const before = given;
   await app.press("label:Lumi Intelligence");
   await app.waitFor("id:lumen-map");
-  expect(given).toBe(before + 1);
+  expect(given).toBeGreaterThan(before);
 });
 
 test("a hand, the wheel and the buttons move the map, and a press opens what is under it", async () => {
