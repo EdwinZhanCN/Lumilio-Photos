@@ -126,7 +126,9 @@ func (s *Service) CreateRepository(dl wait.Deadline, req Request, spec CreateSpe
 	}
 	var acknowledged []policy.Risk
 	if !isServerActor(req.Actor) {
-		if acknowledged, err = s.AdmitTarget(dl, req, storage.KindCreateRepository, spec.Consent, target); err != nil {
+		consent := spec.Consent
+		consent.TargetName = spec.Name
+		if acknowledged, err = s.AdmitTarget(dl, req, storage.KindCreateRepository, consent, target); err != nil {
 			return Created{}, err
 		}
 	}

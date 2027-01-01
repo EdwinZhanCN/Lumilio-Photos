@@ -14738,7 +14738,6 @@
                     "kind",
                     "path",
                     "reachability",
-                    "capacity_group_id",
                     "can_remove",
                     "files_preserved",
                     "repository_count",

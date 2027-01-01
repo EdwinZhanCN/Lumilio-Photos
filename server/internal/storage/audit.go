@@ -40,7 +40,7 @@ type AuditInput struct {
 	TargetID       string
 	// TargetName is the target's name as the caller knows it. The store writes
 	// the name of the target's row and this only when the row is gone (a
-	// removal), so a caller sets it for a target it removes.
+	// removal, a refusal before one exists).
 	TargetName       string
 	Source           string
 	ConfirmationType string

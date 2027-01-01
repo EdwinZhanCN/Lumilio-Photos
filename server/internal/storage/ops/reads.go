@@ -255,13 +255,18 @@ func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 		out.Locations = append(out.Locations, LocationView{Impact: imp, Policy: policy.DeriveLocationActions(facts)})
 	}
 	// The Repositories' folders first, then the Locations': a pool they share
-	// is one group.
+	// is one group. A Location that is not active is not measured: the folder
+	// of a disk that is not mounted answers with the disk under it.
 	infos := make([]hostfs.PathInfo, 0, len(repos)+len(locs))
 	for _, rp := range repos {
 		infos = append(infos, hostfs.InspectPathReadOnly(rp.Path))
 	}
-	for _, l := range locs {
-		infos = append(infos, hostfs.InspectPathReadOnly(l.Path))
+	measured := make([]int, 0, len(locs))
+	for i, l := range locs {
+		if l.Status == storage.LocationStatusActive {
+			infos = append(infos, hostfs.InspectPathReadOnly(l.Path))
+			measured = append(measured, i)
+		}
 	}
 	groupOf := map[int]string{}
 	for gi, g := range hostfs.GroupCapacityByBackingStorage(infos) {
@@ -271,8 +276,8 @@ func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 			groupOf[m] = gid
 		}
 	}
-	for i := range locs {
-		out.Locations[i].GroupID = groupOf[len(repos)+i]
+	for n, i := range measured {
+		out.Locations[i].GroupID = groupOf[len(repos)+n]
 	}
 	for i, rp := range repos {
 		rv := RepositoryView{
@@ -304,15 +309,13 @@ func (s *Service) View(r *catalog.Reader, dl wait.Deadline) (View, error) {
 	return out, nil
 }
 
-// scannedAt is when a scan finished, else when it started or was queued.
+// scannedAt is when a scan finished, else when it started; nil for one that
+// never started, which read nothing.
 func scannedAt(s scan.Scan) *time.Time {
-	switch {
-	case s.FinishedAt != nil:
+	if s.StartedAt != nil && s.FinishedAt != nil {
 		return s.FinishedAt
-	case s.StartedAt != nil:
-		return s.StartedAt
 	}
-	return &s.CreatedAt
+	return s.StartedAt
 }
 
 // locationOriginal is what the registered root of a Location shows: online when

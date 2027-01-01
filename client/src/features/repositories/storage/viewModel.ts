@@ -221,7 +221,7 @@ function mapRepositoryRow(repository: StorageRepositoryViewDTO, capacityGroups: 
 
 /** Every figure is null when it was not measured, so the page draws a dash rather than a guess. */
 function mapLocationFacts(location: StorageLocationViewDTO, groups: Map<string, CapacityFacts>): LocationFacts {
-  const group = groups.get(location.capacity_group_id);
+  const group = groups.get(location.capacity_group_id ?? "");
   const total = group?.capacityKnown ? group.totalBytes : null;
   const free = group?.capacityKnown ? group.availableBytes : null;
   const measured = total !== null && free !== null && total >= free;

@@ -43,15 +43,15 @@ type StorageTargetsResponseDTO struct {
 }
 
 // StorageLocationViewDTO carries registration identity, the Location's folder
-// with its reachability and the capacity pool it is in, and the Location
-// commands the kind-aware policy admits (legacy: types.go:35-53).
+// with its reachability and the capacity pool it is in (absent while it is not
+// active), and the Location commands the kind-aware policy admits (legacy: types.go:35-53).
 type StorageLocationViewDTO struct {
 	ID              string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name            string `json:"name" example:"Default Storage"`
 	Kind            string `json:"kind" example:"default" enum:"default,external"`
 	Path            string `json:"path" example:"/data/storage"`
 	Reachability    string `json:"reachability" example:"active" enum:"active,offline,error,maintenance"`
-	CapacityGroupID string `json:"capacity_group_id" example:"0"`
+	CapacityGroupID string `json:"capacity_group_id,omitempty" example:"0"`
 	CanRemove       bool   `json:"can_remove"`
 	BlockingReason  string `json:"blocking_reason,omitempty" example:"registered_repositories"`
 	FilesPreserved  bool   `json:"files_preserved" example:"true"`

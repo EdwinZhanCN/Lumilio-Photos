@@ -22110,7 +22110,7 @@ export interface components {
             blocking_reason?: string;
             can_remove: boolean;
             /** @example 0 */
-            capacity_group_id: string;
+            capacity_group_id?: string;
             /** @example true */
             files_preserved: boolean;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
