@@ -20,6 +20,13 @@ export interface DownloadRequest {
   body?: unknown;
 }
 
+/** The Server refused a download. */
+export class DownloadRefused extends Error {
+  constructor(readonly status: number) {
+    super(`download failed: ${status}`);
+  }
+}
+
 /** Whether the browser saves files, where and how it likes. */
 export const browserDownloads = platform.os === "web";
 
@@ -35,7 +42,13 @@ export async function downloadLink(url: string, filename: string): Promise<void>
  */
 export async function downloadFetched({ url, headers, body }: DownloadRequest, filename: string): Promise<void> {
   const request = body === undefined ? { method: "GET", headers, useFilename: true } : { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) };
-  await host.call("download.fetch", { url, filename, ...request }, { timeout: 0 });
+  try {
+    await host.call("download.fetch", { url, filename, ...request }, { timeout: 0 });
+  } catch (error) {
+    // host.js says so in its message, the only thing of its errors that comes here.
+    const status = /download failed: (\d+)/.exec(String(error))?.[1];
+    throw status ? new DownloadRefused(Number(status)) : error;
+  }
 }
 
 const files = () => import("lumilio-files");
@@ -52,13 +65,6 @@ export async function chooseDestination(names: string[]): Promise<Destination | 
   const folder = names.length > 1;
   const path = folder ? await Downloads.chooseFolder() : await Downloads.chooseFile(names[0]);
   return path === null ? null : { path, folder };
-}
-
-/** The Server refused a download. */
-export class DownloadRefused extends Error {
-  constructor(readonly status: number) {
-    super(`download failed: ${status}`);
-  }
 }
 
 /**

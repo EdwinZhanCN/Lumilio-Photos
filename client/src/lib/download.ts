@@ -44,7 +44,7 @@ export type Downloader = "browser" | "app" | null;
 /** Downloads a file. Rejects when the browser's failed, or a desktop app could not ask where it goes. */
 export async function downloadFile(file: ServerFile): Promise<Downloader> {
   if (!browserDownloads) return start([file]);
-  await downloadFetched(await file.request(), file.name);
+  await send(file, (request) => downloadFetched(request, file.name));
   return "browser";
 }
 
@@ -88,20 +88,16 @@ async function save(files: ServerFile[], destination: Destination, control: Abor
   const name = fileName(destination.path);
   const progress = signal("");
   const end = progressToast(many ? tn("download.savingFiles", files.length) : t("download.saving", { name }), progress, () => control.abort());
+  const onProgress = (saved: number, total: number) => {
+    if (!many) progress.set(total > 0 ? t("download.progress", { saved: formatBytes(saved, 1), total: formatBytes(total, 1) }) : formatBytes(saved, 1));
+  };
   const paths: string[] = [];
   let failed = 0;
   let reason: string | undefined;
   for (const [index, file] of files.entries()) {
     if (many) progress.set(t("download.progress", { saved: index, total: files.length }));
     try {
-      paths.push(
-        await saveOne(file, destination, {
-          signal: control.signal,
-          onProgress: (saved, total) => {
-            if (!many) progress.set(total > 0 ? t("download.progress", { saved: formatBytes(saved, 1), total: formatBytes(total, 1) }) : formatBytes(saved, 1));
-          },
-        }),
-      );
+      paths.push(await send(file, (request) => saveDownload(request, destination, file.name, { signal: control.signal, onProgress })));
     } catch (error) {
       if (control.signal.aborted) break;
       failed++;
@@ -114,13 +110,13 @@ async function save(files: ServerFile[], destination: Destination, control: Abor
   if (failed > 0) toast(many ? tn("download.failedFiles", failed) : t("download.failed", { name }), { tone: "danger", description: reason });
 }
 
-/** Saves a file; a sign-in that ran out is renewed once, as for the session's own requests. */
-async function saveOne(file: ServerFile, destination: Destination, options: Parameters<typeof saveDownload>[3]): Promise<string> {
+/** Sends a file's request; a sign-in that ran out is renewed once, as for the session's own requests. */
+async function send<T>(file: ServerFile, download: (request: DownloadRequest) => Promise<T>): Promise<T> {
   try {
-    return await saveDownload(await file.request(), destination, file.name, options);
+    return await download(await file.request());
   } catch (error) {
     if (!(error instanceof DownloadRefused && error.status === 401 && session.signedIn() && (await session.refresh()))) throw error;
-    return saveDownload(await file.request(), destination, file.name, options);
+    return download(await file.request());
   }
 }
 

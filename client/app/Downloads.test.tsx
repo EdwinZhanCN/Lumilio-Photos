@@ -223,6 +223,62 @@ test("a sign-in that ran out is renewed once; what cannot be saved says why", as
   await full!.app.waitFor("text:/^Downloading /", { state: "gone" });
 });
 
+test("signing out ends the downloads before the sign-in goes", async () => {
+  const { save, started, fail } = held();
+  const opened = await openDesktop({ photos: 2, save });
+  if (!opened) return;
+  const { app, saves } = opened;
+  await downloadSelected(app, 2, started);
+  void app.press("label:admin");
+  await app.waitFor("label:Sign out");
+  void app.press("label:Sign out");
+  await app.wait(400);
+  // As ext/lumilio-files does once the download is aborted.
+  fail();
+  await app.waitFor("text:Enter your username to continue.");
+  await app.wait(400);
+  expect(saves).toHaveLength(1);
+  expect(app.texts().filter((text) => /saved|expired/i.test(text))).toEqual([]);
+});
+
+test("a browser's download renews a sign-in that ran out, too", async () => {
+  const sent: string[] = [];
+  let tokens = 0;
+  let app: App;
+  try {
+    app = await open("./App.tsx", {
+      platform: "web",
+      width: 1400,
+      height: 1000,
+      host: {
+        handlers: {
+          "locks.acquire": "1",
+          "locks.release": null,
+          "download.fetch": ({ headers }: { headers: Record<string, string> }) => {
+            sent.push(headers.Authorization);
+            if (sent.length === 1) throw new Error("download failed: 401");
+            return "lumilio-assets.zip";
+          },
+        } as never,
+      },
+      network: {
+        "GET */api/v1/setup/status": { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
+        "GET */api/v1/auth/csrf": { body: { csrfToken: "p" } },
+        "POST */api/v1/auth/refresh": () => ({ body: { token: `t${++tokens}`, csrfToken: "c" } }),
+        "GET */api/v1/auth/me": { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } },
+        "GET */api/v1/auth/media-token": { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
+        "POST */api/v1/assets/list": { body: { items: Array.from({ length: 11 }, (_, n) => photo(n + 1)), limit: 50, offset: 0, total_visible: 11 } },
+      },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return;
+    throw error;
+  }
+  await downloadSelected(app, 11);
+  await app.waitFor("text:Download started");
+  expect(sent).toEqual(["Bearer t1", "Bearer t2"]);
+});
+
 test("recovery codes are written where the user says, or the app says they are not", async () => {
   const written: string[][] = [];
   const opened = await openDesktop({

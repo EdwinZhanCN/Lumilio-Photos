@@ -130,7 +130,7 @@ for several, and goes on while `ext/lumilio-files` streams the answer there
 `lumilio-….part` file, so a failed download leaves what was there, and in a
 folder no file is replaced. A request is made once the place is chosen, and a
 401 renews the sign-in once. A toast says that it is under way, with Cancel, and
-then shows the file in its folder. Quitting ends the downloads.
+then shows the file in its folder. Signing out and quitting end the downloads.
 
 **Hashing and Studio's rendering** are Rust on every platform. On the web the
 host's workers run it as wasm; a desktop app calls `ext/lumilio-files` and
