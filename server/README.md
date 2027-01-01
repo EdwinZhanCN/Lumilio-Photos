@@ -71,9 +71,9 @@ HTTPS certificates in Tailscale's settings) and then the address. Nothing else c
 and the public internet reaches neither. The node (`internal/native/tailscale`) runs in the server's process, needs no
 Tailscale app and no privileges, sends Tailscale no logs, and keeps its identity in `tailscale/` beside the catalog.
 
-Where a proxy gives HTTPS, it in front of it terminates TLS and forwards
-the request-facing host and scheme in standard headers; `server.proxy.trusted_cidrs` names the proxies whose
-`Forwarded` and `X-Forwarded-*` headers (host, scheme and client address) the server believes. From any other peer
+**Reverse proxy.** A proxy in front of the listener terminates TLS and forwards the request-facing host and scheme in
+standard headers; `server.proxy.trusted_cidrs` names the proxies whose `Forwarded` and `X-Forwarded-*` headers (host,
+scheme and client address) the server believes. From any other peer
 those headers are ignored, and the server logs a warning, once per peer, that names the peer and the fix (`config init
 --trusted-proxy <cidr>`); a sign-in refused because of it says the same in its log line.
 
