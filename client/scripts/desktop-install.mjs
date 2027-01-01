@@ -6,17 +6,17 @@
 //
 //   node client/scripts/desktop-install.mjs <setup.exe> <arguments of desktop-media.mjs after the origin>...
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { account } from "./desktop-sandbox-account.mjs";
 
 const name = "Lumilio Photos";
-const id = "photos.lumilio.app";
 const installed = join(process.env.LOCALAPPDATA, "Programs", name);
 const app = join(installed, `${name}.exe`);
-const data = [process.env.LOCALAPPDATA, process.env.APPDATA].map((dir) => join(dir, id));
+const data = join(process.env.APPDATA, "photos.lumilio.app", "server");
+const manifest = join(data, "server.toml");
 const originals = join(homedir(), "Pictures", name);
 
 const [setup, ...media] = process.argv.slice(2);
@@ -39,14 +39,20 @@ function must(what, value) {
 
 /** How many processes run from where the app is installed. */
 const running = () => Number(powershell(`@(Get-Process | Where-Object { $_.Path -like '${installed}\\*' }).Count`));
-const manifest = () => data.map((dir) => join(dir, "server", "server.toml")).find((path) => existsSync(path));
+/** Every file of a directory with its size. */
+const files = (dir) =>
+  readdirSync(dir, { recursive: true })
+    .map((path) => join(dir, path))
+    .filter((path) => statSync(path).isFile())
+    .map((path) => `${path} ${statSync(path).size}`);
+/** The windows of consoles; Windows Terminal may be the one that opens them. */
+const consoles = () => Number(powershell("@(Get-Process WindowsTerminal, OpenConsole -ErrorAction SilentlyContinue).Count"));
 const isReady = async (origin) => (await fetch(`${origin}/api/v1/health/ready`).catch(() => undefined))?.ok;
 
 async function open() {
   spawn(app, { detached: true, stdio: "ignore" }).unref();
   return until("the app's server did not start", 120, async () => {
-    const path = manifest();
-    const listen = path && /^listen = "(127\.0\.0\.1:\d+)"$/m.exec(readFileSync(path, "utf8"))?.[1];
+    const listen = existsSync(manifest) && /^listen = "(127\.0\.0\.1:\d+)"$/m.exec(readFileSync(manifest, "utf8"))?.[1];
     return listen && (await isReady(`http://${listen}`)) ? `http://${listen}` : undefined;
   });
 }
@@ -66,10 +72,11 @@ async function count(origin) {
 }
 
 execFileSync(setup, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]);
-must("it installs for this user without asking", existsSync(app) && existsSync(join(installed, "server", "bin", "lumilio-server.exe")));
+must("it installs for this user without asking", existsSync(app) && existsSync(join(installed, "lumilio-server", "bin", "lumilio-server.exe")));
 
+const consolesBefore = consoles();
 let origin = must("it opens and starts its server", await open());
-must("no window for the server opens", powershell("@(Get-Process lumilio-server | Where-Object { $_.MainWindowHandle -ne 0 }).Count") === "0");
+must("no window for the server opens", powershell("@(Get-Process lumilio-server).MainWindowHandle -join ' '") === "0" && consoles() === consolesBefore);
 const { token } = await post(`${origin}/api/v1/auth/register/start`, undefined, account);
 await post(`${origin}/api/v1/setup/primary-repository`, token, { name: "Smoke", storage_strategy: "date" });
 execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "desktop-media.mjs"), origin, ...media], { stdio: "inherit" });
@@ -82,8 +89,11 @@ must("the server ends within 5 s of the app's death", !(await isReady(origin)));
 origin = must("it opens again", await open());
 must(`the library still has its ${before} files`, before > 0 && (await count(origin)) === before);
 
+// While it runs, as an app that shares its server does without a window.
+const kept = files(originals);
 execFileSync(join(installed, "unins000.exe"), ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]);
 await until("the uninstaller left the app", 60, () => running() === 0 && !existsSync(app));
 must("nothing runs after it is uninstalled", !(await isReady(origin)));
-must("its libraries are gone", !existsSync(join(installed, "server")));
-must("the library and the originals stay", manifest() && readdirSync(originals).length > 0);
+must("its libraries are gone", !existsSync(join(installed, "lumilio-server")));
+must("the originals stay as they were", kept.length > before && files(originals).join() === kept.join());
+must("the library stays", existsSync(join(data, "state", "library.sqlite3")));

@@ -310,7 +310,7 @@ impl Package {
         let around = app.parent()?;
         if cfg!(windows) {
             // All in a directory of its own, since the libraries are many files.
-            let libraries = around.join("server");
+            let libraries = around.join("lumilio-server");
             let server = libraries.join("bin");
             return Some(Self { tools: vec![server.clone()], server, libraries });
         }

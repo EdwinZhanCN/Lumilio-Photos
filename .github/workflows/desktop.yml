@@ -272,3 +272,7 @@ jobs:
 
             - name: Install, use, kill, reopen and uninstall the app
               run: task desktop:install:check SETUP="$((Get-ChildItem package -Filter *-setup.exe).FullName)"
+
+            - name: The app's logs
+              if: failure()
+              run: Get-Content -Tail 200 "$env:APPDATA\photos.lumilio.app\server\state\logs\*"

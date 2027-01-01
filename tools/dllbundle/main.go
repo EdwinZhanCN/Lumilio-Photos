@@ -103,7 +103,7 @@ func closure(read func(string) ([]string, error), files []file, libraries, syste
 			switch source := filepath.Join(libraries, name); {
 			case exists(source):
 				files = append(files, file{source: source, target: filepath.Join(directory, name)})
-			case apiSet(key) || exists(filepath.Join(system, name)):
+			case apiSet(key) || !redistributed(key) && exists(filepath.Join(system, name)):
 			default:
 				return nil, fmt.Errorf("%s loads %s, which is neither in %s nor part of Windows", files[i].source, name, libraries)
 			}
@@ -115,6 +115,14 @@ func closure(read func(string) ([]string, error), files []file, libraries, syste
 // apiSet tells the names Windows itself maps to a DLL.
 func apiSet(name string) bool {
 	return strings.HasPrefix(name, "api-ms-win-") || strings.HasPrefix(name, "ext-ms-win-")
+}
+
+// redistributed tells the DLLs of Visual C++. A computer that builds has them
+// among Windows' own; a user's may not.
+func redistributed(name string) bool {
+	return slices.ContainsFunc([]string{"vcruntime", "msvcp", "concrt", "vcomp"}, func(prefix string) bool {
+		return strings.HasPrefix(name, prefix)
+	})
 }
 
 func exists(path string) bool {

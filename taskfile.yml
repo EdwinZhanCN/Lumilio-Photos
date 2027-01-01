@@ -231,7 +231,7 @@ tasks:
       NAME: '{{default "Lumilio Photos" .NAME}}'
       ID: '{{default "photos.lumilio.app" .ID}}'
       APP: '{{.OUT}}/{{.NAME}}{{if eq OS "darwin"}}.app{{end}}'
-      BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{else if eq OS "windows"}}/server/bin{{end}}'
+      BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{else if eq OS "windows"}}/lumilio-server/bin{{end}}'
       # Chocolatey's package has the program with its Perl.
       EXIFTOOL_DIR: '{{default (printf "%s/chocolatey/lib/exiftool/tools" (env "ProgramData" | toSlash)) .EXIFTOOL_DIR}}'
       NSH_VERSION:
@@ -242,9 +242,11 @@ tasks:
       - sh: nsh --version 2>/dev/null | grep -qF "nsh {{.NSH_VERSION}} "
         msg: 'Install nsh {{.NSH_VERSION}} first, the version the client is built with ("nsh --version" says which one is on PATH)'
       - sh: pkg-config --exists vips libraw
-        msg: Install the server's build libraries first (on macOS brew install pkgconf vips libraw; on Windows the MSYS2 packages of the workflow e2e.yml)
+        msg: Install the server's build libraries first (on macOS brew install pkgconf vips libraw; on Windows the MSYS2 packages of the workflow desktop.yml)
       - sh: command -v exiftool >/dev/null && command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null
         msg: Install the tools the server runs first (on macOS brew install exiftool ffmpeg; on Windows choco install exiftool and MSYS2's ffmpeg)
+      - sh: '{{if eq OS "windows"}}command -v iscc >/dev/null{{else}}true{{end}}'
+        msg: Install Inno Setup 6 first and put its iscc on PATH
     cmds:
       - task: client:install:ci
       - cd client && nsh package --target web
@@ -289,8 +291,9 @@ tasks:
         platforms: [darwin]
       - cmd: codesign --verify --deep --strict "{{.APP}}"
         platforms: [darwin]
-      # The packaged server starts: every library it needs loads.
-      - '{ "{{.BIN}}/lumilio-server{{exeExt}}" config 2>&1 || true; } | grep -F "usage: lumilio-server config"'
+      # The packaged server starts: every library it needs loads. On Windows
+      # without MSYS2's on PATH.
+      - '{ {{if eq OS "windows"}}PATH="$(cygpath -wS)" {{end}}"{{.BIN}}/lumilio-server{{exeExt}}" config 2>&1 || true; } | grep -F "usage: lumilio-server config"'
       - echo "{{.APP}}"
 
   desktop:package:windows:
@@ -300,17 +303,26 @@ tasks:
       APP: '{{.OUT}}/{{.NAME}}'
     cmds:
       - >-
-        go -C tools run ./dllbundle -prefix "$(cygpath -w "$MSYSTEM_PREFIX")" "{{.APP}}/server"
+        go -C tools run ./dllbundle -prefix "$(cygpath -w "$MSYSTEM_PREFIX")" "{{.APP}}/lumilio-server"
         "{{.ROOT_DIR}}/server/bin/lumilio-server.exe"
         "$(cygpath -w "$(command -v ffmpeg)")" "$(cygpath -w "$(command -v ffprobe)")"
       # Its name ends in "(-k)" where it was not renamed yet: it waits for a key.
-      - cp "$(find "{{.EXIFTOOL_DIR}}" -name "exiftool*.exe" -size +0 | head -1)" "{{.APP}}/server/bin/exiftool.exe"
-      - cp -R "$(find "{{.EXIFTOOL_DIR}}" -name exiftool_files -type d | head -1)" "{{.APP}}/server/bin/exiftool_files"
+      - cp "$(find "{{.EXIFTOOL_DIR}}" -name "exiftool*.exe" -size +0 | head -1)" "{{.APP}}/lumilio-server/bin/exiftool.exe"
+      - cp -R "$(find "{{.EXIFTOOL_DIR}}" -name exiftool_files -type d | head -1)" "{{.APP}}/lumilio-server/bin/exiftool_files"
       # nsh wrote its installer's script for the app without the server. An
-      # update takes away the libraries the last version brought.
-      - >-
-        sed -i 's/^\[InstallDelete\]\r*$/&\nType: filesandordirs; Name: "{app}\\server"/'
-        "{{.OUT}}/{{.NAME}}.iss"
+      # update takes away the libraries the last version brought. An app that
+      # shares its server runs on without a window, and the uninstaller cannot
+      # delete what runs. The shell itself writes the text: MSYS2's programs read
+      # backslashes in their arguments differently, and cannot append to a file
+      # that Task opened.
+      - |
+        {
+          echo
+          echo '[InstallDelete]'
+          echo 'Type: filesandordirs; Name: "{app}\lumilio-server"'
+          echo '[UninstallRun]'
+          echo 'Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM ""{{.NAME}}.exe"""; Flags: runhidden; RunOnceId: "EndApp"'
+        } >> "{{.OUT}}/{{.NAME}}.iss"
       - rm -f "{{.OUT}}/{{.NAME}}.zip" "{{.OUT}}/{{.NAME}}-setup.exe"
       - iscc /Q "/O$(cygpath -w "{{.OUT}}")" "$(cygpath -w "{{.OUT}}/{{.NAME}}.iss")"
       - test -f "{{.OUT}}/{{.NAME}}-setup.exe"

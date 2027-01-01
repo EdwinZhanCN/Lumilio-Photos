@@ -4,8 +4,8 @@
 in mixed mode: TSX for the UI and Rust `ext/` crates for heavy or native
 work. It is built for the web (`nsh package --target web`) and served by the
 server, which embeds the build. `task desktop:package` also builds it as the
-desktop app, with that server beside its executable and, on macOS, ffmpeg,
-exiftool and every library inside the bundle. Commands live in [`taskfile.yml`](taskfile.yml)
+desktop app, with that server, ffmpeg, exiftool and every library inside the
+macOS bundle or the directory Windows installs. Commands live in [`taskfile.yml`](taskfile.yml)
 (`task client:check`, `:lint`, `:fmt`, `:test`, `:test:web`, `:package`,
 `:dev`).
 
@@ -207,9 +207,10 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **A Server that does not start, or ends by itself, is said over the app**,
   with what it wrote last, its logs, Retry, and another folder when its Default
   Storage Location is the reason. Retry starts it under the running app.
-- **While the Server works, a Mac does not go to sleep by itself.** The app asks
-  it every 30 seconds over the host interface whether work waits or an upload
-  runs, and holds `caffeinate` until it says no twice.
+- **While the Server works, the computer does not go to sleep by itself.** The
+  app asks it every 30 seconds over the host interface whether work waits or an
+  upload runs, and until it says no twice holds `caffeinate` on macOS and a
+  power request on Windows.
 - **Folders on this computer are chosen here, and the app alone hands them
   over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
   hears of it over the Server's host interface (`/internal/v1`), whose token it

@@ -60,10 +60,14 @@ func TestClosureTakesTheEnvironmentsLibrariesOnce(t *testing.T) {
 	}
 }
 
-func TestALibraryFromNowhereIsRefused(t *testing.T) {
-	_, err := closure(reader(map[string][]string{"server.exe": {"libgone.dll"}}), []file{{source: "server.exe"}}, t.TempDir(), t.TempDir(), "app")
-	if err == nil || !strings.Contains(err.Error(), "server.exe loads libgone.dll") {
-		t.Errorf("got %v", err)
+func TestALibraryAUserMayNotHaveIsRefused(t *testing.T) {
+	system := t.TempDir()
+	write(t, filepath.Join(system, "VCRUNTIME140.dll"))
+	for _, name := range []string{"libgone.dll", "VCRUNTIME140.dll"} {
+		_, err := closure(reader(map[string][]string{"server.exe": {name}}), []file{{source: "server.exe"}}, t.TempDir(), system, "app")
+		if err == nil || !strings.Contains(err.Error(), "server.exe loads "+name) {
+			t.Errorf("%s: got %v", name, err)
+		}
 	}
 }
 
