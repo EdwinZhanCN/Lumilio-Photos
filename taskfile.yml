@@ -290,7 +290,7 @@ tasks:
         sed -i 's/^\[InstallDelete\]\r*$/&\nType: filesandordirs; Name: "{app}\\server"/'
         "{{.OUT}}/{{.NAME}}.iss"
       - rm -f "{{.OUT}}/{{.NAME}}.zip" "{{.OUT}}/{{.NAME}}-setup.exe"
-      - iscc /Q "$(cygpath -w "{{.OUT}}/{{.NAME}}.iss")"
+      - iscc /Q "/O$(cygpath -w "{{.OUT}}")" "$(cygpath -w "{{.OUT}}/{{.NAME}}.iss")"
       - test -f "{{.OUT}}/{{.NAME}}-setup.exe"
 
   # The same app under another id: its data, originals and keychain items are
