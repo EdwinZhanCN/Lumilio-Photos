@@ -16,8 +16,10 @@ import (
 	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/asset/store/assetstoretest"
 	"lumilio.dev/server/internal/auth"
+	authops "lumilio.dev/server/internal/auth/ops"
 	authstore "lumilio.dev/server/internal/auth/store"
 	"lumilio.dev/server/internal/catalog"
+	"lumilio.dev/server/internal/config"
 	"lumilio.dev/server/internal/httpapi"
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/id"
@@ -27,6 +29,7 @@ import (
 	pipelinestore "lumilio.dev/server/internal/pipeline/store"
 	"lumilio.dev/server/internal/repofs/access"
 	"lumilio.dev/server/internal/repofs/repofstest"
+	shareops "lumilio.dev/server/internal/share/ops"
 	"lumilio.dev/server/internal/storage"
 	storagestore "lumilio.dev/server/internal/storage/store"
 )
@@ -43,11 +46,14 @@ func TestShareIsWiredAtItsBatch(t *testing.T) {
 	}
 }
 
-// The wiring registers the fourteen operations through huma, and adds no
+// The wiring registers the fifteen operations through huma, and adds no
 // loop, step or source.
-func TestShareWiringRegistersTheFourteenOperations(t *testing.T) {
+func TestShareWiringRegistersTheFifteenOperations(t *testing.T) {
 	g := &Gen{Coordinator: access.New(clock.NewFake(time.Time{})), Catalog: &catalog.Catalog{}}
 	g.Config.Auth.SecretKeyFile = filepath.Join(t.TempDir(), "secret.key")
+	if err := Provide(g, &authops.Service{}); err != nil {
+		t.Fatal(err)
+	}
 	if err := wireShare(g); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +71,7 @@ func TestShareWiringRegistersTheFourteenOperations(t *testing.T) {
 		"DELETE " + links + "/{id}", "GET " + pub, "GET " + pub + "/assets/{assetId}/original", "GET " + pub + "/assets/{assetId}/thumbnail",
 		"GET " + pub + "/assets/{assetId}/web-audio", "GET " + pub + "/assets/{assetId}/web-version", "GET " + pub + "/assets/{assetId}/web-video",
 		"GET " + links, "GET " + links + "/{id}",
-		"PATCH " + links + "/{id}", "POST " + pub + "/assets/list", "POST " + pub + "/download", "POST " + links, "POST " + links + "/{id}/revoke",
+		"PATCH " + links + "/{id}", "POST " + pub + "/assets/list", "POST " + pub + "/download", "POST " + pub + "/unlock", "POST " + links, "POST " + links + "/{id}/revoke",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("operations = %v, want %v", got, want)
@@ -84,18 +90,18 @@ func TestShareWiringRegistersTheFourteenOperations(t *testing.T) {
 // Asset's place carries the zero Cutover and is refused busy once the
 // Repository has a committed barrier, and another Coordinator's sequence would
 // be refused or admitted regardless of this generation's commits (DESIGN 11,
-// amendment 530); and the token-hashing key the service hashes with.
+// amendment 530); and the keys the service makes tokens with.
 func TestShareWiringPassesTheGenerationsValuesThrough(t *testing.T) {
 	clk := clock.NewFake(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 	coord := access.New(clk)
 	g := &Gen{Clock: clk, Coordinator: coord}
-	key := []byte("key")
-	cfg := shareConfig(g, key)
+	keys := shareops.KeysOf("root")
+	cfg := shareConfig(g, keys)
 	if cfg.Stamper == (access.Stamper{}) || cfg.Stamper != coord.Stamper() || cfg.Stamper == access.New(clk).Stamper() {
 		t.Error("the stamper is not the generation's coordinator's")
 	}
-	if cfg.Clock != g.Clock || cfg.Catalog == nil || !bytes.Equal(cfg.HashKey, key) {
-		t.Error("the clock, the catalog or the key is not the generation's")
+	if cfg.Clock != g.Clock || cfg.Catalog == nil || !bytes.Equal(cfg.Keys.Hash, keys.Hash) {
+		t.Error("the clock, the catalog or the keys are not the generation's")
 	}
 }
 
@@ -193,6 +199,16 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 	g := &Gen{Clock: clk, IDs: &id.Sequence{}, Catalog: cat, Foreground: cat.Writer, Background: cat.Writer.Background(),
 		Coordinator: access.New(clk), Reads: fix.Reads}
 	g.Config.Auth.SecretKeyFile = filepath.Join(t.TempDir(), "secret.key")
+	authSvc, err := authops.New(authops.Config{
+		Catalog: authops.NewCatalog(cat.Reader, cat.Writer), Clock: clk, Secret: "0123456789abcdef0123456789abcdef",
+		Auth: config.AuthConfig{RateLimit: config.AuthRateLimitConfig{Window: time.Minute, IPAttempts: 100, SubjectAttempts: 3, Lockout: time.Minute, MaxEntries: 100}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Provide(g, authSvc); err != nil {
+		t.Fatal(err)
+	}
 	if err := wireShare(g); err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +272,7 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		return code, asJSON(b)
 	}
 
-	// Creation: the snapshot is the caller's own Assets; the token is returned once.
+	// Creation: the snapshot is the caller's own Assets; the answer carries the token.
 	code, made := create("alice", map[string]any{
 		"title": "Trip", "source_kind": "asset_snapshot", "asset_ids": []string{photoA.Asset.String(), photoB.Asset.String(), bobs.Asset.String()},
 		"allow_download": true, "include_originals": true,
@@ -325,6 +341,9 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		t.Errorf("a token with a trailing space = %d, want 200 (it is trimmed)", code)
 	}
 	_, _, b := call("GET", linkPath, "alice", nil, nil)
+	if got := asJSON(b); got["token"] != token || got["password_set"] != false {
+		t.Errorf("the owner reads %v, want the link's token again", got)
+	}
 	if got := asJSON(b); got["view_count"] != float64(2) || got["last_viewed_at"] == nil {
 		t.Errorf("owner's counters after two views = %v", got)
 	}
@@ -496,18 +515,18 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		t.Errorf("delete of an active link = %d, want 400", code)
 	}
 	code, _, b = call("PATCH", linkPath, "alice", nil, map[string]any{"title": "Renamed", "extend_days": 10})
-	if got := asJSON(b); code != 200 || got["title"] != "Renamed" {
+	if got := asJSON(b); code != 200 || got["title"] != "Renamed" || got["token"] != token {
 		t.Errorf("patch = %d %v", code, got)
 	}
 	code, _, b = call("POST", linkPath+"/revoke", "alice", nil, nil)
-	if got := asJSON(b); code != 200 || got["status"] != "revoked" || got["revoked_at"] == nil {
+	if got := asJSON(b); code != 200 || got["status"] != "revoked" || got["revoked_at"] == nil || got["token"] != nil {
 		t.Errorf("revoke = %d %v", code, got)
 	}
 	for _, c := range []struct{ method, path string }{
 		{"GET", pub}, {"POST", pub + "/assets/list"}, {"GET", pub + a + "/thumbnail?size=small"}, {"GET", pub + a + "/original"}, {"POST", pub + "/download"},
 	} {
-		if code, _, _ := call(c.method, c.path, "", nil, nil); code != 404 {
-			t.Errorf("revoked: %s %s = %d, want 404", c.method, c.path, code)
+		if code, _, b := call(c.method, c.path, "", nil, nil); code != 410 || !strings.Contains(string(b), "share/link-revoked") {
+			t.Errorf("revoked: %s %s = %d %s, want 410", c.method, c.path, code, b)
 		}
 	}
 	if code, _, _ := call("DELETE", linkPath, "alice", nil, nil); code != 200 {
@@ -546,5 +565,98 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 	}
 	if code, _, _ := call("GET", againPub, "", nil, nil); code != 200 {
 		t.Errorf("metadata after trash = %d", code)
+	}
+
+	// Who shared it is their display name once they set one, never the name they
+	// sign in with.
+	if _, ok := meta["owner_name"]; ok {
+		t.Errorf("metadata shows the username: %v", meta)
+	}
+	if _, err := catalog.Transact(cat.Writer, wait.WriteForeground.Start(clk), authstore.Users{}.UpdateDisplayName(alice.ID, "Alice Liddell")); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, b := call("GET", againPub, "", nil, nil); asJSON(b)["owner_name"] != "Alice Liddell" {
+		t.Errorf("metadata = %s, want the sharer's name", b)
+	}
+
+	// A password: every public route asks for it, and the token it is exchanged
+	// for opens them all, for this link and for a day.
+	_, locked := create("alice", map[string]any{"title": "Locked", "source_kind": "asset_snapshot", "asset_ids": []string{photoA.Asset.String()}, "password": "open sesame",
+		"allow_download": true, "include_originals": true})
+	if locked["password_set"] != true {
+		t.Errorf("a link with a password = %v", locked)
+	}
+	lockedToken := locked["token"].(string)
+	open := func(tok string) []int {
+		t.Helper()
+		var codes []int
+		p := "/api/v1/public/shares/" + tok
+		for _, c := range []struct{ method, path string }{
+			{"GET", p}, {"POST", p + "/assets/list"}, {"GET", p + a + "/thumbnail?size=small"}, {"GET", p + a + "/original"}, {"GET", p + a + "/web-version"}, {"POST", p + "/download"},
+		} {
+			code, _, _ := call(c.method, c.path, "", nil, nil)
+			codes = append(codes, code)
+		}
+		return codes
+	}
+	all := func(code int) []int { return slices.Repeat([]int{code}, 6) }
+	if got := open(lockedToken); !slices.Equal(got, all(401)) {
+		t.Errorf("without its password = %v", got)
+	}
+	unlock := func(tok, password string) (int, map[string]any) {
+		t.Helper()
+		code, _, b := call("POST", "/api/v1/public/shares/"+tok+"/unlock", "", nil, map[string]any{"password": password})
+		return code, asJSON(b)
+	}
+	if code, m := unlock(lockedToken, "guess"); code != 401 || !strings.HasSuffix(m["type"].(string), "share/password-incorrect") {
+		t.Errorf("a wrong password = %d %v", code, m)
+	}
+	code, m := unlock(lockedToken, "open sesame")
+	if code != 200 {
+		t.Fatalf("unlock = %d %v", code, m)
+	}
+	opened := m["token"].(string)
+	if got := open(opened); !slices.Equal(got, all(200)) {
+		t.Errorf("unlocked = %v", got)
+	}
+	// Its proof opens no other link, and a changed one opens nothing.
+	_, other := create("alice", map[string]any{"title": "Other", "source_kind": "asset_snapshot", "asset_ids": []string{photoA.Asset.String()}, "password": "open sesame"})
+	_, proof, _ := strings.Cut(opened, ".")
+	for _, tok := range []string{other["token"].(string) + "." + proof, opened[:len(opened)-4] + "AAAA", lockedToken + ".", lockedToken + ".AAAAAAAAAAA."} {
+		if got := open(tok); !slices.Equal(got, all(401)) {
+			t.Errorf("%s = %v", tok, got)
+		}
+	}
+	// The guesses are counted for each link, and a success forgets them.
+	for i, want := range []int{401, 401, 401, 429} {
+		if code, _ := unlock(lockedToken, "guess"); code != want {
+			t.Errorf("guess %d = %d, want %d", i+1, code, want)
+		}
+	}
+	if code, _ := unlock(other["token"].(string), "open sesame"); code != 200 {
+		t.Errorf("another link is limited too: %d", code)
+	}
+	if code, m := unlock(again["token"].(string), ""); code != 200 || m["token"] != again["token"] {
+		t.Errorf("unlock of a link without a password = %d %v", code, m)
+	}
+	clk.Advance(24 * time.Hour)
+	if got := open(opened); !slices.Equal(got, all(401)) {
+		t.Errorf("a day later = %v", got)
+	}
+
+	// An expired link says so, whether or not it has a password, and its owner
+	// reads no address until it is extended.
+	clk.Advance(30 * 24 * time.Hour)
+	for _, tok := range []string{lockedToken, opened, again["token"].(string)} {
+		if code, _, b := call("GET", "/api/v1/public/shares/"+tok, "", nil, nil); code != 410 || !strings.Contains(string(b), "share/link-expired") {
+			t.Errorf("expired = %d %s", code, b)
+		}
+	}
+	lockedPath := "/api/v1/share-links/" + locked["share_id"].(string)
+	if _, _, b := call("GET", lockedPath, "alice", nil, nil); asJSON(b)["token"] != nil {
+		t.Errorf("an expired link = %s, want no token", b)
+	}
+	if _, _, b := call("PATCH", lockedPath, "alice", nil, map[string]any{"extend_days": 1}); asJSON(b)["token"] != lockedToken {
+		t.Errorf("an extended link = %s, want its token again", b)
 	}
 }

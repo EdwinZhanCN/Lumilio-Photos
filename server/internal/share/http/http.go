@@ -1,5 +1,5 @@
 // Package http is the HTTP edge of the share unit: the six operations of the
-// owner's share links and the seven public operations a share token opens,
+// owner's share links and the eight public operations a share token opens,
 // registered through huma as the old server registered them (DESIGN 9.1,
 // amendment 483; legacy: server/internal/api/sharing). huma has already checked
 // the gates of gates.tsv (User and Initialized for the links, Initialized
@@ -17,6 +17,7 @@ package http
 import (
 	"io"
 	nethttp "net/http"
+	"net/netip"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -58,7 +59,8 @@ type Writes interface {
 	Patch(rq ops.Request, user owner.UserID, raw string, e ops.Edit) (share.Link, error)
 	Revoke(rq ops.Request, user owner.UserID, raw string) (share.Link, error)
 	Delete(rq ops.Request, user owner.UserID, raw string) error
-	Metadata(rq ops.Request, token string) (share.Link, error)
+	Metadata(rq ops.Request, token string) (ops.Shared, error)
+	Unlock(rq ops.Request, client netip.Addr, token, password string) (string, time.Time, error)
 }
 
 var (
@@ -76,13 +78,15 @@ var (
 var (
 	unauthorized  = httpapi.Problem{Status: nethttp.StatusUnauthorized, Description: "Unauthorized"}
 	linkNotFound  = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Share link not found"}
-	shareNotFound = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Share not found or no longer available"}
+	shareNotFound = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Share not found"}
+	shareLocked   = httpapi.Problem{Status: nethttp.StatusUnauthorized, Description: "The share asks for its password"}
+	shareClosed   = httpapi.Problem{Status: nethttp.StatusGone, Description: "The share has expired or was revoked"}
 	notFound      = httpapi.Problem{Status: nethttp.StatusNotFound, Description: "Not found"}
 )
 
-// Register adds the fourteen operations to api: the owner's links, then the
+// Register adds the fifteen operations to api: the owner's links, then the
 // public share (legacy: sharing.go:77-80, :82-261, public.go:85-410); the
-// web-version download is new.
+// web-version download and the unlock are new.
 func Register(api *httpapi.API, reads Reads, writes Writes) {
 	registerLinks(api, reads, writes)
 	registerPublic(api, reads, writes)
@@ -93,7 +97,7 @@ func registerLinks(api *httpapi.API, reads Reads, writes Writes) {
 		Method:      nethttp.MethodPost,
 		Path:        "/api/v1/share-links",
 		Summary:     "Create a share link",
-		Description: "Resolve a source into an asset snapshot and create a revocable, time-limited public share link. The raw token is returned only in this response.",
+		Description: "Resolve a source into an asset snapshot and create a revocable, time-limited public share link, optionally behind a password.",
 		Tags:        linksTags,
 		Access:      httpapi.Write,
 		Success:     "Share link created successfully",
@@ -108,7 +112,7 @@ func registerLinks(api *httpapi.API, reads Reads, writes Writes) {
 		Method:      nethttp.MethodGet,
 		Path:        "/api/v1/share-links",
 		Summary:     "List share links",
-		Description: "List all share links owned by the current user, newest first.",
+		Description: "List all share links owned by the current user, newest first. An active link carries its token, so its address can be given again.",
 		Tags:        linksTags,
 		Access:      httpapi.Read,
 		Problems:    []httpapi.Problem{unauthorized},
@@ -117,7 +121,7 @@ func registerLinks(api *httpapi.API, reads Reads, writes Writes) {
 		Method:      nethttp.MethodGet,
 		Path:        "/api/v1/share-links/{id}",
 		Summary:     "Get a share link",
-		Description: "Get one share link's metadata (never the token).",
+		Description: "Get one share link's metadata, with its token while it is active.",
 		Tags:        linksTags,
 		Access:      httpapi.Read,
 		Problems:    []httpapi.Problem{unauthorized, linkNotFound},
@@ -164,11 +168,25 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Method:      nethttp.MethodGet,
 		Path:        "/api/v1/public/shares/{token}",
 		Summary:     "Get public share metadata",
-		Description: "Get a public share's de-sensitized metadata (title, asset count, expiry, download policy). Records one view.",
+		Description: "Get a public share's de-sensitized metadata (title, who shared it, asset count, expiry, download policy). Records one view. A share with a password answers only the token its unlock operation gave, here and in every other public operation.",
 		Tags:        publicTags,
 		Access:      httpapi.Write,
-		Problems:    []httpapi.Problem{shareNotFound},
+		Problems:    []httpapi.Problem{shareLocked, shareNotFound, shareClosed},
 	}, write(writes, metadata))
+	httpapi.Register(api, httpapi.Operation{
+		Method:      nethttp.MethodPost,
+		Path:        "/api/v1/public/shares/{token}/unlock",
+		Summary:     "Unlock a public share",
+		Description: "Exchange a share's password for a token that opens it in place of its own, for at most a day.",
+		Tags:        publicTags,
+		Access:      httpapi.Write,
+		Problems: []httpapi.Problem{
+			{Status: nethttp.StatusUnauthorized, Description: "Incorrect password"},
+			shareNotFound,
+			shareClosed,
+			{Status: nethttp.StatusTooManyRequests, Description: "Too many attempts"},
+		},
+	}, write(writes, unlock))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodPost,
 		Path:        "/api/v1/public/shares/{token}/assets/list",
@@ -177,7 +195,9 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Tags:        publicTags,
 		Access:      httpapi.Read,
 		Problems: []httpapi.Problem{
+			shareLocked,
 			shareNotFound,
+			shareClosed,
 			{Status: nethttp.StatusInternalServerError, Description: "Internal server error"},
 		},
 	}, read(reads, listAssets))
@@ -190,7 +210,7 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Access:      httpapi.Read,
 		Success:     "Thumbnail image file",
 		Stream:      []string{"image/jpeg"},
-		Problems:    []httpapi.Problem{notFound},
+		Problems:    []httpapi.Problem{shareLocked, notFound, shareClosed},
 	}, stream(reads, thumbnail))
 	registerWeb(api, reads, webVideo, "video", "Get public share asset web video",
 		"Serve the web-optimized video for an asset that belongs to this share.", "Web-optimized video file", media.WebVideoType)
@@ -206,8 +226,10 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Success:     "Original file content",
 		Stream:      []string{"application/octet-stream"},
 		Problems: []httpapi.Problem{
+			shareLocked,
 			{Status: nethttp.StatusForbidden, Description: "Original downloads are not enabled for this share"},
 			notFound,
+			shareClosed,
 		},
 	}, stream(reads, original))
 	httpapi.Register(api, httpapi.Operation{
@@ -221,8 +243,10 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Success: "Web version file",
 		Stream:  []string{"image/webp", media.WebVideoType, media.WebAudioType},
 		Problems: []httpapi.Problem{
+			shareLocked,
 			{Status: nethttp.StatusForbidden, Description: "Downloads are not enabled for this share"},
 			{Status: nethttp.StatusNotFound, Description: "Not found, or the asset has no web version yet"},
+			shareClosed,
 		},
 	}, stream(reads, webVersion))
 	httpapi.Register(api, httpapi.Operation{
@@ -238,8 +262,10 @@ func registerPublic(api *httpapi.API, reads Reads, writes Writes) {
 		Stream:  []string{"application/zip"},
 		Problems: []httpapi.Problem{
 			{Status: nethttp.StatusBadRequest, Description: "Unknown version"},
+			shareLocked,
 			{Status: nethttp.StatusForbidden, Description: "Downloads, or original downloads, are not enabled for this share"},
 			notFound,
+			shareClosed,
 		},
 	}, stream(reads, download))
 }
@@ -257,7 +283,7 @@ func registerWeb(api *httpapi.API, reads Reads, h func(Reads, *httpapi.Call, *Pu
 		Success:     success,
 		Stream:      []string{mediaType},
 		Responses:   []httpapi.Response{{Status: nethttp.StatusTemporaryRedirect, Description: nethttp.StatusText(nethttp.StatusTemporaryRedirect)}},
-		Problems:    []httpapi.Problem{notFound},
+		Problems:    []httpapi.Problem{shareLocked, notFound, shareClosed},
 	}, stream(reads, h))
 }
 
@@ -290,8 +316,7 @@ type CreateShareLinkInput struct {
 	Body CreateShareLinkRequestDTO
 }
 
-// CreateShareLinkOutput is the new link and its raw token, the one answer
-// that carries it. Its schema is shared with event-svc's Event share
+// CreateShareLinkOutput is the new link and its token. Its schema is shared with event-svc's Event share
 // (migration/design/shared-schemas.tsv).
 type CreateShareLinkOutput struct {
 	Body dto.CreateShareLinkResponseDTO
@@ -332,6 +357,18 @@ type PublicShareInput struct {
 type PublicShareOutput struct {
 	CacheControl string `header:"Cache-Control"`
 	Body         PublicShareMetadataDTO
+}
+
+// UnlockPublicShareInput is a public share and the password given for it.
+type UnlockPublicShareInput struct {
+	Token string `path:"token" doc:"Share token"`
+	Body  UnlockPublicShareRequestDTO
+}
+
+// UnlockPublicShareOutput is the token that opens the share.
+type UnlockPublicShareOutput struct {
+	CacheControl string `header:"Cache-Control"`
+	Body         UnlockPublicShareResponseDTO
 }
 
 // ListPublicShareAssetsInput pages a public share. A missing body is the
@@ -389,6 +426,7 @@ type CreateShareLinkRequestDTO struct {
 	ExpiresInDays    int      `json:"expires_in_days,omitempty" example:"30" minimum:"1" maximum:"365"`
 	AllowDownload    bool     `json:"allow_download,omitempty"`
 	IncludeOriginals bool     `json:"include_originals,omitempty"`
+	Password         string   `json:"password,omitempty" minLength:"4" maxLength:"72" doc:"Asked of whoever opens the link; omitted for none. At most 72 bytes."`
 }
 
 // UpdateShareLinkRequestDTO is a patch of a link's settings. ExtendDays, when
@@ -406,10 +444,23 @@ type ListShareLinksResponseDTO struct {
 	Items httpapi.List[ShareLinkDTO] `json:"items"`
 }
 
+// UnlockPublicShareRequestDTO is the password a public share asks for.
+type UnlockPublicShareRequestDTO struct {
+	Password string `json:"password" maxLength:"72"`
+}
+
+// UnlockPublicShareResponseDTO is the token that stands for the share's own in
+// every public operation until it expires.
+type UnlockPublicShareResponseDTO struct {
+	Token     string    `json:"token"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
 // PublicShareMetadataDTO is what a public share's viewer sees of it: never the
-// owner, the source or an internal identifier.
+// owner's account, the source or an internal identifier.
 type PublicShareMetadataDTO struct {
 	Title            string    `json:"title"`
+	OwnerName        string    `json:"owner_name,omitempty" doc:"The display name of whoever shared it; omitted when they set none"`
 	Description      *string   `json:"description,omitempty"`
 	AssetCount       int       `json:"asset_count"`
 	AllowDownload    bool      `json:"allow_download"`
@@ -450,10 +501,11 @@ type PublicShareDownloadRequestDTO struct {
 	Version  string   `json:"version,omitempty" enum:"original,web" doc:"What the archive holds: the originals or the web versions. Omitted: the originals when the share includes them, else the web versions."`
 }
 
-// ShareLinkDTO is a share link as its owner sees it. It never carries the token
-// or its hash.
+// ShareLinkDTO is a share link as its owner sees it. It never carries the hash
+// of its token or its password.
 type ShareLinkDTO struct {
 	ShareID          string     `json:"share_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Token            string     `json:"token,omitempty" example:"7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0" doc:"The token of the link's address, while the link is active"`
 	Title            string     `json:"title"`
 	Description      *string    `json:"description,omitempty"`
 	SourceKind       string     `json:"source_kind" enum:"asset_snapshot,album,person,utility_query,pin"`
@@ -468,6 +520,7 @@ type ShareLinkDTO struct {
 	RevokedAt        *time.Time `json:"revoked_at,omitempty"`
 	LastViewedAt     *time.Time `json:"last_viewed_at,omitempty"`
 	ViewCount        int64      `json:"view_count"`
+	PasswordSet      bool       `json:"password_set" doc:"Whether the link asks for a password"`
 }
 
 func linkDTO(l share.Link) ShareLinkDTO {
@@ -475,6 +528,7 @@ func linkDTO(l share.Link) ShareLinkDTO {
 		ShareID: l.ID.String(), Title: l.Title, Description: l.Description, SourceKind: l.SourceKind, SourceRef: l.SourceRef,
 		AssetCount: int(l.AssetCount), AllowDownload: l.AllowDownload, IncludeOriginals: l.IncludeOriginals, Status: l.Status,
 		ExpiresAt: l.ExpiresAt, CreatedAt: l.CreatedAt, UpdatedAt: l.UpdatedAt, ViewCount: l.ViewCount,
+		Token: l.Token, PasswordSet: l.PasswordHash != "",
 	}
 	if !l.RevokedAt.IsZero() {
 		t := l.RevokedAt
@@ -487,14 +541,14 @@ func linkDTO(l share.Link) ShareLinkDTO {
 	return d
 }
 
-// createdDTO is a new link as its owner sees it, with the raw token.
+// createdDTO is a new link as its owner sees it, with its token.
 func createdDTO(l share.Link, token string) dto.CreateShareLinkResponseDTO {
 	d := linkDTO(l)
 	return dto.CreateShareLinkResponseDTO{
 		Token: token, ShareID: d.ShareID, Title: d.Title, Description: d.Description, SourceKind: d.SourceKind,
 		SourceRef: d.SourceRef, AssetCount: d.AssetCount, AllowDownload: d.AllowDownload, IncludeOriginals: d.IncludeOriginals,
 		Status: d.Status, ExpiresAt: d.ExpiresAt, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt, RevokedAt: d.RevokedAt,
-		LastViewedAt: d.LastViewedAt, ViewCount: d.ViewCount,
+		LastViewedAt: d.LastViewedAt, ViewCount: d.ViewCount, PasswordSet: d.PasswordSet,
 	}
 }
 
@@ -544,7 +598,7 @@ func createLink(svc Writes, c *httpapi.Call, in *CreateShareLinkInput) (*CreateS
 	l, token, err := svc.Create(c, userOf(c), c.Principal.Scope(), ops.NewShare{
 		Title: body.Title, Description: body.Description, SourceKind: body.SourceKind, SourceRef: body.SourceRef,
 		AssetIDs: body.AssetIDs, ExpiresInDays: body.ExpiresInDays, AllowDownload: body.AllowDownload,
-		IncludeOriginals: body.IncludeOriginals,
+		IncludeOriginals: body.IncludeOriginals, Password: body.Password,
 	})
 	if err != nil {
 		return nil, err
@@ -587,9 +641,17 @@ func metadata(svc Writes, c *httpapi.Call, in *PublicShareInput) (*PublicShareOu
 		return nil, err
 	}
 	return &PublicShareOutput{CacheControl: noStore, Body: PublicShareMetadataDTO{
-		Title: l.Title, Description: l.Description, AssetCount: int(l.AssetCount), AllowDownload: l.AllowDownload,
+		Title: l.Title, OwnerName: l.Sharer, Description: l.Description, AssetCount: int(l.AssetCount), AllowDownload: l.AllowDownload,
 		IncludeOriginals: l.IncludeOriginals, ExpiresAt: l.ExpiresAt, CreatedAt: l.CreatedAt,
 	}}, nil
+}
+
+func unlock(svc Writes, c *httpapi.Call, in *UnlockPublicShareInput) (*UnlockPublicShareOutput, error) {
+	token, until, err := svc.Unlock(c, c.Origin.ClientIP, in.Token, in.Body.Password)
+	if err != nil {
+		return nil, err
+	}
+	return &UnlockPublicShareOutput{CacheControl: noStore, Body: UnlockPublicShareResponseDTO{Token: token, ExpiresAt: until}}, nil
 }
 
 func listAssets(reads Reads, c *httpapi.Call, in *ListPublicShareAssetsInput) (*ListPublicShareAssetsOutput, error) {

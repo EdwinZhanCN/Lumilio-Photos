@@ -133,6 +133,7 @@ type EventShareRequestDTO struct {
 	ExpiresInDays    int     `json:"expires_in_days,omitempty"`
 	AllowDownload    bool    `json:"allow_download,omitempty"`
 	IncludeOriginals bool    `json:"include_originals,omitempty"`
+	Password         string  `json:"password,omitempty" minLength:"4" maxLength:"72" doc:"Asked of whoever opens the link; omitted for none. At most 72 bytes."`
 }
 
 // ResourceRef is one end of a relation.

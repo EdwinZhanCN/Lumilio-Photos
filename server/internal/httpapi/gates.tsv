@@ -209,6 +209,7 @@ GET	/api/v1/public/shares/{token}/assets/{assetId}/web-audio	Initialized
 GET	/api/v1/public/shares/{token}/assets/{assetId}/web-video	Initialized
 GET	/api/v1/public/shares/{token}/assets/{assetId}/web-version	Initialized
 POST	/api/v1/public/shares/{token}/download	Initialized
+POST	/api/v1/public/shares/{token}/unlock	Initialized
 GET	/api/v1/repositories/{id}/cloud	User|Admin|Initialized
 POST	/api/v1/repositories/{id}/cloud/import	User|Admin|Initialized
 POST	/api/v1/repositories/{id}/cloud/sources	User|Admin|Initialized

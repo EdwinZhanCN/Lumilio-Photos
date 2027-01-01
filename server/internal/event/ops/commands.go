@@ -283,15 +283,16 @@ type ShareRequest struct {
 	ExpiresInDays    int
 	AllowDownload    bool
 	IncludeOriginals bool
+	Password         string
 }
 
 // Share is POST /events/{id}/share: the token is minted before the
 // transaction that resolves the Event and writes the link (amendment 478). It
-// answers the link and its token, returned once.
+// answers the link and its token.
 func (c *Commands) Share(dl wait.Deadline, user owner.UserID, ev string, in ShareRequest) (share.Link, string, error) {
 	nl, token, err := c.cfg.Shares.Mint(shareops.NewShare{
 		Title: in.Title, Description: in.Description, ExpiresInDays: in.ExpiresInDays,
-		AllowDownload: in.AllowDownload, IncludeOriginals: in.IncludeOriginals,
+		AllowDownload: in.AllowDownload, IncludeOriginals: in.IncludeOriginals, Password: in.Password,
 	})
 	if err != nil {
 		return share.Link{}, "", err

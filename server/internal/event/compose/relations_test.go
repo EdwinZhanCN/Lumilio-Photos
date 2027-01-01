@@ -394,7 +394,7 @@ func TestCorrectionsAnswerTheEvent(t *testing.T) {
 func TestShareSnapshotsTheResolvedEvent(t *testing.T) {
 	r := newRoutes(t)
 	w := r.p.w
-	nl := sharestore.NewLink{TokenHash: []byte("hash-1"), Title: "Trip", ExpiresInDays: 7}
+	nl := sharestore.NewLink{TokenHash: []byte("hash-1"), TokenSeed: []byte("seed"), Title: "Trip", ExpiresInDays: 7}
 	l, err := write(t, r, compose.Share(w.alice, r.first.String(), nl))
 	if err != nil {
 		t.Fatal(err)
@@ -403,10 +403,10 @@ func TestShareSnapshotsTheResolvedEvent(t *testing.T) {
 		len(l.AssetIDs) != 2 || l.AssetIDs[0] != r.a.Asset || l.AssetIDs[1] != r.b.Asset {
 		t.Fatalf("link = %+v", l)
 	}
-	if _, err := write(t, r, compose.Share(w.alice, "{"+r.first.String()+"}", sharestore.NewLink{TokenHash: []byte("hash-2"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
+	if _, err := write(t, r, compose.Share(w.alice, "{"+r.first.String()+"}", sharestore.NewLink{TokenHash: []byte("hash-2"), TokenSeed: []byte("seed"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
 		t.Fatalf("share of an unknown id = %v", err)
 	}
-	if _, err := write(t, r, compose.Share(w.bob, r.first.String(), sharestore.NewLink{TokenHash: []byte("hash-3"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
+	if _, err := write(t, r, compose.Share(w.bob, r.first.String(), sharestore.NewLink{TokenHash: []byte("hash-3"), TokenSeed: []byte("seed"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
 		t.Fatalf("bob's share of alice's event = %v", err)
 	}
 }
@@ -525,7 +525,7 @@ func TestShareOfTooManyAssetsWritesNoLink(t *testing.T) {
 	if len(evs) != 1 {
 		t.Fatalf("events = %d", len(evs))
 	}
-	if _, err := catalogtest.Write(t, w.d, compose.Share(w.alice, evs[0].ID.String(), sharestore.NewLink{TokenHash: []byte("h"), Title: "big"})); !errors.Is(err, share.ErrTooLarge) {
+	if _, err := catalogtest.Write(t, w.d, compose.Share(w.alice, evs[0].ID.String(), sharestore.NewLink{TokenHash: []byte("h"), TokenSeed: []byte("seed"), Title: "big"})); !errors.Is(err, share.ErrTooLarge) {
 		t.Fatalf("share = %v", err)
 	}
 	n, err := catalogtest.Read(t, w.d, db.Read[int64](func(q db.Query) (int64, error) {

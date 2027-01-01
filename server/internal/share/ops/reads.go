@@ -33,8 +33,7 @@ import (
 type ReadsConfig struct {
 	Catalog ReadCatalog
 	Clock   clock.Clock
-	// HashKey is the token-hashing key (see Config).
-	HashKey []byte
+	Keys    Keys
 	// Stamper stamps the reads of an Asset's places with the cutover sequence a
 	// handle on one of them carries (access.View, DESIGN 11, amendment 530).
 	Stamper access.Stamper
@@ -61,8 +60,11 @@ func (s *Reads) Now() time.Time { return s.cfg.Clock.Now() }
 
 // Links is GET /share-links: the caller's own links, newest first.
 func (s *Reads) Links(r *catalog.Reader, dl wait.Deadline, user owner.UserID) ([]share.Link, error) {
-	l, err := s.cfg.Catalog.List(r, dl, owner.Of(user))
-	return l, refuse(err)
+	all, err := s.cfg.Catalog.List(r, dl, owner.Of(user))
+	for i := range all {
+		all[i] = s.cfg.Keys.addressed(all[i], s.Now())
+	}
+	return all, refuse(err)
 }
 
 // Link is GET /share-links/{id}: one of the caller's links in any state.
@@ -72,12 +74,12 @@ func (s *Reads) Link(r *catalog.Reader, dl wait.Deadline, user owner.UserID, raw
 		return share.Link{}, err
 	}
 	l, err := s.cfg.Catalog.Get(r, dl, owner.Of(user), link)
-	return l, refuse(err)
+	return s.cfg.Keys.addressed(l, s.Now()), refuse(err)
 }
 
 // grant is the token read of every public route.
 func (s *Reads) grant(r *catalog.Reader, dl wait.Deadline, token string) (store.Grant, error) {
-	return resolveToken(s.cfg.Catalog, r, dl, s.cfg.Clock, s.cfg.HashKey, token)
+	return resolveToken(s.cfg.Catalog, r, dl, s.cfg.Clock, s.cfg.Keys, token)
 }
 
 // inShare authorizes the Asset raw names against the snapshot before any media

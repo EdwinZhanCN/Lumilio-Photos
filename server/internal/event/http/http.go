@@ -440,7 +440,7 @@ func shareEvent(writes Writes, c *httpapi.Call, in *ShareInput) (*ShareOutput, e
 	b := in.Body
 	l, token, err := writes.Share(writeDeadline(c), user, in.ID, ops.ShareRequest{
 		Title: b.Title, Description: b.Description, ExpiresInDays: b.ExpiresInDays,
-		AllowDownload: b.AllowDownload, IncludeOriginals: b.IncludeOriginals,
+		AllowDownload: b.AllowDownload, IncludeOriginals: b.IncludeOriginals, Password: b.Password,
 	})
 	if err != nil {
 		return nil, failShare(err)
@@ -588,7 +588,7 @@ func createdDTO(l share.Link, token string) dto.CreateShareLinkResponseDTO {
 		Token: token, ShareID: l.ID.String(), Title: l.Title, Description: l.Description, SourceKind: l.SourceKind,
 		SourceRef: l.SourceRef, AssetCount: int(l.AssetCount), AllowDownload: l.AllowDownload,
 		IncludeOriginals: l.IncludeOriginals, Status: l.Status, ExpiresAt: l.ExpiresAt, CreatedAt: l.CreatedAt,
-		UpdatedAt: l.UpdatedAt, ViewCount: l.ViewCount,
+		UpdatedAt: l.UpdatedAt, ViewCount: l.ViewCount, PasswordSet: l.PasswordHash != "",
 	}
 	if !l.RevokedAt.IsZero() {
 		t := l.RevokedAt

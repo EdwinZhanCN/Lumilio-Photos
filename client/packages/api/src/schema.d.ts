@@ -12623,7 +12623,7 @@ export interface paths {
         };
         /**
          * Get public share metadata
-         * @description Get a public share's de-sensitized metadata (title, asset count, expiry, download policy). Records one view.
+         * @description Get a public share's de-sensitized metadata (title, who shared it, asset count, expiry, download policy). Records one view. A share with a password answers only the token its unlock operation gave, here and in every other public operation.
          */
         get: {
             parameters: {
@@ -12647,8 +12647,26 @@ export interface paths {
                         "application/json": components["schemas"]["PublicShareMetadataDTO"];
                     };
                 };
-                /** @description Share not found or no longer available */
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Share not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12705,8 +12723,26 @@ export interface paths {
                         "application/json": components["schemas"]["PublicShareAssetListResponseDTO"];
                     };
                 };
-                /** @description Share not found or no longer available */
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Share not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12765,6 +12801,15 @@ export interface paths {
                         "application/octet-stream": string;
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Original downloads are not enabled for this share */
                 403: {
                     headers: {
@@ -12776,6 +12821,15 @@ export interface paths {
                 };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12839,8 +12893,26 @@ export interface paths {
                         "image/jpeg": string;
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12911,8 +12983,26 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12975,6 +13065,15 @@ export interface paths {
                         "video/mp4": string;
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Downloads are not enabled for this share */
                 403: {
                     headers: {
@@ -12986,6 +13085,15 @@ export interface paths {
                 };
                 /** @description Not found, or the asset has no web version yet */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13047,8 +13155,26 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13122,6 +13248,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Downloads, or original downloads, are not enabled for this share */
                 403: {
                     headers: {
@@ -13138,6 +13273,98 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/shares/{token}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock a public share
+         * @description Exchange a share's password for a token that opens it in place of its own, for at most a day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Share token */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnlockPublicShareRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UnlockPublicShareResponseDTO"];
+                    };
+                };
+                /** @description Incorrect password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Share not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Too many attempts */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
             };
@@ -14354,7 +14581,7 @@ export interface paths {
         };
         /**
          * List share links
-         * @description List all share links owned by the current user, newest first.
+         * @description List all share links owned by the current user, newest first. An active link carries its token, so its address can be given again.
          */
         get: {
             parameters: {
@@ -14388,7 +14615,7 @@ export interface paths {
         put?: never;
         /**
          * Create a share link
-         * @description Resolve a source into an asset snapshot and create a revocable, time-limited public share link. The raw token is returned only in this response.
+         * @description Resolve a source into an asset snapshot and create a revocable, time-limited public share link, optionally behind a password.
          */
         post: {
             parameters: {
@@ -14465,7 +14692,7 @@ export interface paths {
         };
         /**
          * Get a share link
-         * @description Get one share link's metadata (never the token).
+         * @description Get one share link's metadata, with its token while it is active.
          */
         get: {
             parameters: {
@@ -18782,6 +19009,8 @@ export interface components {
              */
             expires_in_days?: number;
             include_originals?: boolean;
+            /** @description Asked of whoever opens the link; omitted for none. At most 72 bytes. */
+            password?: string;
             /** @enum {string} */
             source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
             source_ref?: string;
@@ -18799,6 +19028,8 @@ export interface components {
             include_originals: boolean;
             /** Format: date-time */
             last_viewed_at?: string;
+            /** @description Whether the link asks for a password */
+            password_set: boolean;
             /** Format: date-time */
             revoked_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -19164,6 +19395,8 @@ export interface components {
             /** Format: int64 */
             expires_in_days?: number;
             include_originals?: boolean;
+            /** @description Asked of whoever opens the link; omitted for none. At most 72 bytes. */
+            password?: string;
             title: string;
         };
         EventSplitRequestDTO: {
@@ -20604,8 +20837,8 @@ export interface components {
             /** @example ok */
             status: string;
         };
-        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
-        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
+        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["ShareLinkExpiredProblemReference"] | components["schemas"]["ShareLinkRevokedProblemReference"] | components["schemas"]["SharePasswordIncorrectProblemReference"] | components["schemas"]["SharePasswordRequiredProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
+        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["ShareLinkExpiredProblem"] | components["schemas"]["ShareLinkRevokedProblem"] | components["schemas"]["SharePasswordIncorrectProblem"] | components["schemas"]["SharePasswordRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
         ProcessingStateDTO: {
             /**
              * Format: int64
@@ -20685,6 +20918,8 @@ export interface components {
             expires_at: string;
             /** @description Whether original downloads are available; the original operation and a download of originals require both this and allow_download. With allow_download alone, downloads hold web versions. A policy flag, not sensitive. */
             include_originals: boolean;
+            /** @description The display name of whoever shared it; omitted when they set none */
+            owner_name?: string;
             title: string;
         };
         QueryAssetsResponseDTO: {
@@ -21787,6 +22022,8 @@ export interface components {
             include_originals: boolean;
             /** Format: date-time */
             last_viewed_at?: string;
+            /** @description Whether the link asks for a password */
+            password_set: boolean;
             /** Format: date-time */
             revoked_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -21797,10 +22034,99 @@ export interface components {
             /** @enum {string} */
             status: "active" | "revoked";
             title: string;
+            /**
+             * @description The token of the link's address, while the link is active
+             * @example 7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0
+             */
+            token?: string;
             /** Format: date-time */
             updated_at: string;
             /** Format: int64 */
             view_count: number;
+        };
+        ShareLinkExpiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 410;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-expired";
+        };
+        ShareLinkExpiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-expired";
+        };
+        ShareLinkRevokedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 410;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-revoked";
+        };
+        ShareLinkRevokedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-revoked";
+        };
+        SharePasswordIncorrectProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-incorrect";
+        };
+        SharePasswordIncorrectProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-incorrect";
+        };
+        SharePasswordRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-required";
+        };
+        SharePasswordRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-required";
         };
         SpeciesPredictionMeta: {
             label: string;
@@ -23034,6 +23360,14 @@ export interface components {
                 [key: string]: unknown;
             };
             name: string;
+        };
+        UnlockPublicShareRequestDTO: {
+            password: string;
+        };
+        UnlockPublicShareResponseDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            token: string;
         };
         UpdateAgentPinLayoutRequest: {
             layouts: components["schemas"]["AgentPinLayoutItemDTO"][];

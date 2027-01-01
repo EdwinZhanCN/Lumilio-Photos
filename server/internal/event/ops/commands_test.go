@@ -125,7 +125,7 @@ func (r *routes) PauseRebuilds(_ wait.Deadline, target owner.Scope, targetUser o
 
 func (r *routes) Mint(in shareops.NewShare) (sharestore.NewLink, string, error) {
 	r.minted = in
-	return sharestore.NewLink{TokenHash: []byte("h"), Title: in.Title}, "token", r.mintErr
+	return sharestore.NewLink{TokenHash: []byte("h"), TokenSeed: []byte("seed"), Title: in.Title}, "token", r.mintErr
 }
 
 func newOps(r *routes) (*ops.Reads, *ops.Commands) {
