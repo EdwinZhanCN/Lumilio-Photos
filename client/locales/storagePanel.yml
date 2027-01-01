@@ -230,9 +230,6 @@ _version: 2
 "storagePanel.attention.readOnlyHint":
   en: "Its folder cannot be written to, so new imports are refused."
   zh: "无法写入它的文件夹，因此新的导入会被拒绝。"
-"storagePanel.attention.reconnect":
-  en: "Reconnect"
-  zh: "重新连接"
 "storagePanel.attention.recoveryRequired":
   en: "%{name} needs a recovery decision."
   zh: "%{name} 需要你做出恢复决定。"
@@ -374,12 +371,6 @@ _version: 2
 "storagePanel.moreActions":
   en: "More storage actions"
   zh: "更多存储操作"
-"storagePanel.pendingHostActions.one":
-  en: "%{count} storage request is waiting for approval in the Desktop app."
-  zh: "有 %{count} 个存储请求正在等待桌面应用批准。"
-"storagePanel.pendingHostActions.other":
-  en: "%{count} storage requests are waiting for approval in the Desktop app."
-  zh: "有 %{count} 个存储请求正在等待桌面应用批准。"
 "storagePanel.recovery.actionFailed":
   en: "The recovery action could not be completed."
   zh: "无法完成恢复操作。"
@@ -455,9 +446,6 @@ _version: 2
 "storagePanel.recovery.export":
   en: "Export"
   zh: "导出"
-"storagePanel.recovery.exportItem":
-  en: "Export %{name}"
-  zh: "导出 %{name}"
 "storagePanel.recovery.heldTrash":
   en: "Held in Trash"
   zh: "回收站中保留"
@@ -485,9 +473,6 @@ _version: 2
 "storagePanel.recovery.title":
   en: "Recovery inventory"
   zh: "恢复清单"
-"storagePanel.removeBlocked":
-  en: "Remove its Repositories first."
-  zh: "请先移除其下的资源库。"
 "storagePanel.scanMode.manual":
   en: "Started by you"
   zh: "由你发起"

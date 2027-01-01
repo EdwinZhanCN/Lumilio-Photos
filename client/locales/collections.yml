@@ -65,15 +65,6 @@ _version: 2
 "collections.albumDetails.loadError":
   en: "This album could not be loaded."
   zh: "无法加载此相册。"
-"collections.albumDetails.nameRequired":
-  en: "An album needs a name."
-  zh: "相册需要一个名称。"
-"collections.albumDetails.rename":
-  en: "Album name"
-  zh: "相册名称"
-"collections.albumDetails.renameError":
-  en: "The album could not be renamed."
-  zh: "无法重命名此相册。"
 "collections.albumDetails.shareAction":
   en: "Share"
   zh: "分享"
@@ -278,9 +269,6 @@ _version: 2
 "collections.places.collectionEmptyTitle":
   en: "No named places yet"
   zh: "还没有已命名的地点"
-"collections.places.crash":
-  en: "The map could not be shown. Reload the page to try again."
-  zh: "无法显示地图。请重新加载页面再试。"
 "collections.places.emptySentence":
   en: "Assets with GPS coordinates appear here on the map."
   zh: "带有 GPS 坐标的资源会显示在这张地图上。"

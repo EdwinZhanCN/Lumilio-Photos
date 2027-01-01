@@ -8,6 +8,3 @@ _version: 2
 "rating.unrated":
   en: "Unrated"
   zh: "未评分"
-"rating.updateError":
-  en: "Failed to update rating"
-  zh: "更新评分失败"
