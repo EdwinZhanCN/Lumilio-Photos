@@ -9,9 +9,9 @@
 // when it is not normal, one visible action (web/'s RepositoryRowAction) and
 // the rest in its menu (web/'s RepositoryMenuItems). Remove missing items and
 // Empty trash act on the whole Repository after a confirmation that keeps its
-// error inside. Not here: the native host actions (Reconnect, Authorize,
-// reveal, the pending-approval note), offered by web/ only when a Desktop host
-// serves them; Authorize says so, as web/ does without one.
+// error inside. Adding a Storage Location, opening a Repository in one that is
+// not the default and Reconnect need a folder on the Server's computer: they are here
+// only while its desktop app can ask for one.
 import { computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Count, Icon, IconButton, Link, type BadgeTone, type IconName } from "lumilio-ui";
@@ -28,6 +28,8 @@ import { RemoveRepositoryDialog, RenameRepositoryDialog } from "./RepositoryDial
 import { CandidatesDialog } from "./CandidatesDialog";
 import { RecoveryDialog } from "./RecoveryDialog";
 import { ScanHistoryDialog } from "./ScanHistoryDialog";
+import { NativeTaskDialog } from "./NativeTaskDialog";
+import { canChooseFolders, type NativeRequest } from "./native";
 import { DetailsDialog } from "./DetailsDialog";
 import { ActivityLog } from "./ActivityLog";
 import {
@@ -65,10 +67,11 @@ type Command =
   | "cloudSources"
   | "rename"
   | "remove"
-  | "recovery";
+  | "recovery"
+  | "reconnect";
 
 /** web/'s RepositoryMenuItems: Rename and Remove only when the Server lists them; the destructive entry last. */
-function repositoryMenu(row: RepositoryRow): MenuEntry[] {
+function repositoryMenu(row: RepositoryRow, native: boolean): MenuEntry[] {
   return [
     row.state === "scanning"
       ? { id: "cancelScan", label: t("storagePanel.action.cancelVerification"), icon: "lucide/circle-x" }
@@ -81,6 +84,7 @@ function repositoryMenu(row: RepositoryRow): MenuEntry[] {
     { id: "detectDuplicates", label: t("storagePanel.action.detectDuplicates"), icon: "lucide/copy" },
     { id: "rebuildLocations", label: t("storagePanel.action.rebuild"), icon: "lucide/map-pin" },
     { id: "recovery", label: t("storagePanel.action.recovery"), icon: "lucide/archive" },
+    ...(native && row.actions.includes("reconnect") ? [{ id: "reconnect", label: t("storagePanel.action.reconnect"), icon: "lucide/unplug" as const }] : []),
     ...(row.actions.includes("rename") ? [{ id: "rename", label: t("storagePanel.action.rename"), icon: "lucide/pencil" as const, separatorBefore: true }] : []),
     { id: "cloudSources", label: t("storagePanel.action.cloudSources"), icon: "lucide/cloud", separatorBefore: !row.actions.includes("rename") },
     ...(row.actions.includes("detach") ? [{ id: "remove", label: t("storagePanel.action.remove"), icon: "lucide/trash-2" as const, destructive: true, separatorBefore: true }] : []),
@@ -104,9 +108,10 @@ function LinkButton(props: { label: string; onPress: () => void }) {
   );
 }
 
-/** web/'s RepositoryRowAction: Cancel scan while scanning, Review missing when files are missing, else Scan. */
-function repositoryAction(row: RepositoryRow, scanning: boolean, onCommand: (command: Command, row: RepositoryRow) => void) {
+/** web/'s RepositoryRowAction: Cancel scan while scanning, Reconnect when its folder is gone, Review missing when files are missing, else Scan. */
+function repositoryAction(row: RepositoryRow, scanning: boolean, native: boolean, onCommand: (command: Command, row: RepositoryRow) => void) {
   if (row.state === "scanning") return <Button size="sm" label={t("storagePanel.action.cancelVerification")} onPress={() => onCommand("cancelScan", row)} />;
+  if (native && row.actions.includes("reconnect")) return <Button size="sm" label={t("storagePanel.action.reconnect")} onPress={() => onCommand("reconnect", row)} />;
   if ((row.missingCount ?? 0) > 0) return <LinkButton label={t("storagePanel.action.reviewMissing")} onPress={() => onCommand("reviewMissing", row)} />;
   if (row.actions.includes("verify")) return <Button size="sm" label={storageActionLabel("verify")} pending={scanning} onPress={() => onCommand("scan", row)} />;
   return null;
@@ -143,7 +148,7 @@ const repositoryColumns = (): GroupColumn[] => [
 const repositoryName = (row: RepositoryRow) => (row.role === "primary" ? t("productTerms.primaryRepository") : row.name);
 
 /** web/'s RepositoryRows: the Repositories of one group. */
-function RepositoryRows(props: { rows: RepositoryRow[]; scanning: ReadonlySet<string>; onCommand: (command: Command, row: RepositoryRow) => void }) {
+function RepositoryRows(props: { rows: RepositoryRow[]; scanning: ReadonlySet<string>; native: boolean; onCommand: (command: Command, row: RepositoryRow) => void }) {
   return (
     <Each of={props.rows} key={(row) => row.id}>
       {(row) => (
@@ -153,8 +158,8 @@ function RepositoryRows(props: { rows: RepositoryRow[]; scanning: ReadonlySet<st
           name={repositoryName(row())}
           cells={[<Count value={row().assetCount} zeroMuted />, <Timestamp value={row().lastScanAt} absent={t("storagePanel.lastScan.never")} />]}
           state={stateBadge(row().state)}
-          action={repositoryAction(row(), props.scanning.has(row().id), props.onCommand)}
-          menu={repositoryMenu(row())}
+          action={repositoryAction(row(), props.scanning.has(row().id), props.native, props.onCommand)}
+          menu={repositoryMenu(row(), props.native)}
           menuLabel={t("storagePanel.actionsFor", { name: row().name })}
           onMenuSelect={(id) => props.onCommand(id as Command, row())}
         />
@@ -167,8 +172,10 @@ function RepositoryRows(props: { rows: RepositoryRow[]; scanning: ReadonlySet<st
 function LocationGroup(props: {
   group: StorageLocationGroup;
   scanning: ReadonlySet<string>;
+  native: boolean;
   onCommand: (command: Command, row: RepositoryRow) => void;
   onAddRepository: () => void;
+  onReconnect: () => void;
   onRemove: () => void;
 }) {
   const name = () => locationName(props.group);
@@ -195,10 +202,11 @@ function LocationGroup(props: {
           trigger={<IconButton size="sm" label={t("storagePanel.locationActions", { name: name() })} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
           items={[
             { id: "add", label: t("storagePanel.action.addRepository"), icon: "lucide/folder-plus" },
+            ...(props.native && props.group.actions.includes("reconnect") ? [{ id: "reconnect", label: t("storagePanel.action.reconnectLocation"), icon: "lucide/unplug" as const }] : []),
             // Withheld while it holds Repositories (web/ adds the reason under the entry).
             { id: "remove", label: t("storagePanel.action.removeLocation"), icon: "lucide/trash-2", destructive: true, separatorBefore: true, disabled: !props.group.canRemove },
           ]}
-          onSelect={(id) => (id === "add" ? props.onAddRepository() : props.onRemove())}
+          onSelect={(id) => (id === "add" ? props.onAddRepository() : id === "reconnect" ? props.onReconnect() : props.onRemove())}
         />
       </View>
       <If when={measured()}>
@@ -223,7 +231,7 @@ function LocationGroup(props: {
           </View>
         }
       >
-        <RepositoryRows rows={props.group.repositories} scanning={props.scanning} onCommand={props.onCommand} />
+        <RepositoryRows rows={props.group.repositories} scanning={props.scanning} native={props.native} onCommand={props.onCommand} />
       </If>
     </Group>
   );
@@ -309,7 +317,7 @@ function StorageStatus(props: { view: StorageView | null; failed: boolean }) {
 type AttentionItem = { key: string; danger: boolean; title: string; description: string; action?: { label: string; run: () => void; link?: boolean } };
 
 /** web/'s Attention group: only what needs the person, each row with its one action. */
-function attentionItems(view: StorageView, onCommand: (command: Command, row: RepositoryRow) => void): AttentionItem[] {
+function attentionItems(view: StorageView, onCommand: (command: Command, row: RepositoryRow) => void, onReconnect: ((group: StorageLocationGroup) => void) | null): AttentionItem[] {
   const summary = summarizeStorage(view);
   const out: AttentionItem[] = [];
   for (const group of summary.unreachableLocations)
@@ -318,6 +326,7 @@ function attentionItems(view: StorageView, onCommand: (command: Command, row: Re
       danger: false,
       title: t("storagePanel.attention.locationUnreachable", { name: locationName(group) }),
       description: t("storagePanel.attention.locationUnreachableHint"),
+      action: onReconnect && group.actions.includes("reconnect") ? { label: t("storagePanel.action.reconnect"), run: () => onReconnect(group) } : undefined,
     });
   for (const row of [...summary.offlineRepositories, ...summary.attentionRepositories]) {
     const copy = repositoryAttentionCopy(row.state, repositoryName(row));
@@ -329,7 +338,9 @@ function attentionItems(view: StorageView, onCommand: (command: Command, row: Re
       action:
         row.state === "recovery_required"
           ? { label: t("storagePanel.attention.reviewRecovery"), run: () => onCommand("recovery", row) }
-          : { label: t("storagePanel.action.details"), run: () => onCommand("details", row) },
+          : onReconnect && row.actions.includes("reconnect")
+            ? { label: t("storagePanel.action.reconnect"), run: () => onCommand("reconnect", row) }
+            : { label: t("storagePanel.action.details"), run: () => onCommand("details", row) },
     });
   }
   for (const row of summary.missingRepositories)
@@ -350,6 +361,14 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
   const addingAt = signal<string | undefined>(undefined);
   const removingLocation = signal<StorageLocationGroup | null>(null);
   const openingCandidates = signal(false);
+  // Whether the Server's computer can be asked for a folder, and what for.
+  const native = signal(false);
+  const asking = signal<NativeRequest | null>(null);
+  void canChooseFolders().then(
+    (can) => native.set(can),
+    () => null,
+  );
+  const reconnectLocation = (group: StorageLocationGroup) => asking.set({ kind: "locate_storage_location", storageLocationId: group.id });
   const dialog = signal<{ command: "rename" | "remove" | "recovery" | "history" | "details"; row: RepositoryRow } | null>(null);
   const lifecycleAction = signal<{ kind: "removeMissing" | "emptyTrash"; row: RepositoryRow } | null>(null);
   const lifecycleFailure = signal("");
@@ -426,6 +445,8 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
         return void run(async () => t("storagePanel.detectDuplicatesCompleted", { name: row.name, groups: await detectDuplicates(row.id) }), t("storagePanel.detectDuplicatesFailed"));
       case "rebuildLocations":
         return void run(async () => (await rebuildLocations(row.id), t("manage.repositories.locationRebuildQueued", { name: row.name })), t("manage.repositories.locationRebuildFailed"));
+      case "reconnect":
+        return asking.set({ kind: "locate_repository", repositoryId: row.id });
       case "reviewMissing":
         return props.navigate(`/storage/${row.id}/missing`);
       case "cloudSources":
@@ -455,7 +476,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
     toast(t("assets.lifecycle.actionComplete"), { tone: "success" });
     void refresh();
   }
-  const attention = computed(() => (view() ? attentionItems(view()!, command) : []));
+  const attention = computed(() => (view() ? attentionItems(view()!, command, native() ? reconnectLocation : null) : []));
   const sectionStatus = computed<CollectionStatus>(() => (failed() ? "error" : !view() ? "loading" : view()!.locations.length === 0 && view()!.unlinked.length === 0 ? "empty" : "ready"));
   return (
     <LedgerPage
@@ -469,7 +490,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
                 trigger={<IconButton label={t("storagePanel.moreActions")} icon={<Icon name="lucide/ellipsis" />} onPress={() => undefined} />}
                 items={[
                   { id: "open", label: t("manage.repositories.openExisting"), icon: "lucide/folder-open" },
-                  { id: "authorize", label: t("storagePanel.authorize"), icon: "lucide/folder-check" },
+                  ...(native() ? [{ id: "authorize", label: t("manage.repositories.hostAction.addLocation"), icon: "lucide/folder-check" as const }] : []),
                   { id: "bundle", label: t("storagePanel.action.supportBundle"), icon: "lucide/download", disabled: bundling() },
                   {
                     id: "events",
@@ -483,8 +504,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
                 ]}
                 onSelect={(id) => {
                   if (id === "open") openingCandidates.set(true);
-                  // Authorizing needs a Desktop host to choose the folder (web/'s message without one).
-                  else if (id === "authorize") toast(t("storagePanel.authorizeNativeOnly"), { tone: "neutral" });
+                  else if (id === "authorize") asking.set({ kind: "authorize_storage_location" });
                   else if (id === "bundle") void downloadBundle();
                   else if (id === "events") void maintain(rebuildingEvents, rebuildEvents);
                   else if (id === "people") void maintain(rebuildingPeople, rebuildPeople);
@@ -535,11 +555,13 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
                 <LocationGroup
                   group={group()}
                   scanning={scanning()}
+                  native={native()}
                   onCommand={command}
                   onAddRepository={() => {
                     addingAt.set(group().id);
                     adding.set(true);
                   }}
+                  onReconnect={() => reconnectLocation(group())}
                   onRemove={() => removingLocation.set(group())}
                 />
               )}
@@ -551,7 +573,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
       <If when={sectionStatus() === "ready" && (view()?.unlinked.length ?? 0) > 0}>
         <Section label={t("storagePanel.unlinked.title")} description={t("storagePanel.unlinked.description")}>
           <Group label={t("storagePanel.unlinked.title")} nameLabel={t("storagePanel.column.name")} columns={repositoryColumns()}>
-            <RepositoryRows rows={view()?.unlinked ?? []} scanning={scanning()} onCommand={command} />
+            <RepositoryRows rows={view()?.unlinked ?? []} scanning={scanning()} native={native()} onCommand={command} />
           </Group>
         </Section>
       </If>
@@ -610,8 +632,28 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
             openingCandidates.set(false);
             void refresh();
           }}
+          onChooseFolder={
+            native()
+              ? () => {
+                  openingCandidates.set(false);
+                  asking.set({ kind: "open_repository" });
+                }
+              : undefined
+          }
         />
       ) : null}
+      <If when={asking()}>
+        {(request) => (
+          <NativeTaskDialog
+            request={request()}
+            onClose={() => asking.set(null)}
+            onDone={() => {
+              asking.set(null);
+              void refresh();
+            }}
+          />
+        )}
+      </If>
       {removingLocation() ? (
         <RemoveLocationDialog
           group={removingLocation()!}

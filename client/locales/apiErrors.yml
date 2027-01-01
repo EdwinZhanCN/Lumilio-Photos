@@ -174,11 +174,11 @@ _version: 2
   en: "Review and acknowledge the storage risks before continuing."
   zh: "请先查看并确认存储风险，然后再继续。"
 "apiErrors.storage.hostActionExpired":
-  en: "The Desktop approval expired. Start the action again."
-  zh: "桌面端审批已过期，请重新发起此操作。"
+  en: "The folder request expired. Start it again."
+  zh: "文件夹请求已过期，请重新发起。"
 "apiErrors.storage.hostActionFailed":
-  en: "The Desktop could not complete the storage action."
-  zh: "桌面端未能完成此存储操作。"
+  en: "The folder request could not be completed."
+  zh: "文件夹请求未能完成。"
 "apiErrors.storage.identityMismatch":
   en: "The folder holds a different Repository than the one you chose. Nothing was changed."
   zh: "该文件夹中的资源库与你选择的不同。未做任何更改。"

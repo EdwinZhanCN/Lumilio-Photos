@@ -100,7 +100,10 @@ export function Island(props: { search: IslandSearch; islandRef?: (handle: Agent
 export function IslandSlot(props: { class?: string; children?: JSX.Element }) {
   return (
     <View class={`relative h-9 ${props.class ?? ""}`}>
-      <View style={{ position: "absolute", left: 0, right: 0, top: 0 }}>{props.children}</View>
+      {/* Over a desktop window's title bar, which otherwise moves the window. */}
+      <View desktop={{ windowDrag: false }} style={{ position: "absolute", left: 0, right: 0, top: 0 }}>
+        {props.children}
+      </View>
     </View>
   );
 }

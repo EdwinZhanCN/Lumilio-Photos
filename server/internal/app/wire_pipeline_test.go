@@ -16,6 +16,7 @@ import (
 	"lumilio.dev/server/internal/native/ffmpeg"
 	"lumilio.dev/server/internal/native/hostfs"
 	"lumilio.dev/server/internal/native/proc"
+	"lumilio.dev/server/internal/native/proc/proctest"
 	"lumilio.dev/server/internal/pipeline/ops"
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
@@ -96,16 +97,13 @@ func (fixedClassifier) Classify(wait.Deadline, []float32, string) ([]search.AITa
 func fakePrograms(t *testing.T, exiftoolOut string) (proc.Programs, map[string]string) {
 	t.Helper()
 	dir := t.TempDir()
-	paths := map[string]string{}
+	paths, commands := map[string]string{}, map[string]string{}
 	body := map[string]string{"exiftool": "cat >/dev/null; printf '%s' '" + exiftoolOut + "'", "ffmpeg": "", "ffprobe": ""}
 	for name, b := range body {
-		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n"+b+"\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		paths[name] = p
+		paths[name] = filepath.Join(dir, name)
+		commands[name] = proctest.Script(t, paths[name], "printf '%s\\n' \"$@\" > \"$0.args\"\n"+b)
 	}
-	progs, err := proc.NewPrograms(proc.Commands{Exiftool: paths["exiftool"], FFmpeg: paths["ffmpeg"], FFprobe: paths["ffprobe"]})
+	progs, err := proc.NewPrograms(proc.Commands{Exiftool: commands["exiftool"], FFmpeg: commands["ffmpeg"], FFprobe: commands["ffprobe"]})
 	if err != nil {
 		t.Fatal(err)
 	}

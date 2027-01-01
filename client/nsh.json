@@ -17,6 +17,10 @@
     "minSize": {
       "width": 720,
       "height": 480
+    },
+    "titleBar": {
+      "style": "hidden",
+      "height": 48
     }
   },
   "capabilities": {
@@ -64,6 +68,7 @@
     "clipboard": true,
     "picker": true,
     "application": true,
+    "notifications": true,
     "windows": {
       "kinds": [
         "normal"

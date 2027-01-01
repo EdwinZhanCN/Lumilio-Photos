@@ -24,8 +24,11 @@ import (
 // Config is what a Discovery is made from.
 type Config struct {
 	Lumen config.LumenConfig
-	Clock clock.Clock
-	Log   *slog.Logger
+	// ExternalURL is where an External is served, when the process that
+	// started the server does the mDNS: the SDK then does none.
+	ExternalURL string
+	Clock       clock.Clock
+	Log         *slog.Logger
 }
 
 // Discovery is the Client of a server. When the integration is off it
@@ -34,6 +37,7 @@ type Config struct {
 type Discovery struct {
 	client   *homenative.Client // nil when disabled
 	disabled Disabled
+	external bool // the broker source is an External
 	clock    clock.Clock
 	log      *slog.Logger
 	// meter counts what the nodes finish, for their rates.
@@ -52,12 +56,19 @@ func New(cfg Config) (*Discovery, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	d := &Discovery{disabled: Disabled{Clock: cfg.Clock}, clock: cfg.Clock, log: log, meter: cell.New(lumen.NewMeter(cfg.Clock.Now()))}
+	d := &Discovery{
+		disabled: Disabled{Clock: cfg.Clock}, external: cfg.ExternalURL != "", clock: cfg.Clock, log: log,
+		meter: cell.New(lumen.NewMeter(cfg.Clock.Now())),
+	}
 	if !cfg.Lumen.DiscoveryEnabled {
 		log.Info("lumen ML integration disabled by config; media management runs without external ML")
 		return d, nil
 	}
-	c, err := homenative.NewClient(sdkConfig(cfg.Lumen), sdkLogger(log))
+	sdk := sdkConfig(cfg.Lumen)
+	if d.external {
+		sdk.MDNSEnabled, sdk.BrokerURL = false, cfg.ExternalURL
+	}
+	c, err := homenative.NewClient(sdk, sdkLogger(log))
 	if err != nil {
 		return nil, wrapNew(err)
 	}
@@ -127,7 +138,9 @@ func (d *Discovery) Snapshot() lumen.Snapshot {
 	states := make([]lumen.State, 0, len(statuses))
 	for _, s := range statuses {
 		states = append(states, lumen.State(s.State))
-		snap.Backends = append(snap.Backends, backend(s))
+		b := backend(s)
+		b.Source = d.source(b.Source)
+		snap.Backends = append(snap.Backends, b)
 	}
 	snap.State = lumen.Fold(states)
 	nodes := d.client.Nodes()
@@ -135,6 +148,9 @@ func (d *Discovery) Snapshot() lumen.Snapshot {
 	for _, n := range nodes {
 		out := node(n)
 		out.RatePerMinute = cell.Do(d.meter, func(m **lumen.Meter) *float64 { return (*m).Rate(out.ID, snap.CapturedAt) })
+		for i, s := range out.Sources {
+			out.Sources[i] = d.source(s)
+		}
 		snap.Nodes = append(snap.Nodes, out)
 	}
 	return snap
@@ -153,6 +169,15 @@ func (d *Discovery) finished(task string, model lumen.ModelRef) {
 		(*m).Finished(servers, task, now)
 		return struct{}{}
 	})
+}
+
+// source is the name a source is shown by: nodes that came through an External
+// were found with mDNS, whoever did it.
+func (d *Discovery) source(name string) string {
+	if d.external && name == sourceBroker {
+		return sourceMDNS
+	}
+	return name
 }
 
 func backend(s discovery.ResolverStatus) lumen.Backend {

@@ -12,6 +12,7 @@ import (
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/run"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 )
 
 // epoch has nanoseconds so that the truncation of Tx.Now is visible.
@@ -118,9 +119,5 @@ func newGroup(c clock.Clock) *run.Group { return run.NewGroup(c) }
 // requires of the parent of the catalog.
 func privateDir(t *testing.T) string {
 	t.Helper()
-	dir := t.TempDir()
-	if err := os.Chmod(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	return dir
+	return hostfstest.PrivateDir(t)
 }

@@ -251,12 +251,6 @@ _version: 2
 "storagePanel.audit.time":
   en: "When"
   zh: "时间"
-"storagePanel.authorize":
-  en: "Authorize Storage Location"
-  zh: "授权存储位置"
-"storagePanel.authorizeNativeOnly":
-  en: "Authorizing a Storage Location requires the Lumilio desktop app."
-  zh: "授权存储位置需要使用 Lumilio 桌面应用。"
 "storagePanel.cancelVerificationFailed":
   en: "The scan could not be cancelled."
   zh: "无法取消扫描。"

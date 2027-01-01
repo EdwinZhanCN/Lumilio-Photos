@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/config"
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 )
 
 func cfg(dir, level string) config.LoggingConfig {
@@ -85,10 +86,7 @@ func TestOpenRoutesByLevel(t *testing.T) {
 	if n := strings.Count(console.String(), "\n"); n != 2 {
 		t.Fatalf("console lines = %d", n)
 	}
-	st, _ := os.Stat(filepath.Join(dir, "security.log"))
-	if st.Mode().Perm() != 0o600 {
-		t.Fatalf("security.log mode %v", st.Mode())
-	}
+	hostfstest.CheckMode(t, filepath.Join(dir, "security.log"), 0o600)
 }
 
 func TestErrorLogFollowsLevelFloor(t *testing.T) {
@@ -276,10 +274,7 @@ func TestAudit(t *testing.T) {
 	if len(errs) != 1 || errs[0]["result"] != "error" || errs[0]["error"] != "boom" {
 		t.Fatalf("error.log = %v", errs)
 	}
-	st, _ := os.Stat(filepath.Join(root, "logs", "operations.log"))
-	if st.Mode().Perm() != 0o644 {
-		t.Fatalf("mode %v", st.Mode())
-	}
+	hostfstest.CheckMode(t, filepath.Join(root, "logs", "operations.log"), 0o644)
 	// reopen after Close appends
 	p.ForPath(root).Operation("again")
 	p.Close()

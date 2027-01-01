@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 // Box encrypts and decrypts small application secrets with a scoped key. The
@@ -121,7 +123,7 @@ func LoadOrCreateSecretKey(configuredPath string) (string, error) {
 		return "", fmt.Errorf("persist secret key: %w", err)
 	}
 	// The umask may have narrowed the creation mode; the old server chmods too.
-	if err := f.Chmod(0o600); err != nil {
+	if err := hostfs.ApplyFileMode(keyFile, 0o600); err != nil {
 		_ = f.Close()
 		return "", fmt.Errorf("protect secret key: %w", err)
 	}
@@ -151,7 +153,7 @@ func readExistingSecretKey(keyFile string) (string, error) {
 	if secret == "" {
 		return "", fmt.Errorf("secret key file is empty: %s", keyFile)
 	}
-	if err := os.Chmod(keyFile, 0o600); err != nil {
+	if err := hostfs.ApplyFileMode(keyFile, 0o600); err != nil {
 		return "", fmt.Errorf("protect secret key: %w", err)
 	}
 	return secret, nil

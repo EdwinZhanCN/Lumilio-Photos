@@ -107,11 +107,13 @@ fn plain(request: &Request) -> String {
 fn a_form_goes_as_browsers_send_it() {
     let dir = Dir::new();
     let (url, requests) = serve(OK);
+    // Windows allows no such name on its own disks, but a share can hold one.
+    let quoted = File { name: "海 \"a\".jpg".into(), ..dir.file("a.jpg", b"first") };
     let form = Form {
         url,
         headers: vec![("Authorization".into(), "Bearer t".into())],
         fields: vec![("repository_id".into(), "r1".into())],
-        parts: vec![part(&dir.file("海 \"a\".jpg", b"first"), "single_1", None), part(&dir.file("b.mov", b"0123456789"), "chunk_2_1_3", Some((4, 8)))],
+        parts: vec![part(&quoted, "single_1", None), part(&dir.file("b.mov", b"0123456789"), "chunk_2_1_3", Some((4, 8)))],
     };
     let upload = Upload::default();
     assert_eq!(upload.send(form).unwrap(), Answer { status: 200, body: "{\"ok\":true}".into() });

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -623,7 +624,7 @@ func TestInstallAndRollbackFailures(t *testing.T) {
 		t.Errorf("no marker: %+v", o)
 	}
 	// A kept completed marker: E11 is refused, E10 writes failed.
-	mustWrite(t, r2.live+".pending-restore.json", `{"state":"completed","operation_id":"`+op.ID+`","active_path":"`+r2.live+`"}`)
+	mustWrite(t, r2.live+".pending-restore.json", `{"state":"completed","operation_id":"`+op.ID+`","active_path":`+strconv.Quote(r2.live)+`}`)
 	ops.NewRestorer(r2.clk, nil).RollbackFailed(r2.live, errors.New("boom"))
 	if r2.status() != "completed" {
 		t.Errorf("completed x E11: %q", r2.status())

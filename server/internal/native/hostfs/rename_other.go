@@ -1,6 +1,4 @@
-//go:build !linux && !darwin
-
-// TODO(port): Windows MoveFileEx without MOVEFILE_REPLACE_EXISTING.
+//go:build !linux && !darwin && !windows
 
 package hostfs
 

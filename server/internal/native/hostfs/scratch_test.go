@@ -33,8 +33,8 @@ func TestScratchPath(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if fi.Mode().Perm() != 0o700 {
-			t.Errorf("mode %v", fi.Mode().Perm())
+		if private, err := IsPrivate(filepath.Dir(p)); err != nil || !private || !fi.IsDir() {
+			t.Errorf("private %v, %v", private, err)
 		}
 		if !strings.HasPrefix(filepath.Base(filepath.Dir(p)), "lumilio-scratch-") {
 			t.Errorf("dir %q", filepath.Dir(p))
@@ -163,6 +163,7 @@ func TestScratchBadExt(t *testing.T) {
 func TestScratchZeroUsesTempDir(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("TMPDIR", root)
+	t.Setenv("TMP", root) // the name on Windows
 	err := Scratch{}.With(".x", func(f File) error {
 		if filepath.Dir(filepath.Dir(f.Path())) != root {
 			t.Errorf("under %q", f.Path())

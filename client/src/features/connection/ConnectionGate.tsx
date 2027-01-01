@@ -7,6 +7,7 @@ import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Alert, Button, Field, Spinner, TextLink } from "lumilio-ui";
 import { loadPreferences } from "../../lib/preferences";
+import { WindowStrip } from "../../components/page/WindowStrip";
 import { EntryShell } from "../auth/EntryShell";
 import { user } from "../auth/state";
 import { identify, type Mismatch } from "./identity";
@@ -42,6 +43,9 @@ export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JS
 
   return (
     <View class="flex-1 bg-bg text-fg">
+      <If when={choosing() || trouble() || !connection()}>
+        <WindowStrip />
+      </If>
       <If when={choosing()}>
         <AddressScreen onUse={use} onBack={() => choosing.set(false)} />
       </If>

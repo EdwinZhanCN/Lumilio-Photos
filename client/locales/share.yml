@@ -257,3 +257,6 @@ _version: 2
 "share.public.unavailable.title":
   en: "This link is no longer available."
   zh: "此链接已失效。"
+"share.create.thisComputerOnly":
+  en: "This Server runs inside the app, so the link opens only on this computer."
+  zh: "当前服务器随应用在本机运行，链接只能在这台电脑上打开。"
