@@ -6,6 +6,7 @@ import { identity, nativeAuth, type Routes } from "./nativeAuth";
 
 const LOCAL = "http://localhost:6680";
 const REMOTE = "http://10.0.0.9:6680";
+const INSTANCE = "urn:lumilio:problem:0123456789abcdef0123456789abcdef";
 
 interface Waiting {
   id: string;
@@ -16,10 +17,24 @@ interface Waiting {
   name: string;
   target: string;
 }
-type Status = "pending" | "needs_decision" | "succeeded" | "failed" | "cancelled";
+type Status = "pending" | "running" | "needs_decision" | "succeeded" | "failed" | "cancelled" | "expired";
+
+interface Options {
+  /** What the folder dialog gives; `null`: none. */
+  folder?: string | null;
+  /** Instead of a folder dialog, this error. */
+  broken?: string;
+  outcome?: Status;
+  result?: object;
+  problem?: object;
+  /** How a decision ends; the Server answers a Problem unless the task succeeded. */
+  decided?: { status: Status; result?: object }[];
+  /** How often an approval does not reach the Server. */
+  deaf?: number;
+}
 
 /** The Server's tasks, and the crate that tells the app of them. */
-function tasks(options: { folder?: string | null; outcome?: Status; result?: object; problem?: object } = {}) {
+function tasks(options: Options = {}) {
   const waiting: Waiting[] = [];
   const status = new Map<string, Status>();
   const calls: string[] = [];
@@ -31,6 +46,11 @@ function tasks(options: { folder?: string | null; outcome?: Status; result?: obj
     status.set(id, "pending");
     version++;
     return id;
+  };
+  /** The Server drops an expired task without a new version. */
+  const expire = (id: string) => {
+    status.set(id, "expired");
+    waiting.splice(0, waiting.length, ...waiting.filter((task) => task.id !== id));
   };
   const settle = (id: string, next: Status) => {
     status.set(id, next);
@@ -49,6 +69,7 @@ function tasks(options: { folder?: string | null; outcome?: Status; result?: obj
     ...(status.get(id) === "needs_decision" || status.get(id) === "succeeded" ? { result: options.result ?? { name: "Archive" } } : {}),
     ...(status.get(id) === "failed" ? { problem: options.problem } : {}),
   });
+  const conflict = { status: 409, headers: { "content-type": "application/problem+json" }, body: { type: "about:blank", status: 409, instance: INSTANCE } };
   const idIn = (url: string) => url.split("/native-tasks/")[1].split("/")[0];
   const routes = (origin: string): Routes => ({
     [`GET ${origin}/api/v1/storage/native-capability`]: { body: { available: true } },
@@ -60,14 +81,16 @@ function tasks(options: { folder?: string | null; outcome?: Status; result?: obj
       return { body: dto(add({ kind: String(body.kind), requestId: key })) };
     },
     [`POST ${origin}/api/v1/storage/native-tasks/*/cancel`]: (request) => {
+      if (!["pending", "needs_decision"].includes(status.get(idIn(request.url))!)) return conflict;
       settle(idIn(request.url), "cancelled");
       return { body: dto(idIn(request.url)) };
     },
     [`POST ${origin}/api/v1/storage/native-tasks/*/resolve`]: (request) => {
       bodies.push(JSON.parse(request.body ?? "{}") as Record<string, unknown>);
-      status.set(idIn(request.url), "succeeded");
-      options.result = { name: "Archive" };
-      return { body: dto(idIn(request.url)) };
+      const next = options.decided?.shift() ?? { status: "succeeded", result: { name: "Archive" } };
+      status.set(idIn(request.url), next.status);
+      options.result = next.result;
+      return next.status === "succeeded" ? { body: dto(idIn(request.url)) } : conflict;
     },
     [`GET ${origin}/api/v1/storage/native-tasks/*`]: (request) => ({ body: dto(idIn(request.url)) }),
   });
@@ -78,10 +101,15 @@ function tasks(options: { folder?: string | null; outcome?: Status; result?: obj
     },
     "Folders.choose": async (title: string) => {
       calls.push(`choose: ${title}`);
+      if (options.broken) throw new Error(options.broken);
       return options.folder === undefined ? "/Volumes/Archive" : options.folder;
     },
     "Folders.approve": async (id: string, nonce: string, folder: string) => {
       calls.push(`approve ${id} with ${nonce}: ${folder}`);
+      if (options.deaf) {
+        options.deaf--;
+        throw new Error("connection reset");
+      }
       settle(id, options.outcome ?? "succeeded");
       return options.outcome ?? "succeeded";
     },
@@ -90,7 +118,7 @@ function tasks(options: { folder?: string | null; outcome?: Status; result?: obj
       settle(id, "cancelled");
     },
   };
-  const side = { add, settle, calls, bodies, routes, folders, watched: false };
+  const side = { add, settle, expire, calls, bodies, routes, folders, watched: false };
   return side;
 }
 
@@ -185,8 +213,11 @@ test("reconnecting names the Storage Location that moved", async () => {
   expect(side.bodies).toEqual([{ kind: "locate_storage_location", storage_location_id: "loc-x" }]);
 });
 
-test("a Repository outside the Default Storage Location is opened from any folder", async () => {
-  const side = tasks({ outcome: "failed", problem: { type: "https://lumilio.org/problems/storage/host-action-failed", instance: "urn:lumilio:problem:x", retryable: true } });
+test("opening a Repository elsewhere says what its folder needs when it fails", async () => {
+  const side = tasks({
+    outcome: "failed",
+    problem: { type: "https://lumilio.org/problems/storage/host-action-failed", instance: INSTANCE, retryable: true },
+  });
   const app = await openDesktop(side);
   if (!app) return;
   await storage(app);
@@ -195,7 +226,7 @@ test("a Repository outside the Default Storage Location is opened from any folde
   await app.press("label:Choose another folder…");
   await app.waitFor("text:The folder request could not be completed.");
   expect(app.texts()).toContain("If the Repository is not directly inside a Storage Location, add the folder around it first.");
-  await app.press("role:dialog >> label:Close");
+  await app.press("role:dialog >> label:Close >> nth=1");
   await app.waitUntil(() => app.count("role:dialog") === 0);
 });
 
@@ -232,6 +263,43 @@ test("a request taken back is not asked about any more", async () => {
   expect(side.calls).toEqual([]);
 });
 
+test("a request that expires leaves the screen", async () => {
+  const side = tasks();
+  const app = await openDesktop(side);
+  if (!app) return;
+  const id = side.add({ kind: "open_repository", requestId: "of a browser" });
+  await app.waitFor("text:Ann wants to open an existing Repository on this computer.");
+  side.expire(id);
+  await app.waitUntil(() => app.count("role:dialog") === 0);
+});
+
+test("a folder the Server did not hear of is asked for again", async () => {
+  const side = tasks({ deaf: 1 });
+  const app = await openDesktop(side);
+  if (!app) return;
+  side.add({ kind: "authorize_storage_location", requestId: "of a browser" });
+  await app.waitFor("label:Choose Folder…");
+  await app.press("label:Choose Folder…");
+  await app.waitUntil(() => side.calls.length === 2);
+  await app.waitFor("label:Choose Folder…");
+  await app.press("label:Choose Folder…");
+  await app.waitUntil(() => side.calls.length === 4 && app.count("role:dialog") === 0);
+});
+
+test("a folder dialog that cannot open says why, and the request is taken back", async () => {
+  const side = tasks({ broken: "no file chooser" });
+  const app = await openDesktop(side);
+  if (!app) return;
+  await storage(app);
+  await app.press("label:More storage actions");
+  await app.press("label:Add Storage Location");
+  await app.waitFor("text:no file chooser");
+  expect(app.texts()).toContain("No folder could be chosen");
+  expect(side.calls.at(-1)).toBe("decline t-1");
+  await app.press("role:dialog >> label:Close >> nth=1");
+  await app.waitUntil(() => app.count("role:dialog") === 0);
+});
+
 test("with another computer's Server the app has no folders to offer", async () => {
   const side = tasks();
   const app = await openDesktop(side, REMOTE);
@@ -244,7 +312,7 @@ test("with another computer's Server the app has no folders to offer", async () 
 });
 
 test("a browser sends the request, waits, and decides what the folder puts up", async () => {
-  const side = tasks({ result: { conflict: { type: "storage_risk", risk_warnings: ["removable_storage"], allowed_resolutions: ["confirm_risk"] } } });
+  const side = tasks({ result: RISK });
   const app = await openWeb(side.routes("*"));
   await storage(app);
   await app.press("label:More storage actions");
@@ -259,6 +327,56 @@ test("a browser sends the request, waits, and decides what the folder puts up", 
   await app.press("label:Confirm and continue");
   await app.waitFor("text:The Storage Location Archive was added.");
   expect(side.bodies[1]).toEqual({ resolution: "confirm_risk", acknowledged_risks: ["removable_storage"] });
+});
+
+const RISK = { conflict: { type: "storage_risk", risk_warnings: ["removable_storage"], allowed_resolutions: ["confirm_risk"] } };
+const IDENTITY = { conflict: { type: "repository_identity", allowed_resolutions: ["update_location", "add_separate"] } };
+
+/** A browser whose request is stopped at the risk of its folder. */
+async function atTheRisk(side: ReturnType<typeof tasks>) {
+  const app = await openWeb(side.routes("*"));
+  await storage(app);
+  await app.press("label:More storage actions");
+  await app.press("label:Add Storage Location");
+  await app.press("label:Send Request");
+  await app.waitFor("text:Agree in the desktop app on the computer that runs Lumilio, then choose the folder there.");
+  side.settle("t-1", "needs_decision");
+  await app.waitFor("role:dialog >> role:checkbox");
+  await app.press("role:dialog >> role:checkbox");
+  return app;
+}
+
+test("a moved disk is two questions: its risk, then whose it is", async () => {
+  const side = tasks({ result: RISK, decided: [{ status: "needs_decision", result: IDENTITY }] });
+  const app = await atTheRisk(side);
+  await app.press("label:Confirm and continue");
+  await app.waitFor("text:This identity is already registered");
+  // What was ticked for the risk says nothing about a copy.
+  expect(String(app.accessibility("role:dialog >> role:checkbox")?.checked)).toBe("false");
+  await app.press("label:Use as moved original");
+  await app.waitFor("text:The Storage Location Archive was added.");
+  expect(side.bodies.at(-1)).toEqual({ resolution: "update_location" });
+});
+
+test("a decision whose folder then fails ends the request", async () => {
+  const side = tasks({
+    result: RISK,
+    decided: [{ status: "failed" }],
+    problem: { type: "https://lumilio.org/problems/storage/host-action-failed", instance: INSTANCE, retryable: true },
+  });
+  const app = await atTheRisk(side);
+  await app.press("label:Confirm and continue");
+  await app.waitFor("text:The folder request could not be completed.");
+  expect(app.count("label:Confirm and continue")).toBe(0);
+  await app.press("role:dialog >> label:Close >> nth=1");
+  await app.waitUntil(() => app.count("role:dialog") === 0);
+});
+
+test("a question nobody answers in time says it expired", async () => {
+  const side = tasks({ result: RISK });
+  const app = await atTheRisk(side);
+  side.expire("t-1");
+  await app.waitFor("text:The request expired before a folder was chosen. Nothing was changed.");
 });
 
 test("closing the dialog takes a browser's request back", async () => {

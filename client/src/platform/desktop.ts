@@ -27,15 +27,16 @@ export type { FolderTask };
 /** Between two looks that found nothing new. The Server holds such an answer for much longer itself. */
 const LOOK_AGAIN_MS = 250;
 
-/** Tells `changed` the tasks that wait for a folder on this computer, now and whenever they change; resolves when its Server no longer runs. */
-export async function watchFolderTasks(changed: (tasks: FolderTask[]) => void): Promise<void> {
+/** Tells `heard` the tasks that wait for a folder on this computer, now, whenever they change and now and then; resolves when its Server no longer runs. */
+export async function watchFolderTasks(heard: (tasks: FolderTask[]) => void): Promise<void> {
   const { Folders } = await import("lumilio-desktop");
   let seen: number | undefined;
   for (;;) {
     const found = await Folders.waiting(seen);
     if (!found) return;
+    // Also under a version seen before: a task that expired is gone from it.
+    heard(found.tasks);
     if (found.version === seen) await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
-    else changed(found.tasks);
     seen = found.version;
   }
 }

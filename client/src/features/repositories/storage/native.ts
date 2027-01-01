@@ -1,6 +1,7 @@
 // The native tasks of the Storage page: an administrator asks for a folder on
 // the computer that runs the Server, and the person there chooses it. No path
 // is ever in a request from here or in an answer to it.
+import { untracked } from "nsh";
 import type { components } from "lumilio-api";
 import { connection } from "../../connection";
 import { api } from "../../../lib/session";
@@ -18,7 +19,7 @@ export interface NativeRequest {
 }
 
 /** Whether this window is the desktop app of the computer that runs the Server. */
-export const atTheServer = () => desktop && connection()?.local === true;
+export const atTheServer = () => desktop && untracked(connection)?.local === true;
 
 /** Whether someone can choose a folder for the Server. Never from a desktop app that uses another computer's. */
 export async function canChooseFolders(): Promise<boolean> {
@@ -27,12 +28,14 @@ export async function canChooseFolders(): Promise<boolean> {
   return data?.available === true;
 }
 
+/** A key for one request: sent again under it, a request whose answer was lost is still that one. */
+export const requestKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+
 /** Asks for a folder. At the Server's computer the folder dialog opens at once; from elsewhere the person there is asked first. */
-export async function requestFolder(request: NativeRequest, name = ""): Promise<NativeTask> {
-  const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
-  if (atTheServer()) noteOwnRequest(id);
+export async function requestFolder(key: string, request: NativeRequest, name = ""): Promise<NativeTask> {
+  if (atTheServer()) noteOwnRequest(key);
   const { data, error } = await api.POST("/api/v1/storage/native-tasks", {
-    params: { header: { "Idempotency-Key": id } },
+    params: { header: { "Idempotency-Key": key } },
     body: { kind: request.kind, name: name || undefined, storage_location_id: request.storageLocationId, repository_id: request.repositoryId },
   });
   if (!data) throw error ?? new Error("native task failed");

@@ -7,11 +7,13 @@ import { approveFolderTask, chooseFolder, declineFolderTask, takeOwnRequest, wat
 
 /** The request someone at this computer has to answer; `null` when there is none. */
 export const asked = signal<FolderTask | null>(null);
+/** Why the last folder dialog could not be used; `null` once that is read. */
+export const unusable = signal<string | null>(null);
 
 let waiting: FolderTask[] = [];
 /** Whether a folder dialog, or what follows it, is under way. */
 let choosing = false;
-/** Answered here; the Server's next list may still have them. */
+/** Answered here; a list the Server sent before it heard may still have them. */
 const answered = new Set<string>();
 
 /** Watches the requests until the Server ends. `show` brings the window to the front. */
@@ -27,7 +29,7 @@ function next(show: () => void) {
   // One that was cancelled or has expired needs no answer any more.
   const current = asked();
   if (current && waiting.some(({ id }) => id === current.id)) return;
-  asked.set(null);
+  if (current) asked.set(null);
   const task = waiting.find(({ id }) => !answered.has(id));
   if (!task) return;
   if (takeOwnRequest(task.requestId)) return void pick(task, show);
@@ -38,43 +40,57 @@ function next(show: () => void) {
 /** Asks for the folder and gives it to the Server; choosing none declines. */
 async function pick(task: FolderTask, show: () => void) {
   choosing = true;
-  answered.add(task.id);
-  const failed = (error: unknown) => console.warn(String(error));
-  const folder = await chooseFolder(dialogTitle(task.kind), t("folderRequests.choose")).catch((error: unknown) => (failed(error), null));
-  // Whoever asked reads on the Storage page what became of the request.
-  await (folder === null ? declineFolderTask(task) : approveFolderTask(task, folder)).catch(failed);
+  const [title, button] = dialogWords(task.kind);
+  const folder = await chooseFolder(title, button).catch((error: unknown) => {
+    unusable.set(error instanceof Error ? error.message : String(error));
+    show();
+    return null;
+  });
+  await answer(task, () => (folder === null ? declineFolderTask(task) : approveFolderTask(task, folder)));
   choosing = false;
   next(show);
 }
 
-/** Agrees to the request shown: the folder dialog follows. */
-export function agree(show: () => void) {
-  const task = asked();
-  if (!task) return;
+/** Gives an answer. Whoever asked reads on the Storage page what became of the request. */
+async function answer(task: FolderTask, give: () => Promise<void>) {
+  answered.add(task.id);
+  try {
+    await give();
+  } catch (error) {
+    // If the Server did not hear it, its next list still has the request, and
+    // it is asked about again.
+    console.info(String(error));
+    answered.delete(task.id);
+    waiting = waiting.filter(({ id }) => id !== task.id);
+  }
+}
+
+/** Agrees to `task`, if it is still the one shown: the folder dialog follows. */
+export function agree(task: FolderTask, show: () => void) {
+  if (asked()?.id !== task.id) return;
   asked.set(null);
   void pick(task, show);
 }
 
-/** Declines the request shown. */
-export function decline(show: () => void) {
-  const task = asked();
-  if (!task) return;
-  answered.add(task.id);
+/** Declines `task`, if it is still the one shown. */
+export function decline(task: FolderTask, show: () => void) {
+  if (asked()?.id !== task.id) return;
   asked.set(null);
-  void declineFolderTask(task).catch((error: unknown) => console.warn(String(error)));
+  void answer(task, () => declineFolderTask(task));
   next(show);
 }
 
-function dialogTitle(kind: string): string {
+/** The folder dialog's title and its button; macOS shows only the button. */
+function dialogWords(kind: string): [title: string, button: string] {
   switch (kind) {
     case "authorize_storage_location":
-      return t("folderRequests.title.addLocation");
+      return [t("folderRequests.title.addLocation"), t("manage.repositories.hostAction.addLocation")];
     case "locate_storage_location":
-      return t("folderRequests.title.locateLocation");
+      return [t("folderRequests.title.locateLocation"), t("storagePanel.action.reconnect")];
     case "locate_repository":
-      return t("folderRequests.title.locateRepository");
+      return [t("folderRequests.title.locateRepository"), t("storagePanel.action.reconnect")];
     default:
-      return t("folderRequests.title.openRepository");
+      return [t("folderRequests.title.openRepository"), t("common.open")];
   }
 }
 

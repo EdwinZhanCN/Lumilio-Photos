@@ -1,7 +1,7 @@
 //! What the desktop app does natively: runs the `lumilio-server` packaged
 //! beside its own executable, and picks the folders it is asked for.
 use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
-use server_process::{Config, Host, HostError, Server};
+use server_process::{Config, Host, Server};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -114,10 +114,9 @@ impl Folders {
         while let Some(host) = blocking(running).await.map_err(text)? {
             match blocking(move || host.tasks(seen.map(|version| version as u64))).await.map_err(text)? {
                 Ok(Some(found)) => return Ok(Some(FolderTasks { version: found.version as f64, tasks: found.tasks.into_iter().map(task).collect() })),
-                // It is stopping, or does not answer: whether it still runs
+                // It is stopping, or cannot answer now: whether it still runs
                 // decides.
-                Ok(None) | Err(HostError::Failed(_)) => timer(AGAIN).await,
-                Err(refused) => return Err(text(refused)),
+                Ok(None) | Err(_) => timer(AGAIN).await,
             }
         }
         Ok(None)

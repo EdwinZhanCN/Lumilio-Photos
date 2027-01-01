@@ -10,7 +10,7 @@
  *
  * {@link asked} is the request on screen. The Server keeps the requests and
  * says what became of them; here is only the queue, one folder dialog at a
- * time.
+ * time. {@link unusable} is why a dialog could not be used.
  *
  * ## Flows
  *
@@ -36,6 +36,6 @@
  */
 import type { approveFolderTask, chooseFolder, declineFolderTask, takeOwnRequest, watchFolderTasks } from "../../platform/desktop";
 import type { FolderRequests } from "./FolderRequests";
-import type { asked, watchRequests } from "./requests";
+import type { asked, unusable, watchRequests } from "./requests";
 
 export {};

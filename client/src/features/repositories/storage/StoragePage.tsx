@@ -9,8 +9,8 @@
 // when it is not normal, one visible action (web/'s RepositoryRowAction) and
 // the rest in its menu (web/'s RepositoryMenuItems). Remove missing items and
 // Empty trash act on the whole Repository after a confirmation that keeps its
-// error inside. Adding a Storage Location, opening a Repository from any
-// folder and Reconnect need a folder on the Server's computer: they are here
+// error inside. Adding a Storage Location, opening a Repository in one that is
+// not the default and Reconnect need a folder on the Server's computer: they are here
 // only while its desktop app can ask for one.
 import { computed, resource, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";

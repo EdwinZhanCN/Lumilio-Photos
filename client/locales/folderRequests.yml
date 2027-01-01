@@ -17,9 +17,6 @@ _version: 2
 "folderRequests.asks.openRepository":
   en: "%{actor} wants to open an existing Repository on this computer."
   zh: "%{actor} 想打开这台电脑上的一个现有资源库。"
-"folderRequests.choose":
-  en: "Choose"
-  zh: "选择"
 "folderRequests.decline":
   en: "Decline"
   zh: "拒绝"
@@ -44,3 +41,6 @@ _version: 2
 "folderRequests.unknownActor":
   en: "An administrator"
   zh: "一位管理员"
+"folderRequests.unusable":
+  en: "No folder could be chosen"
+  zh: "无法选择文件夹"

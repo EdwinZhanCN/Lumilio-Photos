@@ -10,7 +10,7 @@ this computer's own Server.
 
 [asked](./requests.ts) is the request on screen. The Server keeps the requests and
 says what became of them; here is only the queue, one folder dialog at a
-time.
+time. [unusable](./requests.ts) is why a dialog could not be used.
 
 ## Flows
 
