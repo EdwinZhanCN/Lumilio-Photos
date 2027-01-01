@@ -1,18 +1,19 @@
 //! What the desktop app does natively: runs the `lumilio-server` packaged
-//! beside its own executable.
-use nsh_core::prelude::*;
-use server_process::{Config, Server};
+//! beside its own executable, and picks the folders it is asked for.
+use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
+use server_process::{Config, Host, HostError, Server};
 use std::{
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
+    time::Duration,
 };
 
 #[native_module("lumilio-desktop")]
 fn native(registry: &mut Registry) {
-    registry.module::<LocalServer>();
+    registry.module::<LocalServer>().module::<Folders>();
 }
 
 /// The process's one server. Whoever starts or stops it holds the lock.
@@ -65,6 +66,101 @@ impl LocalServer {
         .await
         .map_err(|error| error.to_string())
     }
+}
+
+/// Before the server is asked again after it gave no answer.
+const AGAIN: Duration = Duration::from_secs(2);
+
+/// Someone asks this computer's server for a folder on this computer.
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct FolderTask {
+    /// Names it.
+    pub id: String,
+    /// The key its requester made it under.
+    pub request_id: String,
+    /// Goes back with the folder: the answer is to what was shown.
+    pub nonce: String,
+    /// `authorize_storage_location`, `open_repository`,
+    /// `locate_storage_location` or `locate_repository`.
+    pub kind: String,
+    /// Who asks; empty when the account is gone.
+    pub actor: String,
+    /// What the requester calls the new Storage Location; empty when nothing.
+    pub name: String,
+    /// The Storage Location or Repository to find again; empty for the others.
+    pub target: String,
+}
+
+/// The tasks that wait for a folder.
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct FolderTasks {
+    /// Changes whenever the tasks do.
+    pub version: f64,
+    /// The oldest first.
+    pub tasks: Vec<FolderTask>,
+}
+
+/// The folders this computer's server is asked for. The key to the server's
+/// side of it stays in here.
+#[module]
+pub struct Folders;
+
+#[module]
+impl Folders {
+    /// The tasks that wait for a folder, oldest first. At once without `seen`;
+    /// with the version they were last read at, once they have changed, or the
+    /// same again after a while. None when the server no longer runs.
+    pub async fn waiting(seen: Option<f64>) -> Result<Option<FolderTasks>, String> {
+        while let Some(host) = blocking(running).await.map_err(text)? {
+            match blocking(move || host.tasks(seen.map(|version| version as u64))).await.map_err(text)? {
+                Ok(Some(found)) => return Ok(Some(FolderTasks { version: found.version as f64, tasks: found.tasks.into_iter().map(task).collect() })),
+                // It is stopping, or does not answer: whether it still runs
+                // decides.
+                Ok(None) | Err(HostError::Failed(_)) => timer(AGAIN).await,
+                Err(refused) => return Err(text(refused)),
+            }
+        }
+        Ok(None)
+    }
+
+    /// Asks for one folder, in a dialog called `title` whose button says
+    /// `button`. None when the user chooses none.
+    pub async fn choose(title: String, button: String) -> Result<Option<String>, String> {
+        let Some(path) = pick_paths(OpenDialog::folders().title(title).button_label(button)).await?.and_then(|paths| paths.into_iter().next()) else {
+            return Ok(None);
+        };
+        path.into_os_string().into_string().map(Some).map_err(|path| format!("{}: not a name the server can read", path.display()))
+    }
+
+    /// Gives the server the folder picked for a task; resolves with how the
+    /// task stands then.
+    pub async fn approve(id: String, nonce: String, folder: String) -> Result<String, String> {
+        blocking(move || host()?.approve(&id, &nonce, &folder).map_err(text)).await.map_err(text)?
+    }
+
+    /// Tells the server that nobody picks a folder for a task.
+    pub async fn decline(id: String) -> Result<(), String> {
+        blocking(move || host()?.decline(&id).map_err(text)).await.map_err(text)?
+    }
+}
+
+fn running() -> Option<Host> {
+    let mut slot = server();
+    let server = slot.as_mut()?;
+    server.is_running().then(|| server.host())
+}
+
+fn host() -> Result<Host, String> {
+    running().ok_or_else(|| "this computer's server does not run".into())
+}
+
+fn task(task: server_process::FolderTask) -> FolderTask {
+    let server_process::FolderTask { id, request_id, nonce, kind, actor, name, target } = task;
+    FolderTask { id, request_id, nonce, kind, actor, name, target }
+}
+
+fn text(error: impl std::fmt::Display) -> String {
+    error.to_string()
 }
 
 /// The released app's id, the last part of its data directory.

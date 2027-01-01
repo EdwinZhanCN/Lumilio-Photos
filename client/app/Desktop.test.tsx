@@ -36,7 +36,7 @@ async function openDesktop(start: () => Promise<number>, served: Routes, options
       height: 800,
       network: auth.network,
       storage: options.server ? { "pref:server": JSON.stringify(options.server) } : {},
-      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true }, "lumilio-auth": { ...auth.module, ...options.auth } },
+      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true, "Folders.waiting": async () => null }, "lumilio-auth": { ...auth.module, ...options.auth } },
     });
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
@@ -255,7 +255,7 @@ test("a sign-in the system does not let the app keep says so", async () => {
       platform: "macos",
       network: auth.network,
       modules: {
-        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true },
+        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true, "Folders.waiting": async () => null },
         "lumilio-auth": { ...auth.module, "Auth.send": async () => ({ status: 0, headers: {}, body: "", unkept: "User canceled the operation." }) },
       },
     });

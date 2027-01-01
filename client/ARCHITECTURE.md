@@ -191,6 +191,14 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **Closing the window hides it.** The server keeps running and the tray icon
   brings the window back. The tray's Quit, the quit key, logging out and
   shutting down all stop the server first, then end the app.
+- **Folders on this computer are chosen here, and the app alone hands them
+  over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
+  hears of it over the Server's host interface (`/internal/v1`), whose token it
+  makes at every start, gives on standard input and keeps to itself.
+  `src/features/folder-requests` opens the system's dialog: at once for a
+  request its own window made, known by the key it gave it, and after a question
+  for any other. The path never passes through the API. With another Server there
+  is none of this.
 - **Another Server** (an address the user types) is kept on the device and
   takes effect by restarting the app.
 - **The refresh cookie never enters the app's code.** Every request under

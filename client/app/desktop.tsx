@@ -1,12 +1,12 @@
 // The desktop app around the app: one window that hides when closed, and one
 // way out that stops this computer's Server first. On macOS the Dock brings
 // the window back and quits; elsewhere a tray icon does.
-import { cleanup, effect, platform } from "nsh";
+import { cleanup, effect, platform, signal } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
 import { Application, Tray, Window } from "nsh/desktop";
 import trayIcon from "../assets/desktop/tray.svg";
-import { ConnectionGate } from "../src/features/connection";
+import { connection, ConnectionGate } from "../src/features/connection";
 import { stopLocalServer } from "../src/platform/desktop";
 
 const show = () => Window.get("main")?.focus();
@@ -42,9 +42,21 @@ export function DesktopApp(props: { app: (props: { signedOutFooter: () => JSX.El
     cleanup(() => Tray.set(null));
   }
 
+  // Folders on this computer are its own Server's: nothing of it with another.
+  const requests = signal<typeof import("../src/features/folder-requests") | null>(null);
+  effect(() => {
+    if (connection()?.local) void import("../src/features/folder-requests").then((m) => requests.set(m));
+  });
+
   return (
     <Window id="main" title={t("app.name")} restoreBounds closeOnPress={false} onClosePress={() => Window.get("main")?.hide()}>
       <ConnectionGate app={props.app} restart={restart} />
+      <If when={requests()}>
+        {(mod) => {
+          const { FolderRequests } = mod();
+          return <FolderRequests show={show} />;
+        }}
+      </If>
     </Window>
   );
 }

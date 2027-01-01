@@ -1,0 +1,46 @@
+_version: 2
+"folderRequests.agree":
+  en: "Choose Folder…"
+  zh: "选择文件夹…"
+"folderRequests.asks.addLocation":
+  en: "%{actor} wants to add a Storage Location on this computer."
+  zh: "%{actor} 想在这台电脑上添加一个存储位置。"
+"folderRequests.asks.addNamedLocation":
+  en: "%{actor} wants to add the Storage Location %{name} on this computer."
+  zh: "%{actor} 想在这台电脑上添加存储位置 %{name}。"
+"folderRequests.asks.locateLocation":
+  en: "%{actor} wants to reconnect the Storage Location %{name} to a folder on this computer."
+  zh: "%{actor} 想把存储位置 %{name} 重新连接到这台电脑上的文件夹。"
+"folderRequests.asks.locateRepository":
+  en: "%{actor} wants to reconnect the Repository %{name} to a folder on this computer."
+  zh: "%{actor} 想把资源库 %{name} 重新连接到这台电脑上的文件夹。"
+"folderRequests.asks.openRepository":
+  en: "%{actor} wants to open an existing Repository on this computer."
+  zh: "%{actor} 想打开这台电脑上的一个现有资源库。"
+"folderRequests.choose":
+  en: "Choose"
+  zh: "选择"
+"folderRequests.decline":
+  en: "Decline"
+  zh: "拒绝"
+"folderRequests.hint":
+  en: "It did not come from this window. If you agree, you choose the folder. Declining changes nothing."
+  zh: "这个请求不是从本窗口发出的。同意后，由你选择文件夹；拒绝则不做任何更改。"
+"folderRequests.title":
+  en: "Choose a folder for this request?"
+  zh: "要为这个请求选择文件夹吗？"
+"folderRequests.title.addLocation":
+  en: "Choose a folder for the new Storage Location"
+  zh: "为新的存储位置选择文件夹"
+"folderRequests.title.locateLocation":
+  en: "Choose where the Storage Location is now"
+  zh: "选择该存储位置现在所在的文件夹"
+"folderRequests.title.locateRepository":
+  en: "Choose where the Repository is now"
+  zh: "选择该资源库现在所在的文件夹"
+"folderRequests.title.openRepository":
+  en: "Choose the Repository's folder"
+  zh: "选择资源库的文件夹"
+"folderRequests.unknownActor":
+  en: "An administrator"
+  zh: "一位管理员"
