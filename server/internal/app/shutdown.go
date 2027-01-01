@@ -29,8 +29,19 @@ func (g *Gen) shutdown() error {
 		return nil
 	}
 	if g.transport != nil {
-		if err := g.transport.Shutdown(wait.Shutdown.Start(g.Clock)); err != nil {
+		draining := wait.Shutdown.Start(g.Clock)
+		if g.frontStop != nil {
+			g.frontStop.Cancel()
+		}
+		if err := g.transport.Shutdown(draining); err != nil {
 			g.Log.Warn("HTTP transport did not drain within the shutdown budget", "err", err)
+		}
+		if g.frontStop != nil {
+			for _, f := range g.fronts {
+				if err := f.ended.Wait(draining); err != nil {
+					g.Log.Warn("a front did not end within the shutdown budget", "front", f.name, "err", err)
+				}
+			}
 		}
 	}
 

@@ -92,6 +92,7 @@ func TestUpdateRoundTripAndStamp(t *testing.T) {
 		Backup:       &settings.BackupPatch{Enabled: ptr(false), IntervalHours: ptr(int32(48)), KeepLast: ptr(int32(3))},
 		LLM:          &settings.LLMPatch{Provider: ptr("Ollama"), ModelName: ptr(" llama "), BaseURL: ptr(" http://127.0.0.1:9 ")},
 		Registration: &settings.RegistrationPatch{Open: ptr(true)},
+		Tailscale:    &settings.TailscalePatch{Enabled: ptr(true)},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -101,12 +102,15 @@ func TestUpdateRoundTripAndStamp(t *testing.T) {
 		t.Errorf("read back\n%+v\nwant\n%+v", got.Settings, up.Settings)
 	}
 	s := got.Settings
-	if !s.ML.OCREnabled || s.ML.VideoMaxFrames != 12 || s.Backup != (settings.Backup{IntervalHours: 48, KeepLast: 3}) || !s.Registration.Open ||
+	if !s.ML.OCREnabled || s.ML.VideoMaxFrames != 12 || s.Backup != (settings.Backup{IntervalHours: 48, KeepLast: 3}) || !s.Registration.Open || !s.Tailscale.Enabled ||
 		s.LLM.Provider != "ollama" || s.LLM.ModelName != "llama" || s.LLM.BaseURL != "http://127.0.0.1:9" {
 		t.Errorf("%+v", s)
 	}
 	if !s.UpdatedAt.Equal(w.now) || s.UpdatedBy == nil || *s.UpdatedBy != w.admin {
 		t.Errorf("stamp: %v %v", s.UpdatedAt, s.UpdatedBy)
+	}
+	if on, err := catalogtest.Read(t, w.d, st.TailscaleEnabled()); err != nil || !on {
+		t.Errorf("the switch alone: %t %v", on, err)
 	}
 	// An empty patch is still a write: the stamp moves, nothing else.
 	w.d.SetNow(w.now.Add(time.Hour))

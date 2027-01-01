@@ -1,7 +1,7 @@
 // Settings, Server (mirrors web/src/features/settings/flows/server/), a
 // LedgerPage of Sections: the unencrypted-connection warning, the health check
 // interval (this app's preference; the sidebar's status line polls with it),
-// reverse geocoding (a draft saved to the Server's settings), backups, and the
+// the Server on a tailnet, reverse geocoding (a draft saved to the Server's settings), backups, and the
 // Server's runtime configuration (read only; changed in TOML).
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
@@ -15,6 +15,7 @@ import { DEFAULT_HEALTH_CHECK_MS, healthCheckIntervalMs, setHealthCheckInterval 
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { BackupSection } from "./BackupSection";
+import { TailscaleSection } from "./TailscaleSection";
 
 type Runtime = components["schemas"]["RuntimeInfoDTO"];
 type Capabilities = { current_origin?: string; passkey_available?: boolean; insecure_transport?: boolean };
@@ -265,6 +266,7 @@ export function ServerSection() {
           />
         </Group>
       </Section>
+      <TailscaleSection currentOrigin={capabilities()?.current_origin} />
       <GeocodingSection />
       <BackupSection />
       <Section label={t("settings.serverSettings.runtimeInfoTitle")} description={t("settings.serverSettings.runtimeInfoDescription")}>

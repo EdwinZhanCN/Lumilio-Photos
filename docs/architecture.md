@@ -11,11 +11,14 @@ repeat them.
   web`) and embedded into `lumilio-server` (`server/internal/webui`, go:embed).
   The root `Dockerfile` builds both and a Debian runtime with FFmpeg, ExifTool,
   libvips and libraw. Releases publish it for linux/amd64 and linux/arm64.
-- **Plain HTTP, host network.** The server's listener serves HTTP only, on
+- **Plain HTTP, host network.** The manifest's listener serves HTTP only, on
   `:6680`. `deploy/compose/compose.yml` runs the image on the host network
   (mDNS discovery of Lumi nodes needs it): LAN HTTP by default, a local Lumi
   node with `--profile ml`, and HTTPS at a domain with `--profile caddy`, where
   Caddy owns ports 80 and 443 and the server listens on loopback only.
+- **Tailscale.** Any of them can also be reached at `https://….ts.net` from the
+  administrator's own tailnet, without a domain, a proxy or an open port: the
+  server runs a Tailscale node in its process once Settings turns it on.
 - **Versions.** `YY.TRAIN.PATCH[-beta.N|-rc.N]`; one tag on `main` builds the
   image and publishes a GitHub Release whose server bundle pins it by digest.
 
@@ -67,7 +70,8 @@ internal/statefs     files of the state directory other than catalog and logs
 internal/repofs      the Repository on-disk format; repofs/access: ownership,
                      lifecycle leases, access barriers
 internal/journal     journaled operations as step lists, and their recovery
-internal/native      proc (subprocesses), vips, raw (cgo), exiftool, ffmpeg, hostfs
+internal/native      proc (subprocesses), vips, raw (cgo), exiftool, ffmpeg, hostfs,
+                     tailscale
 internal/work        background work: the delivery ledger, deriver, dispatcher, governor
 internal/httpapi     the HTTP edge: huma over gin bound to the contract, gates,
                      Problems, streams; httpapi/dto: schemas several units share
@@ -75,7 +79,7 @@ internal/webui       the embedded client
 internal/<unit>      one directory per domain (setup, auth, settings, storage,
                      scan, asset, upload, pipeline, sidecar, trash, media, browse,
                      search, album, stack, duplicate, event, place, people, music,
-                     share, agent, llm, cloud, backup, lumen, species,
+                     share, agent, llm, cloud, backup, lumen, tailnet, species,
                      classifier, processing, receipt)
 ```
 
@@ -176,6 +180,13 @@ never around another acquisition.
   product name, the product version, the contract version and the oldest
   contract version the server still serves. A native client asks it before
   signing in; the embedded web client never needs to.
+- **Fronts.** The manifest's listener is the way in; a front (`Gen.Front`)
+  serves the same handler elsewhere, from readiness until shutdown begins. The
+  one front is the tailnet: `tailnet/ops` owns the node and its state, and
+  while the switch in the system settings is off there is no node. A request
+  over it has TLS and its visitor's own address, and its forwarded headers are
+  dropped. The node's identity is in `tailscale/` beside the catalog, outside
+  every backup; its sign-in link goes to administrators and never to a log.
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in

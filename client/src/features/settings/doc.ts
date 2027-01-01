@@ -17,6 +17,7 @@
  *   AccountSection --> PasskeysDialog
  *   AISection --> toServerDraft
  *   ServerSection --> BackupSection
+ *   ServerSection --> TailscaleSection
  *   CloudSection --> Providers["Cloud providers"]
  *   UsersSection --> Users["User directory"]
  * ```
@@ -25,6 +26,7 @@
  *
  * The sections read and patch `/settings/system`, `/users`, `/cloud/*`,
  * `/auth/mfa*` and the backups ({@link listBackups}, {@link restoreBackup});
+ * {@link TailscaleSection} follows `/settings/tailscale`;
  * the AI draft is {@link toServerDraft} and {@link buildPayload}.
  *
  * @module
@@ -37,6 +39,7 @@ import type { buildPayload, toServerDraft } from "./ai/aiDraft";
 import type { CloudSection } from "./cloud/CloudSection";
 import type { BackupSection } from "./server/BackupSection";
 import type { ServerSection } from "./server/ServerSection";
+import type { TailscaleSection } from "./server/TailscaleSection";
 import type { listBackups, restoreBackup } from "./server/backups";
 import type { UsersSection } from "./users/UsersSection";
 

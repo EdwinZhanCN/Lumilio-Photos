@@ -41,6 +41,7 @@ func load(q db.Query) (settings.Settings, []byte, error) {
 	s.ML.VideoSceneThreshold = r.MLVideoSceneThreshold
 	s.Backup = settings.Backup{Enabled: r.BackupEnabled == 1, IntervalHours: int32(r.BackupIntervalHours), KeepLast: int32(r.BackupKeepLast)}
 	s.Registration.Open = r.RegistrationOpen == 1
+	s.Tailscale.Enabled = r.TailscaleEnabled == 1
 	if r.UpdatedAt.Valid {
 		s.UpdatedAt = r.UpdatedAt.Time
 	}
@@ -72,6 +73,14 @@ func (Settings) RegistrationOpen() db.Read[bool] {
 	return func(q db.Query) (bool, error) {
 		s, _, err := load(q)
 		return s.Registration.Open, err
+	}
+}
+
+// TailscaleEnabled reads whether the administrator turned Tailscale on.
+func (Settings) TailscaleEnabled() db.Read[bool] {
+	return func(q db.Query) (bool, error) {
+		s, _, err := load(q)
+		return s.Tailscale.Enabled, err
 	}
 }
 
@@ -158,7 +167,8 @@ func write(tx db.Tx, s settings.Settings, sealed []byte) error {
 		MLVideoSemanticEnabled: b2i(s.ML.VideoSemanticEnabled), MLVideoMaxFrames: int64(s.ML.VideoMaxFrames),
 		MLVideoLongThresholdSeconds: int64(s.ML.VideoLongThresholdSeconds), MLVideoSceneThreshold: s.ML.VideoSceneThreshold,
 		BackupEnabled: b2i(s.Backup.Enabled), BackupIntervalHours: int64(s.Backup.IntervalHours),
-		BackupKeepLast: int64(s.Backup.KeepLast), RegistrationOpen: b2i(s.Registration.Open), UpdatedAt: db.TimeOf(s.UpdatedAt), UpdatedBy: by,
+		BackupKeepLast: int64(s.Backup.KeepLast), RegistrationOpen: b2i(s.Registration.Open),
+		TailscaleEnabled: b2i(s.Tailscale.Enabled), UpdatedAt: db.TimeOf(s.UpdatedAt), UpdatedBy: by,
 	})
 	if err != nil {
 		return fmt.Errorf("write settings: %w", err)

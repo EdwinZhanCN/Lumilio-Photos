@@ -82,4 +82,17 @@ var (
 	// SpeciesLookup: one GET /api/v1/species/reference: at most four
 	// SpeciesRequest GETs (amendment 458).
 	SpeciesLookup = Budget{"SpeciesLookup", 4 * speciesRequest}
+	// TailnetCall: one question to the server's own Tailscale node, which
+	// answers from memory.
+	TailnetCall = Budget{"TailnetCall", 10 * time.Second}
+	// TailnetCertificate: one certificate from the certificate authority, its
+	// DNS challenge included.
+	TailnetCertificate = Budget{"TailnetCertificate", 3 * minute}
+	// TailnetPoll and TailnetIdle: how long between two looks at the node,
+	// while somebody may be watching it come up and once it serves.
+	TailnetPoll = Budget{"TailnetPoll", 2 * time.Second}
+	TailnetIdle = Budget{"TailnetIdle", 30 * time.Second}
+	// TailnetRetry: how long until a failed node is made again. The
+	// certificate authority allows few failures an hour for one name.
+	TailnetRetry = Budget{"TailnetRetry", 15 * minute}
 )

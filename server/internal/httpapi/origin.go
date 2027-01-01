@@ -50,6 +50,18 @@ type OriginPolicy struct {
 	CORSAllowed func(normalized string) bool
 }
 
+// WithoutProxy is handler on a listener that no reverse proxy can stand in
+// front of: the forwarded headers of a request are the client's own words and
+// are dropped, whatever the trusted proxies are.
+func WithoutProxy(handler http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, name := range []string{"Forwarded", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-For"} {
+			r.Header.Del(name)
+		}
+		handler.ServeHTTP(w, r)
+	})
+}
+
 func factsOf(r *http.Request) Facts {
 	return Facts{
 		RemoteAddr:      r.RemoteAddr,

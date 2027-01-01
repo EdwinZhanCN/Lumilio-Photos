@@ -1,9 +1,13 @@
 package httpapi
 
 import (
+	"crypto/tls"
 	"errors"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -130,4 +134,57 @@ func reusable(t *testing.T, addr string) {
 		t.Fatalf("%s was not released: %v", addr, err)
 	}
 	_ = l.Close()
+}
+
+// ServeListener serves a TLS listener as the transport serves its own, over
+// HTTP/2 too: the handler sees TLS, and no forwarded header of a client that
+// no proxy can stand in front of.
+func TestServeListenerOverTLSWithoutProxy(t *testing.T) {
+	// httptest's certificate and the client that trusts it.
+	borrowed := httptest.NewTLSServer(http.NotFoundHandler())
+	defer borrowed.Close()
+	for _, proto := range []string{"h2", "http/1.1"} {
+		clk := clock.System()
+		group := run.NewGroup(clk)
+		plain, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		l := tls.NewListener(plain, &tls.Config{Certificates: borrowed.TLS.Certificates, NextProtos: []string{proto}})
+		tr := ServeListener(group, l, WithoutProxy(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, err := io.ReadAll(r.Body)
+			f := factsOf(r)
+			_, _ = fmt.Fprintf(w, "%s %t %q %v %d%d%d%q", r.Proto, f.TLS, body, err, len(f.Forwarded), len(f.XForwardedProto), len(f.XForwardedHost), f.XForwardedFor)
+		})), clk)
+		c := borrowed.Client()
+		c.Transport.(*http.Transport).ForceAttemptHTTP2 = proto == "h2"
+		r, err := http.NewRequest(http.MethodPost, "https://"+tr.Addr().String(), strings.NewReader("a body"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, value := range map[string]string{"Forwarded": "for=1.2.3.4", "X-Forwarded-Proto": "http", "X-Forwarded-Host": "evil.test", "X-Forwarded-For": "1.2.3.4"} {
+			r.Header.Set(name, value)
+		}
+		res, err := c.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		want := map[string]string{"h2": "HTTP/2.0", "http/1.1": "HTTP/1.1"}[proto] + ` true "a body" <nil> 000""`
+		if string(got) != want {
+			t.Errorf("%s: %s, want %s", proto, got, want)
+		}
+		c.CloseIdleConnections()
+		dl := wait.Shutdown.Start(clk)
+		if err := tr.Shutdown(dl); err != nil {
+			t.Error(err)
+		}
+		if _, err := group.Wait(dl); err != nil {
+			t.Errorf("still running: %v", group.Running())
+		}
+	}
 }

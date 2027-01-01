@@ -21,9 +21,9 @@ const (
 	maxHeaderBytes    = 1 << 20
 )
 
-// Transport owns the listener and the HTTP server of one generation. It
-// serves plain HTTP: HTTPS, where a deployment wants it, is terminated in
-// front of the listener. Its serving goroutine belongs to the run.Group it
+// Transport owns a listener and the HTTP server on it. The manifest's listener
+// (StartTransport) serves plain HTTP: HTTPS, where a deployment wants it, is
+// terminated in front of it. Its serving goroutine belongs to the run.Group it
 // was started in.
 type Transport struct {
 	server   *http.Server
@@ -50,8 +50,14 @@ func startTransport(group *run.Group, listen string, handler http.Handler, clk c
 	if err != nil {
 		return nil, fmt.Errorf("listen on %s: %w", listen, err)
 	}
+	return ServeListener(group, listener, handler, clk), nil
+}
+
+// ServeListener serves handler on a listener that something else made, on a
+// goroutine of group. The Transport owns it from here on.
+func ServeListener(group *run.Group, listener net.Listener, handler http.Handler, clk clock.Clock) *Transport {
 	t := &Transport{
-		server:       newHTTPServer(listen, handler, clk),
+		server:       newHTTPServer(listener.Addr().String(), handler, clk),
 		listener:     listener,
 		done:         wait.NewGate(),
 		firstErr:     cell.New[error](nil),
@@ -64,7 +70,7 @@ func startTransport(group *run.Group, listen string, handler http.Handler, clk c
 		}
 		t.done.Open()
 	})
-	return t, nil
+	return t
 }
 
 // newHTTPServer is the only http.Server of the module (DESIGN 9.1, amendment

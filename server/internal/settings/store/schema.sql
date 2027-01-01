@@ -27,6 +27,8 @@ CREATE TABLE settings (
     backup_keep_last INTEGER NOT NULL DEFAULT 14 CHECK (backup_keep_last BETWEEN 1 AND 365),
     -- Whether anyone who reaches the server may register an account.
     registration_open INTEGER NOT NULL DEFAULT 0 CHECK (registration_open IN (0, 1)),
+    -- Whether the server joins a tailnet and serves there too.
+    tailscale_enabled INTEGER NOT NULL DEFAULT 0 CHECK (tailscale_enabled IN (0, 1)),
     updated_at INTEGER NOT NULL,
     updated_by INTEGER REFERENCES users(user_id) ON DELETE NO ACTION,
     CHECK ((llm_api_key_sealed IS NOT NULL) = (llm_api_key_configured = 1))

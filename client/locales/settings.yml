@@ -803,6 +803,60 @@ _version: 2
 "settings.serverSettings.runtimeInfoTitle":
   en: "Runtime configuration"
   zh: "运行时配置"
+"settings.serverSettings.tailscale.confirmOff":
+  en: "Turn Tailscale off?"
+  zh: "关闭 Tailscale？"
+"settings.serverSettings.tailscale.confirmOffAction":
+  en: "Turn off"
+  zh: "关闭"
+"settings.serverSettings.tailscale.confirmOffBody":
+  en: "You are using this server over Tailscale now. This page will lose its connection."
+  zh: "你正在通过 Tailscale 使用此服务器，关闭后本页面会断开。"
+"settings.serverSettings.tailscale.copy":
+  en: "Copy address"
+  zh: "复制地址"
+"settings.serverSettings.tailscale.description":
+  en: "Reach this server from your own devices anywhere. It is not opened to the internet."
+  zh: "在任何地方用自己的设备访问此服务器，不向公网开放。"
+"settings.serverSettings.tailscale.failed":
+  en: "Tailscale stopped. The server tries again in 15 minutes; its log says why."
+  zh: "Tailscale 已停止，服务器会在 15 分钟后重试，原因见日志。"
+"settings.serverSettings.tailscale.hint":
+  en: "Gives this server a private HTTPS address on your tailnet."
+  zh: "让此服务器在你的 tailnet 上有一个私有 HTTPS 地址。"
+"settings.serverSettings.tailscale.label":
+  en: "Tailscale"
+  zh: "Tailscale"
+"settings.serverSettings.tailscale.loadError":
+  en: "The Tailscale setting is temporarily unavailable."
+  zh: "Tailscale 设置暂时不可用。"
+"settings.serverSettings.tailscale.needsApproval":
+  en: "Waiting for approval. Approve this server in Tailscale's list of machines."
+  zh: "等待批准。请在 Tailscale 的设备列表中批准此服务器。"
+"settings.serverSettings.tailscale.needsHttps":
+  en: "Turn on MagicDNS and HTTPS certificates in Tailscale's DNS settings."
+  zh: "请在 Tailscale 的 DNS 设置中开启 MagicDNS 和 HTTPS 证书。"
+"settings.serverSettings.tailscale.needsSignIn":
+  en: "Sign in to Tailscale to add this server to your tailnet."
+  zh: "登录 Tailscale，把此服务器加入你的 tailnet。"
+"settings.serverSettings.tailscale.on":
+  en: "Devices on your tailnet reach this server at this address."
+  zh: "你 tailnet 上的设备可以通过此地址访问。"
+"settings.serverSettings.tailscale.openConsole":
+  en: "Open Tailscale"
+  zh: "打开 Tailscale"
+"settings.serverSettings.tailscale.openFailed":
+  en: "Could not open the page."
+  zh: "无法打开页面。"
+"settings.serverSettings.tailscale.signIn":
+  en: "Sign in"
+  zh: "登录"
+"settings.serverSettings.tailscale.starting":
+  en: "Connecting to Tailscale. The first time takes up to a few minutes."
+  zh: "正在连接 Tailscale，首次连接可能需要几分钟。"
+"settings.serverSettings.tailscale.title":
+  en: "Remote access"
+  zh: "远程访问"
 "settings.serverSettings.workingRepositoryHint":
   en: "The default Repository for browsing, the map, statistics, upload and indexing."
   zh: "浏览、地图、统计、上传和索引默认使用的资源库。"

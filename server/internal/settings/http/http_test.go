@@ -161,6 +161,9 @@ func TestSystemDefaultsWire(t *testing.T) {
 	if r := m["registration"].(map[string]any); r["open"] != false {
 		t.Errorf("registration %v", r)
 	}
+	if ts := m["tailscale"].(map[string]any); ts["enabled"] != false {
+		t.Errorf("tailscale %v", ts)
+	}
 }
 
 // An LLMSettingsDTO without providers carries supported_providers as [],
@@ -197,7 +200,7 @@ func TestSystemWithKeyAndStamp(t *testing.T) {
 func TestPatchMapsTheBodyAndStampsTheCaller(t *testing.T) {
 	api := &fakeAPI{view: fresh()}
 	h := newHandler(t, api)
-	body := `{"llm":{"provider":"openai","api_key":"k","agent_enabled":false},"ml":{"video_max_frames":12,"video_scene_threshold":0.5},"backup":{"keep_last":5},"geocoding":{"language":"de"},"registration":{"open":true}}`
+	body := `{"llm":{"provider":"openai","api_key":"k","agent_enabled":false},"ml":{"video_max_frames":12,"video_scene_threshold":0.5},"backup":{"keep_last":5},"geocoding":{"language":"de"},"registration":{"open":true},"tailscale":{"enabled":true}}`
 	rec := do(h, "PATCH", "/api/v1/settings/system", "admin", body)
 	if rec.Code != 200 || api.updates != 1 || api.by != admin {
 		t.Fatalf("%d %s (%d, %v)", rec.Code, rec.Body.String(), api.updates, api.by)
@@ -205,12 +208,12 @@ func TestPatchMapsTheBodyAndStampsTheCaller(t *testing.T) {
 	p := api.patch
 	if *p.LLM.Provider != "openai" || *p.LLM.APIKey != "k" || *p.LLM.AgentEnabled || p.LLM.ModelName != nil ||
 		*p.ML.VideoMaxFrames != 12 || *p.ML.VideoSceneThreshold != 0.5 || p.ML.FaceEnabled != nil ||
-		*p.Backup.KeepLast != 5 || p.Backup.Enabled != nil || *p.Geocoding.Language != "de" || p.Geocoding.Provider != nil || !*p.Registration.Open {
+		*p.Backup.KeepLast != 5 || p.Backup.Enabled != nil || *p.Geocoding.Language != "de" || p.Geocoding.Provider != nil || !*p.Registration.Open || !*p.Tailscale.Enabled {
 		t.Errorf("%+v", p)
 	}
 	// An empty object is a patch with no block.
 	rec = do(h, "PATCH", "/api/v1/settings/system", "admin", `{}`)
-	if rec.Code != 200 || api.patch.LLM != nil || api.patch.ML != nil || api.patch.Backup != nil || api.patch.Geocoding != nil || api.patch.Registration != nil {
+	if rec.Code != 200 || api.patch.LLM != nil || api.patch.ML != nil || api.patch.Backup != nil || api.patch.Geocoding != nil || api.patch.Registration != nil || api.patch.Tailscale != nil {
 		t.Errorf("%d %+v", rec.Code, api.patch)
 	}
 }

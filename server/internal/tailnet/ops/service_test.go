@@ -1,0 +1,294 @@
+package ops
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
+	"net"
+	"net/http"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"lumilio.dev/server/internal/kernel/cell"
+	"lumilio.dev/server/internal/kernel/clock"
+	"lumilio.dev/server/internal/kernel/run"
+	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/tailnet"
+)
+
+const domain = "lumilio.tail1234.ts.net"
+
+// state is everything the fakes hold, under one cell.
+type state struct {
+	enabled   bool
+	switchErr error
+	node      tailnet.Node
+	startErr  error
+	certErr   error
+	webEnded  bool
+	// calls are the names of the calls made, in order; made the instants at
+	// which a node was made.
+	calls []string
+	made  []time.Time
+	certs []time.Time
+}
+
+type rig struct {
+	t       *testing.T
+	clk     *clock.Fake
+	st      *cell.Cell[state]
+	changed wait.Signal
+	svc     *Service
+	group   *run.Group
+	stop    *wait.Stop
+	log     *syncBuffer
+}
+
+// syncBuffer is a log several goroutines write.
+type syncBuffer struct{ b *cell.Cell[bytes.Buffer] }
+
+func (s syncBuffer) Write(p []byte) (int, error) {
+	return cell.Do(s.b, func(b *bytes.Buffer) int { n, _ := b.Write(p); return n }), nil
+}
+
+func (r *rig) do(f func(*state)) {
+	cell.Do(r.st, func(s *state) struct{} { f(s); return struct{}{} })
+}
+
+func (r *rig) TailscaleEnabled(wait.Deadline) (bool, error) {
+	s := cell.Do(r.st, func(s *state) state { return *s })
+	return s.enabled, s.switchErr
+}
+func (r *rig) Changed() *wait.Signal { return &r.changed }
+
+func (r *rig) set(enabled bool) {
+	r.do(func(s *state) { s.enabled = enabled })
+	r.changed.Notify()
+}
+
+type fakeNode struct{ r *rig }
+
+func (n fakeNode) call(name string) state {
+	return cell.Do(n.r.st, func(s *state) state { s.calls = append(s.calls, name); return *s })
+}
+func (n fakeNode) Start() error { return n.call("start").startErr }
+func (n fakeNode) Status(ctx context.Context) (tailnet.Node, error) {
+	return cell.Do(n.r.st, func(s *state) tailnet.Node { return s.node }), ctx.Err()
+}
+func (n fakeNode) SignIn(context.Context) error { n.call("sign-in"); return nil }
+func (n fakeNode) Certificate(_ context.Context, d string) error {
+	n.r.do(func(s *state) { s.certs = append(s.certs, n.r.clk.Now()) })
+	return n.call("certificate " + d).certErr
+}
+func (n fakeNode) Listen() (net.Listener, error) { n.call("listen"); return nil, nil }
+func (n fakeNode) Close() error                  { n.call("close"); return nil }
+
+type fakeWeb struct{ r *rig }
+
+func (w fakeWeb) Wait(wait.Deadline) error {
+	if cell.Do(w.r.st, func(s *state) bool { return s.webEnded }) {
+		return nil
+	}
+	return wait.ErrTimeout
+}
+func (w fakeWeb) Shutdown(wait.Deadline) error {
+	w.r.do(func(s *state) { s.calls = append(s.calls, "drain") })
+	return nil
+}
+
+func start(t *testing.T, initial state) *rig {
+	clk := clock.NewFake(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
+	r := &rig{t: t, clk: clk, st: cell.New(initial), group: run.NewGroup(clk), stop: wait.NewStop(clk), log: &syncBuffer{cell.New(bytes.Buffer{})}}
+	r.svc = New(Config{
+		Clock: clk, Group: r.group, Settings: r,
+		NewNode: func() (Node, error) {
+			r.do(func(s *state) { s.made = append(s.made, clk.Now()) })
+			return fakeNode{r}, nil
+		},
+		Serve: func(net.Listener, http.Handler) Web {
+			r.do(func(s *state) { s.calls = append(s.calls, "serve") })
+			return fakeWeb{r}
+		},
+		Log: slog.New(slog.NewTextHandler(r.log, nil)),
+	})
+	r.group.Go("tailnet", func(wait.Deadline) { r.svc.Run(r.stop.Deadline(), http.NotFoundHandler()) })
+	return r
+}
+
+// until lets time pass, a second at a time, until ok.
+func (r *rig) until(what string, ok func(state) bool) {
+	r.t.Helper()
+	for end := time.Now().Add(30 * time.Second); !ok(cell.Do(r.st, func(s *state) state { return *s })); runtime.Gosched() {
+		if time.Now().After(end) {
+			r.t.Fatalf("never: %s; status %+v, state %+v", what, r.svc.Status(), cell.Do(r.st, func(s *state) state { return *s }))
+		}
+		r.clk.Advance(time.Second)
+	}
+}
+
+func (r *rig) reaches(want tailnet.Status) {
+	r.t.Helper()
+	r.until(string(want.State), func(state) bool { return r.svc.Status() == want })
+}
+
+func (r *rig) calls() []string {
+	return cell.Do(r.st, func(s *state) []string { return slices.Clone(s.calls) })
+}
+
+// end stops the service and proves that nothing is left running.
+func (r *rig) end() {
+	r.t.Helper()
+	r.stop.Cancel()
+	if _, err := r.group.Wait(wait.Quiesce.Start(clock.System())); err != nil {
+		r.t.Fatalf("still running: %v", r.group.Running())
+	}
+	if err := r.group.Errors(); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+var running = tailnet.Node{Backend: tailnet.BackendRunning, Domains: []string{domain}}
+
+var on = tailnet.Status{State: tailnet.On, URL: "https://" + domain}
+
+func TestOffMakesNoNode(t *testing.T) {
+	r := start(t, state{})
+	r.changed.Notify()
+	r.end()
+	if got := r.svc.Status(); got != (tailnet.Status{State: tailnet.Off}) {
+		t.Errorf("status %+v", got)
+	}
+	r.do(func(s *state) {
+		if len(s.made) != 0 || len(s.calls) != 0 {
+			t.Errorf("made %v, calls %v", s.made, s.calls)
+		}
+	})
+}
+
+// From the switch to the address: a sign-in link, an approval, certificates
+// turned on, then a certificate before the first visitor. Switching it off
+// drains the requests before the node goes.
+func TestFromTheSwitchToTheAddressAndBack(t *testing.T) {
+	r := start(t, state{node: tailnet.Node{Backend: "NoState"}})
+	r.set(true)
+	r.reaches(tailnet.Status{State: tailnet.Starting})
+	r.do(func(s *state) {
+		s.node = tailnet.Node{Backend: tailnet.BackendNeedsLogin, SignInURL: "https://login/a/secret"}
+	})
+	r.reaches(tailnet.Status{State: tailnet.NeedsSignIn, SignInURL: "https://login/a/secret"})
+	r.do(func(s *state) { s.node = tailnet.Node{Backend: tailnet.BackendNeedsMachine} })
+	r.reaches(tailnet.Status{State: tailnet.NeedsApproval})
+	r.do(func(s *state) { s.node = tailnet.Node{Backend: tailnet.BackendRunning} })
+	r.reaches(tailnet.Status{State: tailnet.NeedsHTTPS})
+	r.do(func(s *state) { s.node = running })
+	r.reaches(on)
+	r.set(false)
+	r.reaches(tailnet.Status{State: tailnet.Off})
+	if got, want := r.calls(), []string{"start", "certificate " + domain, "listen", "serve", "drain", "close"}; !slices.Equal(got, want) {
+		t.Errorf("calls %v, want %v", got, want)
+	}
+	// On again is a new node.
+	r.set(true)
+	r.reaches(on)
+	r.end()
+	if got := r.calls(); got[len(got)-1] != "close" {
+		t.Errorf("the end of the server left the node: %v", got)
+	}
+	if log := cell.Do(r.log.b, func(b *bytes.Buffer) string { return b.String() }); strings.Contains(log, "secret") {
+		t.Errorf("the sign-in link is in the log: %s", log)
+	}
+}
+
+// A node whose key expired has no link until it is asked for one; a new node
+// is given time to ask by itself.
+func TestANodeWithoutALinkIsAskedForOne(t *testing.T) {
+	r := start(t, state{enabled: true, node: tailnet.Node{Backend: tailnet.BackendNeedsLogin}})
+	r.until("sign-in", func(s state) bool { return slices.Contains(s.calls, "sign-in") })
+	r.do(func(s *state) {
+		if waited := r.clk.Now().Sub(s.made[0]); waited < (linkPatience-1)*2*time.Second {
+			t.Errorf("asked after %v", waited)
+		}
+	})
+	r.end()
+}
+
+// A failure closes the node and is not hammered; the switch still works while
+// it waits.
+func TestAFailedNodeIsMadeAgainAfterAPause(t *testing.T) {
+	boom := errors.New("boom")
+	for name, c := range map[string]struct {
+		broken state
+		closed bool
+	}{
+		"start":       {state{enabled: true, startErr: boom, node: running}, false},
+		"certificate": {state{enabled: true, certErr: boom, node: running}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := start(t, c.broken)
+			r.reaches(tailnet.Status{State: tailnet.Failed})
+			if got := slices.Contains(r.calls(), "close"); got != c.closed {
+				t.Errorf("closed: %t, want %t", got, c.closed)
+			}
+			r.do(func(s *state) { s.startErr, s.certErr = nil, nil })
+			r.reaches(on)
+			r.do(func(s *state) {
+				if pause := s.made[1].Sub(s.made[0]); pause < 15*time.Minute {
+					t.Errorf("tried again after %v", pause)
+				}
+			})
+			r.end()
+
+			r = start(t, c.broken)
+			r.reaches(tailnet.Status{State: tailnet.Failed})
+			r.set(false)
+			r.reaches(tailnet.Status{State: tailnet.Off})
+			r.end()
+		})
+	}
+}
+
+// The certificate in use is looked at again, and a look that fails does not
+// take the server off the tailnet.
+func TestTheCertificateIsCheckedHourly(t *testing.T) {
+	r := start(t, state{enabled: true, node: running})
+	r.reaches(on)
+	r.do(func(s *state) { s.certErr = errors.New("rate limited") })
+	r.until("three checks", func(s state) bool { return len(s.certs) >= 3 })
+	if got := r.svc.Status(); got != on {
+		t.Errorf("status %+v", got)
+	}
+	r.do(func(s *state) {
+		if first := s.certs[1].Sub(s.certs[0]); first < time.Hour {
+			t.Errorf("checked after %v", first)
+		}
+		if len(s.made) != 1 {
+			t.Errorf("%d nodes", len(s.made))
+		}
+	})
+	r.end()
+}
+
+func TestAWebServerThatEndsFailsTheNode(t *testing.T) {
+	r := start(t, state{enabled: true, node: running})
+	r.reaches(on)
+	r.do(func(s *state) { s.webEnded = true })
+	r.reaches(tailnet.Status{State: tailnet.Failed})
+	r.end()
+}
+
+// A switch that cannot be read is read again; it neither starts nor stops a
+// node.
+func TestASwitchThatCannotBeRead(t *testing.T) {
+	r := start(t, state{enabled: true, switchErr: errors.New("busy"), node: running})
+	r.do(func(s *state) { s.switchErr = nil })
+	r.reaches(on)
+	r.do(func(s *state) { s.switchErr = errors.New("busy") })
+	r.changed.Notify()
+	r.do(func(s *state) { s.switchErr, s.enabled = nil, false })
+	r.reaches(tailnet.Status{State: tailnet.Off})
+	r.end()
+}
