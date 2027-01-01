@@ -293,6 +293,9 @@ fn free_port(address: Ipv4Addr, first: u16, more: u16, patience: Duration) -> Op
 /// A bind alone does not tell: macOS lets a loopback listener share the port of
 /// one on every address, and a browser may try IPv6 first.
 fn is_free(address: Ipv4Addr, port: u16) -> bool {
+    // Windows's firewall asks the user about a program that listens beyond this
+    // computer, and there a bind to every address tells no more.
+    let address = if cfg!(windows) { Ipv4Addr::LOCALHOST } else { address };
     let answers = |address: SocketAddr| TcpStream::connect_timeout(&address, PROBE).is_ok();
     !answers((Ipv4Addr::LOCALHOST, port).into())
         && !answers((Ipv6Addr::LOCALHOST, port).into())

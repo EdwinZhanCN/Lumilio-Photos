@@ -30,6 +30,9 @@ pub fn allow_lan(_program: &Path) -> Result<(), Refusal> {
 #[cfg(windows)]
 pub fn allow_lan(program: &Path) -> Result<(), Refusal> {
     let program = program.to_str().ok_or_else(|| Refusal::Failed(format!("{}: not a name", program.display())))?;
+    if windows::is_off() {
+        return Ok(());
+    }
     let access = || Ok(Access::of(program, &windows::rules()?));
     let change = match access()? {
         Access::Open => return Ok(()),
@@ -67,13 +70,15 @@ impl Access {
             if !(same_program && is("Active", "TRUE") && is("Dir", "In") && is_or_any("Profile", "Private") && is_or_any("Protocol", "6")) {
                 continue;
             }
+            // One for some ports or addresses only says nothing of the rest.
+            if rule.split('|').any(|field| ["LPort", "RPort", "LA4", "RA4", "LA6", "RA6", "IF"].iter().any(|key| field.starts_with(key))) {
+                continue;
+            }
             // A block overrules every rule that allows.
             if is("Action", "Block") {
                 return Self::Blocked;
             }
-            // One for some ports or addresses only is not enough.
-            let whole = !rule.split('|').any(|field| ["LPort", "RPort", "LA4", "RA4", "LA6", "RA6", "IF"].iter().any(|key| field.starts_with(key)));
-            if is("Action", "Allow") && whole {
+            if is("Action", "Allow") {
                 access = Self::Open;
             }
         }
@@ -88,6 +93,17 @@ mod windows {
 
     /// Where the firewall keeps its rules, each the text of a value.
     const RULES: &str = r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules";
+    /// What it does in private networks.
+    const PRIVATE: &str = r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile";
+
+    /// Whether the user has no firewall of Windows's in private networks, as
+    /// beside another program's.
+    pub fn is_off() -> bool {
+        let (mut on, mut bytes) = (1u32, 4);
+        // SAFETY: both names end with a zero, and `on` has the four bytes.
+        let status = unsafe { RegGetValueW(LOCAL_MACHINE, wide(PRIVATE).as_ptr(), wide("EnableFirewall").as_ptr(), IS_DWORD, null_mut(), (&raw mut on).cast(), &mut bytes) };
+        status == 0 && on == 0
+    }
 
     pub fn rules() -> Result<Vec<String>, Refusal> {
         let failed = |status: u32| Refusal::Failed(format!("the firewall's rules: {}", io::Error::from_raw_os_error(status as i32)));
@@ -98,14 +114,18 @@ mod windows {
             return Err(failed(status));
         }
         let mut rules = Vec::new();
-        // The longest name that a value may have, and a rule longer than any.
-        let (mut name, mut text) = (vec![0u16; 16384], vec![0u16; 32768]);
+        // The longest name that a value may have, and a rule longer than most.
+        let (mut name, mut text) = (vec![0u16; 16384], vec![0u16; 4096]);
         let ended = loop {
             let (mut name_length, mut kind, mut bytes) = (name.len() as u32, 0, (text.len() * 2) as u32);
             // SAFETY: both buffers are as long as said.
             let status = unsafe {
                 RegEnumValueW(key, rules.len() as u32, name.as_mut_ptr(), &mut name_length, null_mut(), &mut kind, text.as_mut_ptr().cast(), &mut bytes)
             };
+            if status == MORE_DATA {
+                text.resize(text.len() * 2, 0);
+                continue;
+            }
             if status != 0 {
                 break status;
             }
@@ -179,7 +199,10 @@ mod windows {
     const PATIENCE_MS: u32 = 30_000;
     const LOCAL_MACHINE: *mut c_void = 0x8000_0002_u32 as i32 as isize as *mut c_void;
     const QUERY_VALUE: u32 = 1;
+    const MORE_DATA: u32 = 234;
     const NO_MORE_ITEMS: u32 = 259;
+    /// `RRF_RT_REG_DWORD`.
+    const IS_DWORD: u32 = 0x10;
     const CANCELLED: i32 = 1223;
     /// `SEE_MASK_NOCLOSEPROCESS` and `SEE_MASK_NOASYNC`.
     const NO_CLOSE_PROCESS: u32 = 0x40;
@@ -219,6 +242,15 @@ mod windows {
             reserved: *mut u32,
             kind: *mut u32,
             data: *mut u8,
+            bytes: *mut u32,
+        ) -> u32;
+        fn RegGetValueW(
+            key: *mut c_void,
+            path: *const u16,
+            name: *const u16,
+            flags: u32,
+            kind: *mut u32,
+            data: *mut c_void,
             bytes: *mut u32,
         ) -> u32;
         fn RegCloseKey(key: *mut c_void) -> u32;
@@ -285,5 +317,6 @@ mod tests {
         assert_eq!(access(&["Action=Block|Active=TRUE|Dir=In", allow]), Access::Blocked);
         assert_eq!(access(&[allow, "Action=Block|Active=TRUE|Dir=In|Profile=Public"]), Access::Open);
         assert_eq!(access(&[allow, "Action=Block|Active=FALSE|Dir=In"]), Access::Open);
+        assert_eq!(access(&[allow, "Action=Block|Active=TRUE|Dir=In|Protocol=6|LPort=22"]), Access::Open);
     }
 }

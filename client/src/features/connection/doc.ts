@@ -32,6 +32,7 @@
  *   useNearby --> watchNearbyServers
  *   useNearby --> identify
  *   chooseDefaultLocation --> changeLocalServer
+ *   changeLocalServer --> allowLan
  *   changeLocalServer --> restartLocalServer
  * ```
  *
@@ -51,7 +52,9 @@
  * session goes on. A setting the Server does not start with is taken back, and
  * {@link startFailureReason} says why in the user's words. None can be made
  * while the app sends or saves files ({@link changeable}), which a restart
- * would end. A Server that does not start because of its folder takes another
+ * would end. Before the Server is shared the system's firewall has to let others
+ * in ({@link allowLan}); while it does not, {@link notShared} says why and the
+ * Server stays as it is. A Server that does not start because of its folder takes another
  * with {@link startElsewhere}.
  *
  * {@link localServerEnded} is asked while that Server runs: one that ends by
@@ -65,12 +68,12 @@
  */
 import type { connect } from "../../lib/session";
 import type { openAuth } from "../../platform/auth";
-import type { localServerEnded, restartLocalServer, startLocalServer } from "../../platform/desktop";
+import type { allowLan, localServerEnded, restartLocalServer, startLocalServer } from "../../platform/desktop";
 import type { ConnectionGate } from "./ConnectionGate";
 import type { identify, judge } from "./identity";
 import type { useNearby } from "./nearby";
 import type { watchNearbyServers } from "../../platform/nearby";
-import type { changeable, changeLocalServer, chooseDefaultLocation } from "./local";
+import type { changeable, changeLocalServer, chooseDefaultLocation, notShared } from "./local";
 import type { localSettings, startFailureReason } from "./localSettings";
 import type { asking, chooseServer, connection, openConnection, originOf, startElsewhere, trouble } from "./server";
 
