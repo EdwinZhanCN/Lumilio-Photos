@@ -159,11 +159,9 @@ was written.
 
 The Server computes the map and serves positions, regions and their names,
 neighbours, the not-yet-read list, arrivals, region corrections and the nodes'
-rate (`server/internal/meaning`, `/api/v1/lumen/map`). Left, each a pull
-request:
-
-1. The client's map, drawn on a canvas.
-2. Thumbnail atlases, and the map's pictures drawn from them.
+rate (`server/internal/meaning`, `/api/v1/lumen/map`), and the client draws it
+(`client/src/features/monitor/lumen/map`). Left: thumbnail atlases, and the
+map's pictures drawn from them.
 
 ## Validation boundaries
 

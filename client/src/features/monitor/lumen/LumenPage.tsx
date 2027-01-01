@@ -1,14 +1,11 @@
-// `/lumen`, web/'s Lumi Intelligence (monitor/flows/lumen): the map of
-// meaning with the facts that exist today in its docked panel, framed like a
-// Group inside the page's inset. The Server serves no map layers yet (web/'s
-// useLumenMap is always "unavailable"), so the map is an empty canvas that
-// says so, the subject search and the subject commands are disabled, and
-// web/'s map engine is not ported. The one bar (title, search) and the foot's
-// status sentence sit over the map, as web/'s LumenBar and foot. The panel is
-// web/'s LumenSummaryPanel: what needs attention, what each capability has
-// understood with Reindex, the nodes and the subject; docked beside the map
-// from 640 px, under it below.
-import { computed, signal, Text, View, windowSize } from "nsh";
+// `/lumen`, Lumi Intelligence: the map of meaning (map/MeaningMap), framed
+// like a Group inside the page's inset. The one bar over it holds the title, a
+// search of the subjects and the largest of them, which light their regions;
+// the foot says how far Lumi has read. The panel holds what needs attention,
+// what each capability has understood with Reindex, the nodes and the subject,
+// or the asset chosen on the map; docked beside the map from 640 px, under it
+// below.
+import { computed, locale, signal, Text, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { WorkbenchPage, SidePanel } from "../../../components/page";
 import { StatusSentence } from "../../../components/ledger";
@@ -23,6 +20,11 @@ import { toast } from "../../../lib/toast";
 import { poll } from "../poll";
 import { loadCoverage, loadNodes, rebuildIndexes } from "./facts";
 import { lumenStatus } from "./lumenStatus";
+import { AssetPanel, SubjectName, type Correct } from "./map/AssetPanel";
+import { readAsset, readMeaningMap } from "./map/data";
+import { MeaningMap } from "./map/MeaningMap";
+import { around, readRegions, searchRegions, subjects, withInner, type Region } from "./map/regions";
+import type { Box } from "./map/scene";
 import type { LumenCapability, LumenCoverage, LumenFacts, LumenNodeFact } from "./types";
 
 /** The registered names of the Lumen capabilities (web/'s capabilityLabels). */
@@ -145,7 +147,17 @@ function AttentionLine(props: { sentence: string; caption?: string | null }) {
 }
 
 /** web/'s LumenSummaryPanel: what needs attention, coverage per capability, the nodes, the subject. */
-function LumenSummaryPanel(props: { facts: LumenFacts; busy: boolean; reindexDisabled: boolean; onReindex: (capability: LumenCapability) => void; stacked: boolean }) {
+function LumenSummaryPanel(props: {
+  facts: LumenFacts;
+  busy: boolean;
+  reindexDisabled: boolean;
+  onReindex: (capability: LumenCapability) => void;
+  stacked: boolean;
+  /** Whether there is a map, and the one subject lit on it. */
+  mapped: boolean;
+  subject: Region | null;
+  correct: Correct;
+}) {
   const attention = () => props.facts.nodes.items.filter((node) => node.verdict === "unavailable" || node.verdict === "incompatible");
   const active = computed(() => new Set(props.facts.nodes.items.filter((node) => node.verdict === "active").flatMap((node) => node.capabilities)));
   const rows = () => props.facts.coverage.items.filter((item) => item.capability !== "video_semantic" || item.total > 0);
@@ -223,16 +235,13 @@ function LumenSummaryPanel(props: { facts: LumenFacts; busy: boolean; reindexDis
           </If>
         </View>
 
-        {/* The subject commands wait for the map (web/'s SubjectSection while it is unavailable). */}
         <View web={{ element: "section" }} class="gap-2 pt-4">
           <LabelText tone="muted" role="header" accessibilityLevel={3}>
             {t("monitor.lumen.subject.label")}
           </LabelText>
-          <View class="flex-row gap-2">
-            <Button size="sm" label={t("monitor.lumen.subject.rename")} disabled onPress={() => undefined} />
-            <Button size="sm" label={t("monitor.lumen.subject.hide")} disabled onPress={() => undefined} />
-          </View>
-          <Text class="text-xs text-fg-muted">{t("monitor.lumen.subject.unavailable")}</Text>
+          <If when={props.subject} else={<Text class="text-xs text-fg-muted">{props.mapped ? t("monitor.lumen.subject.choose") : t("monitor.lumen.subject.unavailable")}</Text>}>
+            {(region) => <SubjectName region={region()} correct={props.correct} />}
+          </If>
         </View>
       </View>
     </SidePanel>
@@ -304,7 +313,44 @@ export function LumenPage() {
 
   const sentence = computed(() => statusSentence(facts()));
   const busy = computed(() => lumenStatus(facts()).kind === "reading");
-  const showMapNote = () => facts().coverage.status !== "loading" && facts().coverage.status !== "error";
+
+  const map = readMeaningMap();
+  const regions = computed(() => readRegions(map.regions(), locale()));
+  const query = signal("");
+  /** The subject whose chip is pressed. */
+  const chip = signal<string | null>(null);
+  const look = signal<Box | null>(null);
+  const selected = signal<string | null>(null);
+  const hovered = signal<string | null>(null);
+  const detail = readAsset(selected);
+  // A pointer that only passes over an asset does not ask for it.
+  const hoveredDetail = readAsset(hovered, 200);
+  const beside = computed(() => ((hovered() ? hoveredDetail() : detail())?.neighbours ?? []).map((neighbour) => neighbour.asset_id));
+  const found = computed(() => (chip() ? regions().filter(({ id }) => id === chip()) : searchRegions(regions(), query())));
+  const lit = computed(() => (found().length ? withInner(regions(), (region) => found().includes(region)) : null));
+  const noMatch = () => map.status() === "ready" && !chip() && query().trim() !== "" && found().length === 0;
+  // A hidden subject keeps its chip while it is lit, so its name can be shown again.
+  const chips = computed(() => {
+    const offered = subjects(regions());
+    const pressed = regions().find(({ id }) => id === chip());
+    return !pressed || offered.includes(pressed) ? offered : [...offered, pressed];
+  });
+  const press = (region: Region) => {
+    const next = chip() === region.id ? null : region;
+    chip.set(next?.id ?? null);
+    query.set("");
+    look.set(next);
+  };
+  const regionOf = (id: string): Region | null => {
+    const points = map.points();
+    const row = points?.rows.get(id) ?? -1;
+    return regions()[row < 0 ? -1 : points!.regions[row]!] ?? null;
+  };
+  const mapNote = () => {
+    if (map.status() === "error") return t("monitor.lumen.status.mapError");
+    const known = facts().coverage.status === "ready";
+    return map.status() === "none" && known ? t("monitor.lumen.status.mapUnavailable") : undefined;
+  };
   // web/'s useWideLayout (640 px) and its `p-3 md:p-4` inset.
   const wide = computed(() => windowSize().width >= 640);
   const inset = computed(() => (windowSize().width >= 768 ? "p-4" : "p-3"));
@@ -337,7 +383,23 @@ export function LumenPage() {
   }
 
   const panel = (stacked: boolean) => (
-    <LumenSummaryPanel facts={facts()} busy={busy()} reindexDisabled={facts().coverage.status === "error" || rebuildPending()} onReindex={reindexing.set} stacked={stacked} />
+    <If
+      when={selected()}
+      else={
+        <LumenSummaryPanel
+          facts={facts()}
+          busy={busy()}
+          reindexDisabled={facts().coverage.status === "error" || rebuildPending()}
+          onReindex={reindexing.set}
+          stacked={stacked}
+          mapped={map.status() === "ready"}
+          subject={found().length === 1 ? found()[0]! : null}
+          correct={map.correct}
+        />
+      }
+    >
+      {(id) => <AssetPanel id={id()} detail={detail()} region={regionOf(id())} stacked={stacked} correct={map.correct} onBack={() => selected.set(null)} onSelect={selected.set} />}
+    </If>
   );
   return (
     // The map sits on the achromatic canvas; inside the page's inset it is
@@ -345,8 +407,23 @@ export function LumenPage() {
     <View class={`min-h-0 flex-1 ${inset()}`}>
       <View class="min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
         <WorkbenchPage surround="canvas" panel={wide() ? panel(false) : null} footer={wide() ? null : panel(true)}>
-          <View role="image" accessibilityLabel={t("monitor.lumen.map.labelUnavailable")} class="absolute inset-0" />
-          {/* web/'s LumenBar: the one bar over the map. */}
+          <If when={map.points()} else={<View role="image" accessibilityLabel={t("monitor.lumen.map.labelUnavailable")} class="absolute inset-0" />}>
+            {(points) => (
+              <MeaningMap
+                points={points()}
+                arrived={map.arrived()}
+                regions={regions()}
+                waiting={map.waiting()}
+                lit={lit()}
+                look={look()}
+                selected={selected()}
+                beside={beside()}
+                label={map.status() === "ready" ? t("monitor.lumen.map.label") : t("monitor.lumen.map.labelUnavailable")}
+                onSelect={selected.set}
+                onHover={hovered.set}
+              />
+            )}
+          </If>
           <View class="absolute inset-x-0 top-0 flex-row flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3">
             <Text role="header" accessibilityLevel={1} class="text-base font-semibold text-fg">
               {t("shell.nav.lumen")}
@@ -354,19 +431,34 @@ export function LumenPage() {
             <View class="w-48 max-w-full">
               <SearchField
                 size="sm"
-                disabled
+                disabled={map.status() !== "ready"}
                 label={t("monitor.lumen.search.label")}
                 placeholder={t("monitor.lumen.search.placeholder")}
-                value=""
-                onChange={() => undefined}
-                onSubmit={() => undefined}
+                value={query()}
+                onChange={(next) => {
+                  query.set(next);
+                  chip.set(null);
+                }}
+                onSubmit={() => found().length > 0 && look.set(around(found()))}
               />
             </View>
+            <If when={chips().length > 0}>
+              <View role="group" accessibilityLabel={t("monitor.lumen.chips.label")} class="flex-row flex-wrap gap-1">
+                <Each of={chips()} key={(region) => region.id}>
+                  {(region) => <Button size="sm" variant="ghost" label={region().name!} pressed={chip() === region().id} onPress={() => press(region())} />}
+                </Each>
+              </View>
+            </If>
+            <If when={noMatch()}>
+              <Text role="status" class="text-xs text-fg-muted">
+                {t("monitor.lumen.search.noMatch")}
+              </Text>
+            </If>
           </View>
           {/* The foot: the status sentence on a raised chip. */}
           <View class="absolute inset-x-0 bottom-0 flex-row flex-wrap items-end justify-between gap-3 px-2 py-3" style={{ pointerEvents: "box-none" }}>
             <View testID="lumen-status" class="min-w-0 rounded-md border border-border bg-bg-raised px-2 py-1">
-              <StatusSentence tone={sentence().tone} caption={showMapNote() ? t("monitor.lumen.status.mapUnavailable") : undefined}>
+              <StatusSentence tone={sentence().tone} caption={mapNote()}>
                 {sentence().text}
               </StatusSentence>
             </View>
