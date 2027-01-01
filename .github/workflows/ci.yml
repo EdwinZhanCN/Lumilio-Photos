@@ -176,7 +176,7 @@ jobs:
               env:
                   HOMEBREW_NO_AUTO_UPDATE: '1'
                   HOMEBREW_NO_INSTALL_CLEANUP: '1'
-              run: brew install vips libraw exiftool ffmpeg
+              run: brew install pkgconf vips libraw exiftool ffmpeg
 
             # vips.pc names libarchive, which Homebrew keeps off the default
             # search path because macOS has one of its own.
