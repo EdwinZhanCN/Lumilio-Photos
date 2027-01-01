@@ -156,9 +156,9 @@ jobs:
               working-directory: e2e
               run: |
                   docker pull -q alpine
-                  (sudo ip -ts monitor address link > /tmp/monitor.log &)
+                  (sudo ip -ts monitor address > /tmp/monitor.log &)
                   node probe.mjs before
                   sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
                   echo "== after" >> /tmp/monitor.log
                   node probe.mjs after
-                  tail -n 120 /tmp/monitor.log
+                  cat /tmp/monitor.log
