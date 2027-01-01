@@ -23,6 +23,12 @@ type EventSummaryDTO struct {
 	DisplayableCount int     `json:"displayable_count"`
 	CanonicalCount   int     `json:"canonical_media_count"`
 	ProjectedCount   int     `json:"projected_media_count"`
+	// FrameAssetIDs are the assets of the Event's contact sheet: the cover,
+	// then up to three of different moments of it, in capture order.
+	FrameAssetIDs httpapi.List[string] `json:"frame_asset_ids"`
+	// PlaceNames are up to three places the Event was photographed at, the
+	// most photographed first; empty while no place of it has a name.
+	PlaceNames httpapi.List[string] `json:"place_names"`
 }
 
 // EventDetailDTO is GET /events/{id}.
@@ -53,6 +59,18 @@ type EventAssetsPageDTO struct {
 	Assets         httpapi.List[EventAssetDTO] `json:"assets"`
 	OmittedMembers int                         `json:"omitted_members"`
 	NextCursor     string                      `json:"next_cursor,omitempty"`
+}
+
+// EventRoutePointDTO is a position on an Event's route.
+type EventRoutePointDTO struct {
+	Latitude  float64 `json:"latitude" example:"46.6242"`
+	Longitude float64 `json:"longitude" example:"8.0414"`
+}
+
+// EventRouteDTO is GET /events/{id}/route: where the Event was photographed, in
+// capture order, a stay in one spot counted once.
+type EventRouteDTO struct {
+	Points httpapi.List[EventRoutePointDTO] `json:"points"`
 }
 
 // EventPatchRequestDTO changes an Event's presentation state; every field
@@ -219,6 +237,14 @@ type ShareInput struct {
 type ShareOutput struct {
 	Body dto.CreateShareLinkResponseDTO
 }
+
+// RouteInput is GET /events/{id}/route.
+type RouteInput struct {
+	ID string `path:"id" doc:"Event UUID"`
+}
+
+// RouteOutput is an Event's route.
+type RouteOutput struct{ Body EventRouteDTO }
 
 // RelationsInput is GET /events/{id}/relations.
 type RelationsInput struct {

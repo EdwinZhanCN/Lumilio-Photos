@@ -176,27 +176,36 @@ func mapPointsCount(q db.Query, p mapPointsCountParams) (mapPointsCountRow, erro
 	return r, err
 }
 
-const mapPointsSQL = `SELECT a.asset_id, a.original_filename, a.upload_time, a.taken_time, a.gps_latitude, a.gps_longitude
-FROM assets a
-WHERE a.lifecycle_state = 'active'
-  AND a.type = 'PHOTO'
-  AND (?1 IS NULL OR EXISTS (
-    SELECT 1 FROM active_asset_occurrences occurrence
-    WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1
-  ))
-  AND (?2 IS NULL OR a.owner_id = ?2)
-  AND a.gps_latitude IS NOT NULL
-  AND a.gps_longitude IS NOT NULL
-  AND (?3 IS NULL OR ?4 IS NULL OR (a.gps_latitude >= ?3 AND a.gps_latitude <= ?4))
-  AND (
-    ?5 IS NULL OR ?6 IS NULL
-    OR CASE WHEN ?5 <= ?6
-      THEN a.gps_longitude >= ?5 AND a.gps_longitude <= ?6
-      ELSE a.gps_longitude >= ?5 OR a.gps_longitude <= ?6
-    END
-  )
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC
-LIMIT ?8 OFFSET ?7`
+const mapPointsSQL = `WITH page AS (
+  SELECT a.asset_id, a.original_filename, a.upload_time, a.taken_time, a.gps_latitude, a.gps_longitude
+  FROM assets a
+  WHERE a.lifecycle_state = 'active'
+    AND a.type = 'PHOTO'
+    AND (?1 IS NULL OR EXISTS (
+      SELECT 1 FROM active_asset_occurrences occurrence
+      WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1
+    ))
+    AND (?2 IS NULL OR a.owner_id = ?2)
+    AND a.gps_latitude IS NOT NULL
+    AND a.gps_longitude IS NOT NULL
+    AND (?3 IS NULL OR ?4 IS NULL OR (a.gps_latitude >= ?3 AND a.gps_latitude <= ?4))
+    AND (
+      ?5 IS NULL OR ?6 IS NULL
+      OR CASE WHEN ?5 <= ?6
+        THEN a.gps_longitude >= ?5 AND a.gps_longitude <= ?6
+        ELSE a.gps_longitude >= ?5 OR a.gps_longitude <= ?6
+      END
+    )
+  ORDER BY COALESCE(a.taken_time, a.upload_time) DESC
+  LIMIT ?8 OFFSET ?7
+)
+SELECT page.asset_id, page.original_filename, page.upload_time, page.taken_time, page.gps_latitude, page.gps_longitude,
+       (SELECT COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), ''))
+        FROM location_cluster_assets lca CROSS JOIN location_clusters lc ON lc.cluster_id = lca.cluster_id
+        WHERE lca.asset_id = page.asset_id AND lc.geocode_status IN ('resolved', 'cached')
+        ORDER BY lc.cluster_id LIMIT 1) AS place_name
+FROM page
+ORDER BY COALESCE(page.taken_time, page.upload_time) DESC`
 
 type mapPointsParams struct {
 	RepositoryID *string
@@ -216,19 +225,21 @@ type mapPointsRow struct {
 	TakenTime        db.Time
 	GPSLatitude      *float64
 	GPSLongitude     *float64
+	PlaceName        *string
 }
 
 // mapPoints runs MapPoints of queries.sql.
 //
 // One page of the located active photos in the viewport, newest first
-// (MapPoints; legacy: assets_07.sql GetPhotoMapPoints).
+// (MapPoints; legacy: assets_07.sql GetPhotoMapPoints), each with the name of
+// its place once the place has one, as the list of places names it.
 func mapPoints(q db.Query, p mapPointsParams) ([]mapPointsRow, error) {
 	rows := q.Rows(mapPointsSQL, p.RepositoryID, p.OwnerID, p.South, p.North, p.West, p.East, p.Offset, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []mapPointsRow
 	for rows.Next() {
 		var r mapPointsRow
-		if err := rows.Scan(&r.AssetID, &r.OriginalFilename, &r.UploadTime, &r.TakenTime, &r.GPSLatitude, &r.GPSLongitude); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.OriginalFilename, &r.UploadTime, &r.TakenTime, &r.GPSLatitude, &r.GPSLongitude, &r.PlaceName); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

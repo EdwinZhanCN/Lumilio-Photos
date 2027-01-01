@@ -1957,6 +1957,12 @@
                         ],
                         "type": "string"
                     },
+                    "place_name": {
+                        "examples": [
+                            "San Francisco"
+                        ],
+                        "type": "string"
+                    },
                     "taken_time": {
                         "examples": [
                             "2026-02-09T08:30:00Z"
@@ -5341,6 +5347,12 @@
                         ],
                         "type": "string"
                     },
+                    "frame_asset_ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
                     "is_hidden": {
                         "type": "boolean"
                     },
@@ -5350,6 +5362,12 @@
                     },
                     "pending_rebuild": {
                         "type": "boolean"
+                    },
+                    "place_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
                     },
                     "projected_media_count": {
                         "format": "int64",
@@ -5379,7 +5397,9 @@
                     "media_count",
                     "displayable_count",
                     "canonical_media_count",
-                    "projected_media_count"
+                    "projected_media_count",
+                    "frame_asset_ids",
+                    "place_names"
                 ],
                 "type": "object"
             },
@@ -5609,6 +5629,45 @@
                 ],
                 "type": "object"
             },
+            "EventRouteDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "points": {
+                        "items": {
+                            "$ref": "#/components/schemas/EventRoutePointDTO"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "points"
+                ],
+                "type": "object"
+            },
+            "EventRoutePointDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "latitude": {
+                        "examples": [
+                            46.6242
+                        ],
+                        "format": "double",
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "examples": [
+                            8.0414
+                        ],
+                        "format": "double",
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "latitude",
+                    "longitude"
+                ],
+                "type": "object"
+            },
             "EventShareRequestDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -5675,12 +5734,24 @@
                         ],
                         "type": "string"
                     },
+                    "frame_asset_ids": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
                     "is_hidden": {
                         "type": "boolean"
                     },
                     "media_count": {
                         "format": "int64",
                         "type": "integer"
+                    },
+                    "place_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
                     },
                     "projected_media_count": {
                         "format": "int64",
@@ -5708,7 +5779,9 @@
                     "media_count",
                     "displayable_count",
                     "canonical_media_count",
-                    "projected_media_count"
+                    "projected_media_count",
+                    "frame_asset_ids",
+                    "place_names"
                 ],
                 "type": "object"
             },
@@ -17677,7 +17750,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.4"
+        "version": "1.5"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -28446,6 +28519,43 @@
                     }
                 ],
                 "summary": "Get Event relations",
+                "tags": [
+                    "events"
+                ]
+            }
+        },
+        "/api/v1/events/{id}/route": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "description": "Event UUID",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventRouteDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get Event route",
                 "tags": [
                     "events"
                 ]

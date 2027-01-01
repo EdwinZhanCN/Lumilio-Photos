@@ -66,7 +66,7 @@ test("the map shows the photographs where it looks, and a marker selects them", 
         body: {
           points: [
             { asset_id: "a1", gps_latitude: 35.01, gps_longitude: 135.76, original_filename: "temple.jpg" },
-            { asset_id: "a2", gps_latitude: 35.02, gps_longitude: 135.77, original_filename: "garden.jpg" },
+            { asset_id: "a2", gps_latitude: 35.02, gps_longitude: 135.77, original_filename: "garden.jpg", place_name: "Kyoto" },
           ],
           total: 2,
         },
@@ -103,7 +103,7 @@ test("the map shows the photographs where it looks, and a marker selects them", 
   expect((app.nativeProps("id:places-map")!.props as { photos: { id: string; title: string }[] }).photos.map((p) => p.title)).toEqual(["temple.jpg", "garden.jpg"]);
   await app.waitFor("label:temple.jpg");
   // A marker selects its photographs: the panel lists only those, named by
-  // the place within 0.02° of them.
+  // where they were taken.
   await app.nativeEvent("id:places-map", "select", { ids: ["a2"], south: 35.02, west: 135.77, north: 35.02, east: 135.77, lat: 35.02, lng: 135.77 });
   await app.waitFor("label:garden.jpg");
   await app.waitFor("label:temple.jpg", { state: "gone" });

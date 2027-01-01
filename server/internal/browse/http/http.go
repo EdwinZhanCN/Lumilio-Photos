@@ -715,7 +715,7 @@ func mapPoints(reads Reads, c *httpapi.Call, in *mapPointsInput) (*mapPointsOutp
 	for _, p := range page.Points {
 		out.Points = append(out.Points, AssetMapPointDTO{
 			AssetID: p.Asset.String(), OriginalFilename: p.OriginalFilename, UploadTime: p.UploadTime.UTC(), TakenTime: utc(p.TakenTime),
-			GPSLatitude: p.Latitude, GPSLongitude: p.Longitude,
+			GPSLatitude: p.Latitude, GPSLongitude: p.Longitude, PlaceName: p.Place,
 		})
 	}
 	return &mapPointsOutput{Body: out}, nil

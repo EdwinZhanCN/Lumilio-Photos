@@ -149,6 +149,7 @@ GET	/api/v1/events/{id}/assets	User|Initialized
 POST	/api/v1/events/{id}/members	User|Initialized
 DELETE	/api/v1/events/{id}/members/{mediaItemId}	User|Initialized
 GET	/api/v1/events/{id}/relations	User|Initialized
+GET	/api/v1/events/{id}/route	User|Initialized
 POST	/api/v1/events/{id}/share	User|Initialized
 POST	/api/v1/events/{id}/split	User|Initialized
 GET	/api/v1/health	Open

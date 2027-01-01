@@ -28,6 +28,7 @@ type ReadCatalog interface {
 	List(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, q compose.ListQuery) (compose.Listed, error)
 	Detail(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID, repository string) (compose.Detail, error)
 	Assets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev string, repository string, limit int) (compose.AssetsPage, error)
+	Route(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) ([]compose.Point, error)
 	EventRelations(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) (compose.Relations, error)
 	PersonRelations(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, person int64) (compose.Relations, error)
 	RebuildStatus(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID) (eventstore.RebuildStatus, error)
@@ -53,6 +54,10 @@ func (liveReads) Detail(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, use
 
 func (liveReads) Assets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev string, repository string, limit int) (compose.AssetsPage, error) {
 	return view(r, dl, compose.Assets(sc, user, ev, repository, limit))
+}
+
+func (liveReads) Route(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) ([]compose.Point, error) {
+	return view(r, dl, compose.Route(sc, user, ev))
 }
 
 func (liveReads) EventRelations(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) (compose.Relations, error) {
@@ -109,6 +114,11 @@ func (s *Reads) Detail(r *catalog.Reader, dl wait.Deadline, user owner.UserID, e
 // Assets is GET /events/{id}/assets.
 func (s *Reads) Assets(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string, repository string, limit int) (compose.AssetsPage, error) {
 	return s.cfg.Catalog.Assets(r, dl, eventsOf(user), user, ev, repository, limit)
+}
+
+// Route is GET /events/{id}/route.
+func (s *Reads) Route(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string) ([]compose.Point, error) {
+	return s.cfg.Catalog.Route(r, dl, eventsOf(user), user, compose.EventID(ev))
 }
 
 // EventRelations is GET /events/{id}/relations.

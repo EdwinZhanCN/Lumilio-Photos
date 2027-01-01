@@ -431,6 +431,154 @@ func orderedEventAssetsInRepository(q db.Query, p orderedEventAssetsInRepository
 	return out, nil
 }
 
+const eventFramesSQL = `SELECT a.asset_id, COALESCE(a.taken_time, a.upload_time) AS taken, COALESCE(a.liked, 0) AS liked, COALESCE(a.rating, 0) AS rating
+FROM event_media_items emi
+CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
+WHERE emi.event_id = ?1 AND emi.owner_id = ?2
+  AND mi.media_kind IN ('photo', 'video', 'live_photo')
+  AND EXISTS (SELECT 1 FROM thumbnails th WHERE th.asset_id = a.asset_id AND th.size = 'small')
+  AND (?3 = '' OR EXISTS (
+    SELECT 1 FROM media_item_assets scoped_membership
+    CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+    WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = ?3))
+ORDER BY emi.position, emi.media_item_id`
+
+type eventFramesParams struct {
+	EventID      string
+	OwnerID      int64
+	RepositoryID string
+}
+
+type eventFramesRow struct {
+	AssetID string
+	Taken   db.Time
+	Liked   int64
+	Rating  int64
+}
+
+// eventFrames runs EventFrames of queries.sql.
+//
+// What the contact sheet of an event is chosen from (Frames): the members of
+// kind photo, video or live_photo whose primary Asset is active and has a
+// thumbnail (with an active occurrence in the Repository when one is named),
+// in position order.
+func eventFrames(q db.Query, p eventFramesParams) ([]eventFramesRow, error) {
+	rows := q.Rows(eventFramesSQL, p.EventID, p.OwnerID, p.RepositoryID)
+	defer func() { _ = rows.Close() }()
+	var out []eventFramesRow
+	for rows.Next() {
+		var r eventFramesRow
+		if err := rows.Scan(&r.AssetID, &r.Taken, &r.Liked, &r.Rating); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const eventPlacesSQL = `SELECT CAST(named.name AS TEXT) AS name, COUNT(DISTINCT named.media_item_id) AS members
+FROM (
+  SELECT emi.media_item_id, COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), '')) AS name
+  FROM event_media_items emi
+  CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+  CROSS JOIN location_cluster_assets lca ON lca.asset_id = mi.primary_asset_id
+  CROSS JOIN location_clusters lc ON lc.cluster_id = lca.cluster_id AND lc.owner_id = emi.owner_id
+  WHERE emi.event_id = ?1 AND emi.owner_id = ?2
+    AND mi.media_kind IN ('photo', 'video', 'live_photo')
+    AND lc.geocode_status IN ('resolved', 'cached')
+    AND (?3 = '' OR lc.repository_id = ?3)
+) named
+WHERE named.name IS NOT NULL
+GROUP BY named.name ORDER BY members DESC, name LIMIT ?4`
+
+type eventPlacesParams struct {
+	EventID      string
+	OwnerID      int64
+	RepositoryID string
+	MaxPlaces    int64
+}
+
+type eventPlacesRow struct {
+	Name    string
+	Members int64
+}
+
+// eventPlaces runs EventPlaces of queries.sql.
+//
+// The named places the members of an event were taken at, the one with the
+// most members first (in the Repository when one is named). A place is named as
+// the list of places names it: its city, else its region, country or label.
+func eventPlaces(q db.Query, p eventPlacesParams) ([]eventPlacesRow, error) {
+	rows := q.Rows(eventPlacesSQL, p.EventID, p.OwnerID, p.RepositoryID, p.MaxPlaces)
+	defer func() { _ = rows.Close() }()
+	var out []eventPlacesRow
+	for rows.Next() {
+		var r eventPlacesRow
+		if err := rows.Scan(&r.Name, &r.Members); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const eventRouteSQL = `WITH resolved AS (
+  SELECT CASE WHEN e.status = 'redirected' THEN er.new_event_id ELSE e.event_id END AS event_id
+  FROM events e
+  LEFT JOIN event_redirects er ON er.old_event_id = e.event_id AND er.owner_id = e.owner_id
+  WHERE e.event_id = ?2 AND e.owner_id = ?1
+)
+SELECT a.gps_latitude AS latitude, a.gps_longitude AS longitude
+FROM event_media_items emi
+CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+CROSS JOIN assets a ON a.asset_id = (
+  SELECT c.asset_id FROM media_item_assets mia CROSS JOIN assets c ON c.asset_id = mia.asset_id
+  WHERE mia.media_item_id = mi.media_item_id AND c.lifecycle_state = 'active'
+    AND c.gps_latitude IS NOT NULL AND c.gps_longitude IS NOT NULL AND c.taken_time IS NOT NULL
+  ORDER BY mia.asset_id = mi.primary_asset_id DESC, mia.position, mia.asset_id LIMIT 1)
+WHERE emi.event_id = (SELECT r.event_id FROM resolved r) AND emi.owner_id = ?1
+  AND mi.media_kind IN ('photo', 'video', 'live_photo')
+ORDER BY a.taken_time, emi.position, emi.media_item_id`
+
+type eventRouteParams struct {
+	OwnerID int64
+	EventID string
+}
+
+type eventRouteRow struct {
+	Latitude  float64
+	Longitude float64
+}
+
+// eventRoute runs EventRoute of queries.sql.
+//
+// Where the members held under the id as sent, or under its redirect's target,
+// were taken, in the order they were: of each member the primary Asset, else
+// the first component, that is active and has a position and a capture time.
+func eventRoute(q db.Query, p eventRouteParams) ([]eventRouteRow, error) {
+	rows := q.Rows(eventRouteSQL, p.OwnerID, p.EventID)
+	defer func() { _ = rows.Close() }()
+	var out []eventRouteRow
+	for rows.Next() {
+		var r eventRouteRow
+		if err := rows.Scan(&r.Latitude, &r.Longitude); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 const eventMediaOfAssetSQL = `SELECT mi.media_item_id FROM media_items mi
 JOIN media_item_assets mia ON mia.media_item_id = mi.media_item_id
 WHERE mia.asset_id = ?1 AND mi.owner_id = ?2

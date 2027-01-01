@@ -2,6 +2,7 @@ package ops_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"lumilio.dev/server/internal/catalog"
@@ -56,6 +57,12 @@ func (r *routes) Assets(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user
 	r.saw("assets", sc, user)
 	r.raw = ev
 	return compose.AssetsPage{}, r.err
+}
+
+func (r *routes) Route(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) ([]compose.Point, error) {
+	r.saw("route", sc, user)
+	r.ev = ev
+	return nil, r.err
 }
 
 func (r *routes) EventRelations(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) (compose.Relations, error) {
@@ -135,6 +142,7 @@ func TestEverythingIsInTheUsersScope(t *testing.T) {
 	_, _ = reads.List(nil, dl, alice, compose.ListQuery{})
 	_, _ = reads.Detail(nil, dl, alice, "x", "")
 	_, _ = reads.Assets(nil, dl, alice, "x", "", 1)
+	_, _ = reads.Route(nil, dl, alice, "x")
 	_, _ = reads.EventRelations(nil, dl, alice, "x")
 	_, _ = reads.PersonRelations(nil, dl, alice, 1, "appears_in")
 	_, _ = reads.RebuildStatus(nil, dl, alice)
@@ -144,7 +152,7 @@ func TestEverythingIsInTheUsersScope(t *testing.T) {
 	_, _ = cmds.RemoveMember(dl, alice, "", "")
 	_, _ = cmds.Patch(dl, alice, "", event.Patch{})
 	_, _, _ = cmds.Share(dl, alice, "", ops.ShareRequest{})
-	if len(r.calls) != 12 {
+	if len(r.calls) != 13 {
 		t.Fatalf("calls = %v", r.calls)
 	}
 	for i, sc := range r.scopes {
@@ -203,7 +211,7 @@ func TestCorrected(t *testing.T) {
 				}
 				continue
 			}
-			if err != nil || got.Event != sum || !got.Pending {
+			if err != nil || !reflect.DeepEqual(got.Event, sum) || !got.Pending {
 				t.Errorf("%s = %+v, %v", name, got, err)
 			}
 		}

@@ -36,6 +36,7 @@ type Reads interface {
 	List(r *catalog.Reader, dl wait.Deadline, user owner.UserID, q compose.ListQuery) (compose.Listed, error)
 	Detail(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string, repository string) (compose.Detail, error)
 	Assets(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string, repository string, limit int) (compose.AssetsPage, error)
+	Route(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string) ([]compose.Point, error)
 	EventRelations(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string) (compose.Relations, error)
 	PersonRelations(r *catalog.Reader, dl wait.Deadline, user owner.UserID, person int64, relation string) (compose.Relations, error)
 	RebuildStatus(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (eventstore.RebuildStatus, error)
@@ -93,6 +94,7 @@ func registerOwnerOperations(api *httpapi.API, reads Reads, writes Writes) {
 func registerEventOperations(api *httpapi.API, reads Reads, writes Writes) {
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/events/{id}", "Get Event", httpapi.Read), read(reads, getEvent))
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/events/{id}/assets", "Get Event assets", httpapi.Read), read(reads, eventAssets))
+	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/events/{id}/route", "Get Event route", httpapi.Read), read(reads, eventRoute))
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/events/{id}/relations", "Get Event relations", httpapi.Read), read(reads, eventRelations))
 	httpapi.Register(api, operation(nethttp.MethodPatch, "/api/v1/events/{id}", "Update Event", httpapi.Write), write(writes, patchEvent))
 	httpapi.Register(api, operation(nethttp.MethodPost, "/api/v1/events/{id}/share", "Share Event", httpapi.Write), write(writes, shareEvent))
@@ -383,6 +385,22 @@ func eventAssets(reads Reads, c *httpapi.Call, in *AssetsInput) (*AssetsOutput, 
 	return &AssetsOutput{Body: out}, nil
 }
 
+func eventRoute(reads Reads, c *httpapi.Call, in *RouteInput) (*RouteOutput, error) {
+	user, err := userOf(c)
+	if err != nil {
+		return nil, err
+	}
+	route, err := reads.Route(c.Read.Reader, readDeadline(c), user, in.ID)
+	if err != nil {
+		return nil, fail(err)
+	}
+	out := EventRouteDTO{Points: make(httpapi.List[EventRoutePointDTO], 0, len(route))}
+	for _, p := range route {
+		out.Points = append(out.Points, EventRoutePointDTO(p))
+	}
+	return &RouteOutput{Body: out}, nil
+}
+
 func eventRelations(reads Reads, c *httpapi.Call, in *RelationsInput) (*RelationsOutput, error) {
 	user, err := userOf(c)
 	if err != nil {
@@ -522,6 +540,7 @@ func summaryDTO(s compose.Summary) EventSummaryDTO {
 		TitleOverride: s.TitleOverride, CoverMediaItemID: optional(s.Cover), CoverAssetID: optional(s.CoverAsset),
 		IsHidden: s.Hidden, MediaCount: s.MediaCount, DisplayableCount: s.DisplayableCount,
 		CanonicalCount: s.Canonical, ProjectedCount: s.Projected,
+		FrameAssetIDs: s.Frames, PlaceNames: s.Places,
 	}
 	if !s.RedirectedFrom.IsZero() {
 		d.RedirectedFrom = s.RedirectedFrom.String()

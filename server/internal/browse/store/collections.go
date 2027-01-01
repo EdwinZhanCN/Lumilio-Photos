@@ -69,6 +69,8 @@ type MapPoint struct {
 	TakenTime        *time.Time
 	Latitude         float64
 	Longitude        float64
+	// Place is the name of where it was taken, nil while it has none.
+	Place *string
 }
 
 // MapQuery is a page of located photos, optionally inside a viewport (all four
@@ -122,7 +124,7 @@ func (Browse) MapPoints(sc owner.Scope, qy MapQuery) db.Read[MapPage] {
 			}
 			page.Points = append(page.Points, MapPoint{
 				Asset: a, OriginalFilename: r.OriginalFilename, UploadTime: r.UploadTime.Time, TakenTime: optTime(r.TakenTime),
-				Latitude: *r.GPSLatitude, Longitude: *r.GPSLongitude,
+				Latitude: *r.GPSLatitude, Longitude: *r.GPSLongitude, Place: r.PlaceName,
 			})
 		}
 		return page, nil

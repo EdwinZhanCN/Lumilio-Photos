@@ -1,9 +1,10 @@
 # Server data for the light table
 
-Status: active; phases 1 (facts already in the catalog) and 2 (colours computed
-at ingest) are done. The paths below name the `web/` adapters this plan was
-written against; their successors are the typed "unavailable" adapters of
-`client/src/features`, so re-read each one in `client/` before its item starts.
+Status: active; phases 1 (facts already in the catalog), 2 (colours computed
+at ingest) and 3 (Events and Places) are done. The paths below name the `web/`
+adapters this plan was written against; their successors are the typed
+"unavailable" adapters of `client/src/features`, so re-read each one in
+`client/` before its item starts.
 
 The client is built to [DESIGN.md](../../DESIGN.md) with every designed flow in
 place. Where a design target needs a fact the API does not expose, the page
@@ -151,20 +152,6 @@ was written.
   is a prototype vector, so a region can be saved as a classifier-backed view
   in Utilities.
 
-### Events
-
-- Four frames per Event chosen for spread and quality: the list and detail DTOs carry one cover_asset_id, so the contact sheet shows one frame.
-  Adapter: web/src/features/events/model/frames.ts (eventFrames).
-- A human place name per Event (only a timezone exists today), so the place line under the date range is omitted.
-  Adapter: web/src/features/events/flows/index/EventsIndexFlow.tsx.
-- Located assets in capture order for the route strip: today it reads /assets/list with event_id plus a whole-world location box, limited to 200 assets, ordered client-side; needs a compact route endpoint (all located points, ordered).
-  Adapter: web/src/features/events/api/useEventRoute.ts.
-
-### Places
-
-- Human place names: map points (/assets/map-points) carry coordinates only, so a selected cluster is named only when exactly one geocoded location cluster lies inside it; the API needs a place name per map point or per cluster.
-  Adapter: web/src/features/collections/flows/places/placeName.ts.
-
 ### Shared links
 
 - Address of an existing share link (list DTO has no token/url; HMAC-only storage) for Copy and the Link column.
@@ -178,11 +165,6 @@ was written.
 
 Phases are ordered by how much of the design each one turns on, not by
 dependency; any of them can land alone.
-
-### Phase 3 — Events and Places
-
-Four frames per Event chosen for spread and quality, a human place name per
-Event and per map point or cluster, and a compact route endpoint.
 
 ### Phase 4 — Search and sharing
 

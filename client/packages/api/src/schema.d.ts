@@ -10044,6 +10044,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{id}/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event route */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Event UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRouteDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{id}/share": {
         parameters: {
             query?: never;
@@ -17787,6 +17826,8 @@ export interface components {
             gps_longitude: number;
             /** @example IMG_1234.HEIC */
             original_filename: string;
+            /** @example San Francisco */
+            place_name?: string;
             /**
              * Format: date-time
              * @example 2026-02-09T08:30:00Z
@@ -19024,10 +19065,12 @@ export interface components {
             end_at: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             event_id: string;
+            frame_asset_ids: string[];
             is_hidden: boolean;
             /** Format: int64 */
             media_count: number;
             pending_rebuild: boolean;
+            place_names: string[];
             /** Format: int64 */
             projected_media_count: number;
             redirected_from?: string;
@@ -19100,6 +19143,21 @@ export interface components {
             relations: components["schemas"]["ResourceRelation"][];
             source_version: string;
         };
+        EventRouteDTO: {
+            points: components["schemas"]["EventRoutePointDTO"][];
+        };
+        EventRoutePointDTO: {
+            /**
+             * Format: double
+             * @example 46.6242
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @example 8.0414
+             */
+            longitude: number;
+        };
         EventShareRequestDTO: {
             allow_download?: boolean;
             description?: string;
@@ -19122,9 +19180,11 @@ export interface components {
             end_at: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             event_id: string;
+            frame_asset_ids: string[];
             is_hidden: boolean;
             /** Format: int64 */
             media_count: number;
+            place_names: string[];
             /** Format: int64 */
             projected_media_count: number;
             redirected_from?: string;

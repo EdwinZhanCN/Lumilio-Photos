@@ -23,6 +23,8 @@ import (
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/people"
 	peoplestore "lumilio.dev/server/internal/people/store"
+	pipelinestore "lumilio.dev/server/internal/pipeline/store"
+	placestore "lumilio.dev/server/internal/place/store"
 	"lumilio.dev/server/internal/share"
 	sharestore "lumilio.dev/server/internal/share/store"
 	stackstore "lumilio.dev/server/internal/stack/store"
@@ -167,11 +169,11 @@ func TestPageInvariants(t *testing.T) {
 // ---- on a catalog ----
 
 // routeWorld is newWorld with the schemas the route reads join besides the
-// facts': faces, albums and share links.
+// facts': faces, places, thumbnails, albums and share links.
 func routeWorld(t *testing.T) *world {
 	t.Helper()
 	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, assetstore.Schema, store.Schema, stackstore.Schema,
-		peoplestore.Schema, albumstore.Schema, sharestore.Schema)
+		peoplestore.Schema, placestore.Schema, pipelinestore.Schema, albumstore.Schema, sharestore.Schema)
 	d.SetNow(time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC))
 	w := &world{t: t, d: d, repo: map[owner.UserID]id.ID{}}
 	reg := func(name string) owner.UserID {

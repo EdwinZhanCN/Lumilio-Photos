@@ -33,7 +33,7 @@ const number = (value: string | null, min: number, max: number) => {
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
 
-type Cluster = { label?: string; geocode_status?: string; photo_count?: number; cluster_id: string; centroid_latitude: number; centroid_longitude: number; city?: string };
+type Cluster = { photo_count?: number; centroid_latitude: number; centroid_longitude: number };
 
 export function MapPage(props: { narrow: boolean; path: string; navigate: (path: string, replace?: boolean) => void }) {
   const query = untracked(() => new URLSearchParams(props.path.split("?")[1] ?? ""));
@@ -87,6 +87,7 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
         lng: p.gps_longitude,
         title: p.original_filename ?? "",
         thumb: assetUrls.thumbnail(p.asset_id, "small"),
+        place: p.place_name,
       }));
       const next = offset ? photos().concat(page) : page;
       photos.set(next);
@@ -98,8 +99,8 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
     }
   }
 
-  // Every page of the scope's named places: the first is where the map
-  // starts, and they name a selection.
+  // Every page of the scope's places: the first is where the map starts, and
+  // together they say how many photographs have a position.
   const clusters = resource(
     () => browseRepositoryId() ?? "all",
     async (scope) => {
@@ -127,17 +128,12 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
   };
 
   const loadMore = () => viewport && void showPhotos(viewport, photos().length);
-  const placeName = (area: MapSelection) => {
-    const matches = (clusters() ?? []).filter(
-      (p) =>
-        p.geocode_status === "resolved" &&
-        (p.city || p.label) &&
-        p.centroid_latitude >= area.south - 0.02 &&
-        p.centroid_latitude <= area.north + 0.02 &&
-        p.centroid_longitude >= area.west - 0.02 &&
-        p.centroid_longitude <= area.east + 0.02,
-    );
-    return (matches.length === 1 && (matches[0].city || matches[0].label)) || t("collections.places.panel.selectionChip");
+  // The places of the selected photographs, the most photographed first.
+  const placeName = () => {
+    const counts = new Map<string, number>();
+    for (const { place } of visible()) if (place) counts.set(place, (counts.get(place) ?? 0) + 1);
+    const names = [...counts].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+    return names.slice(0, 3).join(", ") || t("collections.places.panel.selectionChip");
   };
   function zoomSelection() {
     const area = selection();
@@ -150,7 +146,7 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
       actions={selection() ? <Button size="sm" variant="ghost" leadingIcon="lucide/zoom-in" label={t("collections.places.panel.zoomTo")} onPress={zoomSelection} /> : null}
     >
       <If when={selection()}>
-        {(area) => <FilterChips chips={[{ key: "selection", label: placeName(area()), onRemove: () => selection.set(null), removeLabel: t("collections.places.panel.clearSelection") }]} />}
+        <FilterChips chips={[{ key: "selection", label: placeName(), onRemove: () => selection.set(null), removeLabel: t("collections.places.panel.clearSelection") }]} />
       </If>
       <DefinitionList
         items={[
