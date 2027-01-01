@@ -44,6 +44,12 @@ _version: 2
 "connection.footer.remote":
   en: "Server"
   zh: "服务器"
+"connection.nearby.server":
+  en: "%{name} (%{origin})"
+  zh: "%{name}（%{origin}）"
+"connection.nearby.title":
+  en: "On your network"
+  zh: "你的网络中"
 "connection.notServer.description":
   en: "Something else answers at this address. Check it, or use another Server."
   zh: "这个地址上是别的服务。请检查地址，或使用其他服务器。"

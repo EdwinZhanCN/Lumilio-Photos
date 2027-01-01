@@ -222,8 +222,13 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   preference of the app, passed to `config init`. A change restarts the Server
   under the running app and is taken back when the Server does not start with
   it. First-run setup offers the folder before the Primary Repository is made.
-- **Another Server** (an address the user types) is kept on the device and
-  takes effect by restarting the app.
+- **Another Server** (an address the user types, or one found in the local
+  network) is kept on the device and takes effect by restarting the app.
+- **The app does the mDNS on macOS**, with the system's Bonjour
+  (`crates/bonjour`); its Server runs with `--mdns=external`.
+  `ext/lumilio-desktop` tells the Server the Lumi nodes, those of the last run
+  first, and announces it while it is shared. `ext/lumilio-mdns` finds the
+  Servers that the connection page offers.
 - **The refresh cookie never enters the app's code.** Every request under
   `/api/v1/auth/` goes through `ext/lumilio-auth` (`crates/auth-session`),
   which keeps the cookie in the macOS keychain, one per Server; nsh's `fetch`
