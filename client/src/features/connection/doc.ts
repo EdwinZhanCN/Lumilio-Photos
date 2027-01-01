@@ -10,6 +10,9 @@
  * {@link connection} is the Server of this start. The choice is a preference on
  * the device ({@link chooseServer}) and takes effect at the next start, so the
  * session in `lib/session` belongs to one Server for the life of the process.
+ * {@link trouble} is why that Server cannot be used now; it covers the app
+ * until it is settled. {@link asking} is set while the system seems to ask the
+ * user whether the app may read the kept sign-in.
  *
  * ## Flows
  *
@@ -17,6 +20,8 @@
  * flowchart LR
  *   ConnectionGate --> openConnection
  *   openConnection --> startLocalServer
+ *   openConnection --> identify
+ *   openConnection --> openAuth
  *   openConnection --> connect
  *   ConnectionGate --> chooseServer
  *   chooseServer --> restart
@@ -25,15 +30,24 @@
  * ## Data
  *
  * {@link openConnection} starts this computer's Server through
- * {@link startLocalServer} and points the session at it with {@link connect}.
- * {@link isServer} checks a typed address, read by {@link originOf}, before it
- * is kept.
+ * {@link startLocalServer}, asks what answers ({@link identify}) and only then
+ * opens the kept sign-in ({@link openAuth}), waiting for the user as long as
+ * the system asks them, and points the session at the Server with
+ * {@link connect}. A system that refuses is a trouble to try again. The
+ * session asks what answers again before each refresh. A typed address, read by
+ * {@link originOf}, is asked the same before it is kept.
+ *
+ * {@link judge} compares contract versions: a Server that no longer serves
+ * this client's, or whose major is older, is refused with the side to update;
+ * an older minor works and is mentioned once.
  *
  * @module
  */
 import type { connect } from "../../lib/session";
+import type { openAuth } from "../../platform/auth";
 import type { startLocalServer } from "../../platform/desktop";
 import type { ConnectionGate } from "./ConnectionGate";
-import type { chooseServer, connection, isServer, openConnection, originOf } from "./server";
+import type { identify, judge } from "./identity";
+import type { asking, chooseServer, connection, openConnection, originOf, trouble } from "./server";
 
 export {};

@@ -10,6 +10,12 @@
       }
     },
     {
+      "name": "lumilio-auth",
+      "version": "0.1.0",
+      "path": "ext/lumilio-auth",
+      "module": "lumilio-auth"
+    },
+    {
       "name": "lumilio-desktop",
       "version": "0.1.0",
       "path": "ext/lumilio-desktop",

@@ -2,6 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 200,
   "ignorePatterns": [
+    "packages/api/src/contractVersion.ts",
     "packages/api/src/schema.d.ts",
     "packages/api/src/problemRecovery.ts",
     "packages/ui/src/icons.generated.ts",
