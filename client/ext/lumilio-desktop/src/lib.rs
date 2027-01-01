@@ -262,7 +262,7 @@ fn home() -> Result<PathBuf, String> {
 /// Where the package has the server: beside the app, and on Windows, where its
 /// libraries are many files, in a directory with them.
 fn server_dir(app: &Path) -> PathBuf {
-    if cfg!(windows) { app.join("server") } else { app.into() }
+    if cfg!(windows) { app.join("server").join("bin") } else { app.into() }
 }
 
 /// Where exiftool, ffmpeg and ffprobe are: on macOS where Homebrew links them,
@@ -282,8 +282,7 @@ fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let around = app.parent().ok_or("no app directory")?;
     let server = server_dir(around);
     let data = nsh_core::data_dir().ok_or("no data directory")?;
-    // On Windows all that the server loads and runs lies with it.
-    let libraries = if cfg!(windows) { Some(server.clone()) } else { around.parent().map(|contents| contents.join("Resources")) };
+    let libraries = if cfg!(windows) { server.parent().map(Path::to_owned) } else { around.parent().map(|contents| contents.join("Resources")) };
     let user = std::env::home_dir().ok_or("no home directory")?;
     Ok(Config {
         program: server.join(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),

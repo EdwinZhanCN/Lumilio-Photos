@@ -4,10 +4,11 @@
 //
 //	go run ./dllbundle -prefix <dir> <directory> <program>...
 //
-// prefix is the environment's directory (/ucrt64, as Windows names it). Its
-// libvips modules land in <directory>/lib/<their directory>, where libvips
-// finds them when VIPSHOME is <directory>. Windows looks for a DLL beside the
-// program first, so the files need no changes.
+// prefix is the environment's directory (/ucrt64, as Windows names it), and
+// <directory> becomes a small one like it: programs and DLLs in bin, modules
+// where they were in lib. MSYS2's libraries look for their modules from where
+// their own DLL is, and Windows looks for a DLL beside the program first, so the
+// files need no changes.
 package main
 
 import (
@@ -21,9 +22,16 @@ import (
 	"strings"
 )
 
-// vipsModules are the libvips modules the server uses, where MSYS2 builds them
-// as modules.
-var vipsModules = []string{"vips-heif.dll", "vips-jxl.dll", "vips-magick.dll"}
+// modules are what no program names but the server uses: libvips' modules, and
+// of ImageMagick, to which libvips leaves it, the one for BMP. ImageMagick looks
+// for a module by its .la file.
+var modules = []string{
+	"lib/vips-modules-*/vips-heif.dll",
+	"lib/vips-modules-*/vips-jxl.dll",
+	"lib/vips-modules-*/vips-magick.dll",
+	"lib/ImageMagick-*/modules-*/coders/bmp.dll",
+	"lib/ImageMagick-*/modules-*/coders/bmp.la",
+}
 
 func main() {
 	prefix := flag.String("prefix", "", "directory of the MSYS2 environment")
@@ -45,22 +53,25 @@ func bundle(prefix, system, directory string, programs []string) error {
 	}
 	var files []file
 	for _, program := range programs {
-		files = append(files, file{source: program, target: filepath.Join(directory, filepath.Base(program))})
+		files = append(files, file{source: program, target: filepath.Join(directory, "bin", filepath.Base(program))})
 	}
-	modules, err := filepath.Glob(filepath.Join(prefix, "lib", "vips-modules-*"))
-	if err != nil {
-		return err
-	}
-	for _, dir := range modules {
-		for _, name := range vipsModules {
-			source := filepath.Join(dir, name)
-			if !exists(source) {
-				continue // built into libvips itself
+	for _, pattern := range modules {
+		found, err := filepath.Glob(filepath.Join(prefix, filepath.FromSlash(pattern)))
+		if err != nil {
+			return err
+		}
+		if len(found) == 0 {
+			return fmt.Errorf("%s has no %s", prefix, pattern)
+		}
+		for _, source := range found {
+			relative, err := filepath.Rel(prefix, source)
+			if err != nil {
+				return err
 			}
-			files = append(files, file{source: source, target: filepath.Join(directory, "lib", filepath.Base(dir), name)})
+			files = append(files, file{source: source, target: filepath.Join(directory, relative)})
 		}
 	}
-	files, err = closure(imports, files, filepath.Join(prefix, "bin"), system, directory)
+	files, err := closure(imports, files, filepath.Join(prefix, "bin"), system, filepath.Join(directory, "bin"))
 	if err != nil {
 		return err
 	}
@@ -82,6 +93,9 @@ func closure(read func(string) ([]string, error), files []file, libraries, syste
 	files = slices.Clone(files)
 	seen := map[string]bool{}
 	for i := 0; i < len(files); i++ {
+		if filepath.Ext(files[i].source) == ".la" {
+			continue // text
+		}
 		names, err := read(files[i].source)
 		if err != nil {
 			return nil, err

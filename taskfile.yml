@@ -225,7 +225,7 @@ tasks:
       NAME: '{{default "Lumilio Photos" .NAME}}'
       ID: '{{default "photos.lumilio.app" .ID}}'
       APP: '{{.OUT}}/{{.NAME}}{{if eq OS "darwin"}}.app{{end}}'
-      BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{else if eq OS "windows"}}/server{{end}}'
+      BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{else if eq OS "windows"}}/server/bin{{end}}'
       # Chocolatey's package has the program with its Perl.
       EXIFTOOL_DIR: '{{default (printf "%s/chocolatey/lib/exiftool/tools" (env "ProgramData" | toSlash)) .EXIFTOOL_DIR}}'
       NSH_VERSION:
@@ -282,8 +282,8 @@ tasks:
         "{{.ROOT_DIR}}/server/bin/lumilio-server.exe"
         "$(cygpath -w "$(command -v ffmpeg)")" "$(cygpath -w "$(command -v ffprobe)")"
       # Its name ends in "(-k)" where it was not renamed yet: it waits for a key.
-      - cp "$(find "{{.EXIFTOOL_DIR}}" -name "exiftool*.exe" -size +0 | head -1)" "{{.APP}}/server/exiftool.exe"
-      - cp -R "$(find "{{.EXIFTOOL_DIR}}" -name exiftool_files -type d | head -1)" "{{.APP}}/server/exiftool_files"
+      - cp "$(find "{{.EXIFTOOL_DIR}}" -name "exiftool*.exe" -size +0 | head -1)" "{{.APP}}/server/bin/exiftool.exe"
+      - cp -R "$(find "{{.EXIFTOOL_DIR}}" -name exiftool_files -type d | head -1)" "{{.APP}}/server/bin/exiftool_files"
       # nsh wrote its installer's script for the app without the server. An
       # update takes away the libraries the last version brought.
       - >-

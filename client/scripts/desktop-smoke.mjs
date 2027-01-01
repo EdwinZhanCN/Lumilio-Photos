@@ -83,7 +83,7 @@ async function seen(origin, token) {
 }
 
 execFileSync(setup, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]);
-must("it installs for this user without asking", existsSync(app) && existsSync(join(installed, "server", "lumilio-server.exe")));
+must("it installs for this user without asking", existsSync(app) && existsSync(join(installed, "server", "bin", "lumilio-server.exe")));
 
 let origin = must("it opens and starts its server", await open());
 must("no window for the server opens", powershell("@(Get-Process lumilio-server | Where-Object { $_.MainWindowHandle -ne 0 }).Count") === "0");
