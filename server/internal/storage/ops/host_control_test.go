@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -125,12 +126,17 @@ func TestARunOutlivesItsCaller(t *testing.T) {
 	}
 }
 
-// The folder is the one that was picked, to the last space of its name.
+// The folder is the one that was picked, to the last space of its name; on
+// Windows, where no name ends in one, to the first.
 func TestAPickedNameKeepsItsSpaces(t *testing.T) {
 	w := newWorld(t)
 	h, _ := w.hosts(true)
 	around := tempDir(t)
-	for _, name := range []string{"Photos", "Photos "} {
+	spaced := " Photos "
+	if runtime.GOOS == "windows" {
+		spaced = " Photos"
+	}
+	for _, name := range []string{"Photos", spaced} {
 		if err := os.MkdirAll(filepath.Join(around, name, "kept"), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -139,7 +145,7 @@ func TestAPickedNameKeepsItsSpaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	picked := filepath.Join(around, "Photos ")
+	picked := filepath.Join(around, spaced)
 	got, err := h.Execute(w.dl(), ops.ExecuteInput{ActionID: a.Action.ActionID, Nonce: a.Action.Nonce, SelectedPath: picked})
 	if err != nil {
 		t.Fatal(err)

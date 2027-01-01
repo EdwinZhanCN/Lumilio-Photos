@@ -9,6 +9,7 @@ import (
 
 	nethttp "net/http"
 	"net/http/httptest"
+	"path/filepath"
 
 	"lumilio.dev/server/internal/httpapi"
 	"lumilio.dev/server/internal/kernel/clock"
@@ -87,7 +88,11 @@ func TestHostControlListsWhatWaits(t *testing.T) {
 }
 
 func TestHostControlExecutes(t *testing.T) {
-	const body = `{"nonce":"n","path":"/photos"}`
+	folder, err := filepath.Abs("/photos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := fmt.Sprintf(`{"nonce":"n","path":%q}`, folder)
 	failed := task(storage.HostActionFailed)
 	for name, c := range map[string]struct {
 		path, body string
@@ -113,7 +118,7 @@ func TestHostControlExecutes(t *testing.T) {
 		if rec.Code != c.status || (c.want != "" && rec.Body.String() != c.want) {
 			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
 		}
-		if c.status == 200 && (ctl.executed.ActionID != taskID || ctl.executed.Nonce != "n" || ctl.executed.SelectedPath != "/photos") {
+		if c.status == 200 && (ctl.executed.ActionID != taskID || ctl.executed.Nonce != "n" || ctl.executed.SelectedPath != folder) {
 			t.Errorf("%s: executed %+v", name, ctl.executed)
 		}
 		if c.status == 400 && ctl.executed.ActionID != "" {
