@@ -33,6 +33,16 @@ struct Running {
 }
 
 impl Running {
+    /// Whether the server still runs. One that ended by itself is not announced
+    /// any longer.
+    fn is_running(&mut self) -> bool {
+        let runs = self.server.is_running();
+        if !runs {
+            self.discovery = None;
+        }
+        runs
+    }
+
     /// Whether the server ended by itself. The local network hears first that
     /// it goes.
     fn stop(mut self) -> bool {
@@ -84,7 +94,7 @@ impl LocalServer {
             }
             let mut slot = server();
             if let Some(running) = slot.as_mut()
-                && running.server.is_running()
+                && running.is_running()
             {
                 return Ok(running.server.port().into());
             }
@@ -117,7 +127,7 @@ impl LocalServer {
         blocking(|| {
             let mut slot = server();
             let running = slot.as_mut()?;
-            running.server.is_running().then(|| LocalServerState { storage: running.storage.display().to_string(), address: lan_address().map(|ip| ip.to_string()) })
+            running.is_running().then(|| LocalServerState { storage: running.storage.display().to_string(), address: lan_address().map(|ip| ip.to_string()) })
         })
         .await
         .map_err(text)
@@ -208,7 +218,7 @@ impl Folders {
 fn running() -> Option<Host> {
     let mut slot = server();
     let running = slot.as_mut()?;
-    running.server.is_running().then(|| running.server.host())
+    running.is_running().then(|| running.server.host())
 }
 
 fn host() -> Result<Host, String> {

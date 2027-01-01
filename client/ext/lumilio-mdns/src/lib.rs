@@ -17,6 +17,8 @@ fn native(registry: &mut Registry) {
 const LUMILIO: &str = "_lumilio._tcp";
 /// How long a question whose answer has not changed is held.
 const HOLD: Duration = Duration::from_secs(20);
+/// As much of a name is shown; a computer's is no longer.
+const NAME: usize = 63;
 
 /// A Server that announces itself. Nothing says yet that it is one.
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -104,15 +106,22 @@ impl Nearby {
     }
 }
 
+/// A name without what would change the text around it: line breaks, and marks
+/// that turn the direction of writing.
+fn shown(name: &str) -> String {
+    let turns = |c| matches!(c, '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    name.chars().filter(|&c| !c.is_control() && !turns(c)).take(NAME).collect::<String>().trim().to_owned()
+}
+
 impl Heard {
     fn hear(&self, found: Vec<Found>) {
         // The one this app runs is offered as this computer's.
         let servers = found
             .into_iter()
-            .filter(|found| !found.own)
+            .filter(|found| !found.own && !found.address.ip().is_loopback())
             .map(|Found { name, address, txt, .. }| NearbyServer {
                 // A Server on Linux puts an id after its computer's name.
-                name: txt.get("name").filter(|name| !name.is_empty()).cloned().unwrap_or(name),
+                name: txt.get("name").map(|name| shown(name)).filter(|name| !name.is_empty()).unwrap_or_else(|| shown(&name)),
                 address: address.to_string(),
             })
             .collect();
@@ -139,6 +148,12 @@ impl Heard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_stays_in_its_place() {
+        assert_eq!(shown(" Ann's\nMac\u{202e} 客厅 "), "Ann'sMac 客厅");
+        assert_eq!(shown(&"长".repeat(100)).chars().count(), NAME);
+    }
 
     #[test]
     fn what_is_read_is_the_servers_of_others_by_what_they_call_themselves() {

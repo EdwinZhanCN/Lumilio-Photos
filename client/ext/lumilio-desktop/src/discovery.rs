@@ -21,6 +21,11 @@ const REPEAT: Duration = Duration::from_secs(60);
 /// After the server did not take it.
 const AGAIN: Duration = Duration::from_secs(2);
 
+/// What the server reads of a node's announcement.
+const READ: [&str; 2] = ["v", "runtime"];
+/// As many nodes are kept for the next run.
+const KEPT: usize = 64;
+
 /// Ends with its drop.
 pub struct Discovery {
     _announcement: Option<Announcement>,
@@ -83,9 +88,17 @@ struct Nodes {
 
 impl Nodes {
     fn heard(&mut self, found: Vec<Found>) {
-        self.now = found.into_iter().map(|Found { name, address, txt, .. }| LumiNode { name, address: address.to_string(), txt }).collect();
+        self.now = found
+            .into_iter()
+            .map(|Found { name, address, mut txt, .. }| {
+                txt.retain(|key, _| READ.contains(&key.as_str()));
+                LumiNode { name, address: address.to_string(), txt }
+            })
+            .collect();
         for node in &self.now {
-            self.seen.insert(node.name.clone(), node.clone());
+            if self.seen.len() < KEPT || self.seen.contains_key(&node.name) {
+                self.seen.insert(node.name.clone(), node.clone());
+            }
         }
     }
 

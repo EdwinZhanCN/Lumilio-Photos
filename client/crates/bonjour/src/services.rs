@@ -3,24 +3,31 @@
 use super::Found;
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ffi::CString,
     net::{Ipv4Addr, SocketAddrV4},
 };
 
 /// The TXT key under which an announcement says which process made it.
 pub const OWN: &str = "id";
+/// As many instances are followed at once, each over a connection of its own to
+/// the responder, so a network cannot use up what this process may open.
+const INSTANCES: usize = 64;
+/// As many addresses of one instance are kept.
+const ADDRESSES: usize = 8;
 
 /// An instance as one network interface shows it: one computer on Wi-Fi and a
 /// cable shows each of its services twice.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Instance {
-    pub name: String,
+    /// As it was announced, which may be no UTF-8: it is found by these bytes.
+    pub name: CString,
     pub interface: u32,
 }
 
 /// Where an instance is, without its host's address.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Location {
-    pub host: String,
+    pub host: CString,
     pub port: u16,
     pub txt: BTreeMap<String, String>,
 }
@@ -35,10 +42,12 @@ struct Known {
 pub struct Services(BTreeMap<Instance, Known>);
 
 impl Services {
-    /// Whether it is new.
+    /// Whether it is new, and there is room for it.
     pub fn came(&mut self, instance: Instance) -> bool {
-        let new = !self.0.contains_key(&instance);
-        self.0.entry(instance).or_default();
+        let new = !self.0.contains_key(&instance) && self.0.len() < INSTANCES;
+        if new {
+            self.0.insert(instance, Known::default());
+        }
         new
     }
 
@@ -54,10 +63,10 @@ impl Services {
 
     pub fn addressed(&mut self, instance: &Instance, address: Ipv4Addr, there: bool) {
         if let Some(known) = self.0.get_mut(instance) {
-            if there {
-                known.addresses.insert(address);
-            } else {
+            if !there {
                 known.addresses.remove(&address);
+            } else if known.addresses.len() < ADDRESSES {
+                known.addresses.insert(address);
             }
         }
     }
@@ -71,11 +80,12 @@ impl Services {
             // which few others reach.
             let Some(&address) = known.addresses.iter().min_by_key(|address| (address.is_link_local(), **address)) else { continue };
             let Some(location) = &known.location else { continue };
-            if found.last().is_some_and(|last| last.name == instance.name) {
+            let name = instance.name.to_string_lossy();
+            if found.last().is_some_and(|last| last.name == name) {
                 continue;
             }
             found.push(Found {
-                name: instance.name.clone(),
+                name: name.into_owned(),
                 address: SocketAddrV4::new(address, location.port),
                 txt: location.txt.clone(),
                 own: location.txt.get(OWN).is_some_and(|id| id == own),
@@ -106,11 +116,11 @@ mod tests {
     use super::*;
 
     fn instance(name: &str, interface: u32) -> Instance {
-        Instance { name: name.into(), interface }
+        Instance { name: CString::new(name).unwrap(), interface }
     }
 
     fn at(port: u16, id: &str) -> Location {
-        Location { host: "attic.local.".into(), port, txt: [(OWN.to_owned(), id.to_owned())].into() }
+        Location { host: c"attic.local.".into(), port, txt: [(OWN.to_owned(), id.to_owned())].into() }
     }
 
     #[test]
@@ -141,6 +151,16 @@ mod tests {
         services.located(&instance("attic", 4), at(1, "a"));
         services.addressed(&instance("attic", 4), Ipv4Addr::LOCALHOST, true);
         assert_eq!(services.found("b"), []);
+    }
+
+    #[test]
+    fn a_crowded_network_is_followed_in_part() {
+        let mut services = Services::default();
+        let instances: Vec<_> = (0..INSTANCES).map(|at| instance("attic", at as u32)).collect();
+        assert!(instances.iter().all(|instance| services.came(instance.clone())));
+        assert!(!services.came(instance("study", 0)));
+        services.went(&instances[0]);
+        assert!(services.came(instance("study", 0)));
     }
 
     #[test]

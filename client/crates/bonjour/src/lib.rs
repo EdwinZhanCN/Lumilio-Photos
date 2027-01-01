@@ -70,9 +70,15 @@ mod tests {
         let (heard, hear) = mpsc::channel();
         let _browser = Browser::new(SERVICE, move |found| drop(heard.send(found)));
         let announcement = Announcement::new(SERVICE, 6680);
-        let found = hear.recv_timeout(PATIENCE).expect("nothing was found");
-        assert!(found.len() == 1 && found[0].own && found[0].address.port() == 6680, "{found:?}");
+        // Another computer in the network may run this test, too.
+        let own = || hear.recv_timeout(PATIENCE).expect("nothing more was heard").into_iter().find(|found| found.own);
+        let port = loop {
+            if let Some(found) = own() {
+                break found.address.port();
+            }
+        };
+        assert_eq!(port, 6680);
         drop(announcement);
-        while !hear.recv_timeout(PATIENCE).expect("the announcement stayed").is_empty() {}
+        while own().is_some() {}
     }
 }

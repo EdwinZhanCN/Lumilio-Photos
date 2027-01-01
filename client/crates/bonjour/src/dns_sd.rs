@@ -64,13 +64,14 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
         again(&mut ended, "look for services", |ended| {
             let mut services = Services::default();
             let mut operations = Operations::default();
+            let mut asked = Vec::new();
             operations.browse(service)?;
             while let Some(events) = operations.next(ended)? {
                 for event in events {
                     match event {
                         Event::Came(instance, domain) => {
                             if services.came(instance.clone()) {
-                                operations.resolve(instance, service, &domain)?;
+                                asked.push((instance.clone(), operations.resolve(instance, service, &domain)));
                             }
                         }
                         Event::Went(instance) => {
@@ -80,11 +81,21 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
                         Event::Located(instance, location) => {
                             // The system asks that a resolve ends with its answer.
                             operations.forget(&instance);
-                            operations.addresses(instance.clone(), &location.host)?;
+                            asked.push((instance.clone(), operations.addresses(instance.clone(), &location.host)));
                             services.located(&instance, location);
                         }
+                        Event::Failed(instance, refused) => asked.push((instance, Err(refused))),
                         Event::Address(instance, address, there) => services.addressed(&instance, address, there),
                         Event::Announced(_) => {}
+                    }
+                    // One that cannot be followed is left out until it comes
+                    // again. A responder that ended fails the browse, too.
+                    for (instance, answer) in asked.drain(..) {
+                        if let Err(refused) = answer {
+                            log::info!("mDNS: could not follow {instance:?}: {refused}");
+                            services.went(&instance);
+                            operations.forget(&instance);
+                        }
                     }
                 }
                 let found = services.found(&ID);
@@ -150,15 +161,23 @@ enum Event {
     Went(Instance),
     Located(Instance, Location),
     Address(Instance, Ipv4Addr, bool),
+    /// What was asked about an instance was not answered.
+    Failed(Instance, Refused),
     Announced(String),
 }
 
 /// What a callback writes to.
 struct Heard {
-    /// Whom the operation is about; empty for a browse and an announcement.
-    instance: Instance,
+    /// Whom the operation is about; none for a browse and an announcement.
+    instance: Option<Instance>,
     events: Vec<Event>,
     error: i32,
+}
+
+impl Heard {
+    fn about(&mut self, event: impl FnOnce(Instance) -> Event) {
+        self.events.extend(self.instance.clone().map(event));
+    }
 }
 
 struct Operation {
@@ -170,7 +189,7 @@ struct Operation {
 impl Operation {
     /// Starts an operation with `call`, which gets where to put it and what its
     /// callback is given.
-    fn start(instance: Instance, call: impl FnOnce(*mut ServiceRef, *mut c_void) -> i32) -> Result<Self, Refused> {
+    fn start(instance: Option<Instance>, call: impl FnOnce(*mut ServiceRef, *mut c_void) -> i32) -> Result<Self, Refused> {
         let heard = Box::into_raw(Box::new(Heard { instance, events: Vec::new(), error: 0 }));
         let mut service = null_mut();
         let error = call(&raw mut service, heard.cast());
@@ -183,7 +202,8 @@ impl Operation {
     }
 
     /// Reads what the responder has sent; only when its socket is readable, for
-    /// it blocks otherwise.
+    /// it blocks otherwise. A failure about an instance is an event, for the
+    /// others are not concerned.
     fn read(&mut self) -> Result<Vec<Event>, Refused> {
         // SAFETY: `service` is live until the drop. The callbacks write to
         // `heard` only during this call, and no reference to it exists then.
@@ -191,14 +211,17 @@ impl Operation {
         // SAFETY: made by `start`, freed by the drop; no callback runs now.
         let heard = unsafe { &mut *self.heard };
         match [error, heard.error].into_iter().find(|&code| code != 0) {
-            Some(code) => Err(Refused(code)),
+            Some(code) => match &heard.instance {
+                Some(instance) => Ok(vec![Event::Failed(instance.clone(), Refused(code))]),
+                None => Err(Refused(code)),
+            },
             None => Ok(std::mem::take(&mut heard.events)),
         }
     }
 
     fn is_about(&self, instance: &Instance) -> bool {
         // SAFETY: as in `read`.
-        unsafe { &*self.heard }.instance == *instance
+        unsafe { &*self.heard }.instance.as_ref() == Some(instance)
     }
 }
 
@@ -224,8 +247,14 @@ impl Operations {
         polled.extend(self.0.iter().map(|operation| readable(unsafe { DNSServiceRefSockFD(operation.service) })));
         // SAFETY: `polled` is as long as said.
         if unsafe { libc::poll(polled.as_mut_ptr(), polled.len() as libc::nfds_t, -1) } < 0 {
-            // Interrupted by a signal: the caller comes back.
-            return Ok(Some(Vec::new()));
+            return match io::Error::last_os_error() {
+                // By a signal: the caller comes back.
+                error if error.kind() == io::ErrorKind::Interrupted => Ok(Some(Vec::new())),
+                error => {
+                    log::warn!("mDNS: poll: {error}");
+                    Err(Refused(UNKNOWN))
+                }
+            };
         }
         if polled[0].revents != 0 {
             return Ok(None);
@@ -246,7 +275,7 @@ impl Operations {
     fn browse(&mut self, service: &str) -> Result<(), Refused> {
         let service = c_string(service)?;
         // SAFETY: the strings outlive the call, which copies them.
-        let operation = Operation::start(nobody(), |to, context| unsafe {
+        let operation = Operation::start(None, |to, context| unsafe {
             DNSServiceBrowse(to, 0, 0, service.as_ptr(), null(), came_or_went, context)
         })?;
         self.0.push(operation);
@@ -254,9 +283,9 @@ impl Operations {
     }
 
     fn resolve(&mut self, instance: Instance, service: &str, domain: &CStr) -> Result<(), Refused> {
-        let (name, service, interface) = (c_string(&instance.name)?, c_string(service)?, instance.interface);
+        let (name, service, interface) = (instance.name.clone(), c_string(service)?, instance.interface);
         // SAFETY: as in `browse`.
-        let operation = Operation::start(instance, |to, context| unsafe {
+        let operation = Operation::start(Some(instance), |to, context| unsafe {
             DNSServiceResolve(to, 0, interface, name.as_ptr(), service.as_ptr(), domain.as_ptr(), located, context)
         })?;
         self.0.push(operation);
@@ -265,10 +294,10 @@ impl Operations {
 
     /// Follows the IPv4 addresses of an instance's host: they change with its
     /// network, and the instance does not go then.
-    fn addresses(&mut self, instance: Instance, host: &str) -> Result<(), Refused> {
-        let (host, interface) = (c_string(host)?, instance.interface);
+    fn addresses(&mut self, instance: Instance, host: &CStr) -> Result<(), Refused> {
+        let interface = instance.interface;
         // SAFETY: as in `browse`.
-        let operation = Operation::start(instance, |to, context| unsafe {
+        let operation = Operation::start(Some(instance), |to, context| unsafe {
             DNSServiceQueryRecord(to, LONG_LIVED, interface, host.as_ptr(), TYPE_A, CLASS_IN, addressed, context)
         })?;
         self.0.push(operation);
@@ -282,7 +311,7 @@ impl Operations {
         record.extend(entry.bytes());
         // Without a name it is the computer's, with a number when it is taken.
         // SAFETY: as in `browse`; the record, too, is copied.
-        let operation = Operation::start(nobody(), |to, context| unsafe {
+        let operation = Operation::start(None, |to, context| unsafe {
             DNSServiceRegister(
                 to,
                 0,
@@ -303,21 +332,8 @@ impl Operations {
     }
 }
 
-fn nobody() -> Instance {
-    Instance { name: String::new(), interface: 0 }
-}
-
 fn c_string(text: &str) -> Result<CString, Refused> {
     CString::new(text).map_err(|_| Refused(BAD_PARAM))
-}
-
-/// A string the responder gave.
-///
-/// # Safety
-/// `text` must be a C string.
-unsafe fn text(text: *const c_char) -> String {
-    // SAFETY: the caller's.
-    unsafe { CStr::from_ptr(text) }.to_string_lossy().into_owned()
 }
 
 /// What an operation's callback writes to; `None` when it reports an error,
@@ -349,7 +365,7 @@ unsafe extern "C" fn came_or_went(
     // is an error.
     unsafe {
         let Some(heard) = heard(context, error) else { return };
-        let instance = Instance { name: text(name), interface };
+        let instance = Instance { name: CStr::from_ptr(name).into(), interface };
         heard.events.push(if flags & ADDED != 0 { Event::Came(instance, CStr::from_ptr(domain).into()) } else { Event::Went(instance) });
     }
 }
@@ -370,8 +386,8 @@ unsafe extern "C" fn located(
     unsafe {
         let Some(heard) = heard(context, error) else { return };
         let record = if length == 0 { &[] } else { std::slice::from_raw_parts(record, length.into()) };
-        let location = Location { host: text(host), port: u16::from_be(port), txt: txt(record) };
-        heard.events.push(Event::Located(heard.instance.clone(), location));
+        let location = Location { host: CStr::from_ptr(host).into(), port: u16::from_be(port), txt: txt(record) };
+        heard.about(|instance| Event::Located(instance, location));
     }
 }
 
@@ -393,7 +409,7 @@ unsafe extern "C" fn addressed(
         let Some(heard) = heard(context, error) else { return };
         if kind == TYPE_A && length == 4 {
             let address = Ipv4Addr::from(record.cast::<[u8; 4]>().read_unaligned());
-            heard.events.push(Event::Address(heard.instance.clone(), address, flags & ADDED != 0));
+            heard.about(|instance| Event::Address(instance, address, flags & ADDED != 0));
         }
     }
 }
@@ -402,7 +418,7 @@ unsafe extern "C" fn announced(_: ServiceRef, _: u32, error: i32, name: *const c
     // SAFETY: as in `came_or_went`.
     unsafe {
         let Some(heard) = heard(context, error) else { return };
-        heard.events.push(Event::Announced(text(name)));
+        heard.events.push(Event::Announced(CStr::from_ptr(name).to_string_lossy().into_owned()));
     }
 }
 
@@ -411,6 +427,7 @@ const ADDED: u32 = 0x2;
 const LONG_LIVED: u32 = 0x100;
 const TYPE_A: u16 = 1;
 const CLASS_IN: u16 = 1;
+const UNKNOWN: i32 = -65537;
 const BAD_PARAM: i32 = -65540;
 const POLICY_DENIED: i32 = -65570;
 
