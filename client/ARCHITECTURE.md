@@ -27,6 +27,7 @@ ext/              nshm Rust crates used in the app (lumilio-timeline; on the
 crates/           plain Rust core crates, no nsh or wasm-bindgen types
                   (timeline-core, content-hash, studio-core, studio-export,
                   file-upload: files found, hashed and sent off the web,
+                  file-download: files saved off the web,
                   auth-session: the refresh cookie off the web, and
                   server-process: lumilio-server as a child process)
 host/             the web host: src/ is its source, host.js is built from it;
@@ -121,6 +122,16 @@ web a drop anywhere on the page counts; in a desktop app the views with
 desktop upload follows the environment's proxy variables, not the proxy in the
 system's settings.
 
+**Downloads** go through `src/lib/download.ts`. On the web the browser saves
+them: it follows a link to an original, and the host fetches what needs the
+session's headers. In a desktop app the user first chooses a file, or a folder
+for several, and goes on while `ext/lumilio-files` streams the answer there
+(`crates/file-download`): until it is whole it is beside its place as a
+`lumilio-….part` file, so a failed download leaves what was there, and in a
+folder no file is replaced. A request is made once the place is chosen, and a
+401 renews the sign-in once. A toast says that it is under way, with Cancel, and
+then shows the file in its folder. Signing out and quitting end the downloads.
+
 **Hashing and Studio's rendering** are Rust on every platform. On the web the
 host's workers run it as wasm; a desktop app calls `ext/lumilio-files` and
 `ext/lumilio-studio`, which its web build does not contain, so a port imports
@@ -191,6 +202,14 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **Closing the window hides it.** The server keeps running and the tray icon
   brings the window back. The tray's Quit, the quit key, logging out and
   shutting down all stop the server first, then end the app.
+- **Folders on this computer are chosen here, and the app alone hands them
+  over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
+  hears of it over the Server's host interface (`/internal/v1`), whose token it
+  makes at every start, gives on standard input and keeps to itself.
+  `src/features/folder-requests` opens the system's dialog: at once for a
+  request its own window made, known by the key it gave it, and after a question
+  for any other. The path never passes through the API. With another Server there
+  is none of this.
 - **Another Server** (an address the user types) is kept on the device and
   takes effect by restarting the app.
 - **The refresh cookie never enters the app's code.** Every request under

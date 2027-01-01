@@ -113,6 +113,7 @@ function Page() {
                 <IconButton label="On media" size="sm" onMedia icon={<Icon name="lucide/info" />} onPress={() => pressed.set(pressed() + 1)} />
                 <IconButton label="On media active" size="sm" onMedia pressed icon={<Icon name="lucide/check" />} onPress={() => pressed.set(pressed() + 1)} />
               </View>
+              <Button label="Show progress toast" size="sm" onPress={() => toaster.show({ title: "Saving", detail: () => `${pressed()} of 3`, dismissLabel: "Dismiss" })} />
               <Button label="Show toast" size="sm" onPress={() => toaster.show({ title: "Saved", description: "3 photos moved", tone: "success", dismissLabel: "Dismiss" })} />
               <Button
                 label="Show error toast"

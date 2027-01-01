@@ -1,0 +1,37 @@
+_version: 2
+"download.failed":
+  en: "%{name} could not be saved."
+  zh: "无法保存 %{name}。"
+"download.failedFiles.one":
+  en: "%{count} file could not be saved."
+  zh: "%{count} 个文件无法保存。"
+"download.failedFiles.other":
+  en: "%{count} files could not be saved."
+  zh: "%{count} 个文件无法保存。"
+"download.progress":
+  en: "%{saved} of %{total}"
+  zh: "已完成 %{saved}，共 %{total}"
+"download.saved":
+  en: "%{name} is saved."
+  zh: "已保存 %{name}。"
+"download.savedFiles.one":
+  en: "%{count} file is saved."
+  zh: "已保存 %{count} 个文件。"
+"download.savedFiles.other":
+  en: "%{count} files are saved."
+  zh: "已保存 %{count} 个文件。"
+"download.saving":
+  en: "Downloading %{name}"
+  zh: "正在下载 %{name}"
+"download.savingFiles.one":
+  en: "Downloading %{count} file"
+  zh: "正在下载 %{count} 个文件"
+"download.savingFiles.other":
+  en: "Downloading %{count} files"
+  zh: "正在下载 %{count} 个文件"
+"download.show":
+  en: "Show in folder"
+  zh: "在文件夹中显示"
+"download.showFailed":
+  en: "The file cannot be shown."
+  zh: "无法显示这个文件。"

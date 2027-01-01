@@ -2,6 +2,12 @@
 //! until it answers, stop it. The server ends when its standard input
 //! closes, so it never outlives this process, even one that is killed. Every
 //! function blocks; a caller with a UI runs them on a thread of its own.
+//! [`Host`] is what this process alone may ask the server.
+mod host;
+
+pub use host::{FolderTask, FolderTasks, Host, HostError};
+
+use host::Token;
 use std::{
     fmt, fs,
     io::{self, Read, Write},
@@ -86,6 +92,7 @@ fn io_error(what: impl fmt::Display) -> impl FnOnce(io::Error) -> Error {
 pub struct Server {
     child: Child,
     port: u16,
+    token: Token,
 }
 
 impl Server {
@@ -99,17 +106,23 @@ impl Server {
 
         let errors = config.home.join("server.stderr.log");
         let stderr = fs::File::create(&errors).map_err(io_error(errors.display()))?;
-        let child = program(config)
+        let token = Token::new().map_err(|error| Error::Io { what: "host token".into(), error: error.into() })?;
+        let mut child = program(config)
             .arg("--config")
             .arg(&manifest)
-            .arg("--exit-on-stdin-close")
+            .args(["--exit-on-stdin-close", "--host-token-stdin"])
             .stdin(Stdio::piped())
             // The server writes its own log files under `home`.
             .stdout(Stdio::null())
             .stderr(stderr)
             .spawn()
             .map_err(io_error(config.program.display()))?;
-        let mut server = Self { child, port };
+        // The first line of its standard input, which then stays open. A server
+        // that has already ended takes none, and says why below.
+        if let Some(stdin) = child.stdin.as_mut() {
+            let _ = stdin.write_all(token.line().as_bytes());
+        }
+        let mut server = Self { child, port, token };
         match server.wait_ready(&errors, cancelled) {
             Ok(()) => Ok(server),
             Err(error) => {
@@ -122,6 +135,11 @@ impl Server {
     /// The loopback port the server listens on.
     pub fn port(&self) -> u16 {
         self.port
+    }
+
+    /// What only this process may ask the server.
+    pub fn host(&self) -> Host {
+        Host::new(self.port, self.token.clone())
     }
 
     /// Whether the server still runs.
@@ -293,7 +311,7 @@ mod tests {
 
     fn spawn(program: &Path) -> Server {
         let child = Command::new(program).stdin(Stdio::piped()).spawn().unwrap();
-        Server { child, port: 0 }
+        Server { child, port: 0, token: Token::new().unwrap() }
     }
 
     #[test]
@@ -329,6 +347,19 @@ mod tests {
             Err(other) => panic!("{other}"),
             Ok(_) => panic!("started"),
         }
+    }
+
+    #[test]
+    fn the_server_reads_its_token_first() {
+        let dir = Dir::new();
+        let read = dir.0.join("read");
+        let config = dir.config("", &format!("echo \"$*\" > '{0}'; head -n 1 >> '{0}'; exit 1", read.display()));
+        assert!(matches!(Server::start(&config, &GO_ON), Err(Error::Exited { .. })));
+        let read = fs::read_to_string(read).unwrap();
+        let (arguments, token) = read.trim_end().split_once('\n').unwrap();
+        assert!(arguments.ends_with("--exit-on-stdin-close --host-token-stdin"), "{arguments}");
+        assert_eq!(token.len(), 64);
+        assert!(!arguments.contains(token));
     }
 
     #[test]
