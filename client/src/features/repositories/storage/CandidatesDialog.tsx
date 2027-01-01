@@ -51,7 +51,8 @@ const candidateTone = (classification: string): BadgeTone => {
   return "danger";
 };
 
-export function CandidatesDialog(props: { onClose: () => void; onDone: () => void }) {
+/** `onChooseFolder`, where someone can choose one: a Repository that is not in the Default Storage Location. */
+export function CandidatesDialog(props: { onClose: () => void; onDone: () => void; onChooseFolder?: () => void }) {
   const candidates = signal<RepositoryCandidate[] | null>(null);
   const failed = signal(false);
   const pending = signal<{ candidate: RepositoryCandidate; action: CandidateAction } | null>(null);
@@ -141,7 +142,10 @@ export function CandidatesDialog(props: { onClose: () => void; onDone: () => voi
             <Button variant="primary" label={confirmLabel(pending()!.action)} pending={busy()} disabled={confirmDisabled()} onPress={() => void confirm()} />
           </View>
         ) : (
-          <Button variant="secondary" label={t("common.close")} onPress={props.onClose} />
+          <View class="flex-row gap-2">
+            <Button variant="secondary" label={t("common.close")} onPress={props.onClose} />
+            <If when={props.onChooseFolder}>{(choose) => <Button label={t("manage.repositories.hostAction.chooseFolder")} onPress={() => choose()()} />}</If>
+          </View>
         )
       }
     >

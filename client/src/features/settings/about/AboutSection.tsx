@@ -8,7 +8,8 @@ import { DefinitionList, Group, Row } from "../../../components/ledger";
 import { effectiveLanguage } from "../../../lib/preferences";
 import { openExternal } from "../../../platform/download";
 
-const REPOSITORY = "https://github.com/EdwinZhanCN/Lumilio-Photos";
+/** The project's page. */
+export const REPOSITORY = "https://github.com/EdwinZhanCN/Lumilio-Photos";
 
 /**
  * web/'s ExternalAction: a small link-variant button rendered as an `<a>`, so

@@ -56,7 +56,7 @@ func TryLock(lockPath string, exclusive bool, now time.Time) (*Lock, error) {
 	if LockUnsupportedFilesystem(info.Filesystem) {
 		return nil, fmt.Errorf("%w: %s", ErrLockUnsupported, info.Filesystem)
 	}
-	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+	f, err := openLockFile(lockPath, true)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", lockPath, err)
 	}
@@ -112,7 +112,7 @@ func (l *Lock) SameFile(path string) bool {
 // table is consulted before the record is believed. Where the table cannot be
 // read the answer is an error.
 func InspectLock(lockPath string) (LockInfo, error) {
-	f, err := os.OpenFile(lockPath, os.O_RDWR, 0o600)
+	f, err := openLockFile(lockPath, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return LockInfo{}, nil
 	}

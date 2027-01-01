@@ -10,7 +10,8 @@ var (
 	// old one's, "repository is offline".
 	ErrOffline = errors.New("repository is offline")
 	// ErrBusy: admission through the access barrier was refused at once
-	// (repository/busy, INV-52).
+	// (repository/busy, INV-52), or another program keeps the file to move open
+	// (Windows). Later it may work.
 	ErrBusy = errors.New("repofs: repository is busy")
 	// ErrPathInvalid: a repository-relative path is not valid (3.4).
 	ErrPathInvalid = errors.New("repofs: invalid repository-relative path")

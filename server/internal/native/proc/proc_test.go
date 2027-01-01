@@ -2,19 +2,21 @@ package proc
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/run"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/proc/proctest"
 )
 
 func sh(t *testing.T) Program {
@@ -141,31 +143,62 @@ func (g gateReader) Read([]byte) (int, error) {
 	return 0, errRead
 }
 
-// The deadline is a fake clock that never advances, so only the kill on a
-// source error can end the child, which would otherwise sleep far past the
-// test; the child is gone when Run returns.
-func TestSourceErrorKillsAndWaits(t *testing.T) {
-	fifo := filepath.Join(t.TempDir(), "ready")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+// child is this test binary running TestChild, a program that reports its pid
+// and then runs until it is killed. pid waits for the report, so the child is
+// definitely running once it returns.
+func child(t *testing.T) (p Program, args []string, pid func() int) {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
 		t.Fatal(err)
 	}
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	return Program{name: "child", command: exe, stdin: true}, []string{"-test.run=^TestChild$", l.Addr().String()}, func() (pid int) {
+		t.Helper()
+		conn, err := l.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		if _, err := fmt.Fscan(conn, &pid); err != nil {
+			t.Fatalf("child did not report: %v", err)
+		}
+		return pid
+	}
+}
+
+// TestChild is the program of child; with no address it tests nothing.
+func TestChild(t *testing.T) {
+	if flag.NArg() == 0 {
+		return
+	}
+	conn, err := net.Dial("tcp", flag.Arg(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fmt.Fprintln(conn, os.Getpid()); err != nil {
+		t.Fatal(err)
+	}
+	// Nothing is ever sent: this ends with the test that started the child.
+	_, _ = io.Copy(io.Discard, conn)
+}
+
+// The deadline is a fake clock that never advances, so only the kill on a
+// source error can end the child; the child is gone when Run returns.
+func TestSourceErrorKillsAndWaits(t *testing.T) {
 	fake := clock.NewFake(time.Unix(1_700_000_000, 0))
 	gate := wait.NewGate()
 	g := run.NewGroup(clock.System())
 	var got error
-	p := sh(t)
+	p, args, report := child(t)
 	g.Go("proc-test", func(wait.Deadline) {
-		_, got = Run(wait.Cleanup.Start(fake), Cmd{Program: p, Args: []string{"-c", `echo $$ > "$0"; exec sleep 600`, fifo}, Stdin: gateReader{gate}}, ok)
+		_, got = Run(wait.Cleanup.Start(fake), Cmd{Program: p, Args: args, Stdin: gateReader{gate}}, ok)
 	})
-	f, err := os.Open(fifo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	var pid int
-	if _, err := fmt.Fscan(f, &pid); err != nil {
-		t.Fatalf("child did not report: %v", err)
-	}
+	pid := report()
 	gate.Open()
 	if j, err := g.Wait(dl()); err != nil || j.IsZero() {
 		t.Fatalf("run did not return: %v", err)
@@ -206,11 +239,8 @@ func TestNewPrograms(t *testing.T) {
 
 func TestRunsConfiguredCommand(t *testing.T) {
 	dir := t.TempDir()
-	script := filepath.Join(dir, "fake-exiftool")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\ncat\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	ps, err := NewPrograms(Commands{Exiftool: script, FFmpeg: "ffmpeg", FFprobe: "ffprobe"})
+	command := proctest.Script(t, filepath.Join(dir, "fake-exiftool"), "cat")
+	ps, err := NewPrograms(Commands{Exiftool: command, FFmpeg: "ffmpeg", FFprobe: "ffprobe"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,37 +297,16 @@ func TestStderrCappedAtMaxOutput(t *testing.T) {
 	}
 }
 
-// started runs a child in g that reports its pid through a fifo and then
-// sleeps, and returns once the child is definitely running, so what ends the
-// run happens during it. The run's error lands in *got, read after g.Wait. The
-// blocking open and read are bounded by the test timeout.
+// started runs a child in g and returns once it is definitely running, so what
+// ends the run happens during it. The run's error lands in *got, read after
+// g.Wait. The wait for the report is bounded by the test timeout.
 func started(t *testing.T, g *run.Group, use func(stop wait.Deadline) wait.Deadline, got *error) (pid int) {
 	t.Helper()
-	fifo := filepath.Join(t.TempDir(), "ready")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	p := sh(t)
+	p, args, report := child(t)
 	g.Go("proc-test", func(stop wait.Deadline) {
-		_, *got = Run(use(stop), Cmd{Program: p, Args: []string{"-c", `echo $$ > "$0"; exec sleep 30`, fifo}}, ok)
+		_, *got = Run(use(stop), Cmd{Program: p, Args: args}, ok)
 	})
-	f, err := os.Open(fifo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if _, err := fmt.Fscan(f, &pid); err != nil {
-		t.Fatalf("child did not report: %v", err)
-	}
-	return pid
-}
-
-// reaped fails unless the process no longer exists: Run waited it.
-func reaped(t *testing.T, pid int) {
-	t.Helper()
-	if err := syscall.Kill(pid, 0); !errors.Is(err, syscall.ESRCH) {
-		t.Fatalf("process %d still exists after Run returned: %v", pid, err)
-	}
+	return report()
 }
 
 func TestDeadlineDuringRunKillsAndWaits(t *testing.T) {

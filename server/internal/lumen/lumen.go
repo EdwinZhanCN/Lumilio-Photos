@@ -226,6 +226,16 @@ type Offering struct {
 	Attributes map[string]string
 }
 
+// FoundNode is a Lumi node as mDNS found it, before anything connects to it.
+type FoundNode struct {
+	// Name is the service instance's name.
+	Name string
+	// Address is host:port.
+	Address string
+	// Txt is the service's TXT record.
+	Txt map[string]string
+}
+
 // Node is one discovered node as the diagnostics see it.
 type Node struct {
 	ID           string

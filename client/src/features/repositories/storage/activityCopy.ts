@@ -5,10 +5,8 @@ import { t } from "nsh/i18n";
 /**
  * One sentence per lifecycle action code the Server records. History never
  * shows a code or an actor identifier: a code the Web does not know reads as a
- * generic sentence. The Server does not name the actor or the object in an
- * event, so a name is added only when the target is still registered and the
- * caller resolved it from the storage view; otherwise the sentence is written
- * without it. Each entry calls `t` with a literal key so the extractor keeps it.
+ * generic sentence. An event about assets or settings names no object, so the
+ * sentence is then written without one. Each entry calls `t` with a literal key so the extractor keeps it.
  */
 export function activitySentence(action: string, name: string | null): string {
   switch (action) {

@@ -112,6 +112,8 @@ CREATE INDEX storage_operations_status_idx ON storage_operations (status, update
 CREATE INDEX storage_operations_target_idx ON storage_operations (target_type, target_id, status);
 
 -- The lifecycle audit: append only, no code path updates or deletes a row.
+-- target_name is the target's name when the event was written, so an event
+-- still names a Repository or Storage Location that has been removed.
 CREATE TABLE lifecycle_audit_events (
     event_id TEXT PRIMARY KEY CHECK (event_id = lower(event_id) AND length(event_id) = 36),
     occurred_at INTEGER NOT NULL,
@@ -123,6 +125,7 @@ CREATE TABLE lifecycle_audit_events (
     action TEXT NOT NULL CHECK (length(action) BETWEEN 1 AND 100),
     target_type TEXT NOT NULL CHECK (target_type IN ('repository', 'storage_location', 'runtime_config', 'asset')),
     target_id TEXT,
+    target_name TEXT NOT NULL DEFAULT '',
     source TEXT NOT NULL CHECK (source IN ('web', 'desktop_host', 'server', 'recovery', 'test')),
     confirmation_type TEXT NOT NULL DEFAULT 'none',
     old_path TEXT,

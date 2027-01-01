@@ -91,6 +91,8 @@ type Gen struct {
 	// host interface (RegisterHost).
 	hostToken  string
 	hostRoutes []httpapi.HostRoute
+	// externalMDNS is Options.ExternalMDNS.
+	externalMDNS bool
 
 	// queue is the process's queue-database, which the generation steps
 	// (E8, E9, E10, E14; amendment 489).

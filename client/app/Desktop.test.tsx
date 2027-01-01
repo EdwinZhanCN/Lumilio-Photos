@@ -36,7 +36,7 @@ async function openDesktop(start: () => Promise<number>, served: Routes, options
       height: 800,
       network: auth.network,
       storage: options.server ? { "pref:server": JSON.stringify(options.server) } : {},
-      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true }, "lumilio-auth": { ...auth.module, ...options.auth } },
+      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true, "Folders.waiting": async () => null }, "lumilio-auth": { ...auth.module, ...options.auth } },
     });
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
@@ -255,7 +255,7 @@ test("a sign-in the system does not let the app keep says so", async () => {
       platform: "macos",
       network: auth.network,
       modules: {
-        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true },
+        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true, "Folders.waiting": async () => null },
         "lumilio-auth": { ...auth.module, "Auth.send": async () => ({ status: 0, headers: {}, body: "", unkept: "User canceled the operation." }) },
       },
     });
@@ -269,4 +269,53 @@ test("a sign-in the system does not let the app keep says so", async () => {
   await app.type("label:Username", "ana");
   await app.press("label:Continue");
   await app.waitFor("text:Your system did not let the app keep the sign-in. Allow it in the system's prompt, then try again.");
+});
+
+test("the macOS menu opens Settings, the Upload dialog and a section", async () => {
+  const app = await openDesktop(async () => 6680, signedIn(LOCAL));
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  await app.keyboard.press("mod+u");
+  await app.waitFor("label:Choose files");
+  // The page waits under a dialog.
+  await app.keyboard.press("mod+6");
+  await app.wait(50);
+  expect(app.shows("text:No assets yet")).toBe(true);
+  await app.keyboard.press("escape");
+  await app.waitFor("label:Choose files", { state: "gone" });
+  await app.keyboard.press("mod+,");
+  await app.waitFor("text:Appearance");
+  await app.keyboard.press("mod+1");
+  await app.waitFor("text:No assets yet");
+});
+
+test("the Server is asked again as soon as the computer wakes", async () => {
+  let up = true;
+  let asked = 0;
+  const health = () => {
+    asked++;
+    return up ? { body: { status: "ok" } } : { status: 502, body: "" };
+  };
+  const app = await openDesktop(async () => 6680, { ...signedIn(LOCAL), [`GET ${LOCAL}/api/v1/health`]: health });
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  await app.waitUntil(() => asked === 1);
+  up = false;
+  await app.wake();
+  await app.waitFor("text:Server not reachable");
+  // The network comes up a little later: no half-minute wait for it.
+  up = true;
+  await app.waitFor("text:Server not reachable", { state: "gone" });
+  expect(asked).toBe(3);
+});
+
+test("a wake during a read has the Server asked again when it ends", async () => {
+  let asked = 0;
+  const health = () => ({ body: { status: "ok" }, delay: ++asked === 1 ? 500 : 0 });
+  const app = await openDesktop(async () => 6680, { ...signedIn(LOCAL), [`GET ${LOCAL}/api/v1/health`]: health });
+  if (!app) return;
+  await app.waitUntil(() => asked === 1);
+  await app.wake();
+  expect(asked).toBe(1);
+  await app.waitUntil(() => asked === 2);
 });

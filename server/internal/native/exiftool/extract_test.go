@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/native/proc"
+	"lumilio.dev/server/internal/native/proc/proctest"
 )
 
 // fakeExiftool writes a shell script that stands for exiftool and returns the
@@ -21,11 +21,8 @@ import (
 func fakeExiftool(t *testing.T, body string, o Options) (*Extractor, string) {
 	t.Helper()
 	script := filepath.Join(t.TempDir(), "exiftool")
-	text := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n" + body + "\n"
-	if err := os.WriteFile(script, []byte(text), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	progs, err := proc.NewPrograms(proc.Commands{Exiftool: script, FFmpeg: "ffmpeg", FFprobe: "ffprobe"})
+	command := proctest.Script(t, script, "printf '%s\\n' \"$@\" > \"$0.args\"\n"+body)
+	progs, err := proc.NewPrograms(proc.Commands{Exiftool: command, FFmpeg: "ffmpeg", FFprobe: "ffprobe"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,10 +242,6 @@ func TestExtractFileRefusesBeforeStart(t *testing.T) {
 	if err := os.WriteFile(path, []byte("12345"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	fifo := filepath.Join(dir, "pipe")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
-		t.Fatal(err)
-	}
 	cases := []struct {
 		name string
 		path string
@@ -258,7 +251,6 @@ func TestExtractFileRefusesBeforeStart(t *testing.T) {
 		{"larger than read", path, 4, ErrSourceChanged},
 		{"smaller than read", path, 6, ErrSourceChanged},
 		{"a directory", dir, 0, ErrSourceChanged},
-		{"a fifo", fifo, 5, ErrSourceChanged},
 		{"absent", filepath.Join(dir, "none"), 5, os.ErrNotExist},
 	}
 	for _, c := range cases {

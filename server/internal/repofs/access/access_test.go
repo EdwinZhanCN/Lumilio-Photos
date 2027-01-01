@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -569,7 +570,15 @@ func TestOwnershipClaimFollowUndoRelease(t *testing.T) {
 	}
 	// the tree moves; the claim follows it
 	p2 := filepath.Join(base, "b")
-	if err := os.Rename(p1, p2); err != nil {
+	err = os.Rename(p1, p2)
+	if runtime.GOOS == "windows" {
+		if err == nil {
+			t.Fatal("Windows moved a folder with an open file in it")
+		}
+		_, _ = co.Release(l, KindRepository, p1)
+		return
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	moved, err := co.Claim(l, KindRepository, p2)

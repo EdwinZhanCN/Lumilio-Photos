@@ -1,9 +1,10 @@
 // web/'s ActivityLog: the durable storage audit trail (`/storage/audit`, the
-// last 100) as sentences, the newest 8 first with Show all. An object's name
-// comes from the storage view while it is still registered; the Server names
-// neither actor nor object in an event, so a sentence leaves them out when
-// they cannot be resolved. A failed or refused action is marked so.
+// last 100) as sentences, the newest 8 first with Show all. A registered
+// object is named as the page names it, one that has been removed as the event
+// recorded it; a person who acted is named under the sentence, and the
+// Server's own work has no name. A failed or refused action is marked so.
 import { signal, Text, View } from "nsh";
+import type { components } from "lumilio-api";
 import { t } from "nsh/i18n";
 import { Badge, Button } from "lumilio-ui";
 import { CollectionState, type CollectionStatus } from "../../../components/collection";
@@ -15,7 +16,7 @@ import { activitySentence } from "./activityCopy";
 import type { StorageView } from "./viewModel";
 
 const RECENT = 8;
-type AuditEvent = { event_id?: string; action?: string; target_id?: string; result?: string; occurred_at?: string };
+type AuditEvent = Partial<components["schemas"]["LifecycleAuditEventDTO"]>;
 
 export function ActivityLog(props: { view: StorageView; version: number }) {
   const events = signal<AuditEvent[] | null>(null);
@@ -23,8 +24,8 @@ export function ActivityLog(props: { view: StorageView; version: number }) {
   const showAll = signal(false);
   const load = () => {
     failed.set(false);
-    void api.GET("/api/v1/storage/audit" as never, { params: { query: { limit: 100, offset: 0 } } } as never).then(
-      ({ data }: { data?: unknown }) => (data ? events.set((data as { events?: AuditEvent[] }).events ?? []) : failed.set(true)),
+    void api.GET("/api/v1/storage/audit", { params: { query: { limit: 100, offset: 0 } } }).then(
+      ({ data }) => (data ? events.set(data.events ?? []) : failed.set(true)),
       () => failed.set(true),
     );
   };
@@ -36,6 +37,7 @@ export function ActivityLog(props: { view: StorageView; version: number }) {
     for (const group of props.view.locations) byId.set(group.id, locationName(group));
     return byId;
   };
+  const nameOf = (event: AuditEvent) => (event.target_id && names().get(event.target_id)) || event.target_name || null;
   const shown = () => (showAll() ? events()! : events()!.slice(0, RECENT));
   const status = (): CollectionStatus => (failed() ? "error" : events() === null ? "loading" : events()!.length === 0 ? "empty" : "ready");
   return (
@@ -46,7 +48,8 @@ export function ActivityLog(props: { view: StorageView; version: number }) {
             {(event) => (
               <Row
                 sentence
-                name={activitySentence(event().action ?? "", event().target_id ? (names().get(event().target_id!) ?? null) : null)}
+                name={activitySentence(event().action ?? "", nameOf(event()))}
+                description={event().actor_name ? t("storagePanel.activity.by", { name: event().actor_name! }) : undefined}
                 cells={[<Timestamp value={event().occurred_at} />]}
                 state={
                   event().result === "failed" ? (

@@ -1,7 +1,7 @@
 import { describe, expect, test as it } from "nsh/test";
 import type { FileLike } from "../types";
 import { emptySummary } from "./job-summary";
-import { createJob, isActivePhase, jobsReducer, nextQueued, type JobsAction, type UploadJob } from "./jobs";
+import { createJob, isActivePhase, jobsReducer, nextQueued, overallProgress, type JobsAction, type UploadJob } from "./jobs";
 
 const file = (name: string, size = 10): FileLike => ({ name, size, type: "image/jpeg" });
 
@@ -78,5 +78,17 @@ describe("nextQueued", () => {
   it("skips a blocked job", () => {
     const jobs = run({ type: "enqueue", job: createJob({ id: "x", files: [file("x.jpg")], blockedReason: "low_space" }) }, { type: "enqueue", job: job("b") });
     expect(nextQueued(jobs)?.id).toBe("b");
+  });
+});
+
+describe("overallProgress", () => {
+  it("is one bar over the jobs not ended yet, by their bytes", () => {
+    const sent = (total: number, bytes: number) => ({ ...emptySummary([file("x", total)]), sentBytes: bytes });
+    const big = { ...job("a"), phase: "running" as const, summary: sent(300, 150) };
+    const waiting = { ...job("b"), summary: sent(100, 0) };
+    const ended = { ...job("c"), phase: "finished" as const, summary: sent(900, 900) };
+    expect(overallProgress([ended])).toBeNull();
+    expect(overallProgress([big, waiting, ended])).toEqual({ value: 0.375, paused: false });
+    expect(overallProgress([{ ...big, phase: "paused" }])).toEqual({ value: 0.5, paused: true });
   });
 });

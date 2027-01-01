@@ -22,6 +22,8 @@ func TestCommandLine(t *testing.T) {
 		{"blank config", []string{"--config", "  "}, 2, "missing required --config"},
 		{"unknown flag", []string{"--pprof-addr", "x"}, 2, "flag provided but not defined"},
 		{"positional argument", []string{"--config", "a", "b"}, 2, "unexpected positional"},
+		{"unknown mdns", []string{"--config", "a", "--host-token-stdin", "--mdns", "off"}, 2, "must be internal or external"},
+		{"external mdns without a host", []string{"--config", "a", "--mdns=external"}, 2, "needs --host-token-stdin"},
 		{"unreadable manifest", []string{"--config", missing}, 1, "startup failure: startup_failed"},
 		{"config needs a command", []string{"config"}, 2, "usage: lumilio-server config"},
 		{"unknown config command", []string{"config", "frobnicate"}, 2, "unknown config command"},
@@ -42,6 +44,7 @@ func TestParseCLILifeline(t *testing.T) {
 		{[]string{"--config", "a"}, cliOptions{configPath: "a"}},
 		{[]string{"--config", "a", "--exit-on-stdin-close"}, cliOptions{configPath: "a", exitOnStdinClose: true}},
 		{[]string{"--config", "a", "--host-token-stdin"}, cliOptions{configPath: "a", hostTokenStdin: true}},
+		{[]string{"--config", "a", "--host-token-stdin", "--mdns=external"}, cliOptions{configPath: "a", hostTokenStdin: true, externalMDNS: true}},
 	} {
 		if got, err := parseCLI(c.args, io.Discard); err != nil || got != c.want {
 			t.Errorf("%v: %+v, %v", c.args, got, err)

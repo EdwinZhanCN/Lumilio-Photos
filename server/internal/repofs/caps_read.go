@@ -126,7 +126,8 @@ const (
 // Entry is one observed directory entry. CtimeNs and FileID (amendment 471)
 // are the change time and the "<dev>:<ino>" identity of the same FileInfo as
 // Size and MtimeNs; nil where the platform has neither (not linux or darwin).
-// Identity stays the trash's Same.
+// Identity stays the trash's Same; only a stat of one path fills it, since a
+// listing would have to open every file for it on Windows.
 type Entry struct {
 	Name     string
 	Kind     EntryKind
@@ -149,7 +150,7 @@ func entryOf(name string, info fs.FileInfo) Entry {
 		k = KindSymlink
 	}
 	ctime, fileID := recorded(info)
-	return Entry{Name: name, Kind: k, Size: info.Size(), MtimeNs: info.ModTime().UnixNano(), CtimeNs: ctime, FileID: fileID, Mode: info.Mode(), Identity: identityOf(info)}
+	return Entry{Name: name, Kind: k, Size: info.Size(), MtimeNs: info.ModTime().UnixNano(), CtimeNs: ctime, FileID: fileID, Mode: info.Mode()}
 }
 
 // ScanFS reads for the scan: Lstat, read a directory, hash, ProveAbsent. It
@@ -169,6 +170,7 @@ func (s ScanFS) Lstat(repo Repo, p Path) (Entry, error) {
 			return err
 		}
 		e = entryOf(p.Base(), info)
+		e.Identity = t.identityOf(name, info)
 		return nil
 	})
 	return e, err

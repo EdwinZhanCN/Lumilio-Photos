@@ -166,26 +166,38 @@ SELECT operation_id, request_id, kind, payload_hash, payload, actor, actor_user_
     AND coalesce(json_extract(result, '$.initial_scan_queued'), 0) = 0
     ORDER BY created_at ASC, operation_id ASC;
 
+-- name: AuditRepositoryName :one
+SELECT name FROM repositories WHERE repo_id = ?1;
+
+-- name: AuditLocationName :one
+SELECT name FROM storage_locations WHERE storage_location_id = ?1;
+
 -- name: InsertAuditEvent :exec
 INSERT INTO lifecycle_audit_events (event_id, occurred_at, actor, actor_user_id, host_instance_id, request_id,
-    operation_id, action, target_type, target_id, source, confirmation_type, old_path, new_path, result, failure_stage, details)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17);
+    operation_id, action, target_type, target_id, target_name, source, confirmation_type, old_path, new_path, result, failure_stage, details)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18);
 
 -- name: AuditOfTarget :many
--- Newest first, a page.
+-- Newest first, a page, each with its actor's name now, empty without one.
+-- column actor_name: string
 -- param limit: int64
 -- param offset: int64
-SELECT event_id, occurred_at, actor, actor_user_id, host_instance_id, request_id, operation_id, action,
-    target_type, target_id, source, confirmation_type, old_path, new_path, result, failure_stage, details
-    FROM lifecycle_audit_events WHERE target_type = ?1 AND target_id = ?2 ORDER BY occurred_at DESC, event_id DESC LIMIT ?3 OFFSET ?4;
+SELECT e.event_id, e.occurred_at, e.actor, e.actor_user_id, COALESCE(NULLIF(u.display_name, ''), u.username, '') AS actor_name,
+    e.host_instance_id, e.request_id, e.operation_id, e.action, e.target_type, e.target_id, e.target_name, e.source,
+    e.confirmation_type, e.old_path, e.new_path, e.result, e.failure_stage, e.details
+    FROM lifecycle_audit_events e LEFT JOIN users u ON u.user_id = e.actor_user_id
+    WHERE e.target_type = ?1 AND e.target_id = ?2 ORDER BY e.occurred_at DESC, e.event_id DESC LIMIT ?3 OFFSET ?4;
 
 -- name: AuditPage :many
--- Newest first, a page.
+-- Newest first, a page, each with its actor's name now, empty without one.
+-- column actor_name: string
 -- param limit: int64
 -- param offset: int64
-SELECT event_id, occurred_at, actor, actor_user_id, host_instance_id, request_id, operation_id, action,
-    target_type, target_id, source, confirmation_type, old_path, new_path, result, failure_stage, details
-    FROM lifecycle_audit_events ORDER BY occurred_at DESC, event_id DESC LIMIT ?1 OFFSET ?2;
+SELECT e.event_id, e.occurred_at, e.actor, e.actor_user_id, COALESCE(NULLIF(u.display_name, ''), u.username, '') AS actor_name,
+    e.host_instance_id, e.request_id, e.operation_id, e.action, e.target_type, e.target_id, e.target_name, e.source,
+    e.confirmation_type, e.old_path, e.new_path, e.result, e.failure_stage, e.details
+    FROM lifecycle_audit_events e LEFT JOIN users u ON u.user_id = e.actor_user_id
+    ORDER BY e.occurred_at DESC, e.event_id DESC LIMIT ?1 OFFSET ?2;
 
 -- name: HostActionByID :one
 SELECT action_id, request_id, request_hash, kind, actor, actor_user_id, host_instance_id, session_id,

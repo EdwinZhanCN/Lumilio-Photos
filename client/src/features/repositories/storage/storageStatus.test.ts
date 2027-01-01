@@ -1,6 +1,7 @@
 import { expect, test } from "nsh/test";
-import { locationFactsFrom, summarizeStorage, UNMEASURED_LOCATION } from "./storageStatus";
-import type { RepositoryRow, StorageLocationGroup, StorageView } from "./viewModel";
+import type { components } from "lumilio-api";
+import { summarizeStorage, type LocationFacts } from "./storageStatus";
+import { buildStorageView, type RepositoryRow, type StorageLocationGroup, type StorageView } from "./viewModel";
 
 const row = (id: string, extra: Partial<RepositoryRow> = {}): RepositoryRow =>
   ({
@@ -18,33 +19,45 @@ const row = (id: string, extra: Partial<RepositoryRow> = {}): RepositoryRow =>
     unavailableActions: [],
     ...extra,
   }) as RepositoryRow;
-const group = (id: string, repositories: RepositoryRow[], actions: StorageLocationGroup["actions"] = []): StorageLocationGroup =>
-  ({ id, name: id, kind: "external", repositories, actions }) as unknown as StorageLocationGroup;
+const unmeasured: LocationFacts = { path: null, usedBytes: null, freeBytes: null, totalBytes: null, capacityGroupId: null, sharingKnown: false, offline: false };
+const pool = (capacityGroupId: string, freeBytes: number, sharingKnown = true): LocationFacts => ({ ...unmeasured, capacityGroupId, freeBytes, sharingKnown });
+const group = (id: string, facts: LocationFacts, repositories: RepositoryRow[] = [], actions: StorageLocationGroup["actions"] = []): StorageLocationGroup =>
+  ({ id, name: id, kind: "external", facts, repositories, actions }) as unknown as StorageLocationGroup;
+const viewOf = (locations: StorageLocationGroup[]): StorageView => ({ locations, unlinked: [], observedAt: null, repositoryCount: 0, attentionCount: 0 });
 
-test("a Location's facts are measured only when capacity is known and consistent", () => {
-  expect(locationFactsFrom([], "l1")).toEqual(UNMEASURED_LOCATION);
-  const facts = locationFactsFrom([{ target_type: "storage_location", target_id: "l1", capacity_known: true, total_bytes: 100, available_bytes: 40, device: "d1", path: "/x" }], "l1");
-  expect(facts).toEqual({ path: "/x", usedBytes: 60, freeBytes: 40, totalBytes: 100, deviceKey: "d1", offline: false });
-  expect(locationFactsFrom([{ target_type: "storage_location", target_id: "l1", capacity_known: true, total_bytes: 10, available_bytes: 40 }], "l1").freeBytes).toBeNull();
-  expect(locationFactsFrom([{ target_type: "storage_location", target_id: "l1", reachability: "offline" }], "l1").offline).toBe(true);
+test("a Location's facts come from the storage view, measured only when capacity is known and consistent", () => {
+  const location = (id: string, capacity_group_id: string, reachability = "active") => ({ id, name: id, kind: "external", path: `/mnt/${id}`, reachability, capacity_group_id });
+  const view = buildStorageView({
+    observed_at: "2025-03-10T10:00:00Z",
+    repositories: [],
+    capacity_groups: [
+      { id: "0", grouping_known: true, capacity_known: true, total_bytes: 100, available_bytes: 40 },
+      { id: "1", grouping_known: true, capacity_known: true, total_bytes: 10, available_bytes: 40 },
+      { id: "2", grouping_known: false, capacity_known: false },
+    ],
+    storage_locations: [location("a", "0"), location("b", "1"), location("c", "2", "offline")],
+  } as unknown as components["schemas"]["StorageViewResponseDTO"]);
+  const facts = view.locations.map((entry) => entry.facts);
+  expect(facts[0]).toEqual({ path: "/mnt/a", usedBytes: 60, freeBytes: 40, totalBytes: 100, capacityGroupId: "0", sharingKnown: true, offline: false });
+  expect(facts[1]!.freeBytes).toBeNull();
+  expect(facts[2]).toEqual({ ...unmeasured, path: "/mnt/c", capacityGroupId: "2", offline: true });
 });
 
-test("the summary sorts rows into offline, attention and missing, and counts shared storage once", () => {
-  const view: StorageView = {
-    locations: [group("l1", [row("a", { state: "offline" }), row("b", { state: "low_space" }), row("c", { missingCount: 3 })]), group("l2", [row("d")]), group("l3", [], ["reconnect"])],
-    unlinked: [],
-    observedAt: null,
-    repositoryCount: 4,
-    attentionCount: 0,
-  };
-  const facts = (id: string) => (id === "l3" ? UNMEASURED_LOCATION : { ...UNMEASURED_LOCATION, freeBytes: 50, deviceKey: "same" });
-  const summary = summarizeStorage(view, facts);
-  expect(summary.unreachableLocations.map((g) => g.id)).toEqual(["l3"]);
+test("the summary sorts rows into offline, attention and missing", () => {
+  const rows = [row("a", { state: "offline" }), row("b", { state: "low_space" }), row("c", { missingCount: 3 })];
+  const summary = summarizeStorage(viewOf([group("l1", pool("0", 50), rows), group("l2", { ...unmeasured, offline: true }), group("l3", unmeasured, [], ["reconnect"])]));
+  expect(summary.unreachableLocations.map((g) => g.id)).toEqual(["l2", "l3"]);
   expect(summary.offlineRepositories.map((r) => r.id)).toEqual(["a"]);
   expect(summary.attentionRepositories.map((r) => r.id)).toEqual(["b"]);
   expect(summary.missingAssets).toBe(3);
-  // l1 and l2 share a device: 50 free, not 100.
-  expect(summary.freeBytes).toBe(50);
-  // An unmeasured reachable Location makes the figure unknown.
-  expect(summarizeStorage(view, (id) => (id === "l2" ? UNMEASURED_LOCATION : facts(id))).freeBytes).toBeNull();
+});
+
+test("free space counts shared storage once and is unknown while any of it is", () => {
+  const free = (...facts: LocationFacts[]) => summarizeStorage(viewOf(facts.map((fact, index) => group(`l${index}`, fact)))).freeBytes;
+  expect(free(pool("0", 50), pool("0", 50), pool("1", 20))).toBe(70);
+  expect(free(pool("0", 50), unmeasured)).toBeNull();
+  // Two folders that may share a disk are not added up; one alone is exact.
+  expect(free(pool("0", 50, false), pool("1", 50, false))).toBeNull();
+  expect(free(pool("0", 50, false))).toBe(50);
+  expect(free()).toBeNull();
 });
