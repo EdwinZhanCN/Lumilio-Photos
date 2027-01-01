@@ -37,6 +37,9 @@ export interface SessionOptions {
   onExpired?: () => void;
 }
 
+/** Nothing was refreshed and the cookie is as good as before, so a refresh can be asked for again. */
+export class RefreshNotStarted extends Error {}
+
 const REFRESH_LOCK = "lumilio-auth-refresh";
 const NO_REFRESH = ["/auth/refresh", "/auth/csrf", "/auth/login", "/auth/register", "/auth/passkeys/login", "/auth/mfa/verify"];
 const unsafe = (method?: string) => !["GET", "HEAD", "OPTIONS"].includes((method ?? "GET").toUpperCase());
@@ -85,10 +88,13 @@ export function createSession(options: SessionOptions) {
         await options.ready?.();
         // The cookie may have rotated in another tab: fetch the proof bound to it
         // inside the lock, or the refresh reads as token reuse (S5).
-        const proof = await send(options.origin + "/api/v1/auth/csrf", { credentials: "include", signal: timeout() });
+        const proof = await send(options.origin + "/api/v1/auth/csrf", { credentials: "include", signal: timeout() }).catch((error: unknown) => {
+          // A TypeError is a request that got no answer; `fetch` of this session may have reasons of its own.
+          throw error instanceof TypeError ? new RefreshNotStarted("CSRF proof failed", { cause: error }) : error;
+        });
         // Only an auth answer ends the session; outages and 5xx stay retryable.
         if (proof.status === 401 || proof.status === 403) return null;
-        if (!proof.ok) throw new Error("CSRF proof failed: " + proof.status);
+        if (!proof.ok) throw new RefreshNotStarted("CSRF proof failed: " + proof.status);
         const { csrfToken } = await proof.json();
         const response = await send(options.origin + "/api/v1/auth/refresh", {
           method: "POST",
@@ -97,6 +103,9 @@ export function createSession(options: SessionOptions) {
           signal: timeout(),
         });
         if (response.status === 401 || response.status === 403) return null;
+        // The Server's word that it did not rotate the cookie. After any other failure it
+        // may have, and presenting the old one again signs the user out everywhere.
+        if (response.status === 503) throw new RefreshNotStarted("Refresh failed: 503");
         if (!response.ok) throw new Error("Refresh failed: " + response.status);
         const body = await response.json();
         if (started !== generation) return null;

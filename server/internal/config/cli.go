@@ -46,8 +46,8 @@ func (v *repeatedStrings) Set(s string) error {
 func runInit(args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("lumilio-server config init", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	profile := flags.String("profile", "", strings.Join(ProfileNames(true), " or "))
-	listen := flags.String("listen", "", "application listener (docker-http, defaults to :6680; desktop-local, a loopback address, defaults to 127.0.0.1:6680)")
+	profile := flags.String("profile", "", strings.Join(ProfileNames(), " or "))
+	listen := flags.String("listen", "", "application listener (docker-http, defaults to :6680; desktop-local, a loopback address, defaults to 127.0.0.1:6680; desktop-lan-http defaults to 0.0.0.0:6680)")
 	output := flags.String("output", "", "destination server.toml")
 	force := flags.Bool("force", false, "replace an existing output file")
 	stateDir := flags.String("state-dir", "", "application state path (uses the profile default when empty)")
@@ -55,6 +55,8 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	hardwareAccel := flags.String("hardware-accel", "", strings.Join(hardwareAccelValues, ", ")+" (uses the profile default when empty)")
 	var trusted repeatedStrings
 	flags.Var(&trusted, "trusted-proxy", "proxy CIDR whose forwarded host, scheme and client IP are believed (repeatable)")
+	var lumenNodes repeatedStrings
+	flags.Var(&lumenNodes, "lumen-node", "host:port of a Lumi node that discovery does not find (repeatable)")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -69,6 +71,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 		TrustedProxyCIDRs: trusted,
 		StateDir:          strings.TrimSpace(*stateDir),
 		StorageDir:        strings.TrimSpace(*storageDir),
+		LumenNodes:        lumenNodes,
 		HardwareAccel:     strings.TrimSpace(*hardwareAccel),
 	})
 	if err != nil {

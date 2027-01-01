@@ -46,6 +46,11 @@ CREATE TABLE assets (
     gps_longitude REAL CHECK (gps_longitude IS NULL OR gps_longitude BETWEEN -180 AND 180),
     gps_geohash_5 TEXT,
     gps_geohash_7 TEXT,
+    -- The average colour of the picture, of its top and of its bottom third,
+    -- "#rrggbb" each (asset.Colors): written by the analyze stage, and by the
+    -- derivatives stage from the thumbnail it made. NULL until then, and for an
+    -- audio with no artwork.
+    colors TEXT CHECK (colors IS NULL OR length(colors) = 21),
     exif_raw TEXT CHECK (exif_raw IS NULL OR json_valid(exif_raw)),
     UNIQUE (owner_id, content_id)
 ) STRICT;

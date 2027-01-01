@@ -3,14 +3,15 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"slices"
 	"strings"
 )
 
-// ProfileName is the stable identity of one deployment shape. Names marked
-// Operator below are also `config init --profile` values, so renaming
-// one breaks a documented command line.
+// ProfileName is the stable identity of one deployment shape. It is also a
+// `config init --profile` value, so renaming one breaks a documented command
+// line.
 type ProfileName string
 
 const (
@@ -29,6 +30,9 @@ type ProfileInputs struct {
 	TrustedProxyCIDRs []string
 	StateDir          string
 	StorageDir        string
+	// LumenNodes are Lumi nodes at fixed addresses (host:port), added to the
+	// profile's.
+	LumenNodes []string
 	// HardwareAccel replaces the profile's transcode.hardware_accel.
 	HardwareAccel string
 }
@@ -48,9 +52,6 @@ type Profile struct {
 	// Notes are the header comment lines: invariants, warnings, and the
 	// operational preconditions that are not visible in any single key.
 	Notes []string
-	// Operator marks profiles `config init` will generate. The rest
-	// document shapes compiled by the Desktop host.
-	Operator bool
 	// Defaults supply placeholder inputs when generating the example file.
 	Defaults ProfileInputs
 
@@ -71,13 +72,10 @@ func ProfileByName(name ProfileName) (Profile, bool) {
 }
 
 // ProfileNames lists the names `config init` accepts.
-func ProfileNames(operatorOnly bool) []string {
-	var names []string
-	for _, profile := range profileTable {
-		if operatorOnly && !profile.Operator {
-			continue
-		}
-		names = append(names, string(profile.Name))
+func ProfileNames() []string {
+	names := make([]string, len(profileTable))
+	for i, profile := range profileTable {
+		names[i] = string(profile.Name)
 	}
 	return names
 }
@@ -100,6 +98,7 @@ func (p Profile) Build(inputs ProfileInputs) (manifest, error) {
 	}
 
 	raw := p.build(inputs)
+	raw.Lumen.DiscoveryStaticNodes = ptr(append(*raw.Lumen.DiscoveryStaticNodes, inputs.LumenNodes...))
 	problems := validateManifestPresence(raw)
 	if len(problems) == 0 {
 		_, problems = resolveManifest(raw, "/")
@@ -254,7 +253,6 @@ var profileTable = []Profile{
 		Path:     "dev/server.toml",
 		Summary:  "Local development behind the development proxy.",
 		Scenario: "dynamic request origin development",
-		Operator: true,
 		Notes: []string{
 			"`task dev` serves the client and the API on one origin, http://localhost:6657,",
 			"and keeps the API on 127.0.0.1:6680. Browser origin and passkey identity come",
@@ -272,7 +270,6 @@ var profileTable = []Profile{
 		Path:     "desktop/local.toml",
 		Summary:  "Desktop default: reachable only from this machine.",
 		Scenario: "dynamic request origin desktop local",
-		Operator: true,
 		Notes: []string{
 			"The desktop app writes this file at every start and runs the server as its",
 			"child process; an edit here lasts until the next start. The listener is",
@@ -292,13 +289,14 @@ var profileTable = []Profile{
 		Summary:  "Desktop LAN sharing over plaintext HTTP.",
 		Scenario: "dynamic request origin desktop LAN",
 		Notes: []string{
-			"The listener accepts LAN connections. HTTP remains available for password and",
-			"TOTP, while passkeys become available automatically on a valid HTTPS hostname.",
+			"The desktop app writes this file at every start while it shares its server, as",
+			"it does desktop-local. The listener accepts LAN connections, over HTTP:",
+			"password and TOTP work there, passkeys only at http://localhost on this machine.",
 		},
-		Defaults: desktopExample,
+		Defaults: ProfileInputs{Listen: "0.0.0.0:6680", StateDir: desktopExample.StateDir, StorageDir: desktopExample.StorageDir},
 		build: func(inputs ProfileInputs) manifest {
 			m := desktopBase(inputs)
-			m.Server.Listen = ptr("0.0.0.0:6680")
+			m.Server.Listen = ptr(inputs.Listen)
 			return m
 		},
 	},
@@ -307,7 +305,6 @@ var profileTable = []Profile{
 		Path:     "docker/http.toml",
 		Summary:  "Docker default: host-network HTTP on port 6680.",
 		Scenario: "zero-configuration Docker HTTP",
-		Operator: true,
 		Notes: []string{
 			"This complete manifest is embedded in the image. No domain, public URL,",
 			"certificate, or reverse proxy is required before first use.",
@@ -325,7 +322,6 @@ var profileTable = []Profile{
 		Path:     "docker/caddy.toml",
 		Summary:  "Docker behind the bundled same-host Caddy proxy.",
 		Scenario: "optional Caddy HTTPS",
-		Operator: true,
 		Notes: []string{
 			"Lumilio listens only on loopback so public HTTP cannot bypass Caddy.",
 			"Caddy supplies the request-facing host and scheme through standard headers.",
@@ -356,25 +352,27 @@ func validateOperatorInputs(name ProfileName, inputs ProfileInputs) error {
 		if strings.TrimSpace(inputs.Listen) != "" || len(inputs.TrustedProxyCIDRs) > 0 {
 			return errors.New("docker-caddy owns its loopback listener and the Caddy peer it trusts, and accepts neither --listen nor --trusted-proxy")
 		}
-	case ProfileDesktopLocal:
+	case ProfileDesktopLocal, ProfileDesktopLANHTTP:
 		if strings.TrimSpace(inputs.StateDir) == "" || strings.TrimSpace(inputs.StorageDir) == "" {
-			return errors.New("desktop-local has no default directories and requires --state-dir and --storage-dir")
+			return fmt.Errorf("%s has no default directories and requires --state-dir and --storage-dir", name)
 		}
 		if len(inputs.TrustedProxyCIDRs) > 0 {
-			return errors.New("desktop-local trusts only this machine and does not accept --trusted-proxy")
+			return fmt.Errorf("%s runs behind no proxy and does not accept --trusted-proxy", name)
 		}
-		if listen := strings.TrimSpace(inputs.Listen); listen != "" && !isLoopback(listen) {
-			return fmt.Errorf("desktop-local listens on a loopback address only, not %q", listen)
+		if listen := strings.TrimSpace(inputs.Listen); listen != "" && isLoopback(listen) != (name == ProfileDesktopLocal) {
+			return fmt.Errorf("%s does not listen on %q: desktop-local is for a loopback address, desktop-lan-http for one the network reaches", name, listen)
 		}
-	case ProfileDesktopLANHTTP:
-		// Not an operator profile: GenerateManifest refuses it first.
 	}
 	return nil
 }
 
 func isLoopback(listen string) bool {
-	addr, err := netip.ParseAddrPort(listen)
-	return err == nil && addr.Addr().IsLoopback()
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil {
+		return false
+	}
+	addr, err := netip.ParseAddr(host)
+	return host == "localhost" || err == nil && addr.IsLoopback()
 }
 
 // GenerateManifest returns a complete manifest for one operator profile,
@@ -382,10 +380,7 @@ func isLoopback(listen string) bool {
 func GenerateManifest(name ProfileName, inputs ProfileInputs) ([]byte, error) {
 	profile, ok := ProfileByName(name)
 	if !ok {
-		return nil, fmt.Errorf("unsupported config init profile %q (want one of %s)", name, strings.Join(ProfileNames(true), ", "))
-	}
-	if !profile.Operator {
-		return nil, fmt.Errorf("profile %q is a desktop host's shape, which the host writes itself, not one config init produces (want one of %s)", name, strings.Join(ProfileNames(true), ", "))
+		return nil, fmt.Errorf("unsupported config init profile %q (want one of %s)", name, strings.Join(ProfileNames(), ", "))
 	}
 	if err := validateOperatorInputs(name, inputs); err != nil {
 		return nil, err

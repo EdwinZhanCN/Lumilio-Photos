@@ -1,12 +1,12 @@
 -- name: AssetByID :one
 -- Assets.ByID; a miss is db.ErrNoRows.
-SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7 FROM assets WHERE asset_id = ?1;
+SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7, colors FROM assets WHERE asset_id = ?1;
 
 -- name: ActiveAssetByID :one
-SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7 FROM assets WHERE asset_id = ?1 AND lifecycle_state = 'active';
+SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7, colors FROM assets WHERE asset_id = ?1 AND lifecycle_state = 'active';
 
 -- name: AssetByOwnerContent :one
-SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7 FROM assets WHERE owner_id = ?1 AND content_id = ?2;
+SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7, colors FROM assets WHERE owner_id = ?1 AND content_id = ?2;
 
 -- name: AssetExifRaw :one
 SELECT exif_raw FROM assets WHERE asset_id = ?1;
@@ -398,3 +398,7 @@ DELETE FROM repository_entries WHERE repository_entries.asset_id = ?1 AND reposi
     AND repository_entries.path_key = ?3 AND repository_entries.state = 'missing'
     AND EXISTS (SELECT 1 FROM repository_entries other WHERE other.asset_id = ?1
         AND NOT (other.repository_id = ?2 AND other.path_key = ?3 AND other.state = 'missing'));
+
+-- name: SetColors :exec
+-- The colours of an Asset's picture (Assets.SetColors).
+UPDATE assets SET colors = ?2 WHERE asset_id = ?1 AND colors IS NOT ?2;

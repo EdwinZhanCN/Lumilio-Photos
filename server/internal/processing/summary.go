@@ -41,6 +41,27 @@ type MediaFacts struct {
 	Total, InProgress, Failed int64
 }
 
+// Overall is one word for how processing stands.
+type Overall string
+
+// The states of Overall. Attention wins over busy.
+const (
+	OverallIdle      Overall = "idle"
+	OverallBusy      Overall = "busy"
+	OverallAttention Overall = "attention"
+)
+
+// Overall is how the processing of the Assets counted here stands.
+func (m MediaFacts) Overall() Overall {
+	switch {
+	case m.Failed > 0:
+		return OverallAttention
+	case m.InProgress > 0:
+		return OverallBusy
+	}
+	return OverallIdle
+}
+
 // Facts are what the catalog says, read in one snapshot.
 type Facts struct {
 	Now    time.Time

@@ -1,4 +1,5 @@
-// Package ops is the operations of the processing unit: the monitor's summary,
+// Package ops is the operations of the processing unit: a person's own state,
+// the monitor's summary,
 // the delivery diagnostics, the item pages of a stage and the whole-stage
 // retry (legacy: server/internal/work/processing, server/internal/api/system/processing.go).
 // Every read is a function of processing/store over the request's own reader,
@@ -13,6 +14,7 @@ import (
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/kernel/cell"
 	"lumilio.dev/server/internal/kernel/clock"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/pipeline"
 	"lumilio.dev/server/internal/processing"
@@ -26,6 +28,7 @@ import (
 // the statements are tested in processing/store.
 type ReadCatalog interface {
 	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error)
+	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error)
 	Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error)
 	Items(r *catalog.Reader, dl wait.Deadline, id processing.StageID, state processing.ItemState, limit int, cursor *processing.Cursor, now time.Time) ([]processing.Item, error)
 }
@@ -48,6 +51,10 @@ type liveReads struct{}
 
 func (liveReads) Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error) {
 	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Facts(now))
+}
+
+func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user))
 }
 
 func (liveReads) Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error) {
@@ -133,6 +140,12 @@ func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary
 		facts.Stages[spec.ID] = c
 	}
 	return processing.Summarize(facts, s.cfg.Ledger()), nil
+}
+
+// Of is how the processing of one person's own Assets stands. It is for every
+// signed-in person, so it says nothing of anyone else's.
+func (s *Reads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
+	return s.cfg.Catalog.Of(r, dl, user)
 }
 
 // doneCounts returns the cached counts, recomputed at most once per

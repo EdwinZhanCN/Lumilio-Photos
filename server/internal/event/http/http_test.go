@@ -43,6 +43,7 @@ type fake struct {
 	users   []owner.UserID
 
 	list      []compose.Summary
+	total     int64
 	listQuery compose.ListQuery
 	repo      string
 	raw       string
@@ -59,6 +60,7 @@ type fake struct {
 	relations compose.Relations
 	status    eventstore.RebuildStatus
 	assets    compose.AssetsPage
+	route     []compose.Point
 }
 
 func (f *fake) read(name string, r *catalog.Reader, user owner.UserID) {
@@ -69,10 +71,10 @@ func (f *fake) wrote(name string, user owner.UserID) {
 	f.calls, f.users = append(f.calls, name), append(f.users, user)
 }
 
-func (f *fake) List(r *catalog.Reader, _ wait.Deadline, user owner.UserID, q compose.ListQuery) ([]compose.Summary, error) {
+func (f *fake) List(r *catalog.Reader, _ wait.Deadline, user owner.UserID, q compose.ListQuery) (compose.Listed, error) {
 	f.read("list", r, user)
 	f.listQuery = q
-	return f.list, f.err
+	return compose.Listed{Events: f.list, Total: f.total}, f.err
 }
 
 func (f *fake) Detail(r *catalog.Reader, _ wait.Deadline, user owner.UserID, ev string, repository string) (compose.Detail, error) {
@@ -85,6 +87,12 @@ func (f *fake) Assets(r *catalog.Reader, _ wait.Deadline, user owner.UserID, ev 
 	f.read("assets", r, user)
 	f.raw, f.repo, f.limit = ev, repository, limit
 	return f.assets, f.err
+}
+
+func (f *fake) Route(r *catalog.Reader, _ wait.Deadline, user owner.UserID, ev string) ([]compose.Point, error) {
+	f.read("route", r, user)
+	f.raw = ev
+	return f.route, f.err
 }
 
 func (f *fake) EventRelations(r *catalog.Reader, _ wait.Deadline, user owner.UserID, ev string) (compose.Relations, error) {
@@ -211,6 +219,7 @@ var operations = []string{
 	"POST /api/v1/events/merge",
 	"GET /api/v1/events/{id}",
 	"GET /api/v1/events/{id}/assets",
+	"GET /api/v1/events/{id}/route",
 	"GET /api/v1/events/{id}/relations",
 	"PATCH /api/v1/events/{id}",
 	"POST /api/v1/events/{id}/share",
@@ -299,6 +308,7 @@ func everyCall() []call {
 		{"merge", "POST", "/api/v1/events/merge", `{"event_ids":["a","b"],"survivor_event_id":"a"}`, 200},
 		{"detail", "GET", "/api/v1/events/" + e, "", 200},
 		{"assets", "GET", "/api/v1/events/" + e + "/assets", "", 200},
+		{"route", "GET", "/api/v1/events/" + e + "/route", "", 200},
 		{"event relations", "GET", "/api/v1/events/" + e + "/relations", "", 200},
 		{"patch", "PATCH", "/api/v1/events/" + e, `{"is_hidden":true}`, 200},
 		{"share", "POST", "/api/v1/events/" + e + "/share", `{"title":"Trip"}`, 200},
@@ -427,7 +437,7 @@ func TestDecodeCursor(t *testing.T) {
 }
 
 func TestListPagesAndContinues(t *testing.T) {
-	f := &fake{list: []compose.Summary{{Event: ev1, Start: 30}, {Event: ev2, Start: 20}, {Event: id.Nth(14), Start: 10}}}
+	f := &fake{total: 9, list: []compose.Summary{{Event: ev1, Start: 30}, {Event: ev2, Start: 20}, {Event: id.Nth(14), Start: 10}}}
 	h := newHandler(t, f)
 	rec := do(h, "GET", "/api/v1/events?limit=2&repository_id=%20"+strings.ToUpper(repo1.String())+"%20&include_hidden=true", "alice", "")
 	if rec.Code != 200 {
@@ -437,7 +447,7 @@ func TestListPagesAndContinues(t *testing.T) {
 		t.Errorf("query = %+v", f.listQuery)
 	}
 	var page EventListPageDTO
-	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil || len(page.Events) != 2 || page.NextCursor == "" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil || len(page.Events) != 2 || page.Total != 9 || page.NextCursor == "" {
 		t.Fatalf("page = %+v, %v", page, err)
 	}
 	next, err := decodeCursor(page.NextCursor, repo1.String(), true)
@@ -500,6 +510,30 @@ func TestReadsPassTheTextAsSent(t *testing.T) {
 	f.assets = compose.AssetsPage{}
 	if rec := do(h, "GET", "/api/v1/events/ABC/assets", "alice", ""); !strings.Contains(rec.Body.String(), `"assets":[]`) {
 		t.Errorf("empty assets = %s", rec.Body)
+	}
+}
+
+// A summary carries its contact sheet and its places, and a route its points;
+// one with none answers empty arrays.
+func TestSheetAndRoute(t *testing.T) {
+	f := &fake{
+		list:  []compose.Summary{{Event: ev1, Frames: []string{"a", "b"}, Places: []string{"Kyoto"}}, {Event: ev2}},
+		route: []compose.Point{{Latitude: 46.5, Longitude: 7.9}},
+	}
+	h := newHandler(t, f)
+	body := do(h, "GET", "/api/v1/events", "alice", "").Body.String()
+	for _, want := range []string{`"frame_asset_ids":["a","b"]`, `"place_names":["Kyoto"]`, `"frame_asset_ids":[]`, `"place_names":[]`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("list lacks %s: %s", want, body)
+		}
+	}
+	rec := do(h, "GET", "/api/v1/events/ABC/route", "alice", "")
+	if rec.Code != 200 || f.raw != "ABC" || !strings.Contains(rec.Body.String(), `"points":[{"latitude":46.5,"longitude":7.9}]`) {
+		t.Errorf("route of %q = %d %s", f.raw, rec.Code, rec.Body)
+	}
+	f.route = nil
+	if rec := do(h, "GET", "/api/v1/events/ABC/route", "alice", ""); !strings.Contains(rec.Body.String(), `"points":[]`) {
+		t.Errorf("empty route = %s", rec.Body)
 	}
 }
 

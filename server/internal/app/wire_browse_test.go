@@ -118,7 +118,7 @@ func TestBrowseWiringServesTheRoutesOverTheGenerationCatalog(t *testing.T) {
 		"/assets/map-points":                            `"points":[]`,
 		"/assets/tag-summaries":                         `{"tags":[]}`,
 		"/assets/types":                                 `{"types":["PHOTO","VIDEO","AUDIO"]}`,
-		"/stats/available-years":                        `{"years":[]}`,
+		"/stats/available-years":                        `{"years":[],"counts":[]}`,
 		"/stats/camera-lens":                            `{"data":[],"total":0}`,
 		"/stats/daily-activity":                         `{"data":[]}`,
 		"/stats/focal-length":                           `{"data":[],"total":0}`,
@@ -257,7 +257,7 @@ func TestBrowseWiringScopesFilterOptionsAndStatisticsToTheCaller(t *testing.T) {
 			"bob":   `{"camera_models":["Bob Cam"],"lenses":["Bob Lens"]}`,
 			"a":     `{"camera_models":["Alice Cam","Bob Cam"],"lenses":["Alice Lens","Bob Lens"]}`,
 		},
-		"/stats/available-years": {"alice": `{"years":[2024]}`, "bob": `{"years":[2023]}`, "a": `{"years":[2024,2023]}`},
+		"/stats/available-years": {"alice": `{"years":[2024],"counts":[{"year":2024,"count":1}]}`, "bob": `{"years":[2023],"counts":[{"year":2023,"count":1}]}`, "a": `{"years":[2024,2023],"counts":[{"year":2024,"count":1},{"year":2023,"count":1}]}`},
 		"/stats/focal-length": {
 			"alice": `{"data":[{"focal_length":50,"count":1}],"total":1}`,
 			"bob":   `{"data":[{"focal_length":35,"count":1}],"total":1}`,

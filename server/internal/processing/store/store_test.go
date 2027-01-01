@@ -63,6 +63,13 @@ func TestFactsCountPendingFailedAndCoolingAssetStages(t *testing.T) {
 	if f.Media.Total != 3 || f.Media.InProgress != 2 || f.Media.Failed != 1 {
 		t.Errorf("media = %+v", f.Media)
 	}
+	// Each person's own: nothing of the other's is counted.
+	if m := view(w, monitor.Of(w.alice)); m != (processing.MediaFacts{InProgress: 1, Failed: 1}) {
+		t.Errorf("alice's = %+v", m)
+	}
+	if m := view(w, monitor.Of(w.bob)); m != (processing.MediaFacts{InProgress: 1}) {
+		t.Errorf("bob's = %+v", m)
+	}
 	// After the cooldown the row waits again.
 	w.tick(24 * time.Hour)
 	if m := view(w, monitor.Facts(w.now)).Stages[processing.StageMetadata]; m.Retrying != 0 || m.Pending != 2 {

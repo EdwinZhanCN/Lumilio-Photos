@@ -4,7 +4,8 @@
 in mixed mode: TSX for the UI and Rust `ext/` crates for heavy or native
 work. It is built for the web (`nsh package --target web`) and served by the
 server, which embeds the build. `task desktop:package` also builds it as the
-desktop app, with that server beside its executable. Commands live in [`taskfile.yml`](taskfile.yml)
+desktop app, with that server beside its executable and, on macOS, ffmpeg,
+exiftool and every library inside the bundle. Commands live in [`taskfile.yml`](taskfile.yml)
 (`task client:check`, `:lint`, `:fmt`, `:test`, `:test:web`, `:package`,
 `:dev`).
 
@@ -199,9 +200,16 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   app goes, even killed, that pipe closes and the server shuts down.
 - **The UI still talks HTTP only.** The window uses the API a browser on the
   same computer uses. No server code or catalog is linked into the app.
-- **Closing the window hides it.** The server keeps running and the tray icon
-  brings the window back. The tray's Quit, the quit key, logging out and
-  shutting down all stop the server first, then end the app.
+- **Closing the window hides it on macOS and while the Server is shared on the
+  local network**, which the tray icon then shows (docs/DESIGN.md, section 5);
+  otherwise it quits. Quitting, logging out and shutting down all stop the
+  server first, then end the app.
+- **A Server that does not start, or ends by itself, is said over the app**,
+  with what it wrote last, its logs, Retry, and another folder when its Default
+  Storage Location is the reason. Retry starts it under the running app.
+- **While the Server works, a Mac does not go to sleep by itself.** The app asks
+  it every 30 seconds over the host interface whether work waits or an upload
+  runs, and holds `caffeinate` until it says no twice.
 - **Folders on this computer are chosen here, and the app alone hands them
   over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
   hears of it over the Server's host interface (`/internal/v1`), whose token it
@@ -210,8 +218,25 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   request its own window made, known by the key it gave it, and after a question
   for any other. The path never passes through the API. With another Server there
   is none of this.
-- **Another Server** (an address the user types) is kept on the device and
-  takes effect by restarting the app.
+- **What the user sets for that Server** (Settings, Desktop app: the Default
+  Storage Location, sharing on the local network, a Lumi node's address) is a
+  preference of the app, passed to `config init`. A change restarts the Server
+  under the running app and is taken back when the Server does not start with
+  it. First-run setup offers the folder before the Primary Repository is made.
+- **Lumi is the user's own program, not a part of the app.** Settings, Desktop
+  app installs it with Lumi's installer into the user's home folder and then
+  runs its `lumi` command (`crates/lumi`), as a terminal does: the same
+  settings, the same `lumid`. That daemon is no child of the app, which neither
+  starts it by itself nor stops it when it ends. The Server finds it at
+  `127.0.0.1:50051` and uses any that speaks its protocol; when it reports
+  another, Lumi is updated there.
+- **Another Server** (an address the user types, or one found in the local
+  network) is kept on the device and takes effect by restarting the app.
+- **The app does the mDNS on macOS**, with the system's Bonjour
+  (`crates/bonjour`); its Server runs with `--mdns=external`.
+  `ext/lumilio-desktop` tells the Server the Lumi nodes, those of the last run
+  first, and announces it while it is shared. `ext/lumilio-mdns` finds the
+  Servers that the connection page offers.
 - **The refresh cookie never enters the app's code.** Every request under
   `/api/v1/auth/` goes through `ext/lumilio-auth` (`crates/auth-session`),
   which keeps the cookie in the macOS keychain, one per Server; nsh's `fetch`
@@ -248,7 +273,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`
   packages it under its own id and opens it with a test administrator and an
   empty Primary Repository; `task desktop:sandbox:reset` starts over without
-  packaging. State, originals and keychain items go by the app's id, so it
+  packaging, and `task desktop:sandbox:check` uploads test media to it and
+  waits until the server has processed them. State, originals and keychain items go by the app's id, so it
   never touches the user's library. It encodes video on the CPU; only
   the released app's id uses the video hardware.
 

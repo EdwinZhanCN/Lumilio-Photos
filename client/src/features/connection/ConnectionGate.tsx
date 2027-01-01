@@ -2,20 +2,28 @@
 // decided, because its session belongs to that one Server; another choice
 // restarts the app. The app stays mounted under the address form and under
 // what is wrong with its Server, so going back loses nothing.
-import { effect, signal, Text, View } from "nsh";
+import { effect, Notifications, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
+import { focusedWindow } from "nsh/desktop";
 import { Alert, Button, Field, Spinner, TextLink } from "lumilio-ui";
 import { loadPreferences } from "../../lib/preferences";
+import { repeat } from "../../lib/repeat";
+import { revealServerLogs, localServerEnded } from "../../platform/desktop";
 import { WindowStrip } from "../../components/page/WindowStrip";
 import { EntryShell } from "../auth/EntryShell";
 import { user } from "../auth/state";
 import { identify, type Mismatch } from "./identity";
-import { asking, chooseServer, chosen, connection, openConnection, originOf, trouble, type Trouble } from "./server";
+import { changing } from "./local";
+import { useNearby } from "./nearby";
+import { aboutLocation, startFailureReason } from "./localSettings";
+import { asking, chooseServer, choosing, chosen, connection, openConnection, originOf, startElsewhere, trouble, type Trouble } from "./server";
+
+/** This computer's Server can end by itself. */
+const LOOK_AGAIN_MS = 2_000;
 
 /** `restart` ends the app, its Server first, and starts it again. */
 export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JSX.Element }) => JSX.Element; restart: () => Promise<void> }) {
-  const choosing = signal(false);
   const use = async (origin: string | null) => {
     await chooseServer(origin);
     await props.restart();
@@ -23,6 +31,20 @@ export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JS
   void loadPreferences()
     .catch(() => null)
     .then(openConnection);
+
+  // Its own Server ended under the app: said wherever the user is.
+  const look = async () => {
+    const detail = await localServerEnded();
+    // A change being made starts it again itself.
+    if (detail === null || changing()) return;
+    trouble.set({ kind: "stopped", detail });
+    if (!focusedWindow()) void Notifications.show({ id: "server", title: t("connection.stopped.title"), body: t("connection.stopped.notice") }).catch(() => false);
+  };
+  repeat(
+    () => LOOK_AGAIN_MS,
+    look,
+    () => connection()?.local === true && !trouble(),
+  );
 
   // Said once per start, in the app: it works, and nothing has to be done now.
   let told = false;
@@ -74,15 +96,17 @@ function Starting() {
 
 function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; onChoose: () => void }) {
   const busy = signal(false);
-  const retry = async () => {
+  const run = async (work: () => Promise<void>) => {
     busy.set(true);
-    await props.onRetry();
+    await work().catch((error: unknown) => console.warn(String(error)));
     busy.set(false);
   };
   const words = (): [title: string, description: string] => {
     switch (props.trouble.kind) {
       case "startFailed":
-        return [t("connection.failed.title"), t("connection.failed.description")];
+        return [t("connection.failed.title"), startFailureReason(props.trouble.detail) ?? t("connection.failed.description")];
+      case "stopped":
+        return [t("connection.stopped.title"), startFailureReason(props.trouble.detail) ?? t("connection.stopped.description")];
       case "signInLocked":
         return [t("connection.signInLocked.title"), t("connection.signInLocked.description")];
       case "unreachable":
@@ -95,11 +119,22 @@ function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; 
         return [t("connection.updateServer.title"), t("connection.updateServer.description")];
     }
   };
+  const own = () => ("detail" in props.trouble ? props.trouble.detail : null);
   return (
     <EntryShell title={words()[0]} description={words()[1]} detail={"origin" in props.trouble ? props.trouble.origin : undefined}>
-      <If when={props.trouble.kind === "startFailed" ? props.trouble.detail : null}>{(detail) => <Alert tone="danger">{detail()}</Alert>}</If>
+      <If when={own()}>{(detail) => <Alert tone="danger">{detail()}</Alert>}</If>
       <View class="gap-2">
-        <Button variant="primary" size="lg" fullWidth disabled={busy()} label={t("common.retry")} onPress={() => void retry()} />
+        <Button variant="primary" size="lg" fullWidth disabled={busy()} label={t("common.retry")} onPress={() => void run(props.onRetry)} />
+        <If when={own()}>
+          {(detail) => (
+            <>
+              <If when={aboutLocation(detail())}>
+                <Button fullWidth disabled={busy()} label={t("connection.chooseFolder")} onPress={() => void run(startElsewhere)} />
+              </If>
+              <Button variant="ghost" fullWidth label={t("connection.showLogs")} onPress={() => void revealServerLogs().catch((error: unknown) => console.warn(String(error)))} />
+            </>
+          )}
+        </If>
         <Button variant="ghost" fullWidth label={t("connection.useAnother")} onPress={props.onChoose} />
       </View>
     </EntryShell>
@@ -123,6 +158,7 @@ function AddressScreen(props: { onUse: (origin: string | null) => Promise<void>;
   const address = signal(chosen() ?? "");
   const error = signal("");
   const busy = signal(false);
+  const nearby = useNearby();
   const submit = async () => {
     if (busy()) return;
     const origin = originOf(address());
@@ -136,6 +172,24 @@ function AddressScreen(props: { onUse: (origin: string | null) => Promise<void>;
   };
   return (
     <EntryShell title={t("connection.address.title")} description={t("connection.address.description")}>
+      <If when={nearby().length > 0}>
+        <View class="gap-2" role="group" accessibilityLabel={t("connection.nearby.title")}>
+          <Text class="text-sm font-medium text-fg">{t("connection.nearby.title")}</Text>
+          <Each of={nearby()} key={(server) => server.origin}>
+            {(server) => (
+              <Button
+                fullWidth
+                disabled={busy()}
+                label={t("connection.nearby.server", { name: server().name, origin: server().origin })}
+                onPress={() => {
+                  address.set(server().origin);
+                  void submit();
+                }}
+              />
+            )}
+          </Each>
+        </View>
+      </If>
       <Field
         size="lg"
         label={t("connection.address.label")}

@@ -221,6 +221,8 @@ jobs:
               run: |
                   mkdir -p e2e/test-results
                   task e2e:logs > e2e/test-results/services.log 2>&1 || true
+                  # What went wrong in them, in this run's own output.
+                  grep -iE '\b(warn|error|fatal|panic)\b' e2e/test-results/services.log | tail -n 200 || true
 
             - name: Upload the Playwright diagnostics
               if: failure()

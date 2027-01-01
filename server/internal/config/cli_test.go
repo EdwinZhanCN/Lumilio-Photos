@@ -39,12 +39,9 @@ func TestEveryProfileBuildsAndLoads(t *testing.T) {
 }
 
 func TestProfileNames(t *testing.T) {
-	got := strings.Join(ProfileNames(true), ",")
-	if got != "dev,desktop-local,docker-http,docker-caddy" {
-		t.Fatalf("operator profiles = %s", got)
-	}
-	if len(ProfileNames(false)) != 5 {
-		t.Fatal("profile count")
+	got := strings.Join(ProfileNames(), ",")
+	if got != "dev,desktop-local,desktop-lan-http,docker-http,docker-caddy" {
+		t.Fatalf("profiles = %s", got)
 	}
 }
 
@@ -71,7 +68,11 @@ func TestOperatorInputRules(t *testing.T) {
 		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s", StorageDir: "/m", HardwareAccel: "metal"}, false},
 		{ProfileDesktopLocal, ProfileInputs{StorageDir: "/m"}, false},
 		{ProfileDesktopLocal, ProfileInputs{StateDir: "/s"}, false},
-		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m"}, false}, // not an operator profile
+		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m"}, true},
+		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: "0.0.0.0:7000"}, true},
+		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m", Listen: "127.0.0.1:7000"}, false},
+		{ProfileDesktopLANHTTP, ProfileInputs{StateDir: "/s", StorageDir: "/m", TrustedProxyCIDRs: []string{"10.0.0.0/8"}}, false},
+		{ProfileDesktopLANHTTP, ProfileInputs{StorageDir: "/m"}, false},
 		{"nope", ProfileInputs{}, false},
 	}
 	for _, c := range cases {
@@ -82,25 +83,43 @@ func TestOperatorInputRules(t *testing.T) {
 	}
 }
 
-// desktop-local keeps everything in the directories it is given, on the port
-// it is given, and finds Lumi nodes both on this machine and with mDNS.
-func TestDesktopLocalManifest(t *testing.T) {
-	data, err := GenerateManifest(ProfileDesktopLocal, ProfileInputs{StateDir: "/app data/server", StorageDir: "/pictures", Listen: "127.0.0.1:7000"})
-	if err != nil {
+// A desktop manifest keeps everything in the directories it is given, on the
+// port it is given, and finds Lumi nodes on this machine, with mDNS and at the
+// addresses it is given.
+func TestDesktopManifests(t *testing.T) {
+	for name, listen := range map[ProfileName]string{ProfileDesktopLocal: "127.0.0.1:7000", ProfileDesktopLANHTTP: "0.0.0.0:7000"} {
+		data, err := GenerateManifest(name, ProfileInputs{StateDir: "/app data/server", StorageDir: "/pictures", Listen: listen, LumenNodes: []string{"lumi.local:50051"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Parse("/", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Server.Listen != listen || cfg.Database.Path != filepath.FromSlash("/app data/server/library.sqlite3") || cfg.Storage.Path != filepath.FromSlash("/pictures") {
+			t.Errorf("%s: listen %q, database %q, storage %q", name, cfg.Server.Listen, cfg.Database.Path, cfg.Storage.Path)
+		}
+		if !cfg.Lumen.DiscoveryMDNSEnabled {
+			t.Errorf("%s: mDNS is off", name)
+		}
+		if !slices.Equal(cfg.Lumen.DiscoveryStaticNodes, []string{"127.0.0.1:50051", "lumi.local:50051"}) {
+			t.Errorf("%s: static nodes %q", name, cfg.Lumen.DiscoveryStaticNodes)
+		}
+	}
+}
+
+// --lumen-node adds to the profile's nodes, and only a host:port.
+func TestInitLumenNode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server.toml")
+	if _, err := run(t, initArgs(path, "--lumen-node", "10.0.0.9")...); err == nil || !strings.Contains(err.Error(), "host:port") {
+		t.Errorf("a node without a port: %v", err)
+	}
+	if _, err := run(t, initArgs(path, "--lumen-node", "10.0.0.9:50051", "--lumen-node", "lumi:50051")...); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := Parse("/", data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.Server.Listen != "127.0.0.1:7000" || cfg.Database.Path != filepath.FromSlash("/app data/server/library.sqlite3") || cfg.Storage.Path != filepath.FromSlash("/pictures") {
-		t.Errorf("listen %q, database %q, storage %q", cfg.Server.Listen, cfg.Database.Path, cfg.Storage.Path)
-	}
-	if !cfg.Lumen.DiscoveryMDNSEnabled {
-		t.Error("mDNS is off")
-	}
-	if !slices.Equal(cfg.Lumen.DiscoveryStaticNodes, []string{"127.0.0.1:50051"}) {
-		t.Errorf("static nodes %q", cfg.Lumen.DiscoveryStaticNodes)
+	cfg, err := Load(path)
+	if err != nil || !slices.Equal(cfg.Lumen.DiscoveryStaticNodes, []string{"10.0.0.9:50051", "lumi:50051"}) {
+		t.Errorf("static nodes %q, %v", cfg.Lumen.DiscoveryStaticNodes, err)
 	}
 }
 

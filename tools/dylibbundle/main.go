@@ -1,13 +1,13 @@
-// Command dylibbundle makes a macOS executable carry the Homebrew libraries
-// it loads: it copies the closure of its dylibs and of the libvips modules
+// Command dylibbundle makes macOS executables carry the Homebrew libraries
+// they load: it copies the closure of their dylibs and of the libvips modules
 // into one directory, points every reference at the copies, signs them ad hoc
 // and proves that nothing refers to a library outside the bundle.
 //
-//	go run ./dylibbundle [-modules <dir>] <executable> <library-directory>
+//	go run ./dylibbundle [-modules <dir>] <library-directory> <executable>...
 //
 // The modules land in <library-directory>/<name of dir>, where libvips finds
 // them when VIPSHOME is the parent of a library directory called lib. The
-// executable is changed in place and left for the caller to sign.
+// executables are changed in place and signed, too.
 package main
 
 import (
@@ -23,41 +23,46 @@ import (
 )
 
 // vipsModules are the libvips modules the server uses, where Homebrew builds
-// them as modules.
-var vipsModules = []string{"vips-heif.dylib", "vips-jxl.dylib", "vips-magick.dylib"}
+// them as modules. ImageMagick's is not one: it opens its own modules where
+// Homebrew installs them.
+var vipsModules = []string{"vips-heif.dylib", "vips-jxl.dylib"}
 
 func main() {
 	modules := flag.String("modules", "", "libvips module directory (vips-modules-X.Y)")
 	flag.Parse()
-	if flag.NArg() != 2 {
-		fmt.Fprintln(os.Stderr, "usage: dylibbundle [-modules <dir>] <executable> <library-directory>")
+	if flag.NArg() < 2 {
+		fmt.Fprintln(os.Stderr, "usage: dylibbundle [-modules <dir>] <library-directory> <executable>...")
 		os.Exit(2)
 	}
-	if err := bundle(flag.Arg(0), flag.Arg(1), *modules); err != nil {
+	if err := bundle(flag.Arg(0), flag.Args()[1:], *modules); err != nil {
 		fmt.Fprintln(os.Stderr, "dylibbundle:", err)
 		os.Exit(1)
 	}
 }
 
-func bundle(executable, libraries, modules string) error {
-	executable, err := filepath.Abs(executable)
+func bundle(libraries string, executables []string, modules string) error {
+	libraries, err := filepath.Abs(libraries)
 	if err != nil {
-		return err
-	}
-	if libraries, err = filepath.Abs(libraries); err != nil {
 		return err
 	}
 	if _, err := os.Stat(libraries); !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("%s is already there; bundle a freshly packaged app", libraries)
 	}
-	roots := []file{{source: executable, target: executable}}
+	var roots []file
+	for _, executable := range executables {
+		path, err := filepath.Abs(executable)
+		if err != nil {
+			return err
+		}
+		roots = append(roots, file{source: path, target: path})
+	}
 	if modules != "" {
 		for _, name := range vipsModules {
 			source := filepath.Join(modules, name)
 			if _, err := os.Stat(source); errors.Is(err, os.ErrNotExist) {
 				continue // built into libvips itself
 			}
-			roots = append(roots, file{source: source, target: filepath.Join(libraries, filepath.Base(modules), name)})
+			roots = append(roots, file{source: source, target: filepath.Join(libraries, filepath.Base(modules), name), executable: roots[0].source})
 		}
 	}
 	files, err := plan(readMachO, roots, libraries)
@@ -76,17 +81,15 @@ func bundle(executable, libraries, modules string) error {
 			}
 		}
 		// A changed Mach-O has no valid signature, and Apple silicon runs none
-		// without one. The executable is signed with its app.
-		if f.target != executable {
-			if err := run("codesign", "--force", "--sign", "-", f.target); err != nil {
-				return err
-			}
+		// without one.
+		if err := run("codesign", "--force", "--sign", "-", f.target); err != nil {
+			return err
 		}
 	}
 	if err := verify(readMachO, files); err != nil {
 		return err
 	}
-	fmt.Printf("bundled %d libraries into %s\n", len(files)-1, libraries)
+	fmt.Printf("bundled %d libraries into %s\n", len(files)-len(executables), libraries)
 	return nil
 }
 
@@ -127,6 +130,8 @@ type image struct {
 type file struct {
 	source string
 	target string
+	// executable is the first one that loads this file; empty for itself.
+	executable string
 	// changes maps the install names the file loads to those of the copies.
 	changes [][2]string
 	library bool
@@ -155,21 +160,25 @@ func plan(read func(string) (image, error), roots []file, libraries string) ([]f
 	files := slices.Clone(roots)
 	copies := map[string]string{} // library name to the file it is a copy of
 	names := map[string]string{}  // that file to the library name: one copy each
-	executable := roots[0].source
-	main, err := read(executable)
-	if err != nil {
-		return nil, err
-	}
 	for i := 0; i < len(files); i++ {
 		img, err := read(files[i].source)
 		if err != nil {
 			return nil, err
 		}
+		executable, rpaths := files[i].source, slices.Clone(img.rpaths)
+		if files[i].executable != "" {
+			executable = files[i].executable
+			main, err := read(executable)
+			if err != nil {
+				return nil, err
+			}
+			rpaths = append(rpaths, main.rpaths...)
+		}
 		for _, name := range img.loads {
 			if system(name) {
 				continue
 			}
-			source, err := resolve(name, files[i].source, executable, append(slices.Clone(img.rpaths), main.rpaths...))
+			source, err := resolve(name, files[i].source, executable, rpaths)
 			if err != nil {
 				return nil, err
 			}
@@ -180,7 +189,7 @@ func plan(read func(string) (image, error), roots []file, libraries string) ([]f
 					return nil, fmt.Errorf("two libraries are called %s: %s and %s", base, other, source)
 				}
 				copies[base], names[source] = source, base
-				files = append(files, file{source: source, target: filepath.Join(libraries, base), library: true})
+				files = append(files, file{source: source, target: filepath.Join(libraries, base), executable: executable, library: true})
 			}
 			relative, err := filepath.Rel(filepath.Dir(files[i].target), filepath.Join(libraries, base))
 			if err != nil {

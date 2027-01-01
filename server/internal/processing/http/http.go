@@ -1,5 +1,6 @@
-// Package http is the HTTP edge of the processing unit: the four operations of
-// the administrator's monitor (the stage cards, the delivery diagnostics, a
+// Package http is the HTTP edge of the processing unit: how a person's own
+// files stand, for everyone signed in, and the four operations of the
+// administrator's monitor (the stage cards, the delivery diagnostics, a
 // stage's items and a stage's retry), registered through huma as the old
 // server registered them (DESIGN 9.1, amendment 483; legacy:
 // server/internal/api/system/processing.go, processing_types.go). huma has
@@ -16,6 +17,7 @@ import (
 
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/httpapi"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/problem"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/processing"
@@ -26,6 +28,7 @@ import (
 // read on the reader of the request's own read scope, the diagnostics on the
 // ledger's snapshot. It holds no writer (DESIGN 9.3).
 type Reads interface {
+	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error)
 	Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary, error)
 	Deliveries(errorSamples int) processing.Deliveries
 	Items(r *catalog.Reader, dl wait.Deadline, id processing.StageID, state processing.ItemState, limit int, cursor string) (processing.ItemsPage, error)
@@ -43,11 +46,19 @@ var (
 
 var queueTags = []string{"Queue"}
 
-// Register adds the four operations to api, in the old registration order:
-// the literal diagnostics path before the stage paths (legacy:
-// api/system/processing.go:50-140). The gates are gates.tsv's (signed in,
-// administrator, initialized); the old server documented no error response.
+// Register adds the person's own state, then the four operations of the
+// monitor in the old registration order: the literal diagnostics path before
+// the stage paths (legacy: api/system/processing.go:50-140). The gates are
+// gates.tsv's: signed in and initialized, and an administrator for the monitor.
 func Register(api *httpapi.API, reads Reads, writes Writes) {
+	httpapi.Register(api, httpapi.Operation{
+		Method:      nethttp.MethodGet,
+		Path:        "/api/v1/processing",
+		Summary:     "Get how your own files are processing",
+		Description: "How many of the signed-in person's own assets are still being processed and how many failed. An administrator gets the same: the whole Server's work is the admin operations'.",
+		Tags:        queueTags,
+		Access:      httpapi.Read,
+	}, read(reads, own))
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodGet,
 		Path:        "/api/v1/admin/processing",
@@ -112,6 +123,18 @@ type StageItemsInput struct {
 // StageRetryInput names the stage whose failures are retried.
 type StageRetryInput struct {
 	Stage string `path:"stage" doc:"Stage ID: metadata, thumbnails, video, analysis, events, places, or text_search; import, scan, and backup are not retryable, and any other is not found"`
+}
+
+// OwnStateOutput is how a person's own files stand.
+type OwnStateOutput struct{ Body ProcessingStateDTO }
+
+// ProcessingStateDTO is how the processing of the signed-in person's own assets
+// stands: attention while any of them failed, else busy while any is waiting or
+// running, else idle.
+type ProcessingStateDTO struct {
+	State   string `json:"state" enum:"idle,busy,attention"`
+	Waiting int64  `json:"waiting" example:"12"`
+	Failed  int64  `json:"failed" example:"0"`
 }
 
 // SummaryOutput is the stage cards and the overview.
@@ -297,6 +320,18 @@ func refuse(err error) error {
 		return problem.Refuse(problem.AboutConflict, err)
 	}
 	return err
+}
+
+func own(reads Reads, c *httpapi.Call, _ *struct{}) (*OwnStateOutput, error) {
+	p, err := c.RequirePrincipal()
+	if err != nil {
+		return nil, err
+	}
+	m, err := reads.Of(c.Read.Reader, c.Deadline(wait.ReadSnapshot), p.User)
+	if err != nil {
+		return nil, err
+	}
+	return &OwnStateOutput{Body: ProcessingStateDTO{State: string(m.Overall()), Waiting: m.InProgress, Failed: m.Failed}}, nil
 }
 
 // summary is GET /api/v1/admin/processing (legacy: processing.go:50-65).

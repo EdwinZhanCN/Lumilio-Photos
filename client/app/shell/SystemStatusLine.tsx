@@ -1,8 +1,8 @@
 // web/'s SystemStatusLine: the one ambient operational signal, a line in the
-// sidebar. Unreachable wins; an administrator also sees processing (up to
-// date, processing N, N need attention) and the line opens Processing. A
-// member sees only that the Server is down. Nothing is shown until something
-// true can be said. Announced politely.
+// sidebar. Unreachable wins; then processing (up to date, processing N, N need
+// attention): the whole Server's for an administrator, whose line opens
+// Processing, and their own files' for anyone else. Nothing is shown until
+// something true can be said. Announced politely.
 import { cleanup, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Link } from "lumilio-ui";
@@ -48,8 +48,8 @@ function text(status: SystemStatus): string {
 export function SystemStatusLine(props: { isAdmin: boolean; navigate: (path: string) => void }) {
   cleanup(pollHealth());
   // Read once: a body read would track the user and restart the pollers.
-  if (untracked(() => props.isAdmin)) cleanup(pollProcessing());
-  const status = () => resolveSystemStatus(reachability(), props.isAdmin ? processingState() : { state: "unknown", waiting: 0, failed: 0 });
+  cleanup(pollProcessing(untracked(() => props.isAdmin)));
+  const status = () => resolveSystemStatus(reachability(), processingState());
   return (
     <View role="status" accessibilityLiveRegion="polite">
       <If when={status()}>

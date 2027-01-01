@@ -243,7 +243,7 @@ func TestTrashWiringRefusesAnAnonymousEmptyTrashAndHolds(t *testing.T) {
 		}
 	}
 	for _, token := range []string{"alice", "a"} {
-		if rec := serve("GET", "/api/v1/assets/trash-holds", token, ""); rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != `{"asset_ids":[],"count":0}` {
+		if rec := serve("GET", "/api/v1/assets/trash-holds", token, ""); rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != `{"asset_ids":[],"count":0,"retention_days":0}` {
 			t.Errorf("trash-holds as %q: %d %s", token, rec.Code, rec.Body)
 		}
 	}

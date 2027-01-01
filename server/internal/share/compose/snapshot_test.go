@@ -12,7 +12,7 @@ import (
 )
 
 func newLink(hash string) sharestore.NewLink {
-	return sharestore.NewLink{TokenHash: []byte(hash), Title: "Event", ExpiresInDays: 7}
+	return sharestore.NewLink{TokenHash: []byte(hash), TokenSeed: []byte("seed"), Title: "Event", ExpiresInDays: 7}
 }
 
 func rows(w *world) int {

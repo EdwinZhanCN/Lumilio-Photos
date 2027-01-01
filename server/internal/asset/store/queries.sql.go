@@ -4,7 +4,7 @@ package store
 
 import "lumilio.dev/server/internal/kernel/db"
 
-const assetByIDSQL = `SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7 FROM assets WHERE asset_id = ?1`
+const assetByIDSQL = `SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7, colors FROM assets WHERE asset_id = ?1`
 
 type assetByIDParams struct {
 	AssetID string
@@ -33,6 +33,7 @@ type assetByIDRow struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *string
 }
 
 // assetByID runs AssetByID of queries.sql.
@@ -40,11 +41,11 @@ type assetByIDRow struct {
 // Assets.ByID; a miss is db.ErrNoRows.
 func assetByID(q db.Query, p assetByIDParams) (assetByIDRow, error) {
 	var r assetByIDRow
-	err := q.Row(assetByIDSQL, p.AssetID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7)
+	err := q.Row(assetByIDSQL, p.AssetID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7, &r.Colors)
 	return r, err
 }
 
-const activeAssetByIDSQL = `SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7 FROM assets WHERE asset_id = ?1 AND lifecycle_state = 'active'`
+const activeAssetByIDSQL = `SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7, colors FROM assets WHERE asset_id = ?1 AND lifecycle_state = 'active'`
 
 type activeAssetByIDParams struct {
 	AssetID string
@@ -73,16 +74,17 @@ type activeAssetByIDRow struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *string
 }
 
 // activeAssetByID runs ActiveAssetByID of queries.sql.
 func activeAssetByID(q db.Query, p activeAssetByIDParams) (activeAssetByIDRow, error) {
 	var r activeAssetByIDRow
-	err := q.Row(activeAssetByIDSQL, p.AssetID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7)
+	err := q.Row(activeAssetByIDSQL, p.AssetID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7, &r.Colors)
 	return r, err
 }
 
-const assetByOwnerContentSQL = `SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7 FROM assets WHERE owner_id = ?1 AND content_id = ?2`
+const assetByOwnerContentSQL = `SELECT asset_id, owner_id, content_id, type, original_filename, mime_type, width, height, duration, upload_time, taken_time, capture_offset_minutes, lifecycle_state, specific_metadata, rating, liked, status, updated_at, gps_latitude, gps_longitude, gps_geohash_5, gps_geohash_7, colors FROM assets WHERE owner_id = ?1 AND content_id = ?2`
 
 type assetByOwnerContentParams struct {
 	OwnerID   int64
@@ -112,12 +114,13 @@ type assetByOwnerContentRow struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *string
 }
 
 // assetByOwnerContent runs AssetByOwnerContent of queries.sql.
 func assetByOwnerContent(q db.Query, p assetByOwnerContentParams) (assetByOwnerContentRow, error) {
 	var r assetByOwnerContentRow
-	err := q.Row(assetByOwnerContentSQL, p.OwnerID, p.ContentID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7)
+	err := q.Row(assetByOwnerContentSQL, p.OwnerID, p.ContentID).Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7, &r.Colors)
 	return r, err
 }
 
@@ -1968,4 +1971,19 @@ func deleteMissingAtKey(tx db.Tx, p deleteMissingAtKeyParams) (int64, error) {
 		return 0, err
 	}
 	return res.RowsAffected()
+}
+
+const setColorsSQL = `UPDATE assets SET colors = ?2 WHERE asset_id = ?1 AND colors IS NOT ?2`
+
+type setColorsParams struct {
+	AssetID string
+	Colors  *string
+}
+
+// setColors runs SetColors of queries.sql.
+//
+// The colours of an Asset's picture (Assets.SetColors).
+func setColors(tx db.Tx, p setColorsParams) error {
+	_, err := tx.Exec(setColorsSQL, p.AssetID, p.Colors)
+	return err
 }

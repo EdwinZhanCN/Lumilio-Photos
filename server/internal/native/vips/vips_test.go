@@ -7,6 +7,8 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/quick"
@@ -475,5 +477,122 @@ func TestCropRegionRefusals(t *testing.T) {
 		if !errors.Is(err, c.want) || out != nil {
 			t.Errorf("%s: %v, %d bytes", c.name, err, len(out))
 		}
+	}
+}
+
+// The top and the bottom are those of the upright image, whether the file says
+// how it is turned or the caller does, and nothing weighs where nothing is drawn.
+func TestColors(t *testing.T) {
+	start(t)
+	red, blue := color.NRGBA{200, 0, 0, 255}, color.NRGBA{0, 0, 200, 255}
+	// 60 high: the top third red, the rest blue.
+	draw := func(w, h int, at func(x, y int) color.NRGBA) []byte {
+		img := image.NewNRGBA(image.Rect(0, 0, w, h))
+		for y := 0; y < h; y++ {
+			for x := 0; x < w; x++ {
+				img.SetNRGBA(x, y, at(x, y))
+			}
+		}
+		var b bytes.Buffer
+		if err := png.Encode(&b, img); err != nil {
+			t.Fatal(err)
+		}
+		return b.Bytes()
+	}
+	near := func(got [3]uint8, want color.NRGBA, slack int) bool {
+		for i, v := range []uint8{want.R, want.G, want.B} {
+			if d := int(got[i]) - int(v); d > slack || d < -slack {
+				return false
+			}
+		}
+		return true
+	}
+	upright := draw(60, 60, func(_, y int) color.NRGBA {
+		if y < 20 {
+			return red
+		}
+		return blue
+	})
+	avg, top, bottom, err := ColorsOf(upright, 0)
+	if err != nil || !near(top, red, 30) || !near(bottom, blue, 3) || !near(avg, color.NRGBA{67, 0, 133, 255}, 12) {
+		t.Errorf("upright: average %v top %v bottom %v, %v", avg, top, bottom, err)
+	}
+	// Turned half round, what was the top is the bottom.
+	if _, top, bottom, err := ColorsOf(upright, 180); err != nil || !near(top, blue, 3) || !near(bottom, red, 30) {
+		t.Errorf("turned: top %v bottom %v, %v", top, bottom, err)
+	}
+	holes := draw(30, 30, func(x, _ int) color.NRGBA {
+		if x < 15 {
+			return color.NRGBA{}
+		}
+		return red
+	})
+	if avg, _, _, err := ColorsOf(holes, 0); err != nil || !near(avg, red, 12) {
+		t.Errorf("half transparent: average %v, %v", avg, err)
+	}
+	// An empty third is the colour of the whole, and an empty image has none.
+	floating := draw(30, 30, func(_, y int) color.NRGBA {
+		if y < 15 {
+			return color.NRGBA{}
+		}
+		return red
+	})
+	if _, top, _, err := ColorsOf(floating, 0); err != nil || !near(top, red, 12) {
+		t.Errorf("an empty top third: %v, %v", top, err)
+	}
+	if _, _, _, err := ColorsOf(draw(8, 8, func(_, _ int) color.NRGBA { return color.NRGBA{} }), 0); !errors.Is(err, ErrTransparent) {
+		t.Errorf("a transparent image: %v", err)
+	}
+	// The preview libraw hands over says in its own EXIF what the caller says
+	// too: it is turned once. Its left is the top of the upright picture.
+	var lying bytes.Buffer
+	side, err := png.Decode(bytes.NewReader(draw(480, 320, func(x, _ int) color.NRGBA {
+		if x < 160 {
+			return red
+		}
+		return blue
+	})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jpeg.Encode(&lying, side, nil); err != nil {
+		t.Fatal(err)
+	}
+	// APP1: a big-endian TIFF with one tag, Orientation (0x0112) = 6.
+	app1 := "\xff\xe1\x00\x22Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00"
+	oriented := append([]byte("\xff\xd8"+app1), lying.Bytes()[2:]...)
+	if _, top, bottom, err := ColorsOf(oriented, 90); err != nil || !near(top, red, 30) || !near(bottom, blue, 12) {
+		t.Errorf("a preview with its own orientation: top %v bottom %v, %v", top, bottom, err)
+	}
+	onDisk := filepath.Join(t.TempDir(), "a.jpg")
+	if err := os.WriteFile(onDisk, oriented, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, top, bottom, err := Colors(onDisk); err != nil || !near(top, red, 30) || !near(bottom, blue, 12) {
+		t.Errorf("a file with an orientation: top %v bottom %v, %v", top, bottom, err)
+	}
+	if avg, _, _, err := ColorsOf(draw(1, 1, func(_, _ int) color.NRGBA { return blue }), 0); err != nil || !near(avg, blue, 1) {
+		t.Errorf("one pixel: %v, %v", avg, err)
+	}
+	// A file is read as its bytes are.
+	path := filepath.Join(t.TempDir(), "a.png")
+	if err := os.WriteFile(path, upright, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if fromFile, _, _, err := Colors(path); err != nil || fromFile != avg {
+		t.Errorf("from the file %v, from memory %v, %v", fromFile, avg, err)
+	}
+	if _, _, _, err := ColorsOf([]byte("no image"), 0); err == nil {
+		t.Error("bytes that are no image gave colours")
+	}
+	empty := filepath.Join(t.TempDir(), "empty.jpg")
+	if err := os.WriteFile(empty, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := Colors(empty); !errors.Is(err, ErrEmpty) {
+		t.Errorf("an empty file: %v", err)
+	}
+	if _, _, _, err := ColorsOf(nil, 0); !errors.Is(err, ErrEmpty) {
+		t.Errorf("no bytes: %v", err)
 	}
 }
