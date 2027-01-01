@@ -4,9 +4,11 @@
 //! function blocks; a caller with a UI runs them on a thread of its own.
 //! [`Host`] is what this process alone may ask the server.
 mod awake;
+mod firewall;
 mod host;
 
 pub use awake::Awake;
+pub use firewall::{Refusal, allow_lan};
 pub use host::{FolderTask, FolderTasks, Host, HostError, LumiNode};
 
 use host::Token;

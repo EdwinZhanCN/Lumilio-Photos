@@ -245,18 +245,33 @@ _version: 2
 "desktop.settings.lumi.title":
   en: "Another Lumi node"
   zh: "其他 Lumi 节点"
+"desktop.settings.network.asks":
+  en: "Windows asks once for an administrator to let the network through its firewall."
+  zh: "首次开启时，Windows 会请求一次管理员权限，用来让防火墙放行。"
+"desktop.settings.network.declined":
+  en: "Windows's firewall keeps others out without the permission. Turn this on again and choose Yes when Windows asks."
+  zh: "没有这项权限，Windows 防火墙会拦住其他设备。请重新打开，并在 Windows 询问时选择“是”。"
 "desktop.settings.network.description":
   en: "Use this Server from phones and other computers on the same network."
   zh: "让同一网络中的手机和其他电脑使用这台服务器。"
+"desktop.settings.network.failed":
+  en: "Windows's firewall could not let others through: %{detail}"
+  zh: "无法让 Windows 防火墙放行：%{detail}"
 "desktop.settings.network.hint":
   en: "Everyone still signs in. The connection isn't encrypted, so share only on a network you trust."
   zh: "所有人仍需登录。连接未加密，请只在你信任的网络中共享。"
+"desktop.settings.network.notShared":
+  en: "This Server is not shared"
+  zh: "这台服务器没有共享"
 "desktop.settings.network.offline":
   en: "This computer isn't on a local network now."
   zh: "这台电脑现在没有连接局域网。"
 "desktop.settings.network.open":
   en: "Scan the code, or open the address in a browser. The code holds only the address."
   zh: "扫描二维码，或在浏览器中打开此地址。二维码只包含地址。"
+"desktop.settings.network.private":
+  en: "If it doesn't open there, set this network to Private in Windows's network settings."
+  zh: "如果打不开，请在 Windows 的网络设置中把此网络设为“专用”。"
 "desktop.settings.network.qr":
   en: "QR code of the address"
   zh: "地址的二维码"

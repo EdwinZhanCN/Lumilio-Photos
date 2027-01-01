@@ -3,7 +3,7 @@
 // asked for one is left.
 import { signal } from "nsh";
 import { t } from "nsh/i18n";
-import { chooseFolder, localServerState, restartApp, restartLocalServer, type LocalServerSettings } from "../../platform/desktop";
+import { allowLan, chooseFolder, localServerState, restartApp, restartLocalServer, type LocalServerSettings } from "../../platform/desktop";
 import { keepLocalSettings, localSettings, text } from "./localSettings";
 import { transferring } from "../../lib/transfers";
 import { connection, trouble } from "./server";
@@ -27,6 +27,9 @@ export const changeable = () => !changing() && !(transferring() && localServer()
 /** Why the Server did not start with the last change; `null` when it did. */
 export const refused = signal<string | null>(null);
 
+/** Why the Server is not shared after all; without a detail when the user declined what the system asked. `null` when nothing stood in the way. */
+export const notShared = signal<{ detail?: string } | null>(null);
+
 export async function readLocalServer(): Promise<void> {
   const [settings, state] = await Promise.all([localSettings(), localServerState()]);
   const origin = connection()?.origin;
@@ -36,14 +39,17 @@ export async function readLocalServer(): Promise<void> {
 
 /**
  * Restarts this computer's Server with a change. `false` when it did not start
- * with that, for the reason in {@link refused}, and runs as before, or while
- * none can be made ({@link changeable}).
+ * with that, for the reason in {@link refused}, and runs as before, when it
+ * cannot be shared ({@link notShared}), or while none can be made
+ * ({@link changeable}).
  */
 export async function changeLocalServer(change: Partial<LocalServerSettings>): Promise<boolean> {
   if (!changeable()) return false;
   changing.set(true);
   refused.set(null);
+  notShared.set(null);
   try {
+    if (change.lan && !(await reachable())) return false;
     const before = await localSettings();
     try {
       await use({ ...before, ...change });
@@ -57,6 +63,16 @@ export async function changeLocalServer(change: Partial<LocalServerSettings>): P
     await readLocalServer().catch(() => undefined);
     changing.set(false);
   }
+}
+
+async function reachable(): Promise<boolean> {
+  try {
+    if (await allowLan()) return true;
+    notShared.set({});
+  } catch (error) {
+    notShared.set({ detail: text(error) });
+  }
+  return false;
 }
 
 async function use(settings: LocalServerSettings): Promise<void> {

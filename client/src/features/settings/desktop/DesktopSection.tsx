@@ -14,9 +14,9 @@ import { QrCode } from "../../../components/QrCode";
 import { PageActive } from "../../../lib/pageActive";
 import { repeat } from "../../../lib/repeat";
 import { toast } from "../../../lib/toast";
-import { revealServerLogs } from "../../../platform/desktop";
+import { revealServerLogs, windowsFirewall } from "../../../platform/desktop";
 import { user } from "../../auth";
-import { changeable, changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, readLocalServer, refused, startFailureReason } from "../../connection";
+import { changeable, changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, notShared, readLocalServer, refused, startFailureReason } from "../../connection";
 import { LumiSection } from "./LumiSection";
 
 /** The address in the local network changes with the network. */
@@ -85,10 +85,17 @@ function LocalServerSections() {
         <Group>
           <Row
             name={lanLabel()}
-            description={t("desktop.settings.network.hint")}
+            description={windowsFirewall ? `${t("desktop.settings.network.hint")} ${t("desktop.settings.network.asks")}` : t("desktop.settings.network.hint")}
             action={<Switch hideLabel label={lanLabel()} checked={settings()?.lan ?? false} disabled={busy() || !settings()} onChange={share} />}
           />
         </Group>
+        <If when={notShared()}>
+          {(why) => (
+            <Alert tone="warning" title={t("desktop.settings.network.notShared")}>
+              {why().detail ? t("desktop.settings.network.failed", { detail: why().detail! }) : t("desktop.settings.network.declined")}
+            </Alert>
+          )}
+        </If>
         <If when={settings()?.lan && !changing() && localServer()?.storage}>
           <If when={localServer()?.shared} else={<Alert tone="warning">{t("desktop.settings.network.offline")}</Alert>}>
             {(url) => (
@@ -99,6 +106,9 @@ function LocalServerSections() {
                     <Text class="font-mono text-sm text-fg">{url()}</Text>
                   </View>
                   <Text class="text-xs text-fg-muted">{t("desktop.settings.network.open")}</Text>
+                  <If when={windowsFirewall}>
+                    <Text class="text-xs text-fg-muted">{t("desktop.settings.network.private")}</Text>
+                  </If>
                 </View>
               </View>
             )}
