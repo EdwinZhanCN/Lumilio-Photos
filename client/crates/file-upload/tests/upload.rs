@@ -210,8 +210,10 @@ fn abort_ends_the_wait_for_an_answer() {
     });
     let (mut stream, _) = listener.accept().unwrap();
     assert!(read_request(&mut stream, 1).is_some());
+    let asked = Instant::now();
     upload.abort();
     assert!(matches!(sending.join().unwrap(), Err(Error::Aborted)));
+    assert!(asked.elapsed() < Duration::from_secs(5));
 }
 
 #[test]
