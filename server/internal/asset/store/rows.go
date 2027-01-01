@@ -45,6 +45,7 @@ type Asset struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *asset.Colors // nil until computed
 }
 
 func parseID(s string) (id.ID, error) {
@@ -64,6 +65,7 @@ func toAsset(r assetRow) (Asset, error) {
 		OriginalFilename: r.OriginalFilename, MimeType: r.MimeType, Width: r.Width, Height: r.Height,
 		Duration: r.Duration, CaptureOffsetMinutes: r.CaptureOffsetMinutes, Rating: r.Rating, Status: r.Status,
 		GPSLatitude: r.GPSLatitude, GPSLongitude: r.GPSLongitude, GPSGeohash5: r.GPSGeohash5, GPSGeohash7: r.GPSGeohash7,
+		Colors: asset.ParseColors(r.Colors),
 	}
 	var err error
 	if a.ID, err = parseID(r.AssetID); err != nil {

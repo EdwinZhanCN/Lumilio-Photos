@@ -2,7 +2,7 @@
 // section, administration included (Storage, Processing, AI, Users), shown
 // only to an admin. Built on AreaNavLayout so the left rail draws its
 // full-height vertical hairline and every section owns its LedgerPage.
-import { computed } from "nsh";
+import { computed, signal } from "nsh";
 import { t } from "nsh/i18n";
 import { Heading, type IconName } from "lumilio-ui";
 import { AreaNavLayout, type AreaNavGroup } from "../../src/components/page";
@@ -11,14 +11,20 @@ import { useBreadcrumbs } from "../../src/lib/breadcrumbs";
 import { StoragePage } from "../../src/features/repositories";
 import { ProcessingPage } from "../../src/features/monitor";
 import { AboutSection, AccountSection, AISection, AppearanceSection, CloudSection, ServerSection, UsersSection } from "../../src/features/settings";
+import { desktop } from "../../src/platform/desktop";
 
-export type SettingsSection = "account" | "appearance" | "storage" | "processing" | "ai" | "cloud-import" | "users" | "server" | "about";
+// Only the desktop app has this section, and no browser loads it.
+const desktopSection = signal<typeof import("../../src/features/settings/desktop/DesktopSection") | null>(null);
+
+export type SettingsSection = "account" | "appearance" | "storage" | "processing" | "ai" | "cloud-import" | "users" | "server" | "desktop" | "about";
 
 interface Item {
   section: SettingsSection;
   label: () => string;
   icon: IconName;
   admin?: boolean;
+  /** Only in the desktop app. */
+  desktop?: boolean;
 }
 
 const GROUPS: { label: () => string; items: Item[] }[] = [
@@ -43,6 +49,7 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
     items: [
       { section: "users", label: () => t("settings.nav.users"), icon: "users", admin: true },
       { section: "server", label: () => t("settings.nav.server"), icon: "server" },
+      { section: "desktop", label: () => t("settings.nav.desktop"), icon: "computer", desktop: true },
       { section: "about", label: () => t("settings.nav.about"), icon: "about" },
     ],
   },
@@ -64,11 +71,12 @@ export function settingsRedirect(path: string, phone = false): string | null {
 /** `section` null: the area's root, the list of sections on a phone. */
 export function SettingsArea(props: { section: SettingsSection | null; navigate: (path: string) => void }) {
   const isAdmin = () => user()?.role === "admin";
+  if (desktop) void import("../../src/features/settings/desktop/DesktopSection").then((m) => desktopSection.set(m));
   const navGroups = computed<AreaNavGroup[]>(() =>
     GROUPS.map((group) => ({
       label: group.label(),
       items: group.items
-        .filter((item) => !item.admin || isAdmin())
+        .filter((item) => (!item.admin || isAdmin()) && (!item.desktop || desktop))
         .map((item) => ({
           id: item.section,
           to: `/settings/${item.section}`,
@@ -103,6 +111,13 @@ export function SettingsArea(props: { section: SettingsSection | null; navigate:
       <StoragePage navigate={props.navigate} />
     ) : props.section === "server" ? (
       <ServerSection />
+    ) : props.section === "desktop" && desktop ? (
+      <If when={desktopSection()}>
+        {(mod) => {
+          const { DesktopSection } = mod();
+          return <DesktopSection />;
+        }}
+      </If>
     ) : (
       <Heading level={1}>
         {GROUPS.flatMap((group) => group.items)

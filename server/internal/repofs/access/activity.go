@@ -44,3 +44,8 @@ func (c *Coordinator) ActivityLive(holder string) bool {
 		return ok
 	})
 }
+
+// ActivityRunning is whether any activity is registered now.
+func (c *Coordinator) ActivityRunning() bool {
+	return cell.Do(c.st, func(s *state) bool { return len(s.holders) > 0 })
+}

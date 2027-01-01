@@ -4,7 +4,8 @@
 in mixed mode: TSX for the UI and Rust `ext/` crates for heavy or native
 work. It is built for the web (`nsh package --target web`) and served by the
 server, which embeds the build. `task desktop:package` also builds it as the
-desktop app, with that server beside its executable. Commands live in [`taskfile.yml`](taskfile.yml)
+desktop app, with that server, ffmpeg, exiftool and every library inside the
+macOS bundle or the directory Windows installs. Commands live in [`taskfile.yml`](taskfile.yml)
 (`task client:check`, `:lint`, `:fmt`, `:test`, `:test:web`, `:package`,
 `:dev`).
 
@@ -118,7 +119,9 @@ streams them from the disk into the same multipart requests the host sends
 (`crates/file-upload`), so their contents never enter the app's memory. A file
 written between its hash and its send fails, and Retry hashes it again. On the
 web a drop anywhere on the page counts; in a desktop app the views with
-`fileDropTarget`'s props take it, which are the Shell and the Upload dialog. A
+`fileDropTarget`'s props take it, which are the Shell and the Upload dialog.
+What the system opens the app with (its Dock icon, Open With) goes to that
+dialog; `fileTypes` in `nsh.json` names the formats. A
 desktop upload follows the environment's proxy variables, not the proxy in the
 system's settings.
 
@@ -199,9 +202,17 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   app goes, even killed, that pipe closes and the server shuts down.
 - **The UI still talks HTTP only.** The window uses the API a browser on the
   same computer uses. No server code or catalog is linked into the app.
-- **Closing the window hides it.** The server keeps running and the tray icon
-  brings the window back. The tray's Quit, the quit key, logging out and
-  shutting down all stop the server first, then end the app.
+- **Closing the window hides it on macOS and while the Server is shared on the
+  local network**, which the tray icon then shows (docs/DESIGN.md, section 5);
+  otherwise it quits. Quitting, logging out and shutting down all stop the
+  server first, then end the app.
+- **A Server that does not start, or ends by itself, is said over the app**,
+  with what it wrote last, its logs, Retry, and another folder when its Default
+  Storage Location is the reason. Retry starts it under the running app.
+- **While the Server works, the computer does not go to sleep by itself.** The
+  app asks it every 30 seconds over the host interface whether work waits or an
+  upload runs, and until it says no twice holds `caffeinate` on macOS and a
+  power request on Windows.
 - **Folders on this computer are chosen here, and the app alone hands them
   over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
   hears of it over the Server's host interface (`/internal/v1`), whose token it
@@ -210,14 +221,31 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   request its own window made, known by the key it gave it, and after a question
   for any other. The path never passes through the API. With another Server there
   is none of this.
-- **Another Server** (an address the user types) is kept on the device and
-  takes effect by restarting the app.
+- **What the user sets for that Server** (Settings, Desktop app: the Default
+  Storage Location, sharing on the local network, a Lumi node's address) is a
+  preference of the app, passed to `config init`. A change restarts the Server
+  under the running app and is taken back when the Server does not start with
+  it. First-run setup offers the folder before the Primary Repository is made.
+- **Lumi is the user's own program, not a part of the app.** Settings, Desktop
+  app installs it with Lumi's installer into the user's home folder and then
+  runs its `lumi` command (`crates/lumi`), as a terminal does: the same
+  settings, the same `lumid`. That daemon is no child of the app, which neither
+  starts it by itself nor stops it when it ends. The Server finds it at
+  `127.0.0.1:50051` and uses any that speaks its protocol; when it reports
+  another, Lumi is updated there.
+- **Another Server** (an address the user types, or one found in the local
+  network) is kept on the device and takes effect by restarting the app.
+- **The app does the mDNS**, with the system's own: Bonjour on macOS, the DNS
+  client on Windows (`crates/bonjour`). Its Server runs with `--mdns=external`.
+  `ext/lumilio-desktop` tells the Server the Lumi nodes, those of the last run
+  first, and announces it while it is shared. `ext/lumilio-mdns` finds the
+  Servers that the connection page offers.
 - **The refresh cookie never enters the app's code.** Every request under
   `/api/v1/auth/` goes through `ext/lumilio-auth` (`crates/auth-session`),
-  which keeps the cookie in the macOS keychain, one per Server; nsh's `fetch`
-  sends the rest. A new cookie is kept before its answer is given: the Server
-  takes a replaced one for a stolen one and ends every session of the user. On
-  Windows and Linux a sign-in lasts as long as the app runs.
+  which keeps the cookie in the macOS keychain or the Windows Credential
+  Manager, one per Server; nsh's `fetch` sends the rest. A new cookie is kept
+  before its answer is given: the Server takes a replaced one for a stolen one
+  and ends every session of the user.
 - **macOS may ask the user before it gives the cookie**, as it does after an
   ad hoc signed app is updated. The app reads the cookie before its first
   request, writes it back to learn whether it may, and says what it waits for;
@@ -248,7 +276,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`
   packages it under its own id and opens it with a test administrator and an
   empty Primary Repository; `task desktop:sandbox:reset` starts over without
-  packaging. State, originals and keychain items go by the app's id, so it
+  packaging, and `task desktop:sandbox:check` uploads test media to it and
+  waits until the server has processed them. State, originals and keychain items go by the app's id, so it
   never touches the user's library. It encodes video on the CPU; only
   the released app's id uses the video hardware.
 
@@ -332,7 +361,7 @@ the app mounts a second after the first screen. Native release bundles inline
   track (the state badge, the action, a column without a width) in an
   `onLayout` listener, and the group gives every row and the header the
   widest, so a badge in one row never moves another row's cells
-  (`app/DesignGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
+  (`app/GroupGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
   link stretched under the row, its leading slot and action still pressable.
   `Table`'s pressable `TableRow` works the same way and stays a row; a cell
   holding its own control is `interactive`.
@@ -387,6 +416,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 |---|---|---|
 | Headless (QuickJS) | `app/**/*.test.tsx`; `src/**/*.test.ts` (run by path); package `tests/` and `gallery/` sub-apps; the Rust cores' `cargo test` | `task client:test` |
 | Web engine | the same app and `src` tests in Chromium | `task client:test:web` |
+| Desktop window | the tests that need no stand-in for a crate, in the system's own window off the screen | `task client:test:desktop` (macOS and Windows) |
 | E2E | the Playwright suite in the top-level `e2e/` against the Compose stack | `task e2e:*` |
 
 - `nsh test` needs an app entry, and finds tests only under the entry's

@@ -3,15 +3,17 @@
 //! closes, so it never outlives this process, even one that is killed. Every
 //! function blocks; a caller with a UI runs them on a thread of its own.
 //! [`Host`] is what this process alone may ask the server.
+mod awake;
 mod host;
 
-pub use host::{FolderTask, FolderTasks, Host, HostError};
+pub use awake::Awake;
+pub use host::{FolderTask, FolderTasks, Host, HostError, LumiNode};
 
 use host::Token;
 use std::{
     fmt, fs,
     io::{self, Read, Write},
-    net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream, UdpSocket},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::atomic::{AtomicBool, Ordering},
@@ -32,6 +34,8 @@ const STOP: Duration = Duration::from_secs(15);
 const PROBE: Duration = Duration::from_secs(1);
 /// The end of the server's error output shown when it fails to start.
 const ERROR_TAIL: usize = 2000;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Where the server's program and files are.
 pub struct Config {
@@ -41,7 +45,14 @@ pub struct Config {
     pub home: PathBuf,
     /// The Default Storage Location: originals.
     pub storage: PathBuf,
-    /// Directories searched for exiftool, ffmpeg and ffprobe after `PATH`.
+    /// Whether the local network reaches the server, too.
+    pub lan: bool,
+    /// Lumi nodes (`host:port`) the server does not find by itself.
+    pub lumen_nodes: Vec<String>,
+    /// Whether this process does the mDNS: the server does none, and learns
+    /// the Lumi nodes from [`Host::lumi_nodes`].
+    pub external_mdns: bool,
+    /// Directories searched for exiftool, ffmpeg and ffprobe before `PATH`.
     pub tool_dirs: Vec<PathBuf>,
     /// Holds `lib/`, with the libvips modules, when the app carries the
     /// server's libraries.
@@ -52,7 +63,7 @@ pub struct Config {
 
 #[derive(Debug)]
 pub enum Error {
-    /// No free loopback port.
+    /// No free port.
     NoPort,
     /// `config init` refused; its message.
     Manifest(String),
@@ -93,6 +104,8 @@ pub struct Server {
     child: Child,
     port: u16,
     token: Token,
+    /// Holds its error output.
+    errors: PathBuf,
 }
 
 impl Server {
@@ -100,17 +113,23 @@ impl Server {
     /// `cancelled` is set.
     pub fn start(config: &Config, cancelled: &AtomicBool) -> Result<Self, Error> {
         fs::create_dir_all(&config.home).map_err(io_error(config.home.display()))?;
-        let port = free_port(DEFAULT_PORT, FALLBACK_PORTS, PORT_RELEASE).ok_or(Error::NoPort)?;
+        let port = free_port(listen_on(config.lan), DEFAULT_PORT, FALLBACK_PORTS, PORT_RELEASE).ok_or(Error::NoPort)?;
         let manifest = config.home.join("server.toml");
         write_manifest(config, port, &manifest)?;
 
-        let errors = config.home.join("server.stderr.log");
+        // Beside the log files the server writes itself.
+        let logs = config.home.join("state").join("logs");
+        fs::create_dir_all(&logs).map_err(io_error(logs.display()))?;
+        let errors = logs.join("stderr.log");
+        // What the one before said last may be why this one is started.
+        let _ = fs::rename(&errors, logs.join("stderr.previous.log"));
         let stderr = fs::File::create(&errors).map_err(io_error(errors.display()))?;
         let token = Token::new().map_err(|error| Error::Io { what: "host token".into(), error: error.into() })?;
         let mut child = program(config)
             .arg("--config")
             .arg(&manifest)
             .args(["--exit-on-stdin-close", "--host-token-stdin"])
+            .args(config.external_mdns.then_some("--mdns=external"))
             .stdin(Stdio::piped())
             // The server writes its own log files under `home`.
             .stdout(Stdio::null())
@@ -122,8 +141,8 @@ impl Server {
         if let Some(stdin) = child.stdin.as_mut() {
             let _ = stdin.write_all(token.line().as_bytes());
         }
-        let mut server = Self { child, port, token };
-        match server.wait_ready(&errors, cancelled) {
+        let mut server = Self { child, port, token, errors };
+        match server.wait_ready(cancelled) {
             Ok(()) => Ok(server),
             Err(error) => {
                 server.stop();
@@ -132,7 +151,7 @@ impl Server {
         }
     }
 
-    /// The loopback port the server listens on.
+    /// The port the server listens on.
     pub fn port(&self) -> u16 {
         self.port
     }
@@ -147,11 +166,17 @@ impl Server {
         matches!(self.child.try_wait(), Ok(None))
     }
 
-    fn wait_ready(&mut self, errors: &Path, cancelled: &AtomicBool) -> Result<(), Error> {
+    /// How the server ended by itself; `None` while it runs.
+    pub fn ended(&mut self) -> Result<Option<Error>, Error> {
+        let status = self.child.try_wait().map_err(io_error("lumilio-server"))?;
+        Ok(status.map(|status| Error::Exited { status, output: tail(&self.errors) }))
+    }
+
+    fn wait_ready(&mut self, cancelled: &AtomicBool) -> Result<(), Error> {
         let deadline = Instant::now() + READY;
         loop {
-            if let Some(status) = self.child.try_wait().map_err(io_error("lumilio-server"))? {
-                return Err(Error::Exited { status, output: tail(errors) });
+            if let Some(ended) = self.ended()? {
+                return Err(ended);
             }
             if is_ready(self.port) {
                 return Ok(());
@@ -186,6 +211,9 @@ impl Server {
 fn program(config: &Config) -> Command {
     let mut command = Command::new(&config.program);
     command.env("PATH", search_path(&config.tool_dirs));
+    // A program for the console gets a window of its own from one without.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, CREATE_NO_WINDOW);
     // libvips would otherwise load the modules of the installation it was
     // built in, and with them a second copy of itself.
     if let Some(home) = &config.vips_home {
@@ -194,17 +222,38 @@ fn program(config: &Config) -> Command {
     command
 }
 
+/// The address the server listens on.
+fn listen_on(lan: bool) -> Ipv4Addr {
+    if lan { Ipv4Addr::UNSPECIFIED } else { Ipv4Addr::LOCALHOST }
+}
+
+/// This computer's address in its local network; `None` while it has none. It
+/// is the one multicast leaves from: a VPN that takes all other traffic leaves
+/// that to the network the computer is in. Nothing is sent.
+pub fn lan_address() -> Option<Ipv4Addr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(224, 0, 0, 251), 5353)).ok()?;
+    match socket.local_addr().ok()?.ip() {
+        IpAddr::V4(ip) if !ip.is_loopback() && !ip.is_unspecified() => Some(ip),
+        _ => None,
+    }
+}
+
 fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Error> {
     let mut command = program(config);
     command
-        .args(["config", "init", "--profile", "desktop-local", "--force", "--listen"])
-        .arg(format!("127.0.0.1:{port}"))
+        .args(["config", "init", "--force", "--profile", if config.lan { "desktop-lan-http" } else { "desktop-local" }])
+        .arg("--listen")
+        .arg(SocketAddr::from((listen_on(config.lan), port)).to_string())
         .arg("--state-dir")
         .arg(config.home.join("state"))
         .arg("--storage-dir")
         .arg(&config.storage)
         .arg("--output")
         .arg(manifest);
+    for node in &config.lumen_nodes {
+        command.args(["--lumen-node", node]);
+    }
     if let Some(accel) = config.hardware_accel {
         command.args(["--hardware-accel", accel]);
     }
@@ -215,20 +264,19 @@ fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Err
     Err(Error::Manifest(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
 }
 
-/// This process's `PATH`, then `extra`. An app opened from the Finder has a
-/// `PATH` without the package managers' directories.
-fn search_path(extra: &[PathBuf]) -> std::ffi::OsString {
+/// `first`, then this process's `PATH`.
+fn search_path(first: &[PathBuf]) -> std::ffi::OsString {
     let path = std::env::var_os("PATH").unwrap_or_default();
-    let dirs = std::env::split_paths(&path).chain(extra.iter().cloned());
+    let dirs = first.iter().cloned().chain(std::env::split_paths(&path));
     std::env::join_paths(dirs).unwrap_or(path)
 }
 
-/// The first port from `first` nothing listens on. `first` gets `patience`
-/// to become free.
-fn free_port(first: u16, more: u16, patience: Duration) -> Option<u16> {
+/// The first port of `address` from `first` nothing listens on. `first` gets
+/// `patience` to become free.
+fn free_port(address: Ipv4Addr, first: u16, more: u16, patience: Duration) -> Option<u16> {
     let deadline = Instant::now() + patience;
     loop {
-        if is_free(first) {
+        if is_free(address, first) {
             return Some(first);
         }
         if Instant::now() >= deadline {
@@ -236,17 +284,17 @@ fn free_port(first: u16, more: u16, patience: Duration) -> Option<u16> {
         }
         sleep(POLL);
     }
-    (first + 1..=first + more).find(|&port| is_free(port))
+    (first + 1..=first + more).find(|&port| is_free(address, port))
 }
 
-/// Whether `localhost:port` reaches nothing and can be listened on. A bind
-/// alone does not tell: macOS lets a loopback listener share the port of one
-/// on every address, and a browser may try IPv6 first.
-fn is_free(port: u16) -> bool {
+/// Whether `localhost:port` reaches nothing and `address` can be listened on.
+/// A bind alone does not tell: macOS lets a loopback listener share the port of
+/// one on every address, and a browser may try IPv6 first.
+fn is_free(address: Ipv4Addr, port: u16) -> bool {
     let answers = |address: SocketAddr| TcpStream::connect_timeout(&address, PROBE).is_ok();
     !answers((Ipv4Addr::LOCALHOST, port).into())
         && !answers((Ipv6Addr::LOCALHOST, port).into())
-        && TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
+        && TcpListener::bind((address, port)).is_ok()
 }
 
 /// Whether the server on `port` answers its readiness route with 200.
@@ -263,10 +311,22 @@ fn is_ready(port: u16) -> bool {
     ask().unwrap_or(false)
 }
 
+/// Why the server ended, from its error output: the end of it, and of a crash
+/// its beginning, since Go writes every goroutine after the reason.
 fn tail(path: &Path) -> String {
     let text = fs::read(path).map(|bytes| String::from_utf8_lossy(&bytes).trim().to_owned()).unwrap_or_default();
+    if let Some(crash) = crash(&text) {
+        return crash[..crash.floor_char_boundary(ERROR_TAIL)].to_owned();
+    }
     let start = text.ceil_char_boundary(text.len().saturating_sub(ERROR_TAIL));
     text[start..].to_owned()
+}
+
+/// The output from the line on that begins Go's report of a crash.
+fn crash(text: &str) -> Option<&str> {
+    let begins = |line: &str| ["panic: ", "fatal error: ", "SIG"].iter().any(|prefix| line.starts_with(prefix));
+    let line = text.lines().find(|line| begins(line))?;
+    Some(&text[line.as_ptr() as usize - text.as_ptr() as usize..])
 }
 
 #[cfg(all(test, unix))]
@@ -299,7 +359,17 @@ mod tests {
             let program = self.0.join("lumilio-server");
             assert!(Command::new("cp").arg(&script).arg(&program).status().unwrap().success());
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![], vips_home: None, hardware_accel: None }
+            Config {
+                program,
+                home: self.0.join("home"),
+                storage: self.0.join("storage"),
+                lan: false,
+                lumen_nodes: vec![],
+                external_mdns: false,
+                tool_dirs: vec![],
+                vips_home: None,
+                hardware_accel: None,
+            }
         }
     }
 
@@ -311,7 +381,7 @@ mod tests {
 
     fn spawn(program: &Path) -> Server {
         let child = Command::new(program).stdin(Stdio::piped()).spawn().unwrap();
-        Server { child, port: 0, token: Token::new().unwrap() }
+        Server { child, port: 0, token: Token::new().unwrap(), errors: program.with_file_name("errors") }
     }
 
     #[test]
@@ -338,6 +408,39 @@ mod tests {
     }
 
     #[test]
+    fn a_server_that_ends_by_itself_says_why() {
+        let dir = Dir::new();
+        fs::write(dir.0.join("errors"), "server exited with error: x\n").unwrap();
+        let mut server = spawn(&dir.config("", "cat > /dev/null; exit 3").program);
+        assert!(server.ended().unwrap().is_none());
+        drop(server.child.stdin.take());
+        server.child.wait().unwrap();
+        let why = server.ended().unwrap().expect("it ended").to_string();
+        assert!(why.ends_with("\nserver exited with error: x"), "{why}");
+    }
+
+    #[test]
+    fn a_crash_is_told_from_its_reason_on() {
+        let dir = Dir::new();
+        let path = dir.0.join("errors");
+        let goroutines = "goroutine 1 [running]:\nmain.main()\n".repeat(200);
+        fs::write(&path, format!("a warning\nSIGSEGV: segmentation violation\nPC=0x1\n{goroutines}")).unwrap();
+        let said = tail(&path);
+        assert!(said.starts_with("SIGSEGV: segmentation violation\nPC=0x1\n") && said.len() <= ERROR_TAIL, "{said}");
+    }
+
+    #[test]
+    fn the_error_output_of_the_server_before_is_kept() {
+        let dir = Dir::new();
+        for n in [1, 2] {
+            let _ = Server::start(&dir.config("", &format!("echo {n} >&2; exit 1")), &GO_ON);
+        }
+        let logs = dir.0.join("home/state/logs");
+        assert_eq!(fs::read_to_string(logs.join("stderr.previous.log")).unwrap(), "1\n");
+        assert_eq!(fs::read_to_string(logs.join("stderr.log")).unwrap(), "2\n");
+    }
+
+    #[test]
     fn a_cancelled_start_stops_the_server() {
         let dir = Dir::new();
         let ended = dir.0.join("ended");
@@ -353,9 +456,13 @@ mod tests {
     fn the_server_reads_its_token_first() {
         let dir = Dir::new();
         let read = dir.0.join("read");
-        let config = dir.config("", &format!("echo \"$*\" > '{0}'; head -n 1 >> '{0}'; exit 1", read.display()));
+        let mut config = dir.config("", &format!("echo \"$*\" > '{0}'; head -n 1 >> '{0}'; exit 1", read.display()));
         assert!(matches!(Server::start(&config, &GO_ON), Err(Error::Exited { .. })));
-        let read = fs::read_to_string(read).unwrap();
+        config.external_mdns = true;
+        let without = fs::read_to_string(&read).unwrap();
+        assert!(matches!(Server::start(&config, &GO_ON), Err(Error::Exited { .. })));
+        assert!(fs::read_to_string(&read).unwrap().contains(" --host-token-stdin --mdns=external\n"));
+        let read = without;
         let (arguments, token) = read.trim_end().split_once('\n').unwrap();
         assert!(arguments.ends_with("--exit-on-stdin-close --host-token-stdin"), "{arguments}");
         assert_eq!(token.len(), 64);
@@ -376,21 +483,27 @@ mod tests {
     #[test]
     fn the_program_gets_the_tools_and_the_modules() {
         let dir = Dir::new();
-        let mut config = dir.config("echo \"$PATH $VIPSHOME\" >&2; exit 2", "");
+        let mut config = dir.config("echo \"PATH=$PATH $VIPSHOME\" >&2; exit 2", "");
         config.tool_dirs = vec!["/tools".into()];
         config.vips_home = Some("/app/Resources".into());
         let error = Server::start(&config, &GO_ON).err().expect("refused").to_string();
-        assert!(error.ends_with(":/tools /app/Resources"), "{error}");
+        assert!(error.contains("/tools:") && error.ends_with(" /app/Resources"), "{error}");
     }
 
     #[test]
-    fn the_manifest_gets_the_accelerator_only_when_one_is_set() {
+    fn the_manifest_gets_what_is_set() {
         let dir = Dir::new();
         let mut config = dir.config("echo \"$*\" >&2; exit 2", "");
-        let refused = |config: &Config| Server::start(config, &GO_ON).err().expect("refused").to_string();
-        assert!(!refused(&config).contains("--hardware-accel"));
+        let asked = |config: &Config| write_manifest(config, 7000, Path::new("m")).unwrap_err().to_string();
+        let plain = asked(&config);
+        assert!(plain.contains(" --profile desktop-local --listen 127.0.0.1:7000 "), "{plain}");
+        assert!(!plain.contains("--hardware-accel") && !plain.contains("--lumen-node"), "{plain}");
+        config.lan = true;
+        config.lumen_nodes = vec!["lumi:50051".into()];
         config.hardware_accel = Some("none");
-        assert!(refused(&config).ends_with(" --hardware-accel none"));
+        let full = asked(&config);
+        assert!(full.contains(" --profile desktop-lan-http --listen 0.0.0.0:7000 "), "{full}");
+        assert!(full.ends_with(" --lumen-node lumi:50051 --hardware-accel none"), "{full}");
     }
 
     #[test]
@@ -406,8 +519,10 @@ mod tests {
     fn a_taken_port_is_passed_over() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let taken = listener.local_addr().unwrap().port();
-        assert!(!is_free(taken));
-        let port = free_port(taken, 20, Duration::ZERO).expect("a free port after it");
+        for address in [Ipv4Addr::LOCALHOST, Ipv4Addr::UNSPECIFIED] {
+            assert!(!is_free(address, taken));
+        }
+        let port = free_port(Ipv4Addr::LOCALHOST, taken, 20, Duration::ZERO).expect("a free port after it");
         assert!(port > taken);
     }
 
@@ -431,5 +546,21 @@ mod tests {
             assert_eq!(is_ready(port), ready, "{answer:?}");
             server.join().unwrap();
         }
+    }
+}
+
+/// The other tests' stand-ins are shell scripts.
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stop_closes_the_lifeline_and_waits() {
+        // It reads its standard input to the end, then ends.
+        let sort = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32\\sort.exe");
+        let child = Command::new(sort).stdin(Stdio::piped()).stdout(Stdio::null()).spawn().unwrap();
+        let mut server = Server { child, port: 0, token: Token::new().unwrap(), errors: PathBuf::new() };
+        assert!(server.is_running());
+        assert!(server.stop());
     }
 }

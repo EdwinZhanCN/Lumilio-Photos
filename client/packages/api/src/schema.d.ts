@@ -4295,6 +4295,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/thumbnail-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get many small thumbnails as one image
+         * @description The thumbnails of up to 64 of the signed-in user's assets on one image, for a view that draws thousands of them: squares of 64 pixels, cropped to the middle, eight in a row in the order asked. The square of an asset that is not the user's, is not there or has no thumbnail is transparent.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The ids of 1 to 64 assets, each as its 16 bytes, after one another in unpadded base64url */
+                    assets: string;
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": string;
+                    };
+                };
+                /** @description Invalid asset IDs */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/timeline": {
         parameters: {
             query?: never;
@@ -8196,6 +8267,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
+                /** @description The catalog is busy and the cookie was not rotated, so it can be presented again */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -10044,6 +10124,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{id}/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event route */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Event UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRouteDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{id}/share": {
         parameters: {
             query?: never;
@@ -10434,6 +10553,215 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the map of meaning
+         * @description The signed-in user's assets that Image Semantic Analysis has read, placed so that assets with similar meaning sit together, and the regions they form. The places hold still: a new revision is computed only when the collection has changed enough, and assets read in between join the current one (see arrivals).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenMapDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the assets that joined the map
+         * @description The assets that joined the given revision after the given cursor, in the order they were read. An asset that came back, as from the trash, or was read again is told again, with the place it has; one that left the gallery is not told, and is gone from the whole map. When the revision in the answer is another one, the map was computed again: read it anew.
+         */
+        get: {
+            parameters: {
+                query: {
+                    revision: number;
+                    /** @description The cursor of the map or of the last arrivals */
+                    after: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenArrivalsDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what was found in an asset
+         * @description What Lumi found in one of the signed-in user's assets, and the assets it sits beside in meaning.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenAssetDetailDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lumen/map/regions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct a region's name
+         * @description Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again, for as long as a region much like it is there.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateLumenRegionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenRegionNameDTO"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/lumen/map/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the assets not read yet
+         * @description The signed-in user's photos and videos that Image Semantic Analysis has not read, in the order they came in, and how many there are.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenWaitingDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12536,6 +12864,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/processing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how your own files are processing
+         * @description How many of the signed-in person's own assets are still being processed and how many failed. An administrator gets the same: the whole Server's work is the admin operations'.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcessingStateDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/shares/{token}": {
         parameters: {
             query?: never;
@@ -12545,7 +12912,7 @@ export interface paths {
         };
         /**
          * Get public share metadata
-         * @description Get a public share's de-sensitized metadata (title, asset count, expiry, download policy). Records one view.
+         * @description Get a public share's de-sensitized metadata (title, who shared it, asset count, expiry, download policy). Records one view. A share with a password answers only the token its unlock operation gave, here and in every other public operation.
          */
         get: {
             parameters: {
@@ -12569,8 +12936,26 @@ export interface paths {
                         "application/json": components["schemas"]["PublicShareMetadataDTO"];
                     };
                 };
-                /** @description Share not found or no longer available */
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Share not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12627,8 +13012,26 @@ export interface paths {
                         "application/json": components["schemas"]["PublicShareAssetListResponseDTO"];
                     };
                 };
-                /** @description Share not found or no longer available */
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Share not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12687,6 +13090,15 @@ export interface paths {
                         "application/octet-stream": string;
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Original downloads are not enabled for this share */
                 403: {
                     headers: {
@@ -12698,6 +13110,15 @@ export interface paths {
                 };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12761,8 +13182,26 @@ export interface paths {
                         "image/jpeg": string;
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12833,8 +13272,26 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12897,6 +13354,15 @@ export interface paths {
                         "video/mp4": string;
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Downloads are not enabled for this share */
                 403: {
                     headers: {
@@ -12908,6 +13374,15 @@ export interface paths {
                 };
                 /** @description Not found, or the asset has no web version yet */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -12969,8 +13444,26 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13044,6 +13537,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
+                /** @description The share asks for its password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Downloads, or original downloads, are not enabled for this share */
                 403: {
                     headers: {
@@ -13060,6 +13562,98 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/shares/{token}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock a public share
+         * @description Exchange a share's password for a token that opens it in place of its own, for at most a day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Share token */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnlockPublicShareRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UnlockPublicShareResponseDTO"];
+                    };
+                };
+                /** @description Incorrect password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Share not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description The share has expired or was revoked */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Too many attempts */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
             };
@@ -14276,7 +14870,7 @@ export interface paths {
         };
         /**
          * List share links
-         * @description List all share links owned by the current user, newest first.
+         * @description List all share links owned by the current user, newest first. An active link carries its token, so its address can be given again.
          */
         get: {
             parameters: {
@@ -14310,7 +14904,7 @@ export interface paths {
         put?: never;
         /**
          * Create a share link
-         * @description Resolve a source into an asset snapshot and create a revocable, time-limited public share link. The raw token is returned only in this response.
+         * @description Resolve a source into an asset snapshot and create a revocable, time-limited public share link, optionally behind a password.
          */
         post: {
             parameters: {
@@ -14387,7 +14981,7 @@ export interface paths {
         };
         /**
          * Get a share link
-         * @description Get one share link's metadata (never the token).
+         * @description Get one share link's metadata, with its token while it is active.
          */
         get: {
             parameters: {
@@ -17368,6 +17962,7 @@ export interface components {
             asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
+            colors?: components["schemas"]["AssetColorsDTO"];
             content_id: string;
             /** Format: double */
             duration: number | null;
@@ -17446,10 +18041,19 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
+        AssetColorsDTO: {
+            /** @example #8a7f6b */
+            average: string;
+            /** @example #4c4a33 */
+            bottom: string;
+            /** @example #9db4c8 */
+            top: string;
+        };
         AssetDTO: {
             asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
+            colors?: components["schemas"]["AssetColorsDTO"];
             content_id: string;
             /** Format: double */
             duration: number | null;
@@ -17499,6 +18103,7 @@ export interface components {
             asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
+            colors?: components["schemas"]["AssetColorsDTO"];
             content_id: string;
             /** Format: double */
             duration: number | null;
@@ -17520,6 +18125,7 @@ export interface components {
             original_filename: string;
             /** Format: int32 */
             owner_id: number | null;
+            placement?: components["schemas"]["AssetPlacementDTO"];
             /** Format: int32 */
             rating?: number;
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
@@ -17736,6 +18342,8 @@ export interface components {
             gps_longitude: number;
             /** @example IMG_1234.HEIC */
             original_filename: string;
+            /** @example San Francisco */
+            place_name?: string;
             /**
              * Format: date-time
              * @example 2026-02-09T08:30:00Z
@@ -17830,6 +18438,15 @@ export interface components {
              * @enum {string}
              */
             type: "https://lumilio.org/problems/asset/offline";
+        };
+        AssetPlacementDTO: {
+            is_primary: boolean;
+            /** @example 2025/03/IMG_0001.jpg */
+            path: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /** @example Family */
+            repository_name: string;
         };
         AssetPurgeRequestDTO: {
             asset_ids?: string[];
@@ -17957,6 +18574,11 @@ export interface components {
              * @example 3
              */
             count: number;
+            /**
+             * Format: int64
+             * @example 30
+             */
+            retention_days: number;
         };
         AssetTrashedProblem: {
             /** Format: uri */
@@ -18224,6 +18846,7 @@ export interface components {
             stacks_created: number;
         };
         AvailableYearsResponse: {
+            counts: components["schemas"]["YearCountDTO"][];
             years: number[];
         };
         BackupEntryDTO: {
@@ -18675,6 +19298,8 @@ export interface components {
              */
             expires_in_days?: number;
             include_originals?: boolean;
+            /** @description Asked of whoever opens the link; omitted for none */
+            password?: string;
             /** @enum {string} */
             source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
             source_ref?: string;
@@ -18692,6 +19317,8 @@ export interface components {
             include_originals: boolean;
             /** Format: date-time */
             last_viewed_at?: string;
+            /** @description Whether the link asks for a password */
+            password_set: boolean;
             /** Format: date-time */
             revoked_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -18800,6 +19427,8 @@ export interface components {
              * @example 6291456
              */
             file_size: number;
+            /** @example 2025/03/IMG_0001.jpg */
+            path?: string;
             /**
              * @example keeper
              * @enum {string}
@@ -18956,10 +19585,12 @@ export interface components {
             end_at: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             event_id: string;
+            frame_asset_ids: string[];
             is_hidden: boolean;
             /** Format: int64 */
             media_count: number;
             pending_rebuild: boolean;
+            place_names: string[];
             /** Format: int64 */
             projected_media_count: number;
             redirected_from?: string;
@@ -18971,6 +19602,11 @@ export interface components {
         EventListPageDTO: {
             events: components["schemas"]["EventSummaryDTO"][];
             next_cursor?: string;
+            /**
+             * Format: int64
+             * @example 84
+             */
+            total: number;
         };
         EventMergeRequestDTO: {
             event_ids: string[];
@@ -19027,12 +19663,29 @@ export interface components {
             relations: components["schemas"]["ResourceRelation"][];
             source_version: string;
         };
+        EventRouteDTO: {
+            points: components["schemas"]["EventRoutePointDTO"][];
+        };
+        EventRoutePointDTO: {
+            /**
+             * Format: double
+             * @example 46.6242
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @example 8.0414
+             */
+            longitude: number;
+        };
         EventShareRequestDTO: {
             allow_download?: boolean;
             description?: string;
             /** Format: int64 */
             expires_in_days?: number;
             include_originals?: boolean;
+            /** @description Asked of whoever opens the link; omitted for none */
+            password?: string;
             title: string;
         };
         EventSplitRequestDTO: {
@@ -19049,9 +19702,11 @@ export interface components {
             end_at: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             event_id: string;
+            frame_asset_ids: string[];
             is_hidden: boolean;
             /** Format: int64 */
             media_count: number;
+            place_names: string[];
             /** Format: int64 */
             projected_media_count: number;
             redirected_from?: string;
@@ -19549,6 +20204,45 @@ export interface components {
             password: string;
             username: string;
         };
+        LumenArrivalDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            /**
+             * Format: int64
+             * @description The average colour as 0xRRGGBB, -1 while it is not known
+             */
+            color: number;
+            /** Format: uuid */
+            region_id?: string;
+            /** Format: int64 */
+            x: number;
+            /** Format: int64 */
+            y: number;
+        };
+        LumenArrivalsDTO: {
+            assets: components["schemas"]["LumenArrivalDTO"][];
+            /** Format: int64 */
+            cursor: number;
+            /** Format: int64 */
+            revision: number;
+        };
+        LumenAssetDetailDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: int64 */
+            faces: number;
+            name: string;
+            /** @description Up to five assets of the map, the nearest in meaning first */
+            neighbours: components["schemas"]["LumenNeighbourDTO"][];
+            /**
+             * Format: uuid
+             * @description The deepest region it is in
+             */
+            region_id?: string;
+            species: string[];
+            /** @description The start of the text read in it */
+            text?: string;
+        };
         LumenBackendStatusDTO: {
             /** Format: int64 */
             consecutive_failures: number;
@@ -19592,6 +20286,39 @@ export interface components {
              */
             type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
         };
+        LumenMapAssetsDTO: {
+            /** @description The average colour as 0xRRGGBB, -1 while it is not known */
+            colors: number[];
+            ids: string[];
+            /** @description The index in regions of the deepest region the asset is in, -1 for none */
+            regions: number[];
+            /** @description Millionths of the map's width, from the left */
+            x: number[];
+            /** @description Millionths of the map's height, from the top */
+            y: number[];
+        };
+        LumenMapDTO: {
+            assets: components["schemas"]["LumenMapAssetsDTO"];
+            /** Format: date-time */
+            computed_at?: string;
+            /**
+             * Format: int64
+             * @description Where arrivals continue
+             */
+            cursor: number;
+            /** @description Parents before their children */
+            regions: components["schemas"]["LumenRegionDTO"][];
+            /**
+             * Format: int64
+             * @description 0 while there is no map
+             */
+            revision: number;
+        };
+        LumenNeighbourDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            name: string;
+        };
         LumenNodeRuntimeDTO: {
             /** @enum {string} */
             compatibility: "pending" | "compatible" | "incompatible";
@@ -19600,6 +20327,11 @@ export interface components {
             id: string;
             /** Format: date-time */
             last_observed_at?: string;
+            /**
+             * Format: double
+             * @description Pictures finished a minute over the last five minutes, by the node's busiest task, a video counting for each frame read of it; absent when several nodes could have done the work
+             */
+            rate_per_minute?: number;
             sources: string[];
             tasks: components["schemas"]["LumenNodeTaskDTO"][];
             /** @enum {string} */
@@ -19610,6 +20342,56 @@ export interface components {
             model: string;
             /** @enum {string} */
             task: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
+        };
+        LumenRegionDTO: {
+            /**
+             * Format: int64
+             * @description Its assets, those of its children included
+             */
+            count: number;
+            /** @description The name the user gave it */
+            custom_name?: string;
+            /** @description The user hid its name */
+            hidden: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            level: number;
+            /** Format: int64 */
+            max_x: number;
+            /** Format: int64 */
+            max_y: number;
+            /**
+             * Format: int64
+             * @description The box around it, its outliers left out, in millionths
+             */
+            min_x: number;
+            /** Format: int64 */
+            min_y: number;
+            /** @description What its assets have in common and the others do not; absent when nothing says it well enough */
+            name?: components["schemas"]["LumenRegionTitleDTO"];
+            /**
+             * Format: uuid
+             * @description The region around it; absent for a top-level one
+             */
+            parent_id?: string;
+            /**
+             * Format: int64
+             * @description Where its name goes, in millionths
+             */
+            x: number;
+            /** Format: int64 */
+            y: number;
+        };
+        LumenRegionNameDTO: {
+            custom_name?: string;
+            hidden: boolean;
+            /** Format: uuid */
+            id: string;
+        };
+        LumenRegionTitleDTO: {
+            en: string;
+            zh: string;
         };
         LumenRuntimeCountsDTO: {
             /** Format: int64 */
@@ -19633,6 +20415,20 @@ export interface components {
             /** @enum {string} */
             discovery_state: "disabled" | "starting" | "healthy" | "degraded";
             nodes: components["schemas"]["LumenNodeRuntimeDTO"][];
+        };
+        LumenWaitingAssetDTO: {
+            /** Format: uuid */
+            asset_id: string;
+            /**
+             * Format: int64
+             * @description The average colour as 0xRRGGBB, -1 while it is not known
+             */
+            color: number;
+        };
+        LumenWaitingDTO: {
+            assets: components["schemas"]["LumenWaitingAssetDTO"][];
+            /** Format: int64 */
+            total: number;
         };
         LumilioSidecarSourceDTO: {
             /**
@@ -20098,6 +20894,11 @@ export interface components {
         MusicPlaylistDTO: {
             cover_asset_id?: string;
             description: string;
+            /**
+             * Format: double
+             * @example 5400.5
+             */
+            duration_seconds?: number;
             /** Format: int64 */
             entry_count: number;
             /** Format: int32 */
@@ -20107,6 +20908,8 @@ export interface components {
             /** Format: int64 */
             revision: number;
             title: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         MusicPlaylistEntriesResponseDTO: {
             items: components["schemas"]["MusicPlaylistEntryDTO"][];
@@ -20464,8 +21267,22 @@ export interface components {
             /** @example ok */
             status: string;
         };
-        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
-        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
+        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["ShareLinkExpiredProblemReference"] | components["schemas"]["ShareLinkRevokedProblemReference"] | components["schemas"]["SharePasswordIncorrectProblemReference"] | components["schemas"]["SharePasswordRequiredProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
+        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["ShareLinkExpiredProblem"] | components["schemas"]["ShareLinkRevokedProblem"] | components["schemas"]["SharePasswordIncorrectProblem"] | components["schemas"]["SharePasswordRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
+        ProcessingStateDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            failed: number;
+            /** @enum {string} */
+            state: "idle" | "busy" | "attention";
+            /**
+             * Format: int64
+             * @example 12
+             */
+            waiting: number;
+        };
         ProgressSummaryDTO: {
             /** Format: int64 */
             active_sessions: number;
@@ -20531,6 +21348,8 @@ export interface components {
             expires_at: string;
             /** @description Whether original downloads are available; the original operation and a download of originals require both this and allow_download. With allow_download alone, downloads hold web versions. A policy flag, not sensitive. */
             include_originals: boolean;
+            /** @description The display name of whoever shared it; omitted when they set none */
+            owner_name?: string;
             title: string;
         };
         QueryAssetsResponseDTO: {
@@ -21633,6 +22452,8 @@ export interface components {
             include_originals: boolean;
             /** Format: date-time */
             last_viewed_at?: string;
+            /** @description Whether the link asks for a password */
+            password_set: boolean;
             /** Format: date-time */
             revoked_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -21643,10 +22464,99 @@ export interface components {
             /** @enum {string} */
             status: "active" | "revoked";
             title: string;
+            /**
+             * @description The token of the link's address, while the link is active
+             * @example 7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0
+             */
+            token?: string;
             /** Format: date-time */
             updated_at: string;
             /** Format: int64 */
             view_count: number;
+        };
+        ShareLinkExpiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 410;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-expired";
+        };
+        ShareLinkExpiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-expired";
+        };
+        ShareLinkRevokedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 410;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-revoked";
+        };
+        ShareLinkRevokedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/link-revoked";
+        };
+        SharePasswordIncorrectProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-incorrect";
+        };
+        SharePasswordIncorrectProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-incorrect";
+        };
+        SharePasswordRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-required";
+        };
+        SharePasswordRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/share/password-required";
         };
         SpeciesPredictionMeta: {
             label: string;
@@ -22881,6 +23791,14 @@ export interface components {
             };
             name: string;
         };
+        UnlockPublicShareRequestDTO: {
+            password: string;
+        };
+        UnlockPublicShareResponseDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            token: string;
+        };
         UpdateAgentPinLayoutRequest: {
             layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
         };
@@ -22932,6 +23850,11 @@ export interface components {
         UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
+        };
+        UpdateLumenRegionRequestDTO: {
+            hidden?: boolean;
+            /** @description The user's name for the region; empty takes it away again */
+            name?: string;
         };
         UpdateMLSettingsDTO: {
             bioclip_enabled?: boolean;
@@ -23178,6 +24101,18 @@ export interface components {
              * @example 30
              */
             frame_rate?: number;
+        };
+        YearCountDTO: {
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @example 2025
+             */
+            year: number;
         };
     };
     responses: never;

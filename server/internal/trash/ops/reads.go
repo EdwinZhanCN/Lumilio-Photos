@@ -84,6 +84,8 @@ func (l liveReads) Held(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, rep
 // ReadsConfig is what NewReads needs: the read seam.
 type ReadsConfig struct {
 	Catalog ReadCatalog
+	// RetentionDays is how long an unheld trashed file is kept.
+	RetentionDays int
 }
 
 // Reads is the unit's read operations; it holds no writer (DESIGN 9.3).
@@ -91,6 +93,10 @@ type Reads struct{ cfg ReadsConfig }
 
 // NewReads returns the read operations.
 func NewReads(cfg ReadsConfig) *Reads { return &Reads{cfg: cfg} }
+
+// RetentionDays is how long an unheld trashed file is kept before it is
+// deleted permanently.
+func (r *Reads) RetentionDays() int { return r.cfg.RetentionDays }
 
 // RepositoryRef names a Repository.
 type RepositoryRef struct {

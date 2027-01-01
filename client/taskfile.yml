@@ -8,7 +8,7 @@
 version: "3"
 
 vars:
-  STRICT: node {{.TASKFILE_DIR}}/scripts/gate.mjs strict --
+  STRICT: node {{.TASKFILE_DIR | toSlash}}/scripts/gate.mjs strict --
   API_TESTS: packages/api/tests
   UI_GALLERY: packages/ui/gallery
 
@@ -84,9 +84,15 @@ tasks:
     cmds:
       - pnpm exec oxlint --deny-warnings
       - pnpm exec oxfmt --check
-      - for m in crates/*/Cargo.toml ext/*/Cargo.toml; do cargo clippy --quiet --all-targets --manifest-path "$m" -- -D warnings || exit 1; done
+      - task: lint:crates
       # The wasm-bindgen crates build only for the web.
       - for m in host/crates/*/Cargo.toml; do cargo clippy --quiet --target wasm32-unknown-unknown --manifest-path "$m" -- -D warnings || exit 1; done
+
+  lint:crates:
+    desc: Run cargo clippy (-D warnings) over the Rust crates the app uses on this computer's system
+    cmds:
+      # The crates share most of their dependencies, so they share the compiled ones.
+      - for m in crates/*/Cargo.toml ext/*/Cargo.toml; do cargo clippy --quiet --all-targets --target-dir target/crates --manifest-path "$m" -- -D warnings || exit 1; done
 
   fmt:
     desc: Format the client's TypeScript and JavaScript with oxfmt
@@ -116,13 +122,35 @@ tasks:
   test:
     desc: Run the headless (QuickJS) tests of the app and its packages, and the Rust cores' tests
     cmds:
-      - for m in crates/*/Cargo.toml; do cargo test --release --quiet --manifest-path "$m" || exit 1; done
+      - task: test:crates
       # nsh test finds tests under the entry's directory (app/); tests kept
       # beside their code in src/ run one file per invocation.
       - '{{.STRICT}} nsh test'
       - for f in $(find src -name "*.test.ts" -o -name "*.test.tsx" | sort); do {{.STRICT}} nsh test "$f" || exit 1; done
       - cd {{.API_TESTS}} && {{.STRICT}} nsh test
       - cd {{.UI_GALLERY}} && {{.STRICT}} nsh test
+
+  test:crates:
+    desc: Run the Rust cores' tests
+    cmds:
+      - for m in crates/*/Cargo.toml; do cargo test --release --quiet --target-dir target/crates --manifest-path "$m" || exit 1; done
+
+  test:desktop:
+    desc: Run the tests that fit a real window in this computer's own, off the screen (macOS or Windows)
+    platforms: [darwin, windows]
+    vars:
+      TARGET: '{{if eq OS "darwin"}}macos{{else}}{{OS}}{{end}}'
+    cmds:
+      # The others need a stand-in for a crate or the web app, which nsh gives
+      # only without --target; they run in client:test.
+      - for m in DesktopWindow GroupGeometry NativeMap; do {{.STRICT}} nsh test "app/$m.test.tsx" --target {{.TARGET}} --headless || exit 1; done
+
+  test:desktop:ci:
+    desc: Lint and test the client's Rust on this computer's system, then the app in its window (macOS or Windows)
+    cmds:
+      - task: lint:crates
+      - task: test:crates
+      - task: test:desktop
 
   dev:
     desc: Serve the client from nsh's development server with hot updates (PORT, default 8790); task dev joins it with the API

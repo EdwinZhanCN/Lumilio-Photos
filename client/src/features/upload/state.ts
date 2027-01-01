@@ -13,6 +13,7 @@ import { signal } from "nsh";
 import { t } from "nsh/i18n";
 import { reachability } from "../../lib/health";
 import { toast } from "../../lib/toast";
+import { noteTransfers } from "../../lib/transfers";
 import type { PickedFile } from "../../platform/files";
 import { fileDropTarget, onFilesDropped, releaseFiles } from "../../platform/files";
 import { readPreference, writePreference } from "../../platform/storage";
@@ -20,7 +21,7 @@ import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } f
 import { blockedReasonFor, type BlockedReason } from "./model/blocked";
 import { createUploadControl, type UploadControl } from "./model/control";
 import { emptySummary, summarizeProgress } from "./model/job-summary";
-import { createJob, isActivePhase, jobsReducer, nextQueued, type FailedFile, type JobsAction, type UploadJob } from "./model/jobs";
+import { createJob, isActivePhase, jobsReducer, nextQueued, overallProgress, type FailedFile, type JobsAction, type UploadJob } from "./model/jobs";
 import { SAMPLE_INTERVAL_MS } from "./model/transfer-meter";
 import { partitionFiles } from "./model/intake";
 import { runUpload } from "./process";
@@ -37,8 +38,20 @@ export function stageDropsInDialog(stage: (files: PickedFile[]) => void): () => 
   };
 }
 
+/**
+ * Opens the Upload dialog with `files`. They come from outside the app (its
+ * icon, Open With), where nothing says which Repository they go to.
+ */
+export async function offerUpload(files: Promise<PickedFile[]>): Promise<void> {
+  const found = await readable(files);
+  if (found.length === 0) return;
+  dialogStage?.(found);
+  dialogOpen.set(true);
+}
+
 /** Every upload job of the session, in the order they were started; the tray shows each. */
 export const jobs = signal<UploadJob<PickedFile>[]>([]);
+noteTransfers(() => overallProgress(jobs()) !== null);
 
 /** The Repository used last (web/'s working Repository): drops go there. */
 export const lastRepositoryId = signal<string | null>(null);

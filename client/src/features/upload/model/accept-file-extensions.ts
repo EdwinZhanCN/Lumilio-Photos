@@ -1,10 +1,11 @@
 /**
  * Pure upload format metadata based on backend definitions.
- * Reference: server/internal/media/file/validator.go
+ * Reference: server/internal/upload/ops/filetype.go. nsh.json declares the same
+ * extensions to the system, which scripts/gate.mjs checks.
  */
 
 // Standard photo/image formats
-export const supportedPhotoExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".tif", ".heic", ".heif"] as const;
+export const supportedPhotoExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".tif", ".heic", ".heif", ".avif", ".jxl"] as const;
 
 // RAW camera formats
 export const supportedRAWExtensions = [
@@ -43,6 +44,8 @@ export const canonicalMimeByExtension: Record<SupportedExtension, string> = {
   ".tif": "image/tiff",
   ".heic": "image/heic",
   ".heif": "image/heif",
+  ".avif": "image/avif",
+  ".jxl": "image/jxl",
   ".cr2": "image/x-canon-cr2",
   ".cr3": "image/x-canon-cr3",
   ".nef": "image/x-nikon-nef",

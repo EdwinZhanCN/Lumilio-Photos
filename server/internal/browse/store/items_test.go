@@ -7,6 +7,7 @@ import (
 	"lumilio.dev/server/internal/asset"
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/browse"
+	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 )
@@ -154,7 +155,20 @@ func TestItemsFilters(t *testing.T) {
 func TestItemsAssetSet(t *testing.T) {
 	w := newWorld(t)
 	l := w.library()
+	// An Asset carries its colours into every list once they are read.
+	colors := asset.Colors{Average: "#102030", Top: "#405060", Bottom: "#708090"}
+	w.run(func(tx db.Tx) error { return assetstore.Assets{}.SetColors(tx, l.tokyo.Asset, colors) })
+	for _, a := range view(w, browser.Rated(owner.Everyone(), 5, 20, 0)) {
+		if has := a.Colors != nil && *a.Colors == colors; has != (a.ID == l.tokyo.Asset) {
+			t.Errorf("rated %s has the colours %+v", a.OriginalFilename, a.Colors)
+		}
+	}
 	got := view(w, browser.Items(owner.Everyone(), params(nil), []id.ID{l.tokyo.Asset, l.song.Asset}))
+	for _, it := range got.Items {
+		if a := it.Media.Primary; (a.Colors != nil && *a.Colors == colors) != (a.ID == l.tokyo.Asset) {
+			t.Errorf("listed %s has the colours %+v", a.OriginalFilename, a.Colors)
+		}
+	}
 	if want := []string{"tokyo.jpg", "song.mp3"}; !equal(names(got), want) {
 		t.Errorf("asset set = %v, want %v", names(got), want)
 	}

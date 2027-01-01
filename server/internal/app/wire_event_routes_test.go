@@ -38,6 +38,7 @@ func TestEventRoutesWiringAddsOnlyItsRoutes(t *testing.T) {
 		"GET /api/v1/events/{id}",
 		"GET /api/v1/events/{id}/assets",
 		"GET /api/v1/events/{id}/relations",
+		"GET /api/v1/events/{id}/route",
 		"GET /api/v1/people/{id}/events",
 		"GET /api/v1/people/{id}/relations",
 		"PATCH /api/v1/events/rebuild/state",

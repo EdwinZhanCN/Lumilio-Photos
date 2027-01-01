@@ -79,8 +79,8 @@ internal/webui       the embedded client
 internal/<unit>      one directory per domain (setup, auth, settings, storage,
                      scan, asset, upload, pipeline, sidecar, trash, media, browse,
                      search, album, stack, duplicate, event, place, people, music,
-                     share, agent, llm, cloud, backup, lumen, tailnet, species,
-                     classifier, processing, receipt)
+                     share, agent, llm, cloud, backup, lumen, meaning,
+                     tailnet, species, classifier, processing, receipt)
 ```
 
 A unit has up to four roles:

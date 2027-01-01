@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	nethttp "net/http"
 	"net/http/httptest"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -64,6 +66,9 @@ type fake struct {
 	created   ops.NewShare
 	edit      ops.Edit
 	wrote     int
+	client    netip.Addr
+	log       *slog.Logger
+	password  string
 
 	// The archive's per-target checks: the clock the handler's deadlines are
 	// made on, how far each check moves it, and what each check was handed.
@@ -180,10 +185,16 @@ func (f *fake) Delete(rq ops.Request, user owner.UserID, raw string) error {
 	return f.err
 }
 
-func (f *fake) Metadata(rq ops.Request, tok string) (share.Link, error) {
+func (f *fake) Metadata(rq ops.Request, tok string) (ops.Shared, error) {
 	f.took("metadata", rq)
 	f.tok = tok
-	return share.Link{Title: "t"}, f.err
+	return ops.Shared{Link: share.Link{Title: "t"}, Sharer: "Alice"}, f.err
+}
+
+func (f *fake) Unlock(rq ops.Request, client netip.Addr, tok, password string) (string, time.Time, error) {
+	f.took("unlock", rq)
+	f.tok, f.client, f.password = tok, client, password
+	return "opened", now, f.err
 }
 
 // requestReader stands for the reader a Read operation's scope carries.
@@ -216,7 +227,7 @@ func newHandler(t *testing.T, f *fake) nethttp.Handler {
 			Normalize:   func(s string) (string, error) { return s, nil },
 			CORSAllowed: func(string) bool { return false },
 		},
-		Reader: requestReader, Clock: f.clk, IDs: &id.Sequence{},
+		Reader: requestReader, Clock: f.clk, IDs: &id.Sequence{}, Log: f.log,
 	})
 	if err != nil {
 		t.Fatalf("bind: %v", err)
@@ -242,7 +253,7 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fake{}, &fake{}) })
 }
 
-func TestRegistersTheFourteenOperations(t *testing.T) {
+func TestRegistersTheFifteenOperations(t *testing.T) {
 	api := httpapi.NewSpecAPI()
 	Register(api, &fake{}, &fake{})
 	if err := api.Err(); err != nil {
@@ -251,7 +262,7 @@ func TestRegistersTheFourteenOperations(t *testing.T) {
 	const p = "/api/v1/public/shares/{token}"
 	want := []string{
 		"POST " + links, "GET " + links, "GET " + links + "/{id}", "PATCH " + links + "/{id}", "POST " + links + "/{id}/revoke", "DELETE " + links + "/{id}",
-		"GET " + p, "POST " + p + "/assets/list", "GET " + p + "/assets/{assetId}/thumbnail", "GET " + p + "/assets/{assetId}/web-video",
+		"GET " + p, "POST " + p + "/unlock", "POST " + p + "/assets/list", "GET " + p + "/assets/{assetId}/thumbnail", "GET " + p + "/assets/{assetId}/web-video",
 		"GET " + p + "/assets/{assetId}/web-audio", "GET " + p + "/assets/{assetId}/original", "GET " + p + "/assets/{assetId}/web-version",
 		"POST " + p + "/download",
 	}
@@ -260,7 +271,7 @@ func TestRegistersTheFourteenOperations(t *testing.T) {
 	}
 }
 
-// route is one of the fourteen operations as a test sends it.
+// route is one of the fifteen operations as a test sends it.
 type route struct {
 	method, path, body, call string
 	read                     bool
@@ -274,6 +285,7 @@ var routes = []route{
 	{"POST", links + "/" + linkID.String() + "/revoke", "", "revoke", false},
 	{"DELETE", links + "/" + linkID.String(), "", "delete", false},
 	{"GET", public, "", "metadata", false},
+	{"POST", public + "/unlock", `{"password":"sesame"}`, "unlock", false},
 	{"POST", public + "/assets/list", "", "page", true},
 	{"GET", public + "/assets/" + assetID.String() + "/thumbnail", "", "thumbnail", true},
 	{"GET", public + "/assets/" + assetID.String() + "/web-video", "", "web", true},
@@ -284,11 +296,11 @@ var routes = []route{
 }
 
 // Every operation is sent past its gate: each Read operation, every GET but the metadata
-// (read-writes.tsv) and the two public POSTs, reads on the request's reader;
+// (read-writes.tsv) and the public list and download, reads on the request's reader;
 // each Write operation is handed a Call whose ReadScope is zero and reads
 // nothing (DESIGN 9.3).
 func TestEveryReadIsOnTheRequestsReaderAndEveryWriteHasNone(t *testing.T) {
-	if len(routes) != 14 {
+	if len(routes) != 15 {
 		t.Fatalf("%d routes", len(routes))
 	}
 	for _, r := range routes {
@@ -516,5 +528,35 @@ func TestDownloadChecksEachTargetUnderItsOwnReadSnapshot(t *testing.T) {
 	}
 	if !f.deadlines[2].After(f.deadlines[0]) {
 		t.Errorf("the third target's deadline %v is not later than the first's %v", f.deadlines[2], f.deadlines[0])
+	}
+}
+
+// A link's password goes in with its creation and never comes out: the owner
+// learns that there is one, and whoever opens the link gets a token for it.
+func TestAPasswordGoesInAndOnlyATokenComesOut(t *testing.T) {
+	var logs bytes.Buffer
+	f := &fake{log: slog.New(slog.NewTextHandler(&logs, nil))}
+	h := newHandler(t, f)
+	rec := do(h, "POST", links, "alice", `{"title":"t","source_kind":"album","source_ref":"1","password":"sesame"}`)
+	if rec.Code != 200 || f.created.Password != "sesame" || strings.Contains(rec.Body.String(), "sesame") {
+		t.Errorf("create = %d %s with %q", rec.Code, rec.Body, f.created.Password)
+	}
+	if rec := do(h, "POST", links, "alice", `{"title":"t","source_kind":"album","source_ref":"1","password":"abcde"}`); rec.Code != 400 {
+		t.Errorf("a password of five letters = %d", rec.Code)
+	}
+	// Nor does the log of a refused body hold it, whatever was wrong with it.
+	for _, body := range []string{`{"source_kind":"album","password":"sesame"}`, `{"title":"t","source_kind":"album","password":"abcde"}`} {
+		if rec := do(h, "POST", links, "alice", body); rec.Code != 400 {
+			t.Errorf("%s = %d", body, rec.Code)
+		}
+	}
+	if out := logs.String(); !strings.Contains(out, "body.password") || strings.Contains(out, "sesame") || strings.Contains(out, "abcde") {
+		t.Errorf("log %s", out)
+	}
+	rec = do(h, "POST", public+"/unlock", "", `{"password":"sesame"}`)
+	var got UnlockPublicShareResponseDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != 200 || got.Token != "opened" || !got.ExpiresAt.Equal(now) ||
+		f.tok != token || f.password != "sesame" || rec.Header().Get("Cache-Control") != noStore {
+		t.Errorf("unlock = %d %s, asked %q %q", rec.Code, rec.Body, f.tok, f.password)
 	}
 }

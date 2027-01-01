@@ -148,8 +148,18 @@ async function themeRoles(problems) {
   }
 }
 
+// What the system offers to open with the desktop app (nsh.json) is what the
+// app uploads.
+async function fileTypes(problems) {
+  const declared = JSON.parse(await readFile(join(client, "nsh.json"), "utf8")).fileTypes.flatMap((type) => type.extensions);
+  const source = await readFile(join(client, "src/features/upload/model/accept-file-extensions.ts"), "utf8");
+  const accepted = [...source.matchAll(/^export const supported\w+Extensions = \[([^\]]*)\]/gm)].flatMap(([, list]) => [...list.matchAll(/"\.(\w+)"/g)].map(([, extension]) => extension));
+  if (declared.toSorted().join() !== accepted.toSorted().join()) problems.push("nsh.json: fileTypes and the upload's accept-file-extensions.ts differ");
+}
+
 async function lint() {
   const problems = [];
+  await fileTypes(problems);
   const unthemedText = await textColourRule();
   const roots = ["app", "src", ...(await readdir(join(client, "packages"))).flatMap((p) => [join("packages", p, "src"), join("packages", p, "tests")])];
   for (const root of roots) {

@@ -2,6 +2,7 @@ package compose
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 
@@ -74,6 +75,28 @@ func TestEmptyAssetSetMatchesNothing(t *testing.T) {
 		if !slices.Equal(itemIDs(refs), c.want) {
 			t.Errorf("%s: visual = %v", c.name, itemIDs(refs))
 		}
+	}
+}
+
+// The best matches are the members a word found or that reach the strict bar;
+// the rest of the set is in Refs alone.
+func TestBestMatchesAreCutFromTheRest(t *testing.T) {
+	w := newWorld(t)
+	near := func(cos float64) []float32 { return axis(float32(cos), float32(math.Sqrt(1-cos*cos))) }
+	add := func(name string, v []float32) id.ID {
+		in := w.insert(w.alice, name, asset.Photo)
+		w.analyze(in)
+		if v != nil {
+			w.semantic(in.Asset, v)
+		}
+		return in.MediaItem
+	}
+	strong, rest, named := add("a.jpg", near(0.2)), add("b.jpg", near(0.097)), add("harbour.jpg", nil)
+	add("c.jpg", near(0.05))
+	f := Filter{Scope: owner.Of(w.alice), Params: browse.Params{StackMode: browse.StackExpanded, Limit: 10}}
+	got := view(w, Search{}.Text(TextQuery{Filter: f, Query: "harbour", Semantic: &Vector{Model: "siglip2-base", Values: axis(1, 0)}}))
+	if !got.OK || got.Degraded || !slices.Equal(itemIDs(got.Refs), []id.ID{strong, rest, named}) || !slices.Equal(itemIDs(got.Best), []id.ID{strong, named}) {
+		t.Errorf("refs %v, best %v, want %v and %v", itemIDs(got.Refs), itemIDs(got.Best), []id.ID{strong, rest, named}, []id.ID{strong, named})
 	}
 }
 

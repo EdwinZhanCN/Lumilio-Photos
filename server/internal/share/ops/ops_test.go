@@ -87,8 +87,11 @@ func (f *fake) Create(_ wait.Deadline, sc owner.Scope, in store.NewLink) (share.
 	return share.Link{ID: id.Nth(1), AssetIDs: in.AssetIDs}, nil
 }
 
+// testKeys are the keys of an installation of the tests.
+var testKeys = KeysOf("root")
+
 func newService(f *fake) *Service {
-	return New(Config{Catalog: f, Clock: clock.NewFake(epoch), HashKey: []byte("key"), Rand: sevens{}})
+	return New(Config{Catalog: f, Clock: clock.NewFake(epoch), Keys: testKeys, Rand: sevens{}})
 }
 
 func ids(n int) []id.ID {
@@ -124,16 +127,16 @@ func TestATokenIsTrimmedBeforeItIsHashed(t *testing.T) {
 	if _, err := newService(f.fake).Metadata(rq, "abc"); err != nil {
 		t.Fatal(err)
 	}
-	s := New(Config{Catalog: f, Clock: clock.NewFake(epoch), HashKey: []byte("key")})
+	s := New(Config{Catalog: f, Clock: clock.NewFake(epoch), Keys: testKeys})
 	for _, tok := range []string{"abc", "  abc\n"} {
 		if _, err := s.Metadata(rq, tok); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(seen) != 2 || !bytes.Equal(seen[0], seen[1]) || !bytes.Equal(seen[0], hashToken([]byte("key"), "abc")) {
+	if len(seen) != 2 || !bytes.Equal(seen[0], seen[1]) || !bytes.Equal(seen[0], testKeys.hash("abc")) {
 		t.Errorf("hashes %x", seen)
 	}
-	if bytes.Equal(hashToken([]byte("key"), "abc"), hashToken([]byte("other"), "abc")) {
+	if bytes.Equal(testKeys.hash("abc"), KeysOf("other").hash("abc")) {
 		t.Error("the key does not change the hash")
 	}
 }
@@ -155,7 +158,7 @@ func TestATokenIsThirtyTwoRandomBytesAndOnlyItsHashIsKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(token) != 43 || len(f.created) != 1 || !bytes.Equal(f.created[0].TokenHash, hashToken([]byte("key"), token)) {
+	if len(token) != 43 || len(f.created) != 1 || !bytes.Equal(f.created[0].TokenHash, testKeys.hash(token)) {
 		t.Errorf("token %q, created %v", token, f.created)
 	}
 	s.cfg.Rand = io.LimitReader(bytes.NewReader(nil), 0)
@@ -555,7 +558,7 @@ func TestMintHashesTheTokenUnderTheKeyAndIgnoresTheSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(nl.TokenHash, hashToken([]byte("key"), token)) || token == "" {
+	if !bytes.Equal(nl.TokenHash, testKeys.hash(token)) || token == "" {
 		t.Errorf("hash %x of token %q", nl.TokenHash, token)
 	}
 	if nl.Title != "T" || nl.Description != &desc || nl.ExpiresInDays != 9 || !nl.AllowDownload || !nl.IncludeOriginals {
@@ -567,7 +570,7 @@ func TestMintHashesTheTokenUnderTheKeyAndIgnoresTheSource(t *testing.T) {
 }
 
 func TestMintFailsWhenTheSourceOfTokensFails(t *testing.T) {
-	s := New(Config{Catalog: &fake{}, Clock: clock.NewFake(epoch), HashKey: []byte("key"), Rand: bytes.NewReader(nil)})
+	s := New(Config{Catalog: &fake{}, Clock: clock.NewFake(epoch), Keys: testKeys, Rand: bytes.NewReader(nil)})
 	if _, _, err := s.Mint(NewShare{}); err == nil {
 		t.Error("a failing Rand was not an error")
 	}

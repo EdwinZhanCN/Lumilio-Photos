@@ -243,3 +243,17 @@ fn a_proxy_is_not_asked_for_this_computer() {
         .unwrap();
     assert!(status.success());
 }
+
+#[test]
+fn a_download_with_no_place_to_go_hangs_up() {
+    let dir = Dir::new();
+    let (closed, hung_up) = channel();
+    let (url, _requests) = serve(move |stream| {
+        stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc").unwrap();
+        let _ = stream.read(&mut [0; 1]);
+        closed.send(()).unwrap();
+    });
+    let saved = Download::default().save(&get(url), &at(&dir.0.join("gone").join("film.mov")));
+    assert!(matches!(saved, Err(Error::Disk { .. })));
+    hung_up.recv_timeout(Duration::from_secs(10)).unwrap();
+}

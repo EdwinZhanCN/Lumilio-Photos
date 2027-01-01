@@ -43,6 +43,7 @@ func wireUpload(g *Gen) error {
 		return err
 	}
 	g.Register(func(api *httpapi.API) { uploadhttp.Register(api, reads, svc) })
+	g.RegisterHost(hostActivity(g.Ledger.Snapshot, g.Coordinator.ActivityRunning, sessions.UsedSince, g.Clock))
 	return nil
 }
 

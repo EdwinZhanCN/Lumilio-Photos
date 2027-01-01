@@ -20,6 +20,8 @@ flowchart LR
   ProcessingPage --> DiagnosticsDialog
   pollProcessing --> processingState
   LumenPage --> lumenStatus
+  LumenPage --> MeaningMap
+  LumenPage --> AssetPanel
 ```
 
 ## Data
@@ -31,4 +33,11 @@ flowchart LR
 Lumi Intelligence reads coverage per capability ([loadCoverage](./lumen/facts.ts),
 `/assets/indexing/stats`) and the nodes ([loadNodes](./lumen/facts.ts),
 `/admin/lumen/runtime`), and [lumenStatus](./lumen/lumenStatus.ts) picks the foot's sentence.
-The Server serves no map layers yet, so the map says it is not available.
+
+The map of meaning ([readMeaningMap](./lumen/map/data.ts), `/lumen/map`) is read whole once
+for each revision the Server computes; every 5 s the assets that joined it
+since, and every 15 s those Lumi has still to read. [MeaningMap](./lumen/map/MeaningMap.tsx) draws
+it: [Points](./lumen/map/scene.ts) holds the assets in columns, and a drawing is made when
+the camera comes to rest or leaves what is drawn, not for every frame.
+Small pictures are drawn from [Sheets](./lumen/map/sheets.ts), 64 assets to one image
+(`/assets/thumbnail-sheet`); larger ones are the assets' own thumbnails.

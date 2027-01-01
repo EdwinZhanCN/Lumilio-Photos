@@ -4,9 +4,8 @@ It describes the product as built: the client (`client/`) is built to it. A
 change to this document is a product decision and lands with the change that
 makes the client follow it. How the client builds and enforces it is in
 [client/ARCHITECTURE.md](../client/ARCHITECTURE.md). Where a target shows a
-fact the server does not expose yet, the page keeps its designed form and
-shows the fact as unavailable; that work is sequenced in
-[Server data for the light table](exec-plans/active/light-table-server-data.md).
+fact the server does not know, the page keeps its designed form and shows the
+fact as unavailable: it never invents a number.
 
 ## 1. Tone: the light table
 
@@ -202,7 +201,7 @@ page": a status page may be alive when its liveliness is the status.
 | Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
 | Best matches | search by meaning | Results are the same wall with the best matches in a taller first row (about 1.5 times the normal row). Relevance is shown by size; no scores or labels sit on the pictures. Without Image Semantic Analysis the taller row does not exist. |
 
-| The map of meaning | Lumi Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on a `media-black` canvas in both themes. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, lands with one accent ring, and its neighbours shift to make room. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumi found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
+| The map of meaning | Lumi Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on the achromatic `canvas`. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, and lands with one accent ring. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumi found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
 
 | The island | asking Lumi Agent from the top bar | The search field and the agent's prompt are one surface. Turning the agent on, the pill keeps its place; asking, its rim carries a light round the border while the agent works and breathes amber while an approval waits, and it opens on a spring into the steps of the run, each a pill that grows into its card. The panel's composer, steps, and approval card are built from the same parts, so a run looks the same wherever it is watched. |
 
@@ -519,7 +518,8 @@ opacity change or nothing.
 - **Assets is the home page.** There is no dashboard. The system status line
   in the sidebar is the only ambient operational signal; it reads "Up to
   date", "Processing 12 files", or "1 item needs attention" and links to
-  Processing.
+  Processing. That is the whole Server's work for an administrator; anyone
+  else reads how their own files stand, without a link.
 - **Administration lives in Settings.** Settings is one area with its own
   left sub-navigation: *Personal* (Account, Appearance), *Media* (Storage,
   Processing, AI, Cloud import), *Server* (Users, Server, About). Storage,
@@ -580,7 +580,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
 | Insights | Ledger | rebuild | Shooting statistics as groups of rows with one straight bar each (focal lengths, bodies and lenses, hours, years). One neutral bar colour. No rings, no heat map. |
 | Shared links | Ledger | rebuild | A table: what is shared, link, expiry, state; Copy as the row action, Revoke in the overflow. State filters above the table carry counts. |
-| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark (Lumi, in its look), small, in the footer. No sidebar, no sign-in prompt. |
+| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark (Lumi, in its look), small, in the footer. No sidebar, no sign-in prompt. A link with a password asks for it first; an expired or a revoked one says so. |
 | Music | Table and Ledger | keep | The structure is right: four tabs, a track table, album tiles, a docked player. Changes are listed under "Music" below. |
 
 ### Music
@@ -607,7 +607,7 @@ Phase 6 reaches them.
 | Page | Grammar | Verdict | Target |
 | --- | --- | --- | --- |
 | Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `canvas`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
-| Upload | — | rebuild | Not a page. Dropping files anywhere starts the upload at once to the Repository used last, with Pause and Stop in the tray instead of a confirmation; the top-bar button opens a dialog for choosing the Repository and files deliberately. Progress lives in a tray at the bottom right that survives navigation and holds every running job. Its detailed view is modelled on the Windows file copy dialog: one graph, 72 px high, that is both the progress bar and the speed record. It fills from left to right as the job completes, its height at each point is the throughput at that moment, in the accent while running; a hairline across it marks the speed now, labelled ("131 MB a second"). Beneath it a definition list gives the file being sent, a rounded time left ("about 40 seconds", never a ticking countdown), and what is left to send in files and size; then a line saying how many files were already here and were not sent; then an attention row with Retry only when something failed. Text changes at most twice a second and nothing scrolls. The collapsed view is one line: percent complete, a plain bar, Pause, Stop. Finished, the graph stays in grey as the record of the transfer under a sentence with the count and the elapsed time ("5,000 files uploaded in 58 seconds."). The browser makes no thumbnails. History is in Processing. |
+| Upload | — | rebuild | Not a page. Dropping files anywhere starts the upload at once to the Repository used last, with Pause and Stop in the tray instead of a confirmation; the top-bar button opens a dialog for choosing the Repository and files deliberately, and so do files the system opens the desktop app with. Progress lives in a tray at the bottom right that survives navigation and holds every running job. Its detailed view is modelled on the Windows file copy dialog: one graph, 72 px high, that is both the progress bar and the speed record. It fills from left to right as the job completes, its height at each point is the throughput at that moment, in the accent while running; a hairline across it marks the speed now, labelled ("131 MB a second"). Beneath it a definition list gives the file being sent, a rounded time left ("about 40 seconds", never a ticking countdown), and what is left to send in files and size; then a line saying how many files were already here and were not sent; then an attention row with Retry only when something failed. Text changes at most twice a second and nothing scrolls. The collapsed view is one line: percent complete, a plain bar, Pause, Stop. Finished, the graph stays in grey as the record of the transfer under a sentence with the count and the elapsed time ("5,000 files uploaded in 58 seconds."). The browser makes no thumbnails. History is in Processing. |
 | Lumi Agent | — | rebuild | A right-edge drawer, 400 px, resizable and maximisable, opened from the island and the asset viewer without changing the main view's width. Header: Lumi, "Lumi Agent", state. Results render inline and can be pinned to Pinboard from the island or the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
 | Notifications | Ledger | rebuild | A popover of rows (what happened, when, one action), newest first, with "See all" opening Processing. |
 

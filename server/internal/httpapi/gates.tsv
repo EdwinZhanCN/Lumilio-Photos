@@ -66,6 +66,7 @@ POST	/api/v1/assets/timeline	Initialized|OptionalUser
 POST	/api/v1/assets/trash	Initialized|OptionalUser
 GET	/api/v1/assets/trash-holds	Initialized|OptionalUser
 GET	/api/v1/assets/types	Initialized|OptionalUser
+GET	/api/v1/assets/thumbnail-sheet	Initialized|OptionalUser
 DELETE	/api/v1/assets/{id}	Initialized|OptionalUser
 GET	/api/v1/assets/{id}	Initialized|OptionalUser
 PUT	/api/v1/assets/{id}	Initialized|OptionalUser
@@ -149,6 +150,7 @@ GET	/api/v1/events/{id}/assets	User|Initialized
 POST	/api/v1/events/{id}/members	User|Initialized
 DELETE	/api/v1/events/{id}/members/{mediaItemId}	User|Initialized
 GET	/api/v1/events/{id}/relations	User|Initialized
+GET	/api/v1/events/{id}/route	User|Initialized
 POST	/api/v1/events/{id}/share	User|Initialized
 POST	/api/v1/events/{id}/split	User|Initialized
 GET	/api/v1/health	Open
@@ -157,6 +159,11 @@ GET	/api/v1/health/ready	Open
 GET	/api/v1/locations/clusters	Initialized|OptionalUser
 GET	/api/v1/locations/places	Initialized|OptionalUser
 POST	/api/v1/locations/rebuild	Initialized|OptionalUser|User|Admin
+GET	/api/v1/lumen/map	User|Initialized
+GET	/api/v1/lumen/map/arrivals	User|Initialized
+GET	/api/v1/lumen/map/waiting	User|Initialized
+GET	/api/v1/lumen/map/assets/{id}	User|Initialized
+PATCH	/api/v1/lumen/map/regions/{id}	User|Initialized
 GET	/api/v1/music/albums	User|Initialized
 POST	/api/v1/music/albums	User|Initialized
 GET	/api/v1/music/albums/{id}	User|Initialized
@@ -199,6 +206,7 @@ POST	/api/v1/people/{id}/faces/{faceId}/remove	Initialized|OptionalUser|User
 PUT	/api/v1/people/{id}/hidden	Initialized|OptionalUser|User
 POST	/api/v1/people/{id}/merge	Initialized|OptionalUser|User
 GET	/api/v1/people/{id}/relations	Initialized|OptionalUser|User
+GET	/api/v1/processing	User|Initialized
 GET	/api/v1/public/shares/{token}	Initialized
 POST	/api/v1/public/shares/{token}/assets/list	Initialized
 GET	/api/v1/public/shares/{token}/assets/{assetId}/original	Initialized
@@ -207,6 +215,7 @@ GET	/api/v1/public/shares/{token}/assets/{assetId}/web-audio	Initialized
 GET	/api/v1/public/shares/{token}/assets/{assetId}/web-video	Initialized
 GET	/api/v1/public/shares/{token}/assets/{assetId}/web-version	Initialized
 POST	/api/v1/public/shares/{token}/download	Initialized
+POST	/api/v1/public/shares/{token}/unlock	Initialized
 GET	/api/v1/repositories/{id}/cloud	User|Admin|Initialized
 POST	/api/v1/repositories/{id}/cloud/import	User|Admin|Initialized
 POST	/api/v1/repositories/{id}/cloud/sources	User|Admin|Initialized

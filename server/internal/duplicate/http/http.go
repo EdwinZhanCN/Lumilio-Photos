@@ -203,6 +203,8 @@ type DuplicateAssetDTO struct {
 	Asset    dto.AssetDTO `json:"asset"`
 	Role     string       `json:"role" example:"keeper" enum:"keeper,duplicate,candidate"`
 	FileSize int64        `json:"file_size" example:"6291456"`
+	// Path is where the file is in the group's Repository, from its root.
+	Path string `json:"path,omitempty" example:"2025/03/IMG_0001.jpg"`
 }
 
 // DuplicateEdgeDTO is the per-pair evidence behind a duplicate group, used by
@@ -544,7 +546,7 @@ func groupDTO(g ops.Group, withEdges bool) DuplicateGroupDTO {
 		if !ok {
 			continue
 		}
-		d.Assets = append(d.Assets, DuplicateAssetDTO{Asset: assetDTO(a), Role: string(m.Role), FileSize: m.FileSize})
+		d.Assets = append(d.Assets, DuplicateAssetDTO{Asset: assetDTO(a), Role: string(m.Role), FileSize: m.FileSize, Path: m.Path})
 	}
 	if withEdges {
 		d.Edges = make(httpapi.List[DuplicateEdgeDTO], 0, len(g.Detail.Edges))
@@ -567,6 +569,7 @@ func assetDTO(a assetstore.Asset) dto.AssetDTO {
 		OriginalFilename: a.OriginalFilename, MimeType: a.MimeType, Width: narrow(a.Width), Height: narrow(a.Height), Duration: a.Duration,
 		UploadTime: a.UploadTime.UTC(), GPSLatitude: a.GPSLatitude, GPSLongitude: a.GPSLongitude, Rating: narrow(a.Rating),
 		LifecycleState: string(a.Lifecycle), Status: dto.AssetStatusDTO{State: statusState(a.Status)},
+		Colors: dto.ColorsOf(a.Colors),
 	}
 	if a.TakenTime != nil {
 		t := a.TakenTime.UTC()

@@ -4,7 +4,7 @@ package store
 
 import "lumilio.dev/server/internal/kernel/db"
 
-const ownedLinkSQL = `SELECT share_id, owner_id, title, description, source_kind, source_ref, asset_ids, asset_count,
+const ownedLinkSQL = `SELECT share_id, owner_id, token_seed, password_hash, title, description, source_kind, source_ref, asset_ids, asset_count,
 	allow_download, include_originals, status, expires_at, created_at, updated_at, revoked_at, last_viewed_at, view_count
 	FROM share_links WHERE share_id = ?1 AND owner_id = ?2`
 
@@ -16,6 +16,8 @@ type ownedLinkParams struct {
 type ownedLinkRow struct {
 	ShareID          string
 	OwnerID          int64
+	TokenSeed        []byte
+	PasswordHash     *string
 	Title            string
 	Description      *string
 	SourceKind       string
@@ -40,11 +42,11 @@ type ownedLinkRow struct {
 // A link of an owner (owned, Get, RecordView, and the read after each write).
 func ownedLink(q db.Query, p ownedLinkParams) (ownedLinkRow, error) {
 	var r ownedLinkRow
-	err := q.Row(ownedLinkSQL, p.ShareID, p.OwnerID).Scan(&r.ShareID, &r.OwnerID, &r.Title, &r.Description, &r.SourceKind, &r.SourceRef, &r.AssetIDs, &r.AssetCount, &r.AllowDownload, &r.IncludeOriginals, &r.Status, &r.ExpiresAt, &r.CreatedAt, &r.UpdatedAt, &r.RevokedAt, &r.LastViewedAt, &r.ViewCount)
+	err := q.Row(ownedLinkSQL, p.ShareID, p.OwnerID).Scan(&r.ShareID, &r.OwnerID, &r.TokenSeed, &r.PasswordHash, &r.Title, &r.Description, &r.SourceKind, &r.SourceRef, &r.AssetIDs, &r.AssetCount, &r.AllowDownload, &r.IncludeOriginals, &r.Status, &r.ExpiresAt, &r.CreatedAt, &r.UpdatedAt, &r.RevokedAt, &r.LastViewedAt, &r.ViewCount)
 	return r, err
 }
 
-const tokenLinkSQL = `SELECT share_id, owner_id, title, description, source_kind, source_ref, asset_ids, asset_count,
+const tokenLinkSQL = `SELECT share_id, owner_id, token_seed, password_hash, title, description, source_kind, source_ref, asset_ids, asset_count,
 	allow_download, include_originals, status, expires_at, created_at, updated_at, revoked_at, last_viewed_at, view_count
 	FROM share_links WHERE token_hash = ?1`
 
@@ -55,6 +57,8 @@ type tokenLinkParams struct {
 type tokenLinkRow struct {
 	ShareID          string
 	OwnerID          int64
+	TokenSeed        []byte
+	PasswordHash     *string
 	Title            string
 	Description      *string
 	SourceKind       string
@@ -77,11 +81,31 @@ type tokenLinkRow struct {
 // The link of a token's hash (byToken), whatever its owner.
 func tokenLink(q db.Query, p tokenLinkParams) (tokenLinkRow, error) {
 	var r tokenLinkRow
-	err := q.Row(tokenLinkSQL, p.TokenHash).Scan(&r.ShareID, &r.OwnerID, &r.Title, &r.Description, &r.SourceKind, &r.SourceRef, &r.AssetIDs, &r.AssetCount, &r.AllowDownload, &r.IncludeOriginals, &r.Status, &r.ExpiresAt, &r.CreatedAt, &r.UpdatedAt, &r.RevokedAt, &r.LastViewedAt, &r.ViewCount)
+	err := q.Row(tokenLinkSQL, p.TokenHash).Scan(&r.ShareID, &r.OwnerID, &r.TokenSeed, &r.PasswordHash, &r.Title, &r.Description, &r.SourceKind, &r.SourceRef, &r.AssetIDs, &r.AssetCount, &r.AllowDownload, &r.IncludeOriginals, &r.Status, &r.ExpiresAt, &r.CreatedAt, &r.UpdatedAt, &r.RevokedAt, &r.LastViewedAt, &r.ViewCount)
 	return r, err
 }
 
-const listLinksSQL = `SELECT share_id, owner_id, title, description, source_kind, source_ref, asset_ids, asset_count,
+const sharerSQL = `SELECT CASE WHEN lower(display_name) = lower(username) THEN '' ELSE display_name END AS name FROM users WHERE user_id = ?1`
+
+type sharerParams struct {
+	UserID int64
+}
+
+type sharerRow struct {
+	Name string
+}
+
+// sharer runs Sharer of queries.sql.
+//
+// The display name of a link's owner (Resolve), ” when they set none: a new
+// account's is its username, which is half of what signs its owner in.
+func sharer(q db.Query, p sharerParams) (sharerRow, error) {
+	var r sharerRow
+	err := q.Row(sharerSQL, p.UserID).Scan(&r.Name)
+	return r, err
+}
+
+const listLinksSQL = `SELECT share_id, owner_id, token_seed, password_hash, title, description, source_kind, source_ref, asset_ids, asset_count,
 	allow_download, include_originals, status, expires_at, created_at, updated_at, revoked_at, last_viewed_at, view_count
 	FROM share_links WHERE owner_id = ?1 ORDER BY created_at DESC, share_id`
 
@@ -92,6 +116,8 @@ type listLinksParams struct {
 type listLinksRow struct {
 	ShareID          string
 	OwnerID          int64
+	TokenSeed        []byte
+	PasswordHash     *string
 	Title            string
 	Description      *string
 	SourceKind       string
@@ -118,7 +144,7 @@ func listLinks(q db.Query, p listLinksParams) ([]listLinksRow, error) {
 	var out []listLinksRow
 	for rows.Next() {
 		var r listLinksRow
-		if err := rows.Scan(&r.ShareID, &r.OwnerID, &r.Title, &r.Description, &r.SourceKind, &r.SourceRef, &r.AssetIDs, &r.AssetCount, &r.AllowDownload, &r.IncludeOriginals, &r.Status, &r.ExpiresAt, &r.CreatedAt, &r.UpdatedAt, &r.RevokedAt, &r.LastViewedAt, &r.ViewCount); err != nil {
+		if err := rows.Scan(&r.ShareID, &r.OwnerID, &r.TokenSeed, &r.PasswordHash, &r.Title, &r.Description, &r.SourceKind, &r.SourceRef, &r.AssetIDs, &r.AssetCount, &r.AllowDownload, &r.IncludeOriginals, &r.Status, &r.ExpiresAt, &r.CreatedAt, &r.UpdatedAt, &r.RevokedAt, &r.LastViewedAt, &r.ViewCount); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -129,14 +155,16 @@ func listLinks(q db.Query, p listLinksParams) ([]listLinksRow, error) {
 	return out, nil
 }
 
-const createLinkSQL = `INSERT INTO share_links (share_id, owner_id, token_hash, title, description, source_kind, source_ref,
+const createLinkSQL = `INSERT INTO share_links (share_id, owner_id, token_hash, token_seed, password_hash, title, description, source_kind, source_ref,
 		asset_ids, asset_count, allow_download, include_originals, status, expires_at, created_at, updated_at)
-	VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'active', ?12, ?13, ?13)`
+	VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'active', ?14, ?15, ?15)`
 
 type createLinkParams struct {
 	ShareID          string
 	OwnerID          int64
 	TokenHash        []byte
+	TokenSeed        []byte
+	PasswordHash     *string
 	Title            string
 	Description      *string
 	SourceKind       string
@@ -153,7 +181,7 @@ type createLinkParams struct {
 //
 // A new active link (Create); created_at and updated_at are the same instant.
 func createLink(tx db.Tx, p createLinkParams) error {
-	_, err := tx.Exec(createLinkSQL, p.ShareID, p.OwnerID, p.TokenHash, p.Title, p.Description, p.SourceKind, p.SourceRef, p.AssetIDs, p.AssetCount, p.AllowDownload, p.IncludeOriginals, p.ExpiresAt, p.CreatedAt)
+	_, err := tx.Exec(createLinkSQL, p.ShareID, p.OwnerID, p.TokenHash, p.TokenSeed, p.PasswordHash, p.Title, p.Description, p.SourceKind, p.SourceRef, p.AssetIDs, p.AssetCount, p.AllowDownload, p.IncludeOriginals, p.ExpiresAt, p.CreatedAt)
 	return err
 }
 

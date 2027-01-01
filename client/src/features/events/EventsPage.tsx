@@ -1,23 +1,25 @@
 // web/'s Events index (first slice): Events by date, each opening its page,
 // the next page loading as the end nears, with Visible / All and Rebuild
-// Events when there are none. Not yet here: the contact-sheet covers.
+// Events when there are none. An Event's cover is its contact sheet, over its
+// dates and the places it was photographed at.
 import { signal, untracked } from "nsh";
 import { t } from "nsh/i18n";
 import { Button } from "lumilio-ui";
 import { PageHeader, TablePage } from "../../components/page";
 import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../components/collection";
 import { SegmentedControl } from "lumilio-ui/controls";
-import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
 import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
 import { listEvents, rebuildEvents } from "./api";
-import { eventTitle, type EventSummary } from "./model";
+import { ContactSheet } from "./ContactSheet";
+import { eventPlaces, eventTitle, type EventSummary } from "./model";
 
 export function EventsPage(props: { navigate: (path: string) => void }) {
   const events = signal<EventSummary[] | null>(null);
   const cursor = signal<string | undefined>(undefined);
+  const total = signal<number | undefined>(undefined);
   const failure = signal("");
   const showAll = signal(false);
   const rebuilding = signal(false);
@@ -33,6 +35,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
       if (mine !== generation) return;
       events.set(more ? [...(events() ?? []), ...page.events] : page.events);
       cursor.set(page.nextCursor);
+      total.set(page.total);
       failure.set("");
       moreFailed.set(false);
     } catch (error) {
@@ -63,6 +66,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
       header={
         <PageHeader
           title={t("events.title")}
+          count={status() === "ready" ? total() : undefined}
           actions={
             <SegmentedControl
               size="sm"
@@ -109,9 +113,9 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
             <CoverTile
               aspect="4/3"
               onPress={() => props.navigate(`/collections/events/${event().event_id}`)}
-              cover={event().cover_asset_id ? assetUrls.thumbnail(event().cover_asset_id!, "medium") : null}
+              cover={() => <ContactSheet frames={event().frame_asset_ids ?? []} />}
               title={eventTitle(event(), effectiveLanguage(), undated())}
-              caption={event().is_hidden ? t("events.hiddenBadge") : undefined}
+              caption={event().is_hidden ? t("events.hiddenBadge") : eventPlaces(event()) || undefined}
               countLabel={tn("events.assetCount", event().displayable_count ?? event().media_count ?? 0)}
             />
           )}

@@ -36,6 +36,7 @@ type Reads interface {
 	Authorize(rd *catalog.Reader, dl wait.Deadline, who trash.Caller, ids []id.ID) (ops.Selected, error)
 	Availability(rd *catalog.Reader, dl wait.Deadline, who trash.Caller, aid id.ID) (ops.Availability, error)
 	Held(rd *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository id.ID) ([]id.ID, error)
+	RetentionDays() int
 }
 
 // Writes is what the Write routes ask of the unit.
@@ -317,10 +318,12 @@ type AssetRestoredPathDTO struct {
 
 // AssetTrashHoldsDTO lists the Assets whose trashed files are held out of
 // automatic expiry because the Trash inherited them from a Repository that
-// was opened, copied, or restored into this catalog.
+// was opened, copied, or restored into this catalog. RetentionDays is how long
+// the other trashed files are kept before they are deleted permanently.
 type AssetTrashHoldsDTO struct {
-	AssetIDs httpapi.List[string] `json:"asset_ids"`
-	Count    int                  `json:"count" example:"3"`
+	AssetIDs      httpapi.List[string] `json:"asset_ids"`
+	Count         int                  `json:"count" example:"3"`
+	RetentionDays int                  `json:"retention_days" example:"30"`
 }
 
 // AssetRetentionAcceptedDTO reports how many held trashed files now follow
@@ -570,7 +573,7 @@ func trashHolds(reads Reads, c *httpapi.Call, in *TrashHoldsInput) (*AssetTrashH
 	if err != nil {
 		return nil, fail(err)
 	}
-	out := AssetTrashHoldsDTO{AssetIDs: make(httpapi.List[string], 0, len(held)), Count: len(held)}
+	out := AssetTrashHoldsDTO{AssetIDs: make(httpapi.List[string], 0, len(held)), Count: len(held), RetentionDays: reads.RetentionDays()}
 	for _, a := range held {
 		out.AssetIDs = append(out.AssetIDs, a.String())
 	}

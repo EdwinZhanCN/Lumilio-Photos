@@ -71,9 +71,6 @@ _version: 2
 "settings.account.displayNameHint":
   en: "Display names support multiple languages and stay under 64 characters."
   zh: "显示名称支持多种语言，且不超过 64 个字符。"
-"settings.account.invalidProfileResponse":
-  en: "Profile saved, but the server returned an invalid user payload."
-  zh: "个人资料已保存，但服务器返回了无效的用户数据。"
 "settings.account.manage":
   en: "Manage"
   zh: "管理"
@@ -188,9 +185,6 @@ _version: 2
 "settings.account.passkeys.added":
   en: "Passkey added successfully."
   zh: "通行密钥已添加。"
-"settings.account.passkeys.invalidID":
-  en: "Invalid passkey ID."
-  zh: "通行密钥 ID 无效。"
 "settings.account.passkeys.removeFailed":
   en: "Failed to remove passkey."
   zh: "移除通行密钥失败。"
@@ -572,6 +566,9 @@ _version: 2
 "settings.nav.cloudImport":
   en: "Cloud import"
   zh: "云导入"
+"settings.nav.desktop":
+  en: "Desktop app"
+  zh: "本机应用"
 "settings.nav.media":
   en: "Media"
   zh: "媒体"
@@ -857,12 +854,6 @@ _version: 2
 "settings.serverSettings.tailscale.title":
   en: "Remote access"
   zh: "远程访问"
-"settings.serverSettings.workingRepositoryHint":
-  en: "The default Repository for browsing, the map, statistics, upload and indexing."
-  zh: "浏览、地图、统计、上传和索引默认使用的资源库。"
-"settings.serverSettings.workingRepositoryUnavailable":
-  en: "Repository options are temporarily unavailable."
-  zh: "资源库选项暂时不可用。"
 "settings.users.active":
   en: "Active"
   zh: "活跃"
@@ -872,12 +863,6 @@ _version: 2
 "settings.users.adminOnly":
   en: "Only administrators can manage users."
   zh: "只有管理员可以管理用户。"
-"settings.users.changeAvatar":
-  en: "Change photo"
-  zh: "更换照片"
-"settings.users.chooseAvatar":
-  en: "Choose photo"
-  zh: "选择照片"
 "settings.users.createdAt":
   en: "Created"
   zh: "创建时间"
@@ -923,9 +908,6 @@ _version: 2
 "settings.users.registration.title":
   en: "Registration"
   zh: "注册"
-"settings.users.removeAvatar":
-  en: "Remove photo"
-  zh: "移除照片"
 "settings.users.resetAccess":
   en: "Reset access"
   zh: "重置访问权限"
@@ -947,15 +929,9 @@ _version: 2
 "settings.users.resetAccessPanelTitle":
   en: "Temporary password"
   zh: "临时密码"
-"settings.users.resetAccessScope":
-  en: "Use this when an account owner has lost access to every sign-in factor."
-  zh: "当账户所有者失去所有登录因子的访问权限时使用。"
 "settings.users.resetAccessTitle":
   en: "Reset access"
   zh: "重置访问权限"
-"settings.users.resetAccessUnavailable":
-  en: "This action is unavailable for your own account."
-  zh: "你不能对自己的账户执行此操作。"
 "settings.users.role":
   en: "Role"
   zh: "角色"

@@ -95,6 +95,12 @@ impl Files {
         find(urls.into_iter().map(path).collect::<Result<_, _>>()?).await
     }
 
+    /// The files at `paths`, as the system opens the app with them, and in the
+    /// folders among them.
+    pub async fn open(paths: Vec<String>) -> Result<Vec<LocalFile>, String> {
+        find(paths.into_iter().map(PathBuf::from).collect()).await
+    }
+
     /// Hashes the file at `path`.
     pub async fn hash(path: String) -> Result<FileHash, String> {
         let file_upload::Hashed { hash, version } = blocking(move || file_upload::hash(Path::new(&path))).await.map_err(text)?.map_err(text)?;
@@ -126,8 +132,7 @@ impl Files {
 }
 
 /// Waits for `work`, a transfer on a thread of its own, and tells `progress`
-/// how far it is. None once it is `aborted` and need not be waited for:
-/// connecting cannot be interrupted.
+/// how far it is. None once it is `aborted` and need not be waited for.
 async fn follow<T, E: std::fmt::Display>(
     work: impl Future<Output = Result<T, E>>,
     done: impl Fn() -> (u64, u64),

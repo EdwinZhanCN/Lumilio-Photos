@@ -1,7 +1,8 @@
+// What happens to what is in the Trash: how long it can be restored, then
 // web/'s TrashHoldNotice: trashed files inherited from a Repository opened,
 // copied or restored here are held out of automatic deletion until the person
 // decides; with a Repository in scope, all of them at once.
-import { signal, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button } from "lumilio-ui";
 import { ConfirmDialog } from "lumilio-ui/overlays";
@@ -12,14 +13,22 @@ import { toast } from "../../lib/toast";
 
 export function TrashHoldNotice(props: { repositoryId?: string; version: number }) {
   const count = signal(0);
+  /** Null until the Server says how many; the sentence then names no number. */
+  const days = signal<number | null>(null);
   const confirming = signal(false);
   const load = () =>
     void api
-      .GET("/api/v1/assets/trash-holds", { params: { query: props.repositoryId ? { repository_id: props.repositoryId } : {} } } as never)
+      .GET("/api/v1/assets/trash-holds", { params: { query: props.repositoryId ? { repository_id: props.repositoryId } : {} } })
       // Unknown holds show no notice.
       .then(
-        ({ data }) => count.set((data as { count?: number } | undefined)?.count ?? 0),
-        () => count.set(0),
+        ({ data }) => {
+          count.set(data?.count ?? 0);
+          days.set(data?.retention_days ?? null);
+        },
+        () => {
+          count.set(0);
+          days.set(null);
+        },
       );
   load();
   async function acceptAll() {
@@ -35,6 +44,7 @@ export function TrashHoldNotice(props: { repositoryId?: string; version: number 
   }
   return (
     <>
+      <Text class="text-sm text-fg-muted">{days() ? tn("assets.lifecycle.trashRetentionDays", days()!) : t("assets.lifecycle.trashRetention")}</Text>
       {count() > 0 ? (
         <View>
           <Alert

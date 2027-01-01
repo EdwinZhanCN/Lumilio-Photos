@@ -13,7 +13,7 @@ import { tn } from "../lib/i18n";
 import { region } from "../lib/preferences";
 
 /** A photograph on the map, in WGS-84 (as the Server stores it). */
-export type MapPhoto = { id: string; lat: number; lng: number; title: string; thumb: string };
+export type MapPhoto = { id: string; lat: number; lng: number; title: string; thumb: string; /** The name of where it was taken, once the Server knows it. */ place?: string };
 /** Where the map looks: its box, centre and zoom, in WGS-84. */
 export type MapViewport = { west: number; south: number; east: number; north: number; lat: number; lng: number; zoom: number };
 /** A picked marker (web/'s MapSelection): its photographs' box and the marker's position. */

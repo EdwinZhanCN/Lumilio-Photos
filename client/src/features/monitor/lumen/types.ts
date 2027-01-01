@@ -9,12 +9,12 @@ export interface LumenCoverage {
   total: number;
 }
 
-/** A Lumi node as the runtime reports it, with the rate the Server does not report yet. */
+/** A Lumi node as the runtime reports it. */
 export interface LumenNodeFact {
   id: string;
   verdict: "unavailable" | "connecting" | "pending" | "incompatible" | "active";
   capabilities: readonly LumenCapability[];
-  /** Assets finished per minute; `null` while the Server reports no rate. */
+  /** Assets finished per minute; `null` when several nodes could have done the work. */
   ratePerMinute: number | null;
   errorCode: string | null;
 }

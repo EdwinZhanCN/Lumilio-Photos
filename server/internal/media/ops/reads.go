@@ -1,6 +1,7 @@
-// Package ops is the operations of the media unit: the five routes that serve
-// an Asset's bytes (the original, a thumbnail, the web representation of a
-// video or an audio, the export of a photo and the archive of originals) and
+// Package ops is the operations of the media unit: the routes that serve
+// Assets' bytes (the original, a thumbnail, a sheet of small ones, the web
+// representation of a video or an audio, the export of a photo and the archive
+// of originals) and
 // nothing else. The unit changes neither the catalog nor a Repository (INV-35,
 // INV-77): it has Reads only, and every file is opened through the request's
 // repofs.Reads. The decisions are internal/media's; the statements are
@@ -154,20 +155,23 @@ func (s *Reads) access(r *catalog.Reader, dl wait.Deadline, req Request, aid id.
 	if err != nil {
 		return owner.Scope{}, err
 	}
-	adm, err := media.Admit(req.Caller, req.Token)
+	subject, err := s.subject(r, dl, req)
 	if err != nil {
 		return owner.Scope{}, err
-	}
-	subject := adm.Subject
-	if !adm.Session {
-		if subject, err = s.tokenSubject(r, dl, adm.Token); err != nil {
-			return owner.Scope{}, err
-		}
 	}
 	if err := media.Permit(assetOwner, subject); err != nil {
 		return owner.Scope{}, err
 	}
 	return owner.Of(assetOwner), nil
+}
+
+// subject is who the session or the media token of the request names.
+func (s *Reads) subject(r *catalog.Reader, dl wait.Deadline, req Request) (media.Subject, error) {
+	adm, err := media.Admit(req.Caller, req.Token)
+	if err != nil || adm.Session {
+		return adm.Subject, err
+	}
+	return s.tokenSubject(r, dl, adm.Token)
 }
 
 func (s *Reads) tokenSubject(r *catalog.Reader, dl wait.Deadline, token string) (media.Subject, error) {

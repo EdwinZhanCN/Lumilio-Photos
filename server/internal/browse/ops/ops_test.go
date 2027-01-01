@@ -157,7 +157,7 @@ func (f *fake) DailyActivity(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope,
 	return nil, f.err
 }
 
-func (f *fake) AvailableYears(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, repository *string) ([]int, error) {
+func (f *fake) AvailableYears(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error) {
 	f.rec("years", sc)
 	return nil, f.err
 }

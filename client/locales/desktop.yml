@@ -1,4 +1,178 @@
 _version: 2
+"desktop.lumi.check.diskFull":
+  en: "There is not enough free disk space for the models."
+  zh: "磁盘空间不足，无法下载模型。"
+"desktop.lumi.check.firewall":
+  en: "The system may ask whether lumid may accept connections. Allow it, or a Server on another computer cannot find Lumi."
+  zh: "系统可能询问是否允许 lumid 接收连接。请允许，否则其他电脑上的服务器无法找到 Lumi。"
+"desktop.lumi.check.memoryHigh":
+  en: "This needs more than 60% of this computer's memory and may slow down other apps."
+  zh: "所需内存超过这台电脑的 60%，可能影响其他应用。"
+"desktop.lumi.check.unsafeCache":
+  en: "Models cannot be kept directly in a system folder or your home folder. Choose another folder."
+  zh: "不能把模型直接放在系统文件夹或个人文件夹中，请选择其他文件夹。"
+"desktop.lumi.description":
+  en: "Understands your photos on this computer. It keeps running after you quit this app."
+  zh: "在这台电脑上理解你的照片。退出本应用后仍会运行。"
+"desktop.lumi.install.action":
+  en: "Install"
+  zh: "安装"
+"desktop.lumi.install.description":
+  en: "Its installer puts it in your home folder (.lumi) and adds the lumi command. Models come after."
+  zh: "安装程序会装到个人文件夹的 .lumi，并加入 lumi 命令。模型随后下载。"
+"desktop.lumi.install.missing":
+  en: "Lumi is not installed"
+  zh: "尚未安装 Lumi"
+"desktop.lumi.install.running":
+  en: "Installing Lumi\u2026"
+  zh: "正在安装 Lumi…"
+"desktop.lumi.install.title":
+  en: "Install Lumi on this computer?"
+  zh: "在这台电脑上安装 Lumi？"
+"desktop.lumi.log.empty":
+  en: "The log is empty."
+  zh: "日志为空。"
+"desktop.lumi.log.row":
+  en: "Lumi log"
+  zh: "Lumi 日志"
+"desktop.lumi.log.show":
+  en: "Show"
+  zh: "显示"
+"desktop.lumi.model.downloading":
+  en: "Downloading"
+  zh: "正在下载"
+"desktop.lumi.model.downloadingOf":
+  en: "Downloading %{done} of %{total}"
+  zh: "正在下载 %{done} / %{total}"
+"desktop.lumi.model.failed":
+  en: "Failed"
+  zh: "失败"
+"desktop.lumi.model.loading":
+  en: "Loading"
+  zh: "正在载入"
+"desktop.lumi.model.ready":
+  en: "Ready"
+  zh: "就绪"
+"desktop.lumi.model.waiting":
+  en: "Waiting"
+  zh: "等待中"
+"desktop.lumi.plan.download":
+  en: "Download: %{size}"
+  zh: "下载：%{size}"
+"desktop.lumi.plan.memory":
+  en: "Memory while Lumi runs: about %{size}"
+  zh: "运行时内存：约 %{size}"
+"desktop.lumi.plan.noDownload":
+  en: "Download: nothing"
+  zh: "下载：无"
+"desktop.lumi.plan.reindex":
+  en: "Photos will analyze every photo again."
+  zh: "流明集会重新分析所有照片。"
+"desktop.lumi.plan.title":
+  en: "What this changes"
+  zh: "本次更改"
+"desktop.lumi.plan.unchanged":
+  en: "Nothing changes"
+  zh: "没有更改"
+"desktop.lumi.refused":
+  en: "Lumi could not do that"
+  zh: "Lumi 未能完成操作"
+"desktop.lumi.setup.applyAndStart":
+  en: "Save and Start"
+  zh: "保存并启动"
+"desktop.lumi.setup.cache":
+  en: "Model folder"
+  zh: "模型文件夹"
+"desktop.lumi.setup.cacheDefault":
+  en: "Lumi's own folder"
+  zh: "Lumi 默认文件夹"
+"desktop.lumi.setup.cacheDialog":
+  en: "Choose the folder for Lumi's models"
+  zh: "选择存放 Lumi 模型的文件夹"
+"desktop.lumi.setup.change":
+  en: "Change\u2026"
+  zh: "更改…"
+"desktop.lumi.setup.choose":
+  en: "Choose\u2026"
+  zh: "选择…"
+"desktop.lumi.setup.description":
+  en: "More features need more memory and a larger download. You see how much before anything changes."
+  zh: "启用的功能越多，占用的内存和下载量越大。更改前会先显示具体数值。"
+"desktop.lumi.setup.missing":
+  en: "Choose what Lumi does to start it."
+  zh: "选择要启用的功能后即可启动。"
+"desktop.lumi.setup.model":
+  en: "Semantic analysis model"
+  zh: "语义分析模型"
+"desktop.lumi.setup.modelBase":
+  en: "Base: fast, little memory"
+  zh: "基础：速度快，内存占用小"
+"desktop.lumi.setup.modelLarge":
+  en: "Large: more accurate, slower"
+  zh: "大型：更准确，速度较慢"
+"desktop.lumi.setup.next":
+  en: "Continue"
+  zh: "继续"
+"desktop.lumi.setup.row":
+  en: "What Lumi does"
+  zh: "启用的功能"
+"desktop.lumi.setup.runtime":
+  en: "Run models on"
+  zh: "模型运行方式"
+"desktop.lumi.setup.runtimeAuto":
+  en: "Best for this computer"
+  zh: "自动选择"
+"desktop.lumi.setup.source":
+  en: "Download models from"
+  zh: "模型下载来源"
+"desktop.lumi.setup.sourceChina":
+  en: "Hugging Face mirror in China"
+  zh: "Hugging Face 中国镜像"
+"desktop.lumi.setup.title":
+  en: "Set up Lumi"
+  zh: "设置 Lumi"
+"desktop.lumi.start":
+  en: "Start"
+  zh: "启动"
+"desktop.lumi.state.failed":
+  en: "Something does not work"
+  zh: "出现问题"
+"desktop.lumi.state.ready":
+  en: "Running"
+  zh: "运行中"
+"desktop.lumi.state.silent":
+  en: "Running, but does not answer"
+  zh: "正在运行，但没有响应"
+"desktop.lumi.state.starting":
+  en: "Getting ready"
+  zh: "正在准备"
+"desktop.lumi.state.stopped":
+  en: "Not running"
+  zh: "未运行"
+"desktop.lumi.state.stopping":
+  en: "Stopping"
+  zh: "正在停止"
+"desktop.lumi.stop":
+  en: "Stop"
+  zh: "停止"
+"desktop.lumi.title":
+  en: "Lumi on this computer"
+  zh: "这台电脑上的 Lumi"
+"desktop.lumi.update.action":
+  en: "Update"
+  zh: "更新"
+"desktop.lumi.update.done":
+  en: "Lumi is up to date"
+  zh: "Lumi 已是最新版本"
+"desktop.lumi.update.hint":
+  en: "Update Lumi when Photos reports that its protocol version is incompatible."
+  zh: "流明集提示协议版本不兼容时，请更新 Lumi。"
+"desktop.lumi.update.row":
+  en: "Lumi updates"
+  zh: "Lumi 更新"
+"desktop.lumi.visualCMissing":
+  en: "Lumi needs the Microsoft Visual C++ Redistributable. Install it from aka.ms/vs/17/release/vc_redist.x64.exe, then try again."
+  zh: "Lumi 需要 Visual C++ 运行库，请先安装：aka.ms/vs/17/release/vc_redist.x64.exe"
 "desktop.menu.file":
   en: "File"
   zh: "文件"
@@ -17,9 +191,138 @@ _version: 2
 "desktop.menu.upload":
   en: "Upload…"
   zh: "上传…"
+"desktop.opened.description":
+  en: "An app's icon passes on 64 files at a time. Drop more files, or a folder, into the window instead."
+  zh: "从图标一次最多能打开 64 个文件。更多文件或文件夹，请直接拖进窗口。"
+"desktop.opened.title":
+  en: "Some files may be missing"
+  zh: "可能有文件没收到"
+"desktop.quit.confirm":
+  en: "Quit"
+  zh: "退出"
+"desktop.quit.description":
+  en: "What hasn't been uploaded or downloaded yet won't go on by itself the next time you open the app."
+  zh: "尚未上传或下载完的文件，下次打开应用时不会自动继续。"
+"desktop.quit.title":
+  en: "Quit before the transfer ends?"
+  zh: "传输尚未结束，仍要退出吗？"
+"desktop.settings.location.description":
+  en: "Holds your Primary Repository. To move it, move the whole folder first, then choose it here."
+  zh: "存放主资源库的文件夹。如需搬动，请先移动整个文件夹，再在这里选择它。"
+"desktop.settings.location.dialog":
+  en: "Choose the Default Storage Location"
+  zh: "选择默认存储位置"
+"desktop.settings.location.folder":
+  en: "Folder"
+  zh: "文件夹"
+"desktop.settings.location.title":
+  en: "Default Storage Location"
+  zh: "默认存储位置"
+"desktop.settings.location.use":
+  en: "Use This Folder"
+  zh: "使用此文件夹"
+"desktop.settings.login.approve":
+  en: "Allow Lumilio Photos in the login items of your system settings."
+  zh: "请在系统设置的登录项中允许流明集。"
+"desktop.settings.login.hint":
+  en: "Opens the app when you log in to this computer. A Server on this computer starts with it."
+  zh: "登录这台电脑时打开应用，本机上的服务器也会随之启动。"
+"desktop.settings.login.label":
+  en: "Open at login"
+  zh: "登录时打开"
+"desktop.settings.login.title":
+  en: "Startup"
+  zh: "启动"
+"desktop.settings.lumi.description":
+  en: "The address of a Lumi node on your network. One on this computer is found without it."
+  zh: "你网络中某个 Lumi 节点的地址。这台电脑上的 Lumi 会自动找到，无需填写。"
+"desktop.settings.lumi.invalid":
+  en: "Enter an address such as 192.168.1.20:50051."
+  zh: "请输入类似 192.168.1.20:50051 的地址。"
+"desktop.settings.lumi.label":
+  en: "Lumi address"
+  zh: "Lumi 地址"
+"desktop.settings.lumi.title":
+  en: "Another Lumi node"
+  zh: "其他 Lumi 节点"
+"desktop.settings.network.description":
+  en: "Use this Server from phones and other computers on the same network."
+  zh: "让同一网络中的手机和其他电脑使用这台服务器。"
+"desktop.settings.network.hint":
+  en: "Everyone still signs in. The connection isn't encrypted, so share only on a network you trust."
+  zh: "所有人仍需登录。连接未加密，请只在你信任的网络中共享。"
+"desktop.settings.network.offline":
+  en: "This computer isn't on a local network now."
+  zh: "这台电脑现在没有连接局域网。"
+"desktop.settings.network.open":
+  en: "Scan the code, or open the address in a browser. The code holds only the address."
+  zh: "扫描二维码，或在浏览器中打开此地址。二维码只包含地址。"
+"desktop.settings.network.qr":
+  en: "QR code of the address"
+  zh: "地址的二维码"
+"desktop.settings.network.share":
+  en: "Share on the local network"
+  zh: "在局域网中共享"
+"desktop.settings.network.title":
+  en: "Local network"
+  zh: "局域网"
+"desktop.settings.refused":
+  en: "The Server didn't start with this, so it runs as before"
+  zh: "服务器无法以此设置启动，已恢复原样"
+"desktop.settings.server.another":
+  en: "Another Server"
+  zh: "其他服务器"
+"desktop.settings.server.local":
+  en: "The app runs the Server on this computer."
+  zh: "应用在这台电脑上运行服务器。"
+"desktop.settings.server.remote":
+  en: "The app uses a Server that runs elsewhere."
+  zh: "应用使用在别处运行的服务器。"
+"desktop.settings.server.title":
+  en: "Server"
+  zh: "服务器"
+"desktop.settings.status.description":
+  en: "Each change above restarts the Server, which takes a few seconds."
+  zh: "以上每项更改都会重启服务器，需要几秒钟。"
+"desktop.settings.status.logs":
+  en: "Server logs"
+  zh: "服务器日志"
+"desktop.settings.status.restart":
+  en: "Restart"
+  zh: "重启"
+"desktop.settings.status.running":
+  en: "The Server is running"
+  zh: "服务器正在运行"
+"desktop.settings.status.stopped":
+  en: "The Server is not running"
+  zh: "服务器未运行"
+"desktop.settings.status.title":
+  en: "Status"
+  zh: "状态"
+"desktop.settings.transferring":
+  en: "An upload or download hasn't ended. Let it finish or stop it before you change the Server."
+  zh: "有上传或下载尚未结束。请等它完成或停止它，再更改服务器设置。"
+"desktop.stillShared.body":
+  en: "It stays in the tray for the other devices that use it. Quit it from there."
+  zh: "它会留在系统托盘中，供其他设备继续使用。可从托盘退出。"
+"desktop.stillShared.title":
+  en: "Lumilio Photos is still shared"
+  zh: "流明集仍在共享"
+"desktop.tray.browser":
+  en: "Open in Browser"
+  zh: "在浏览器中打开"
+"desktop.tray.noNetwork":
+  en: "Shared, but not on a network now"
+  zh: "已共享，但当前没有连接网络"
 "desktop.tray.open":
   en: "Open Lumilio Photos"
   zh: "打开流明集"
 "desktop.tray.quit":
   en: "Quit"
   zh: "退出"
+"desktop.tray.shared":
+  en: "Shared at %{address}"
+  zh: "共享地址：%{address}"
+"desktop.tray.stopSharing":
+  en: "Stop Sharing"
+  zh: "停止共享"

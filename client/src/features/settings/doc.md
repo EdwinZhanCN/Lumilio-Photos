@@ -2,13 +2,17 @@
 # Settings
 
 Settings owns the Settings sections: Account, Appearance, Storage (from
-Repositories), Processing (from Monitor), AI, Cloud import, Users, Server and
-About.
+Repositories), Processing (from Monitor), AI, Cloud import, Users, Server,
+Desktop app and About.
 
 ## State
 
 Each section loads its facts and keeps a draft; Save sends the draft and
 reloads. Appearance and the health check interval are local preferences.
+[DesktopSection](./desktop/DesktopSection.tsx), which the desktop app alone loads, sets what
+[changeLocalServer](../connection) keeps for this computer's Server; each change
+applies at once. Its [LumiSection](./desktop/LumiSection.tsx) keeps nothing: what it shows and
+changes is Lumi's own on this computer.
 
 ## Flows
 
@@ -18,6 +22,7 @@ flowchart LR
   AISection --> toServerDraft
   ServerSection --> BackupSection
   ServerSection --> TailscaleSection
+  DesktopSection --> changeLocalServer
   CloudSection --> Providers["Cloud providers"]
   UsersSection --> Users["User directory"]
 ```

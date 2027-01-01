@@ -59,6 +59,11 @@ export function fileDropTarget(listener: (files: Promise<PickedFile[]> | null) =
   return { onFileDrop: ({ uris }) => listener(uris.length > 0 ? find(uris) : null) };
 }
 
+/** The files at `paths`, which the system opened a desktop app with. */
+export async function openedFiles(paths: string[]): Promise<PickedFile[]> {
+  return (await (await import("lumilio-files")).Files.open(paths)).map(picked);
+}
+
 /** Lets the host forget files the app no longer needs. */
 export async function releaseFiles(files: PickedFile[]): Promise<void> {
   if (web()) await host.call("files.release", { ids: files.map((file) => file.id) });

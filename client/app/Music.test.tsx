@@ -29,7 +29,9 @@ test("Play album queues the album; the dock moves on, survives navigation, and c
       [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
-      [`GET ${base}/api/v1/music/playlists*`]: { body: { items: [], total: 0 } },
+      [`GET ${base}/api/v1/music/playlists*`]: {
+        body: { items: [{ playlist_id: "p1", title: "Roadtrip", entry_count: 2, duration_seconds: 5025, updated_at: new Date(Date.now() - 2 * 3_600_000).toISOString() }], total: 1 },
+      },
       [`GET ${base}/api/v1/music/tracks*`]: { body: { items: [track(2, "Light chamber"), track(1, "Dark chamber")], total: 2 } },
       [`GET ${base}/api/v1/music/albums/al1`]: {
         body: { album_id: "al1", title: "Chambers", artists: [{ display_name: "khoidauminh" }], tracks: [track(2, "Light chamber"), track(1, "Dark chamber")] },
@@ -54,6 +56,9 @@ test("Play album queues the album; the dock moves on, survives navigation, and c
   });
   await app.press("label:Music");
   await app.waitFor("label:New playlist");
+  // How long a playlist lasts and when it last changed.
+  await app.waitFor("text:1:23:45");
+  await app.waitFor("text:2 hours ago");
   await app.press("role:tablist >> label:Tracks");
   await app.waitFor("text:Light chamber");
   await app.press("role:tablist >> label:Albums");

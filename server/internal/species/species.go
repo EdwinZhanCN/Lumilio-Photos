@@ -209,3 +209,23 @@ func PlanApply(inBioAlbum bool, predictions []Prediction) []Prediction {
 	}
 	return predictions
 }
+
+// DisplayName is what a label calls its species. A label is its taxonomy, kingdom
+// to species, and its common name, parted by "/", with "*" for what is not known:
+// the common name, else the scientific one, else the narrowest rank there is.
+func DisplayName(label string) string {
+	slots := make([]string, 8)
+	last := ""
+	for i, s := range strings.Split(label, "/") {
+		if s = strings.TrimSpace(s); i < len(slots) && s != "" && s != "*" {
+			slots[i], last = s, s
+		}
+	}
+	switch genus, name, common := slots[5], slots[6], slots[7]; {
+	case common != "":
+		return common
+	case genus != "" && name != "":
+		return genus + " " + name
+	}
+	return last
+}
