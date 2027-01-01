@@ -29,6 +29,8 @@
  *   openConnection --> connect
  *   ConnectionGate --> chooseServer
  *   chooseServer --> restart
+ *   useNearby --> watchNearbyServers
+ *   useNearby --> identify
  *   chooseDefaultLocation --> changeLocalServer
  *   changeLocalServer --> restartLocalServer
  * ```
@@ -41,7 +43,9 @@
  * the system asks them, and points the session at the Server with
  * {@link connect}. A system that refuses is a trouble to try again. The
  * session asks what answers again before each refresh. A typed address, read by
- * {@link originOf}, is asked the same before it is kept.
+ * {@link originOf}, is asked the same before it is kept. Beside the field are
+ * the Servers that announce themselves in the local network
+ * ({@link useNearby}), each only once it has answered that it is one.
  *
  * {@link changeLocalServer} restarts this computer's Server in place, so the
  * session goes on. A setting the Server does not start with is taken back, and
@@ -61,6 +65,8 @@ import type { openAuth } from "../../platform/auth";
 import type { restartLocalServer, startLocalServer } from "../../platform/desktop";
 import type { ConnectionGate } from "./ConnectionGate";
 import type { identify, judge } from "./identity";
+import type { useNearby } from "./nearby";
+import type { watchNearbyServers } from "../../platform/nearby";
 import type { changeable, changeLocalServer, chooseDefaultLocation } from "./local";
 import type { localSettings, startFailureReason } from "./localSettings";
 import type { asking, chooseServer, connection, openConnection, originOf, startElsewhere, trouble } from "./server";

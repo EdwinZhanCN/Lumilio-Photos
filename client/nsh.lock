@@ -28,6 +28,12 @@
       "module": "lumilio-files"
     },
     {
+      "name": "lumilio-mdns",
+      "version": "0.1.0",
+      "path": "ext/lumilio-mdns",
+      "module": "lumilio-mdns"
+    },
+    {
       "name": "lumilio-studio",
       "version": "0.1.0",
       "path": "ext/lumilio-studio",

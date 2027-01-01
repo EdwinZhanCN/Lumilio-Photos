@@ -2,7 +2,7 @@
 //! the app that started the server may ask it. The server answers it on
 //! loopback to whoever has the token it read from its standard input.
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use std::{fmt, net::Ipv4Addr, sync::Arc, time::Duration};
+use std::{collections::BTreeMap, fmt, net::Ipv4Addr, sync::Arc, time::Duration};
 use ureq::{
     Agent, Body,
     http::{Response, StatusCode, header},
@@ -54,6 +54,17 @@ pub struct FolderTasks {
     /// Changes whenever the tasks do.
     pub version: u64,
     pub tasks: Vec<FolderTask>,
+}
+
+/// A Lumi node this computer found with mDNS.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LumiNode {
+    /// What the node calls itself.
+    pub name: String,
+    /// `host:port`.
+    pub address: String,
+    /// What it says of itself.
+    pub txt: BTreeMap<String, String>,
 }
 
 #[derive(Debug)]
@@ -152,6 +163,26 @@ impl Host {
         read::<Outcome>(response).map(|outcome| outcome.status)
     }
 
+    /// Tells the server every Lumi node there is. Only of a server whose
+    /// [`Config::external_mdns`](crate::Config::external_mdns) is set.
+    pub fn lumi_nodes(&self, nodes: &[LumiNode]) -> Result<(), HostError> {
+        #[derive(Serialize)]
+        struct Nodes<'a> {
+            nodes: &'a [LumiNode],
+        }
+        let response = self
+            .agent
+            .put(format!("{}/lumi/nodes", self.base))
+            .header(header::AUTHORIZATION, self.bearer())
+            .header(header::CONTENT_TYPE, "application/json")
+            .config()
+            .timeout_global(Some(PATIENCE))
+            .build()
+            .send(&serde_json::to_string(&Nodes { nodes }).map_err(failed)?)
+            .map_err(failed)?;
+        if response.status().is_success() { Ok(()) } else { Err(HostError::Refused(response.status().as_u16())) }
+    }
+
     fn bearer(&self) -> String {
         format!("Bearer {}", self.token.0)
     }
@@ -229,6 +260,18 @@ mod tests {
         let (head, body) = asked.join().unwrap();
         assert!(head.starts_with("POST /internal/v1/storage/tasks/t-1/execute HTTP/1.1"), "{head}");
         assert_eq!(body, r#"{"nonce":"n-1","path":"/Volumes/a \"b\""}"#);
+    }
+
+    #[test]
+    fn every_lumi_node_goes_at_once() {
+        let (host, asked) = answering("204 No Content", "");
+        let node = LumiNode { name: "attic".into(), address: "192.168.1.9:50051".into(), txt: [("v".into(), "2".into())].into() };
+        host.lumi_nodes(&[node]).unwrap();
+        let (head, body) = asked.join().unwrap();
+        assert!(head.starts_with("PUT /internal/v1/lumi/nodes HTTP/1.1"), "{head}");
+        assert_eq!(body, r#"{"nodes":[{"name":"attic","address":"192.168.1.9:50051","txt":{"v":"2"}}]}"#);
+        let (host, _asked) = answering("404 Not Found", "{}");
+        assert!(matches!(host.lumi_nodes(&[]), Err(HostError::Refused(404))));
     }
 
     #[test]

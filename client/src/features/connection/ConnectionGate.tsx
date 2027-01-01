@@ -11,6 +11,7 @@ import { WindowStrip } from "../../components/page/WindowStrip";
 import { EntryShell } from "../auth/EntryShell";
 import { user } from "../auth/state";
 import { identify, type Mismatch } from "./identity";
+import { useNearby } from "./nearby";
 import { aboutLocation, startFailureReason } from "./localSettings";
 import { asking, chooseServer, choosing, chosen, connection, openConnection, originOf, startElsewhere, trouble, type Trouble } from "./server";
 
@@ -126,6 +127,7 @@ function AddressScreen(props: { onUse: (origin: string | null) => Promise<void>;
   const address = signal(chosen() ?? "");
   const error = signal("");
   const busy = signal(false);
+  const nearby = useNearby();
   const submit = async () => {
     if (busy()) return;
     const origin = originOf(address());
@@ -139,6 +141,24 @@ function AddressScreen(props: { onUse: (origin: string | null) => Promise<void>;
   };
   return (
     <EntryShell title={t("connection.address.title")} description={t("connection.address.description")}>
+      <If when={nearby().length > 0}>
+        <View class="gap-2" role="group" accessibilityLabel={t("connection.nearby.title")}>
+          <Text class="text-sm font-medium text-fg">{t("connection.nearby.title")}</Text>
+          <Each of={nearby()} key={(server) => server.origin}>
+            {(server) => (
+              <Button
+                fullWidth
+                disabled={busy()}
+                label={t("connection.nearby.server", { name: server().name, origin: server().origin })}
+                onPress={() => {
+                  address.set(server().origin);
+                  void submit();
+                }}
+              />
+            )}
+          </Each>
+        </View>
+      </If>
       <Field
         size="lg"
         label={t("connection.address.label")}
