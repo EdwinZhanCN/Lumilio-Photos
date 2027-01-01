@@ -255,8 +255,8 @@ _version: 2
   en: "Use this Server from phones and other computers on the same network."
   zh: "让同一网络中的手机和其他电脑使用这台服务器。"
 "desktop.settings.network.failed":
-  en: "Windows's firewall could not let others through: %{detail}"
-  zh: "无法让 Windows 防火墙放行：%{detail}"
+  en: "Windows's firewall could not let others through. Try again, or allow lumilio-server.exe in Windows's firewall settings. (%{detail})"
+  zh: "无法让 Windows 防火墙放行。请重试，或在 Windows 的防火墙设置中允许 lumilio-server.exe。（%{detail}）"
 "desktop.settings.network.hint":
   en: "Everyone still signs in. The connection isn't encrypted, so share only on a network you trust."
   zh: "所有人仍需登录。连接未加密，请只在你信任的网络中共享。"

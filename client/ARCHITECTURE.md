@@ -230,7 +230,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   installation: `LocalServer.allowLan` (`crates/server-process`) has Windows ask
   for an administrator once, and its rule lets private networks reach the
   packaged `lumilio-server.exe` alone. Without the permission the Server is not
-  shared.
+  shared. The rule stays when sharing ends and when the app is uninstalled,
+  where it lets nothing in: nobody listens.
 - **Lumi is the user's own program, not a part of the app.** Settings, Desktop
   app installs it with Lumi's installer into the user's home folder and then
   runs its `lumi` command (`crates/lumi`), as a terminal does: the same
