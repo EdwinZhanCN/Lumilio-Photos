@@ -32,39 +32,6 @@ _version: 2
 "studio.crop.reset":
   en: "Reset crop"
   zh: "重置裁剪"
-"studio.depth.failed":
-  en: "Depth estimation failed"
-  zh: "深度估计失败"
-"studio.depth.feather":
-  en: "Feather"
-  zh: "羽化"
-"studio.depth.generate":
-  en: "Estimate depth"
-  zh: "估计深度"
-"studio.depth.generating":
-  en: "Estimating…"
-  zh: "正在估计…"
-"studio.depth.hint":
-  en: "Estimate depth to let text sit inside the scene."
-  zh: "估计深度，让文字融入场景。"
-"studio.depth.readyHint":
-  en: "Lower a layer's Depth to tuck it behind nearer objects."
-  zh: "降低图层的深度值，使其隐藏在更近的物体后面。"
-"studio.depth.regenerate":
-  en: "Regenerate"
-  zh: "重新生成"
-"studio.depth.retry":
-  en: "Retry"
-  zh: "重试"
-"studio.depth.secureContextRequired":
-  en: "Depth estimation requires HTTPS or localhost."
-  zh: "深度估计需要使用 HTTPS 或 localhost。"
-"studio.depth.title":
-  en: "Scene depth"
-  zh: "场景深度"
-"studio.depth.webgpuUnavailable":
-  en: "Depth estimation requires a browser with WebGPU support."
-  zh: "深度估计需要支持 WebGPU 的浏览器。"
 "studio.develop.blacks":
   en: "Blacks"
   zh: "黑色"
@@ -164,9 +131,6 @@ _version: 2
 "studio.editor.renderFailed":
   en: "Render failed"
   zh: "渲染失败"
-"studio.editor.renderer":
-  en: "Renderer"
-  zh: "渲染器"
 "studio.editor.rendering":
   en: "Rendering preview…"
   zh: "正在渲染预览…"
@@ -404,9 +368,6 @@ _version: 2
 "studio.panel.toggle":
   en: "Panel"
   zh: "面板"
-"studio.pickPhoto":
-  en: "Choose an asset to edit."
-  zh: "选择一个要编辑的资源。"
 "studio.tab.crop":
   en: "Crop"
   zh: "裁剪"
@@ -455,9 +416,6 @@ _version: 2
 "studio.text.content":
   en: "Text"
   zh: "文字"
-"studio.text.depth":
-  en: "Depth"
-  zh: "深度"
 "studio.text.duplicate":
   en: "Duplicate"
   zh: "复制"

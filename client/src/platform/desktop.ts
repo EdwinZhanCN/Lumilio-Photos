@@ -1,8 +1,9 @@
 // The desktop app's own port: the server packaged with it, run as a child
-// process by ext/lumilio-desktop. That crate is linked on the desktops only,
+// process by ext/lumilio-desktop, and Lumi, which that crate installs and
+// controls but which runs by itself. That crate is linked on the desktops only,
 // so it loads behind `desktop`.
 import { platform } from "nsh";
-import type { FolderTask, LocalServerSettings, LocalServerState } from "lumilio-desktop";
+import type { FolderTask, LocalServerSettings, LocalServerState, LumiModel, LumiPlan, LumiSettings, LumiState } from "lumilio-desktop";
 import { Application, isAvailable } from "nsh/desktop";
 
 /** Whether this is the desktop app, which chooses its Server. */
@@ -141,3 +142,21 @@ async function leave(end: () => void) {
 export const quitApp = () => leave(() => Application.quit());
 /** Starts the app anew, as a browser reloads its page. */
 export const restartApp = () => leave(() => Application.restart());
+
+export type { LumiModel, LumiPlan, LumiSettings, LumiState };
+
+/** Controls Lumi on this computer, which speaks `language`: what `ext/lumilio-desktop` documents. */
+export async function lumiOnThisComputer(language: "en" | "zh") {
+  const { Lumi } = await import("lumilio-desktop");
+  const speaks = language === "zh" ? "zh-CN" : "en";
+  return {
+    state: () => Lumi.state(speaks),
+    install: () => Lumi.install(speaks),
+    plan: (settings: LumiSettings) => Lumi.plan(speaks, settings),
+    apply: (settings: LumiSettings, start: boolean) => Lumi.apply(speaks, settings, start),
+    start: () => Lumi.start(speaks),
+    stop: () => Lumi.stop(speaks),
+    update: () => Lumi.update(speaks),
+    logs: () => Lumi.logs(speaks),
+  };
+}

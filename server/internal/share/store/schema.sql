@@ -4,7 +4,9 @@
 -- share_links is the state of share-link. Only status is stored: a link whose
 -- status is 'active' and whose expires_at is not after now is expired, which
 -- nothing writes (derived, share.StateOf). The token itself is never stored,
--- only the hash of it.
+-- only the hash it is looked up by and the random seed it is derived from under a
+-- key outside the catalog (share/ops.Keys). password_hash is the bcrypt hash of
+-- the password a link asks for, NULL when it asks for none.
 --
 -- The references to users and assets are followers of the earlier units
 -- (followers.tsv, DESIGN 6.3 form A).
@@ -21,6 +23,8 @@ CREATE TABLE share_links (
     share_id TEXT PRIMARY KEY CHECK (share_id = lower(share_id) AND length(share_id) = 36),
     owner_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     token_hash BLOB NOT NULL UNIQUE,
+    token_seed BLOB NOT NULL,
+    password_hash TEXT,
     title TEXT NOT NULL,
     description TEXT,
     source_kind TEXT NOT NULL CHECK (source_kind IN ('asset_snapshot', 'album', 'person', 'utility_query', 'pin')),

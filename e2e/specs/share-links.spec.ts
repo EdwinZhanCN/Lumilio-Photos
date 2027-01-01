@@ -145,7 +145,7 @@ test("@smoke owner shares a photo, a logged-out recipient opens it and downloads
   expect(created.allow_download).toBe(true);
   expect(created.include_originals).toBe(false);
 
-  // The one-time link the owner copies is the recipient's only capability.
+  // The link the owner copies is the recipient's only capability.
   const createdDialog = page.getByRole("dialog", { name: t("share.create.createdTitle") });
   const shareURL = await createdDialog.getByRole("textbox").inputValue();
   expect(new URL(shareURL).pathname).toBe(`/s/${created.token}`);
@@ -214,6 +214,11 @@ test("@smoke owner shares a photo, a logged-out recipient opens it and downloads
     // Revoke through the owner's Shared Links page.
     await page.goto("/collections/shared-links");
     const row = page.getByRole("row").filter({ hasText: title });
+    // The page still has the link's address to give; the column cuts it on
+    // screen, so it is found by its label.
+    const address = row.getByLabel(`/s/${created.token}`, { exact: true });
+    await expect(address).toBeVisible();
+    await expect(row.getByRole("button", { name: t("share.manage.actions.copy"), exact: true })).toBeVisible();
     const revoked = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === `/api/v1/share-links/${created.share_id}/revoke` &&
@@ -231,17 +236,17 @@ test("@smoke owner shares a photo, a logged-out recipient opens it and downloads
     expect(revokeResponse.status()).toBe(200);
     expect(((await revokeResponse.json()) as RevokedShare).status).toBe("revoked");
 
-    // Revoked, expired, and unknown tokens are deliberately indistinguishable
-    // (share_link_handler.go resolvePublicShare): every public endpoint is 404.
+    // A revoked link says so, on every public endpoint, and keeps no address.
+    await expect(address).toHaveCount(0);
     const refused = publicPage.waitForResponse(
       (response) => new URL(response.url()).pathname === metadataPath,
     );
     await publicPage.reload();
-    expect((await refused).status()).toBe(404);
-    await expect(publicPage.getByText(t("share.public.unavailable.title"))).toBeVisible();
+    expect((await refused).status()).toBe(410);
+    await expect(publicPage.getByText(t("share.public.revoked.title"))).toBeVisible();
     await expect(publicPage.getByRole("heading", { level: 1, name: title })).toHaveCount(0);
-    expect(await publicStatus(metadataPath)).toBe(404);
-    expect(await publicStatus(thumbnailPath)).toBe(404);
+    expect(await publicStatus(metadataPath)).toBe(410);
+    expect(await publicStatus(thumbnailPath)).toBe(410);
     expect(authorizedRequests).toEqual([]);
   } finally {
     await recipient.close();

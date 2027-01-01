@@ -83,6 +83,20 @@ type Reader interface {
 	RenderTIFF(path string) ([]byte, error)
 }
 
+// Embedded is the camera's own preview of the RAW file at path as it is
+// stored, with the clockwise rotation that brings it upright: the cheap part
+// of MakePreview, with no render and nothing asked of the preview.
+func Embedded(r Reader, path string) (preview []byte, rotate int, err error) {
+	if preview, err = r.EmbeddedPreview(path); err != nil {
+		return nil, 0, err
+	}
+	flip, err := r.Flip(path)
+	if err != nil {
+		flip = 0 // as MakePreview: a failed read leaves it unrotated
+	}
+	return preview, AngleOf(flip), nil
+}
+
 // MakePreview is the old server's ProcessRAWFromPath: the embedded preview of
 // libraw when it decodes completely and is at least MinWidth x MinHeight, else
 // a full libraw render; either is rotated to display orientation (from the

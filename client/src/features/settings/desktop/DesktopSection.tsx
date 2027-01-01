@@ -1,8 +1,9 @@
 // Settings, Desktop app: which Server the app uses, and what an administrator
 // sets for the one on this computer (its network, its Default Storage Location,
-// a Lumi node it does not find, its logs), and opening the app at login. Each
-// change of that Server restarts it. Loaded in the desktop app only.
-import { Notifications, signal, Text, View } from "nsh";
+// a Lumi node it does not find, its logs), Lumi on this computer, and opening
+// the app at login. Each change of that Server restarts it. Loaded in the
+// desktop app only.
+import { Notifications, platform, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Application } from "nsh/desktop";
 import { Alert, Button, Field } from "lumilio-ui";
@@ -16,6 +17,7 @@ import { toast } from "../../../lib/toast";
 import { revealServerLogs } from "../../../platform/desktop";
 import { user } from "../../auth";
 import { changeable, changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, readLocalServer, refused, startFailureReason } from "../../connection";
+import { LumiSection } from "./LumiSection";
 
 /** The address in the local network changes with the network. */
 const LOOK_AGAIN_MS = 10_000;
@@ -38,6 +40,10 @@ export function DesktopSection() {
       </Section>
       <If when={local() && user()?.role === "admin"}>
         <LocalServerSections />
+      </If>
+      {/* Its installer for Windows is not run yet. */}
+      <If when={platform.os !== "windows"}>
+        <LumiSection />
       </If>
       <LoginSection />
     </LedgerPage>

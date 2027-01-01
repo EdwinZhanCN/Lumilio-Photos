@@ -128,7 +128,7 @@ func (w *world) share(user owner.UserID, days int, assets ...id.ID) share.Link {
 	w.n++
 	hash := []byte(fmt.Sprintf("hash-%d", w.n))
 	l := must(w, links.Create(owner.Of(user), store.NewLink{
-		TokenHash: hash, Title: "t", SourceKind: share.SourceAssetSnapshot, AssetIDs: assets, ExpiresInDays: days,
+		TokenHash: hash, TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAssetSnapshot, AssetIDs: assets, ExpiresInDays: days,
 	}))
 	w.hashes[l.ID] = hash
 	return l

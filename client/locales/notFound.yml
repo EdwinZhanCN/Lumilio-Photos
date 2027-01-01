@@ -1,10 +1,4 @@
 _version: 2
-"notFound.description":
-  en: "The address may be outdated or mistyped."
-  zh: "地址可能已失效或输入有误。"
-"notFound.home":
-  en: "Go to Assets"
-  zh: "前往资源"
 "notFound.title":
   en: "This page does not exist"
   zh: "此页面不存在"

@@ -103,7 +103,7 @@ func assetColumns(alias string) string {
 	cols := []string{
 		"asset_id", "owner_id", "content_id", "type", "original_filename", "mime_type", "width", "height", "duration", "upload_time",
 		"taken_time", "capture_offset_minutes", "lifecycle_state", "specific_metadata", "rating", "liked", "status", "updated_at",
-		"gps_latitude", "gps_longitude", "gps_geohash_5", "gps_geohash_7",
+		"gps_latitude", "gps_longitude", "gps_geohash_5", "gps_geohash_7", "colors",
 	}
 	out := ""
 	for i, c := range cols {
@@ -140,6 +140,7 @@ type assetCols struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *string
 }
 
 // assetOf is the Asset of one such row, as scanAssetWith reads it.
@@ -157,7 +158,7 @@ func assetOf(r assetCols) (assetstore.Asset, error) {
 		OriginalFilename: r.OriginalFilename, MimeType: r.MimeType, Width: r.Width, Height: r.Height, Duration: r.Duration,
 		UploadTime: r.UploadTime.Time, TakenTime: optTime(r.TakenTime), CaptureOffsetMinutes: r.CaptureOffsetMinutes,
 		Lifecycle: asset.LifecycleState(r.LifecycleState), Rating: r.Rating, Liked: r.Liked != 0, Status: r.Status,
-		UpdatedAt: r.UpdatedAt.Time, GPSLatitude: r.GPSLatitude, GPSLongitude: r.GPSLongitude,
+		UpdatedAt: r.UpdatedAt.Time, GPSLatitude: r.GPSLatitude, GPSLongitude: r.GPSLongitude, Colors: asset.ParseColors(r.Colors),
 		GPSGeohash5: r.GPSGeohash5, GPSGeohash7: r.GPSGeohash7,
 	}
 	if r.SpecificMetadata != nil {
@@ -172,13 +173,13 @@ func scanAssetWith(r scanner, before ...any) (assetstore.Asset, error) {
 	var (
 		a                      assetstore.Asset
 		typ, lc                string
-		meta                   *string
+		meta, colors           *string
 		liked, owner64         int64
 		upload, taken, updated db.Time
 	)
 	dest := append(before, &a.ID, &owner64, &a.ContentID, &typ, &a.OriginalFilename, &a.MimeType, &a.Width, &a.Height, &a.Duration, &upload,
 		&taken, &a.CaptureOffsetMinutes, &lc, &meta, &a.Rating, &liked, &a.Status, &updated,
-		&a.GPSLatitude, &a.GPSLongitude, &a.GPSGeohash5, &a.GPSGeohash7)
+		&a.GPSLatitude, &a.GPSLongitude, &a.GPSGeohash5, &a.GPSGeohash7, &colors)
 	if err := r.Scan(dest...); err != nil {
 		return assetstore.Asset{}, err
 	}
@@ -186,7 +187,7 @@ func scanAssetWith(r scanner, before ...any) (assetstore.Asset, error) {
 	if meta != nil {
 		a.SpecificMetadata = *meta
 	}
-	a.Liked = liked != 0
+	a.Liked, a.Colors = liked != 0, asset.ParseColors(colors)
 	a.UploadTime, a.UpdatedAt = upload.Time, updated.Time
 	if taken.Valid {
 		t := taken.Time

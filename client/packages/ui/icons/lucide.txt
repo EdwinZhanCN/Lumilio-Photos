@@ -71,7 +71,6 @@ menu
 merge
 minimize-2
 minus
-monitor
 move-right
 music
 octagon-x

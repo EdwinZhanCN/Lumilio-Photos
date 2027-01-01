@@ -219,15 +219,14 @@ func newStampedWith(t *testing.T, sl stampLink) *stampWorld {
 		artifact(in.Content, transcodeStage, "web.mp3", "web audio")
 		song, assets = in.Asset, append(assets, in.Asset)
 	}
-	key := []byte("key")
 	if _, err := catalogtest.Write(t, d, store.Links{}.Create(owner.Of(user.User.ID), store.NewLink{
-		TokenHash: hashToken(key, shareToken), Title: "t", SourceKind: share.SourceAssetSnapshot,
+		TokenHash: testKeys.hash(shareToken), TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAssetSnapshot,
 		AssetIDs: assets, AllowDownload: sl.allowDownload, IncludeOriginals: sl.includeOriginals,
 	})); err != nil {
 		t.Fatal(err)
 	}
 	cat := &stampCatalog{ReadCatalog: NewReadCatalog()}
-	reads := NewReads(ReadsConfig{Catalog: cat, Clock: clock.NewFake(epoch), HashKey: key, Stamper: coord.Stamper()})
+	reads := NewReads(ReadsConfig{Catalog: cat, Clock: clock.NewFake(epoch), Keys: testKeys, Stamper: coord.Stamper()})
 	return &stampWorld{t: t, d: d, fx: fx, coord: coord, admits: admits, cat: cat, reads: reads, photo: photo.Asset, clip: clip.Asset, content: clip.Content,
 		photoContent: photo.Content, song: song}
 }

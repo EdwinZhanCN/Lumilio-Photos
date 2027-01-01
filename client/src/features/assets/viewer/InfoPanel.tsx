@@ -7,7 +7,7 @@
 // hand-added ones managed in a popover); a photo's OCR text and View EXIF;
 // then the field guide (InfoExtras). The viewer is always dark: the panel
 // takes the media roles where web/ scopes its dark theme.
-import { computed, signal, Text, View } from "nsh";
+import { computed, effect, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Field, Icon, IconButton, LabelText, Pressable, Spinner, TextArea } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
@@ -20,7 +20,7 @@ import { effectiveLanguage } from "../../../lib/preferences";
 import { MapView } from "../../../platform/map";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
-import { addTag, isManualTag, loadTags, removeTag, updateDescription, updateRating, type AssetTag } from "./assetEdits";
+import { addTag, isManualTag, loadPlacement, loadTags, removeTag, updateDescription, updateRating, type AssetPlacement, type AssetTag } from "./assetEdits";
 import { formatCaptureStamp } from "./formatCapture";
 import { ExifButton, FieldGuide, InfoSection, OCRSection, PlaceName } from "./InfoExtras";
 
@@ -377,12 +377,25 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
     }
   };
 
-  // The asset DTO carries neither its Repository nor its path (web/'s
-  // readAssetPlacement): both read as a dash, as in web/.
-  const placement: DefinitionListItem[] = [
-    { label: t("assets.info.repository"), value: null },
-    { label: t("assets.info.path"), value: null },
-  ];
+  // Where the file is comes with the asset's detail, not with the list the
+  // viewer opens from: a dash until it answers, and when it does not.
+  const placed = signal<{ id: string; at: AssetPlacement | null } | null>(null);
+  effect(() => {
+    const id = props.asset.asset_id;
+    void loadPlacement(id).then(
+      (at) => {
+        if (id === props.asset.asset_id) placed.set({ id, at });
+      },
+      () => undefined,
+    );
+  });
+  const placement = (): DefinitionListItem[] => {
+    const at = placed()?.id === props.asset.asset_id ? placed()!.at : null;
+    return [
+      { label: t("assets.info.repository"), value: at ? (at.is_primary ? t("productTerms.primaryRepository") : at.repository_name) : null },
+      { label: t("assets.info.path"), value: at ? mono(at.path) : null },
+    ];
+  };
   const facts = (): DefinitionListItem[] => {
     switch (kind()) {
       case "photo": {
@@ -391,7 +404,7 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
           { label: t("assets.info.camera"), value: cameraName(m.camera_make, m.camera_model) },
           { label: t("assets.info.lens"), value: m.lens_model },
           { label: t("assets.info.exposureBias"), value: present(m.exposure_compensation) ? `${m.exposure_compensation} ${t("assets.photoInfoView.ev_suffix")}` : null },
-          ...placement,
+          ...placement(),
         ];
       }
       case "video": {
@@ -399,7 +412,7 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
         return [
           { label: t("assets.info.camera"), value: cameraName(m.camera_make, m.camera_model) },
           ...(hasGPS() ? [{ label: t("assets.videoInfoView.recording_location"), value: mono(`${props.asset.gps_latitude!.toFixed(4)}, ${props.asset.gps_longitude!.toFixed(4)}`) }] : []),
-          ...placement,
+          ...placement(),
         ];
       }
       case "audio": {
@@ -410,7 +423,7 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
           { label: t("assets.info.album"), value: m.album },
           { label: t("assets.info.genre"), value: m.genre },
           { label: t("assets.info.year"), value: m.year },
-          ...placement,
+          ...placement(),
         ];
       }
       default:

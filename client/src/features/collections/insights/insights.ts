@@ -1,7 +1,5 @@
 // web/'s Insights figures (collections/api/useShootingStats and InsightsFlow's
 // rows): each section is rows of a name, an optional qualifier and a count.
-// Years come from the per-day activity of each available year, summed; one
-// failed year fails the section, so a partial total never shows as complete.
 import { t } from "nsh/i18n";
 import { api, bounded } from "../../../lib/session";
 
@@ -69,13 +67,5 @@ export const loadCameras = async (repositoryId: string | null, signal?: AbortSig
   cameraRows((await get<{ data?: Combination[] }>("/api/v1/stats/camera-lens", { limit: CAMERA_LENS_LIMIT, ...scope(repositoryId) }, signal)).data ?? []);
 export const loadHours = async (repositoryId: string | null, language: string, signal?: AbortSignal) =>
   hourRows((await get<{ data?: Hour[] }>("/api/v1/stats/time-distribution", { type: "hourly", ...scope(repositoryId) }, signal)).data ?? [], language);
-export async function loadYears(repositoryId: string | null, signal?: AbortSignal): Promise<InsightRow[]> {
-  const years = (await get<{ years?: number[] }>("/api/v1/stats/available-years", scope(repositoryId), signal)).years ?? [];
-  const counts = await Promise.all(
-    years.map(async (year) => ({
-      year,
-      count: ((await get<{ data?: { count?: number }[] }>("/api/v1/stats/daily-activity", { year, ...scope(repositoryId) }, signal)).data ?? []).reduce((sum, day) => sum + (day.count ?? 0), 0),
-    })),
-  );
-  return yearRows(counts);
-}
+export const loadYears = async (repositoryId: string | null, signal?: AbortSignal) =>
+  yearRows((await get<{ counts?: { year: number; count: number }[] }>("/api/v1/stats/available-years", scope(repositoryId), signal)).counts ?? []);

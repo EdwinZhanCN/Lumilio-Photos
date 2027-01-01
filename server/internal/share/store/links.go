@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"lumilio.dev/server/internal/kernel/db"
@@ -17,10 +18,13 @@ import (
 // transaction's instant (share.StateOf), and writes only what the cell takes.
 type Links struct{}
 
-// NewLink is the inputs of a link: the resolved snapshot and the hash of the
-// token the caller generated. The token is not made here (it needs the key).
+// NewLink is the inputs of a link: the resolved snapshot, and the seed and the
+// hash of the token the caller generated. The token is not made here (it needs
+// the keys). PasswordHash is "" for a link that asks for no password.
 type NewLink struct {
 	TokenHash        []byte
+	TokenSeed        []byte
+	PasswordHash     string
 	Title            string
 	Description      *string
 	SourceKind       string
@@ -89,8 +93,8 @@ func (Links) Create(scope owner.Scope, in NewLink) db.Write[share.Link] {
 		if err := share.CheckSnapshot(len(in.AssetIDs)); err != nil {
 			return share.Link{}, err
 		}
-		if len(in.TokenHash) == 0 {
-			return share.Link{}, fmt.Errorf("share store: a link needs the hash of its token")
+		if len(in.TokenHash) == 0 || len(in.TokenSeed) == 0 {
+			return share.Link{}, fmt.Errorf("share store: a link needs the hash and the seed of its token")
 		}
 		if _, err := share.DecideCreate(); err != nil {
 			return share.Link{}, err
@@ -98,12 +102,12 @@ func (Links) Create(scope owner.Scope, in NewLink) db.Write[share.Link] {
 		now := tx.Now()
 		link := tx.NewID()
 		if err := createLink(tx, createLinkParams{
-			ShareID: link.String(), OwnerID: int64(user), TokenHash: in.TokenHash,
+			ShareID: link.String(), OwnerID: int64(user), TokenHash: in.TokenHash, TokenSeed: in.TokenSeed, PasswordHash: textOrNull(in.PasswordHash),
 			Title: in.Title, Description: in.Description, SourceKind: in.SourceKind, SourceRef: in.SourceRef,
 			AssetIDs: db.IDs(in.AssetIDs), AssetCount: int64(len(in.AssetIDs)),
 			AllowDownload: boolInt(in.AllowDownload), IncludeOriginals: boolInt(in.IncludeOriginals),
 			ExpiresAt: micros(share.ExpiryOf(now, in.ExpiresInDays)),
-			CreatedAt: micros(now), // ?13: created_at and updated_at
+			CreatedAt: micros(now), // ?15: created_at and updated_at
 		}); err != nil {
 			return share.Link{}, fmt.Errorf("create share link: %w", err)
 		}
@@ -159,15 +163,23 @@ func (Links) Get(scope owner.Scope, link id.ID) db.Read[share.Link] {
 // takes a Grant is reachable only through a token, which authorizes without an
 // owner (DESIGN 6.3 "Token access", INV-07; amendment 443). The zero Grant is
 // refused before any statement.
-type Grant struct{ link share.Link }
+type Grant struct {
+	link   share.Link
+	sharer string
+}
 
 // Link is the link the token resolved to.
 func (g Grant) Link() share.Link { return g.link }
 
+// Sharer is the display name of the link's owner, "" when they set none of
+// their own.
+func (g Grant) Sharer() string { return g.sharer }
+
 // Resolve authorizes a token (event PublicAccess): the link of the hash, only
-// while it is active and not expired at now, as a Grant. An unknown, expired and
-// revoked token are the same share.ErrNotFound, so probing tells them apart by
-// nothing.
+// while it is active and not expired at now, as a Grant. An unknown token is
+// share.ErrNotFound; one that was good says what became of it, share.ErrExpired
+// or share.ErrRevoked, which only its holder can ask. A password is not checked
+// here: share/ops does before it uses a Grant.
 func (Links) Resolve(tokenHash []byte, now time.Time) db.Read[Grant] {
 	return func(q db.Query) (Grant, error) {
 		l, state, err := byToken(q, tokenHash, now)
@@ -177,7 +189,11 @@ func (Links) Resolve(tokenHash []byte, now time.Time) db.Read[Grant] {
 		if err := share.DecideAccess(state); err != nil {
 			return Grant{}, err
 		}
-		return Grant{link: l}, nil
+		name, err := sharer(q, sharerParams{UserID: int64(l.Owner)})
+		if err != nil {
+			return Grant{}, fmt.Errorf("read the owner of a share link: %w", err)
+		}
+		return Grant{link: l, sharer: strings.TrimSpace(name.Name)}, nil
 	}
 }
 
@@ -196,8 +212,8 @@ func byToken(q db.Query, tokenHash []byte, now time.Time) (share.Link, share.Sta
 // RecordView counts one view of the granted link (event PublicAccess, the
 // metadata endpoint only): view_count + 1 and last_viewed_at at the
 // transaction's instant. The state is derived again at that instant; a link
-// that stopped being active since the grant was made is share.ErrNotFound and
-// counts nothing, as does the zero Grant. It returns the link as counted.
+// that stopped being active since the grant was made is refused as Resolve
+// refuses it and counts nothing, as does the zero Grant. It returns the link as counted.
 func (Links) RecordView(g Grant) db.Write[share.Link] {
 	return func(tx db.Tx) (share.Link, error) {
 		if g.link.ID.IsZero() {

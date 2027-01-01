@@ -7,7 +7,7 @@ mod awake;
 mod host;
 
 pub use awake::Awake;
-pub use host::{FolderTask, FolderTasks, Host, HostError};
+pub use host::{FolderTask, FolderTasks, Host, HostError, LumiNode};
 
 use host::Token;
 use std::{
@@ -49,6 +49,9 @@ pub struct Config {
     pub lan: bool,
     /// Lumi nodes (`host:port`) the server does not find by itself.
     pub lumen_nodes: Vec<String>,
+    /// Whether this process does the mDNS: the server does none, and learns
+    /// the Lumi nodes from [`Host::lumi_nodes`].
+    pub external_mdns: bool,
     /// Directories searched for exiftool, ffmpeg and ffprobe before `PATH`.
     pub tool_dirs: Vec<PathBuf>,
     /// Holds `lib/`, with the libvips modules, when the app carries the
@@ -126,6 +129,7 @@ impl Server {
             .arg("--config")
             .arg(&manifest)
             .args(["--exit-on-stdin-close", "--host-token-stdin"])
+            .args(config.external_mdns.then_some("--mdns=external"))
             .stdin(Stdio::piped())
             // The server writes its own log files under `home`.
             .stdout(Stdio::null())
@@ -260,9 +264,7 @@ fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Err
     Err(Error::Manifest(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
 }
 
-/// `first`, then this process's `PATH`. An app opened from the Finder has a
-/// `PATH` without the package managers' directories, and one that brings its
-/// tools does not want others.
+/// `first`, then this process's `PATH`.
 fn search_path(first: &[PathBuf]) -> std::ffi::OsString {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let dirs = first.iter().cloned().chain(std::env::split_paths(&path));
@@ -363,6 +365,7 @@ mod tests {
                 storage: self.0.join("storage"),
                 lan: false,
                 lumen_nodes: vec![],
+                external_mdns: false,
                 tool_dirs: vec![],
                 vips_home: None,
                 hardware_accel: None,
@@ -453,9 +456,13 @@ mod tests {
     fn the_server_reads_its_token_first() {
         let dir = Dir::new();
         let read = dir.0.join("read");
-        let config = dir.config("", &format!("echo \"$*\" > '{0}'; head -n 1 >> '{0}'; exit 1", read.display()));
+        let mut config = dir.config("", &format!("echo \"$*\" > '{0}'; head -n 1 >> '{0}'; exit 1", read.display()));
         assert!(matches!(Server::start(&config, &GO_ON), Err(Error::Exited { .. })));
-        let read = fs::read_to_string(read).unwrap();
+        config.external_mdns = true;
+        let without = fs::read_to_string(&read).unwrap();
+        assert!(matches!(Server::start(&config, &GO_ON), Err(Error::Exited { .. })));
+        assert!(fs::read_to_string(&read).unwrap().contains(" --host-token-stdin --mdns=external\n"));
+        let read = without;
         let (arguments, token) = read.trim_end().split_once('\n').unwrap();
         assert!(arguments.ends_with("--exit-on-stdin-close --host-token-stdin"), "{arguments}");
         assert_eq!(token.len(), 64);
@@ -480,7 +487,7 @@ mod tests {
         config.tool_dirs = vec!["/tools".into()];
         config.vips_home = Some("/app/Resources".into());
         let error = Server::start(&config, &GO_ON).err().expect("refused").to_string();
-        assert!(error.contains("PATH=/tools:") && error.ends_with(" /app/Resources"), "{error}");
+        assert!(error.contains("/tools:") && error.ends_with(" /app/Resources"), "{error}");
     }
 
     #[test]

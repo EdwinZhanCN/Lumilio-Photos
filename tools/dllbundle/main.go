@@ -22,15 +22,11 @@ import (
 	"strings"
 )
 
-// modules are what no program names but the server uses: libvips' modules, and
-// of ImageMagick, to which libvips leaves it, the one for BMP. ImageMagick looks
-// for a module by its .la file.
+// modules are the libvips modules the server uses. ImageMagick's is not one: it
+// opens its own modules, and the server needs none of them.
 var modules = []string{
 	"lib/vips-modules-*/vips-heif.dll",
 	"lib/vips-modules-*/vips-jxl.dll",
-	"lib/vips-modules-*/vips-magick.dll",
-	"lib/ImageMagick-*/modules-*/coders/bmp.dll",
-	"lib/ImageMagick-*/modules-*/coders/bmp.la",
 }
 
 func main() {
@@ -93,9 +89,6 @@ func closure(read func(string) ([]string, error), files []file, libraries, syste
 	files = slices.Clone(files)
 	seen := map[string]bool{}
 	for i := 0; i < len(files); i++ {
-		if filepath.Ext(files[i].source) == ".la" {
-			continue // text
-		}
 		names, err := read(files[i].source)
 		if err != nil {
 			return nil, err

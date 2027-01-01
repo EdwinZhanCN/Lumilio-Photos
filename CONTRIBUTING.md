@@ -106,8 +106,11 @@ failure reproduces with the name the workflow uses.
   `task client:test:desktop:ci` on macOS and Windows.
 - **Tier 2, `e2e.yml`, runs after a merge** to `main` or `next`, by hand, or
   for a pull request labelled `run-e2e`: `task client:test:web`,
-  `task client:package`, every E2E slice on one fresh stack, and the Windows
-  installer of `task desktop:package`, installed and used on a clean runner.
+  `task client:package` and every E2E slice on one fresh stack.
+  `desktop.yml` is the same for the desktop app, with the label `run-desktop`:
+  on macOS `task desktop:sandbox`, then `task desktop:sandbox:check` without
+  Homebrew; on Windows `task desktop:package`, whose installer a clean runner
+  then installs and uses.
 - **Tier 3, `release.yml`**, on a `v*` tag.
 
 Run `task dependencies:verify` (both cross-repository pins against their

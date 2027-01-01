@@ -1,20 +1,24 @@
 // web/'s ShareLinkCreateModal (behind CreateShareLinkModal and the Event's
-// share): the form (title, description, expiry, download policy), then the
-// one-time link with Copy inside its field (the Server keeps only an HMAC of
-// the token, so the link is shown once). A failure is a line above the
-// buttons.
-import { Clipboard, signal, Text, View } from "nsh";
+// share): the form (title, description, expiry, an optional password,
+// download policy), then the link with Copy inside its field. Shared links
+// gives the link again; the password is kept as a hash and is not. A failure
+// is a line above the buttons.
+import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, TextArea } from "lumilio-ui";
+import { Button, Field, TextArea } from "lumilio-ui";
 import { SegmentedControl, Switch } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
-import { connection, localServer, readLocalServer } from "../connection";
+import { copyText } from "../../platform/clipboard";
+import { LinkReach } from "./LinkReach";
 import { createShareLink, shareEvent, shareUrls, type CreateShareLinkRequest } from "./api";
 
 const EXPIRY_PRESETS = [7, 30, 90] as const;
+/** The bounds of `password` in the contract. */
+const PASSWORD_MIN = 6;
+const PASSWORD_MAX = 72;
 
 /**
  * The visible label over a control that is not a text field (web/'s Field
@@ -43,15 +47,16 @@ export function ShareDialog(props: {
   const title = signal(props.defaultTitle ?? "");
   const description = signal("");
   const expiresInDays = signal<number>(30);
+  const password = signal("");
   const allowDownload = signal(false);
   const includeOriginals = signal(false);
   const token = signal<string | null>(null);
   const copied = signal(false);
   const failure = signal("");
   const busy = signal(false);
-  // Where the link will open.
-  if (connection()?.local) void readLocalServer();
-  const canSubmit = () => title().trim().length > 0 && !busy();
+  // The contract counts characters, not UTF-16 units.
+  const passwordShort = () => password().length > 0 && [...password()].length < PASSWORD_MIN;
+  const canSubmit = () => title().trim().length > 0 && !passwordShort() && !busy();
 
   async function submit() {
     if (!canSubmit()) return;
@@ -63,6 +68,7 @@ export function ShareDialog(props: {
         title: title().trim(),
         description: description().trim() || undefined,
         expires_in_days: expiresInDays(),
+        password: password() || undefined,
         allow_download: allowDownload(),
         include_originals: allowDownload() && includeOriginals(),
       };
@@ -84,8 +90,7 @@ export function ShareDialog(props: {
   }
   async function copy() {
     if (!token()) return;
-    const result = await Clipboard.writeText(shareUrls.publicShareUrl(token()!)).catch(() => "failed" as const);
-    if (result === "failed") failure.set(t("share.create.copyError"));
+    if (!(await copyText(shareUrls.publicShareUrl(token()!)).catch(() => false))) failure.set(t("share.create.copyError"));
     else {
       copied.set(true);
       toast(t("share.create.copied"), { tone: "success" });
@@ -99,7 +104,7 @@ export function ShareDialog(props: {
       closeLabel={t("common.close")}
       dismissible={!busy()}
       title={token() ? t("share.create.createdTitle") : t("share.create.title")}
-      description={token() ? t("share.create.createdHint") : undefined}
+      description={token() ? (password() ? t("share.create.createdPasswordHint") : t("share.create.createdHint")) : undefined}
       onClose={props.onClose}
       footer={
         token() ? (
@@ -113,9 +118,7 @@ export function ShareDialog(props: {
       }
     >
       <View class="gap-4">
-        <If when={connection()?.local}>
-          <Alert tone="warning">{localServer()?.shared ? t("share.create.localNetworkOnly") : t("share.create.thisComputerOnly")}</Alert>
-        </If>
+        <LinkReach />
         {token() ? (
           // Read-only by ignoring edits: nsh's Input has no read-only mode.
           <Field
@@ -154,6 +157,17 @@ export function ShareDialog(props: {
                 options={EXPIRY_PRESETS.map((days) => ({ value: String(days), title: tn("share.create.fields.expiry.days", days) }))}
               />
             </View>
+            <Field
+              label={t("share.create.fields.password.label")}
+              masked
+              autoComplete="new-password"
+              maxLength={PASSWORD_MAX}
+              value={password()}
+              onChange={(value) => password.set(value)}
+              onSubmit={() => void submit()}
+              error={passwordShort() ? t("share.create.fields.password.tooShort") : undefined}
+              hint={passwordShort() ? undefined : t("share.create.fields.password.hint")}
+            />
             <View class="gap-3 border-t border-border pt-4">
               <Switch label={t("share.create.fields.allowDownload.label")} checked={allowDownload()} onChange={(value) => allowDownload.set(value)} />
               {allowDownload() ? (

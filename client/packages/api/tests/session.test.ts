@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { createApiClient, createSession, inProcessLock, parseEvents, type ServerEvent } from "lumilio-api";
+import { createApiClient, createSession, inProcessLock, parseEvents, RefreshNotStarted, type ServerEvent } from "lumilio-api";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const origin = "https://lumilio.test";
@@ -67,6 +67,28 @@ test("an outage during refresh keeps the session; a refused refresh ends it", as
   refresh = () => json(401, {});
   expect((await session.request("/api/v1/auth/me")).status).toBe(401);
   expect(expired).toBe(1);
+});
+
+test("only a refresh that did not happen says so", async () => {
+  const good = () => json(200, { csrfToken: "proof" });
+  const fail = (error: Error) => () => {
+    throw error;
+  };
+  const asked = async (proof: () => Response, refresh: () => Response = good) => {
+    const session = createSession({ origin, lock: inProcessLock, fetch: async (input) => (pathOf(input) === "/api/v1/auth/csrf" ? proof() : refresh()) });
+    return session.refresh().then(
+      () => null,
+      (error: unknown) => error instanceof RefreshNotStarted,
+    );
+  };
+  expect(await asked(fail(new TypeError("connection refused")))).toBe(true);
+  expect(await asked(() => json(502, {}))).toBe(true);
+  expect(await asked(good, () => json(503, {}))).toBe(true);
+  // The Server may have rotated the cookie.
+  expect(await asked(good, () => json(502, {}))).toBe(false);
+  expect(await asked(good, fail(new TypeError("connection reset")))).toBe(false);
+  // What the system that keeps the sign-in said.
+  expect(await asked(fail(new Error("not allowed")))).toBe(false);
 });
 
 test("a Server that is not ready is sent no refresh, and the session stays", async () => {

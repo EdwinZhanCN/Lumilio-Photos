@@ -31,6 +31,12 @@ export async function removeTag(id: string, tagId: number) {
   ok(await api.DELETE("/api/v1/assets/{id}/tags/{tagId}", { params: { path: { id, tagId } } }));
 }
 
+export type AssetPlacement = components["schemas"]["AssetPlacementDTO"];
+/** The Repository the asset's file is in and its path there; null when no file is the asset's any more. */
+export async function loadPlacement(id: string): Promise<AssetPlacement | null> {
+  return ok(await api.GET("/api/v1/assets/{id}", { params: { path: { id } } })).placement ?? null;
+}
+
 /** web/'s deleteAsset: the asset moves to the Trash (`DELETE /api/v1/assets/{id}`). */
 export async function deleteAsset(id: string) {
   ok(await api.DELETE("/api/v1/assets/{id}", { params: { path: { id } } }));

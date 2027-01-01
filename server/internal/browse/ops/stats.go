@@ -45,6 +45,6 @@ func (s *Service) DailyActivity(r *catalog.Reader, dl wait.Deadline, sc owner.Sc
 }
 
 // AvailableYears answers GET /api/v1/stats/available-years.
-func (s *Service) AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]int, error) {
+func (s *Service) AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error) {
 	return s.cfg.Catalog.AvailableYears(r, dl, sc, repository)
 }

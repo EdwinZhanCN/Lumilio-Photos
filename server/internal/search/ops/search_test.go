@@ -156,3 +156,29 @@ func TestEmptyEventOrPlaceSetIsASet(t *testing.T) {
 		t.Errorf("list set %#v, want an empty set", f.list)
 	}
 }
+
+// The top results are the best matches, at most the section: none when the set
+// does not fill it, and none when the meaning of the query was not searched by.
+func TestTopResultsAreTheBestMatches(t *testing.T) {
+	refs := make([]compose.Ref, 4)
+	for i := range refs {
+		refs[i].Item.ID = id.Nth(uint64(i + 1))
+	}
+	for name, c := range map[string]struct {
+		fused   compose.Fused
+		section int
+		want    int
+	}{
+		"the best":             {compose.Fused{OK: true, Refs: refs, Best: refs[:2]}, 3, 2},
+		"at most the section":  {compose.Fused{OK: true, Refs: refs, Best: refs[:3]}, 2, 2},
+		"none stand out":       {compose.Fused{OK: true, Refs: refs}, 3, 0},
+		"a set too small":      {compose.Fused{OK: true, Refs: refs, Best: refs[:2]}, 5, 0},
+		"no semantic analysis": {compose.Fused{OK: true, Degraded: true, Refs: refs, Best: refs[:2]}, 3, 0},
+	} {
+		f := &fakeCatalog{fused: c.fused}
+		got, err := opened(t, f).Search(dl(), SearchRequest{Scope: owner.Everyone(), Query: "harbour", TopResultsLimit: c.section, Limit: 10})
+		if err != nil || len(got.Top) != c.want || got.Top == nil || len(got.Results) != 4 {
+			t.Errorf("%s: %d top of %d results, %v; want %d", name, len(got.Top), len(got.Results), err, c.want)
+		}
+	}
+}

@@ -104,6 +104,7 @@ func playlistDTO(p ops.Playlist) MusicPlaylistDTO {
 	return MusicPlaylistDTO{
 		PlaylistID: p.ID.String(), OwnerID: int32(p.Owner), Title: p.Title, Description: p.Description,
 		Revision: p.Revision, EntryCount: p.EntryCount, CoverAssetID: cover,
+		DurationSeconds: p.Duration, UpdatedAt: p.UpdatedAt.UTC(),
 	}
 }
 

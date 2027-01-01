@@ -7,14 +7,13 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { account } from "./desktop-sandbox-account.mjs";
 
 const id = "photos.lumilio.app.sandbox";
 const client = join(dirname(fileURLToPath(import.meta.url)), "..");
 const app = join(client, ".nsh/desktop-sandbox/Lumilio Photos Sandbox.app");
 const data = join(homedir(), "Library/Application Support", id);
 const manifest = join(data, "server/server.toml");
-// The E2E seed's administrator (e2e/support/seed.ts).
-const account = { username: "e2e-admin", password: "Lumilio-E2E-2026!" };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -71,6 +70,8 @@ async function post(url, body, token) {
 
 if (!existsSync(app)) throw new Error("package the sandbox app first: task desktop:sandbox");
 await quit();
+// Its Lumi, if it has one, runs on without the app.
+succeeds(join(data, "lumi", "bin", "lumi"), "--home", join(data, "lumi"), "stop");
 rmSync(data, { recursive: true, force: true });
 while (succeeds("security", "delete-generic-password", "-s", id));
 
@@ -79,4 +80,4 @@ const { token } = await post(`${origin}/api/v1/auth/register/start`, account);
 await post(`${origin}/api/v1/setup/primary-repository`, { name: "Sandbox", storage_strategy: "date" }, token);
 // The app asked for the setup status before the seed.
 await quit();
-console.log(`${await open()}  ${account.username} (password: client/scripts/desktop-sandbox.mjs)`);
+console.log(`${await open()}  ${account.username} (password: client/scripts/desktop-sandbox-account.mjs)`);

@@ -45,7 +45,6 @@ func TestClosureTakesTheEnvironmentsLibrariesOnce(t *testing.T) {
 	}), []file{
 		{source: "server.exe", target: "app/server.exe"},
 		{source: "vips-heif.dll", target: "app/lib/vips-modules-8.17/vips-heif.dll"},
-		{source: "bmp.la", target: "app/lib/bmp.la"},
 	}, libraries, system, "app")
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +54,7 @@ func TestClosureTakesTheEnvironmentsLibrariesOnce(t *testing.T) {
 		got = append(got, filepath.ToSlash(f.target))
 	}
 	slices.Sort(got)
-	want := []string{"app/lib/bmp.la", "app/lib/vips-modules-8.17/vips-heif.dll", "app/libglib.dll", "app/libheif.dll", "app/libvips-42.dll", "app/server.exe"}
+	want := []string{"app/lib/vips-modules-8.17/vips-heif.dll", "app/libglib.dll", "app/libheif.dll", "app/libvips-42.dll", "app/server.exe"}
 	if !slices.Equal(got, want) {
 		t.Errorf("bundled %q, want %q", got, want)
 	}

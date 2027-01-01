@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"lumilio.dev/server/internal/browse"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/owner"
 )
@@ -168,21 +169,21 @@ func (Stats) DailyActivity(sc owner.Scope, repository *string, start, end time.T
 	}
 }
 
-// AvailableYears lists the years that have photos, newest first (legacy:
-// GetAvailableYears).
-func (Stats) AvailableYears(sc owner.Scope, repository *string) db.Read[[]int] {
-	return func(q db.Query) ([]int, error) {
+// AvailableYears lists the years that have photos and how many, newest first
+// (legacy: GetAvailableYears).
+func (Stats) AvailableYears(sc owner.Scope, repository *string) db.Read[[]browse.YearCount] {
+	return func(q db.Query) ([]browse.YearCount, error) {
 		who, ok := ownerParam(sc)
 		if !ok {
-			return []int{}, nil
+			return []browse.YearCount{}, nil
 		}
 		rows, err := availableYears(q, availableYearsParams{RepositoryID: repository, OwnerID: who})
 		if err != nil {
 			return nil, fmt.Errorf("available years: %w", err)
 		}
-		out := make([]int, 0, len(rows))
+		out := make([]browse.YearCount, 0, len(rows))
 		for _, r := range rows {
-			out = append(out, int(r.Year))
+			out = append(out, browse.YearCount{Year: int(r.Year), Count: r.Count})
 		}
 		return out, nil
 	}
