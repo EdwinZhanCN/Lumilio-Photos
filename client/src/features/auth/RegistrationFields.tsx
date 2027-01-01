@@ -68,6 +68,7 @@ export function CopyButton(props: { text: string; label?: string; fullWidth?: bo
  */
 export function RecoveryCodes(props: { codes: string[]; confirmLabel: string; checkboxLabel?: string; onConfirm: () => void; busy?: boolean; size?: ControlSize }) {
   const saved = signal(false);
+  const failed = signal(false);
   const text = () => props.codes.join("\n");
   // web/'s two-column grid fills row by row.
   const rows = () => {
@@ -75,10 +76,10 @@ export function RecoveryCodes(props: { codes: string[]; confirmLabel: string; ch
     for (let i = 0; i < props.codes.length; i += 2) pairs.push(props.codes.slice(i, i + 2));
     return pairs;
   };
-  const download = () =>
-    downloadText(`Lumilio Photos recovery codes\nGenerated ${new Date().toLocaleString()}\n\n${text()}\n`, "lumilio-recovery-codes.txt")
-      // Without a download (native, or the host refused) the codes stay on screen; Copy all still works.
-      .catch(() => undefined);
+  const download = () => {
+    failed.set(false);
+    return downloadText(`Lumilio Photos recovery codes\nGenerated ${new Date().toLocaleString()}\n\n${text()}\n`, "lumilio-recovery-codes.txt").catch(() => failed.set(true));
+  };
   return (
     <View class="gap-4">
       <Alert tone="warning">{t("auth.bootstrap.recovery.warning")}</Alert>
@@ -104,6 +105,9 @@ export function RecoveryCodes(props: { codes: string[]; confirmLabel: string; ch
           <CopyButton text={text()} label={t("auth.bootstrap.recovery.copyAll")} fullWidth />
         </View>
       </View>
+      <If when={failed()}>
+        <Alert tone="danger">{t("auth.bootstrap.recovery.downloadFailed")}</Alert>
+      </If>
       <Checkbox label={props.checkboxLabel ?? t("auth.bootstrap.recovery.savedConfirm")} checked={saved()} onChange={(value) => saved.set(value)} />
       <Button variant="primary" size={props.size ?? "md"} fullWidth pending={props.busy} disabled={!saved()} label={props.confirmLabel} onPress={props.onConfirm} />
     </View>

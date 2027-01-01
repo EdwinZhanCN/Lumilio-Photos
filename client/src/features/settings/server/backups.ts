@@ -2,9 +2,9 @@
 // the list, create, delete, download, and restore as a durable operation the
 // page follows across the Server's restart.
 import type { components } from "lumilio-api";
+import { downloadFile, serverFile } from "../../../lib/download";
 import { api, session } from "../../../lib/session";
 import { readPreference, writePreference } from "../../../platform/storage";
-import { downloadAuthenticated } from "../../../platform/download";
 
 type Schemas = components["schemas"];
 export type BackupEntry = Schemas["BackupEntryDTO"];
@@ -36,8 +36,8 @@ export async function deleteBackup(name: string): Promise<void> {
   if (!response.ok) throw error ?? new Error("delete failed");
 }
 
-export function downloadBackup(name: string): Promise<string> {
-  return downloadAuthenticated(`${session.origin}/api/v1/settings/backups/${encodeURIComponent(name)}/download`, session.authHeaders(), name);
+export async function downloadBackup(name: string): Promise<void> {
+  await downloadFile(serverFile(name, `/api/v1/settings/backups/${encodeURIComponent(name)}/download`));
 }
 
 const isOperation = (value: unknown): value is RestoreOperation => {
