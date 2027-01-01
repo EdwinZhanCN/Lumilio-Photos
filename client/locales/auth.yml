@@ -44,6 +44,9 @@ _version: 2
 "auth.bootstrap.recovery.download":
   en: "Download"
   zh: "下载"
+"auth.bootstrap.recovery.downloadFailed":
+  en: "The codes were not saved. Try again, or copy them."
+  zh: "恢复码没有保存。请重试，或复制下来。"
 "auth.bootstrap.recovery.savedConfirm":
   en: "I’ve saved my recovery codes somewhere safe"
   zh: "我已将恢复码保存在安全位置"

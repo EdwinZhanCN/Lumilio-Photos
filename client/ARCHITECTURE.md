@@ -27,6 +27,7 @@ ext/              nshm Rust crates used in the app (lumilio-timeline; on the
 crates/           plain Rust core crates, no nsh or wasm-bindgen types
                   (timeline-core, content-hash, studio-core, studio-export,
                   file-upload: files found, hashed and sent off the web,
+                  file-download: files saved off the web,
                   auth-session: the refresh cookie off the web, and
                   server-process: lumilio-server as a child process)
 host/             the web host: src/ is its source, host.js is built from it;
@@ -120,6 +121,15 @@ web a drop anywhere on the page counts; in a desktop app the views with
 `fileDropTarget`'s props take it, which are the Shell and the Upload dialog. A
 desktop upload follows the environment's proxy variables, not the proxy in the
 system's settings.
+
+**Downloads** go through `src/lib/download.ts`. On the web the browser saves
+them: it follows a link to an original, and the host fetches what needs the
+session's headers. In a desktop app the user first chooses a file, or a folder
+for several, and `ext/lumilio-files` streams the answer there
+(`crates/file-download`): until it is whole it is beside its place as a
+`lumilio-….part` file, so a failed download leaves what was there. A request is
+made once the place is chosen, and a 401 renews the sign-in once. A toast says
+that it is under way, with Cancel, and then shows the file in its folder.
 
 **Hashing and Studio's rendering** are Rust on every platform. On the web the
 host's workers run it as wasm; a desktop app calls `ext/lumilio-files` and

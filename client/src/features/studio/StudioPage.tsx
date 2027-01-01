@@ -40,6 +40,7 @@ import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
 import { toast } from "../../lib/toast";
+import { saySaved } from "../../lib/download";
 import { exportDeveloped, sampleStudioInk } from "../../platform/download";
 import { DEFAULT_ADJUSTMENTS, DEVELOP_GROUPS, developUniforms, isModified, pickAdjustments, sidecarRequest, type Adjustments, type AdjustmentKey } from "./developConfig";
 import { DEVELOP_WGSL } from "./developWgsl";
@@ -306,7 +307,8 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       canvas: isCanvasActive(frameSpec()) ? frameSpec() : null,
     });
     // web/'s onNotice ("info").
-    if (exported) toast(t("photoExport.completed"));
+    if (exported?.path) saySaved([exported.path]);
+    else if (exported) toast(t("photoExport.completed"));
   }
   // Computed once per change: the bar reads it twice on every slider frame.
   const unsaved = computed(() => snapshot() !== saved());

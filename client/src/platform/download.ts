@@ -1,29 +1,90 @@
-// Saves a Server file (an original, an export) as a download (D10).
+// Saves files on this computer (D10): the browser does it on the web, and in a
+// desktop app ext/lumilio-files, which streams them to the place the user
+// chose, so a file is never in the app's memory. That crate is linked on the
+// desktops only, so it loads where it is used. Features download with
+// src/lib/download.ts, which signs the requests and says how it went.
 import { host, openUrl, platform } from "nsh";
 import { pickSavePath } from "nsh/desktop";
 
-/** Save locally generated text without putting it in a URL or sending it to the Server. */
+/** Save locally generated text without putting it in a URL or sending it to the Server; a desktop app asks where first. */
 export async function downloadText(text: string, filename: string): Promise<void> {
-  await host.call("download.text", { text, filename });
+  if (platform.os === "web") return void (await host.call("download.text", { text, filename }));
+  const path = await pickSavePath({ fileName: filename });
+  if (path !== null) await (await files()).Downloads.write(path, text);
 }
 
-export async function download(url: string, filename?: string): Promise<void> {
-  if (platform.os === "web") await host.call("download.url", { url, filename });
-  else await openUrl(url);
+/** What asks the Server for a file: a POST of `body` as JSON, or a GET without one. */
+export interface DownloadRequest {
+  url: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+}
+
+/** Whether the browser saves files, where and how it likes. */
+export const browserDownloads = platform.os === "web";
+
+/** Has the browser follow a link to a file (web). */
+export async function downloadLink(url: string, filename: string): Promise<void> {
+  await host.call("download.url", { url, filename });
 }
 
 /**
- * Saves what the Server answers to a request with a body (the bulk archive):
- * the host fetches it with the session's headers and names it as the Server
- * does. Returns the saved name. Web only for now; native hosts come later.
+ * Has the host fetch a file with the session's headers and the browser save it
+ * (web). The answer to a POST (an archive) is called what the Server calls it,
+ * that to a GET `filename`.
  */
-export async function downloadPost(url: string, body: unknown, headers: Record<string, string>, filename: string): Promise<string> {
-  return host.call<string>("download.fetch", { url, method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), filename }, { timeout: 0 });
+export async function downloadFetched({ url, headers, body }: DownloadRequest, filename: string): Promise<void> {
+  const request = body === undefined ? { method: "GET", headers, useFilename: true } : { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) };
+  await host.call("download.fetch", { url, filename, ...request }, { timeout: 0 });
 }
 
-/** Saves an authenticated GET (a backup) under `filename`, as web/ names it. */
-export async function downloadAuthenticated(url: string, headers: Record<string, string>, filename: string): Promise<string> {
-  return host.call<string>("download.fetch", { url, method: "GET", headers, filename, useFilename: true }, { timeout: 0 });
+const files = () => import("lumilio-files");
+
+/**
+ * Asks where files called `names` go (desktop): one under a name the user can
+ * change, several in a folder. The path for each, found when its turn comes so
+ * none takes another's place; `null` when the user chose none.
+ */
+export async function chooseDestination(names: string[]): Promise<((index: number) => Promise<string>) | null> {
+  if (names.length === 1) {
+    const path = await pickSavePath({ fileName: names[0] });
+    return path === null ? null : async () => path;
+  }
+  const { Downloads } = await files();
+  const folder = await Downloads.chooseFolder();
+  return folder === null ? null : (index) => Downloads.vacant(folder, names[index]);
+}
+
+/** The Server refused a download. */
+export class DownloadRefused extends Error {
+  constructor(readonly status: number) {
+    super(`download failed: ${status}`);
+  }
+}
+
+/** Streams what the Server answers to the file at `path` (desktop). `total` is 0 while nobody knows it. */
+export async function saveDownload(
+  { url, headers = {}, body }: DownloadRequest,
+  path: string,
+  { onProgress, signal }: { onProgress: (saved: number, total: number) => void; signal: AbortSignal },
+): Promise<void> {
+  const { Downloads, FileDownload } = await files();
+  signal.throwIfAborted();
+  using download = new FileDownload();
+  const abort = () => download.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    const json = body === undefined ? null : JSON.stringify(body);
+    const refused = await Downloads.save(download, url, json === null ? headers : { "Content-Type": "application/json", ...headers }, json, path, onProgress);
+    if (refused != null) throw new DownloadRefused(refused);
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
+}
+
+/** Shows the file at `path` in the system's file manager (desktop). */
+export async function showInFolder(path: string): Promise<void> {
+  await (await files()).Downloads.show(path);
 }
 
 /** Reloads the whole page (web only): every cached fact changed (a restore). */
@@ -53,8 +114,8 @@ const studioRender = async () => (await import("lumilio-studio")).StudioRender;
  * Studio's export: the original at `url` developed on the CPU, turned,
  * framed and drawn over, then saved. On the web the host's export worker does
  * it and the browser downloads it as `filename`; a desktop app first asks where
- * to save it. Resolves with what was saved, or null when the user chose no
- * place.
+ * to save it. Resolves with what was saved, and its path in a desktop app, or
+ * null when the user chose no place.
  */
 export async function exportDeveloped(options: {
   url: string;
@@ -77,13 +138,16 @@ export async function exportDeveloped(options: {
   canvas?: unknown;
   /** Studio's bundled faces; the worker loads those the layers name. */
   fonts?: { family: string; weight: number; style: "normal" | "italic"; url: string }[];
-}): Promise<{ name: string; size: number } | null> {
+}): Promise<{ name: string; size: number; path?: string } | null> {
   if (platform.os === "web") return host.call<{ name: string; size: number }>("studio.export", options, { timeout: 0 });
   const path = await pickSavePath({ fileName: options.filename });
   if (path === null) return null;
   const size = await (await studioRender()).export(JSON.stringify({ type: "image/jpeg", quality: 0.92, ...options }), path);
-  return { name: path.split(/[\\/]/).pop()!, size };
+  return { name: fileName(path), size, path };
 }
+
+/** The last name of a path of this computer's. */
+export const fileName = (path: string): string => path.split(/[\\/]/).pop()!;
 
 /** Opens a page of the web (a licence, the project) outside the app. */
 export async function openExternal(url: string): Promise<void> {

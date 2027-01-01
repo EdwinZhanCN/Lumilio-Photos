@@ -1,7 +1,10 @@
 //! Files on this computer for the desktop apps: the dialogs that choose them,
-//! what is dropped on the window, their hashes, and sending them to the
-//! Server. The app holds paths, never contents. On the web the host does this
-//! with the browser's `File`s.
+//! what is dropped on the window, their hashes, sending them to the Server, and
+//! saving what the Server has. The app holds paths, never contents. On the web
+//! the host does this with the browser's `File`s and downloads.
+mod download;
+
+use download::{Downloads, FileDownload};
 use file_upload::{Error, File, Form, Part, Version};
 use nsh_core::{
     element::pick_paths,
@@ -18,7 +21,7 @@ use url::Url;
 
 #[native_module("lumilio-files")]
 fn native(registry: &mut Registry) {
-    registry.class::<FormUpload>().module::<Files>();
+    registry.class::<FormUpload>().class::<FileDownload>().module::<Files>().module::<Downloads>();
 }
 
 /// A file the user gave.
@@ -111,29 +114,43 @@ impl Files {
     ) -> Result<FormAnswer, String> {
         let upload = upload.with(|upload| upload.0.clone());
         let form = Form { url, headers: headers.into_iter().collect(), fields: fields.into_iter().collect(), parts: parts.into_iter().map(part).collect() };
-        let mut answer = std::pin::pin!(blocking({
+        let sending = blocking({
             let upload = upload.clone();
             move || upload.send(form)
-        }));
-        let mut told = 0;
-        loop {
-            let done = tokio::select! {
-                answer = &mut answer => Some(answer),
-                () = timer(PROGRESS) => None,
-            };
-            let (sent, total) = upload.progress();
-            if sent != told {
-                told = sent;
-                progress.post((sent as f64, total as f64));
-            }
-            if let Some(answer) = done {
-                let answer = answer.map_err(text)?.map_err(text)?;
-                return Ok(FormAnswer { status: answer.status.into(), body: answer.body });
-            }
-            // Connecting cannot be interrupted; nobody waits for it.
-            if upload.is_aborted() {
-                return Err(text(Error::Aborted));
-            }
+        });
+        match follow(sending, || upload.progress(), || upload.is_aborted(), &progress).await? {
+            Some(answer) => answer.map(|answer| FormAnswer { status: answer.status.into(), body: answer.body }).map_err(text),
+            None => Err(text(Error::Aborted)),
+        }
+    }
+}
+
+/// Waits for `work`, a transfer on a thread of its own, and tells `progress`
+/// how far it is. None once it is aborted: connecting cannot be interrupted,
+/// and nobody waits for it.
+async fn follow<T, E: std::fmt::Display>(
+    work: impl Future<Output = Result<T, E>>,
+    done: impl Fn() -> (u64, u64),
+    aborted: impl Fn() -> bool,
+    progress: &Callback<(f64, f64)>,
+) -> Result<Option<T>, String> {
+    let mut work = std::pin::pin!(work);
+    let mut told = 0;
+    loop {
+        let result = tokio::select! {
+            result = &mut work => Some(result),
+            () = timer(PROGRESS) => None,
+        };
+        let (now, total) = done();
+        if now != told {
+            told = now;
+            progress.post((now as f64, total as f64));
+        }
+        if let Some(result) = result {
+            return result.map(Some).map_err(text);
+        }
+        if aborted() {
+            return Ok(None);
         }
     }
 }
@@ -159,7 +176,7 @@ fn text(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-/// How often a form under way tells how far it is.
+/// How often a transfer under way tells how far it is.
 const PROGRESS: Duration = Duration::from_millis(100);
 
 /// One multipart form sent to the Server.

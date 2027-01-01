@@ -19,8 +19,8 @@ import { PageHeader, TablePage, WorkbenchPage } from "../../components/page";
 import { CollectionState, EmptyState, TileList, type CollectionStatus, type LoadMoreProps } from "../../components/collection";
 import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
+import { downloadFile, downloadLinks } from "../../lib/download";
 import { toast, Toaster } from "../../lib/toast";
-import { download, downloadPost } from "../../platform/download";
 import { loadPublicAssets, loadPublicShare, shareUrls, type PublicAsset, type PublicShare } from "./api";
 import { archiveVersion, shareDownloads, type ShareDownloads } from "./downloads";
 import { formatMediaDuration, justifiedRows } from "./justifiedRows";
@@ -46,6 +46,12 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
   const previous = () => index.set(Math.max(0, index() - 1));
   const next = () => index.set(Math.min(props.assets.length - 1, index() + 1));
   keymap.bind({ left: previous, right: next });
+  // The Server names the file.
+  const save = () => {
+    const { asset_id } = asset();
+    const url = shareUrls.media(props.token, asset_id, props.downloads === "web" ? "web-version" : "original");
+    return downloadLinks([{ name: asset_id, request: () => ({ url }) }]).catch((error) => toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" }));
+  };
   // web/'s edges show on hover or keyboard focus, and always on a small screen.
   const edge = () => `absolute ${motion.opacity} ${windowSize().width < 640 ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`;
   return (
@@ -60,7 +66,7 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
                 onMedia
                 icon={<Icon name="lucide/download" />}
                 label={props.downloads === "web" ? t("share.public.lightbox.downloadWebVersion") : t("share.public.lightbox.download")}
-                onPress={() => void download(shareUrls.media(props.token, asset().asset_id, props.downloads === "web" ? "web-version" : "original"))}
+                onPress={() => void save()}
               />
             </If>
           </View>
@@ -289,7 +295,7 @@ export function PublicSharePage(props: { token: string }) {
   async function downloadAll(downloads: Exclude<ShareDownloads, "none">) {
     downloading.set(true);
     try {
-      await downloadPost(shareUrls.download(props.token), { version: archiveVersion(downloads) }, {}, "lumilio-share.zip");
+      await downloadFile({ name: "lumilio-share.zip", request: () => ({ url: shareUrls.download(props.token), body: { version: archiveVersion(downloads) } }) });
     } catch (error) {
       toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" });
     } finally {

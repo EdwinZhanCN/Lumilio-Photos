@@ -2,8 +2,8 @@
 // and liked per asset, downloads of the originals (more than ten as the
 // Server's archive).
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
-import { api, session } from "../../lib/session";
-import { download, downloadPost } from "../../platform/download";
+import { downloadFile, downloadLinks, serverFile, type ServerFile } from "../../lib/download";
+import { api } from "../../lib/session";
 
 export async function setRating(assetIds: string[], rating: number): Promise<void> {
   await Promise.all(
@@ -23,19 +23,21 @@ export async function setLiked(assetIds: string[], liked: boolean): Promise<void
   );
 }
 
-/** web/'s downloadAssets: up to ten originals one by one, more as one archive. */
-export async function downloadAssets(assetIds: string[], assets: Asset[] = []): Promise<void> {
-  if (assetIds.length === 0) return;
-  await refreshMediaToken();
-  if (assetIds.length > 10) {
-    await downloadPost(`${session.origin}/api/v1/assets/download`, { asset_ids: assetIds }, session.authHeaders(), "lumilio-assets.zip");
-    return;
-  }
-  for (const id of assetIds) {
-    const asset = assets.find((candidate) => candidate.asset_id === id);
-    await download(assetUrls.original(id), asset?.original_filename ?? `asset-${id}`);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  }
+/** An asset's original, under its own name. */
+export const originalFile = (id: string, asset?: Asset): ServerFile => ({
+  name: asset?.original_filename ?? `asset-${id}`,
+  async request() {
+    await refreshMediaToken();
+    return { url: assetUrls.original(id) };
+  },
+});
+
+/** web/'s downloadAssets: up to ten originals one by one, more as one archive. Resolves as {@link downloadFile} does. */
+export async function downloadAssets(assetIds: string[], assets: Asset[] = []): Promise<boolean> {
+  if (assetIds.length === 0) return false;
+  if (assetIds.length > 10) return downloadFile(serverFile("lumilio-assets.zip", "/api/v1/assets/download", { asset_ids: assetIds }));
+  const byId = new Map(assets.map((asset) => [asset.asset_id, asset]));
+  return downloadLinks(assetIds.map((id) => originalFile(id, byId.get(id))));
 }
 
 export interface AlbumOption {
