@@ -213,7 +213,8 @@ tasks:
   # app carries the Homebrew libraries the server loads, in Contents/Resources/
   # lib; exiftool, ffmpeg and ffprobe stay Homebrew's. On Windows, in an MSYS2
   # UCRT64 shell, the server lies in a directory of its own with everything it
-  # loads and runs, and the result is an installer for one user.
+  # loads and runs, and the result is an installer for one user. TASK_CORE_UTILS
+  # must be 0 there: the find and cp built into Task know too few flags.
 
   desktop:package:
     desc: Build the desktop app with its server into client/.nsh/desktop, signed ad hoc for this Mac or with its installer on Windows (a Linux build is for tests only)
