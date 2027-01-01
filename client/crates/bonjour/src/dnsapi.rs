@@ -29,8 +29,7 @@ pub const AVAILABLE: bool = true;
 const ROUND: Duration = Duration::from_secs(60);
 /// Before the system is asked again after it refused.
 const AGAIN: Duration = Duration::from_secs(10);
-/// From a change of this computer's addresses until the system is asked again:
-/// Windows makes sure of a new address first.
+/// From a change of the network until it is looked at: a change is many.
 const SETTLED: Duration = Duration::from_secs(3);
 /// How long the end of an announcement waits for each of Windows' answers, which
 /// take a millisecond.
@@ -42,7 +41,7 @@ enum Message {
     /// The service was announced, by the name that it has here, or taken back.
     Done(Instance),
     Failed(Refused),
-    /// This computer has an address more or less.
+    /// Something about this computer's addresses changed.
     Moved,
     End,
 }
@@ -53,37 +52,57 @@ fn listeners() -> MutexGuard<'static, (usize, BTreeMap<usize, Sender<Message>>)>
     LISTENERS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// A number that callbacks tell by, until its drop.
+struct Listener(usize);
+
+impl Listener {
+    fn new(sender: Sender<Message>) -> Self {
+        let mut listeners = listeners();
+        listeners.0 += 1;
+        let number = listeners.0;
+        listeners.1.insert(number, sender);
+        Self(number)
+    }
+
+    fn context(&self) -> *mut c_void {
+        self.0 as *mut c_void
+    }
+
+    fn leave(&self) {
+        listeners().1.remove(&self.0);
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        self.leave();
+    }
+}
+
 /// The thread of a browse or an announcement. Dropping it ends both.
 pub struct Running {
-    listener: usize,
+    end: Sender<Message>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl Drop for Running {
     fn drop(&mut self) {
-        tell(self.listener as *mut c_void, Message::End);
+        let _ = self.end.send(Message::End);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
-        listeners().1.remove(&self.listener);
     }
 }
 
-fn run(name: &str, work: impl FnOnce(usize, Receiver<Message>) + Send + 'static) -> Running {
+fn run(name: &str, work: impl FnOnce(Sender<Message>, Receiver<Message>) + Send + 'static) -> Running {
     let (tell, hear) = channel();
-    let listener = {
-        let mut listeners = listeners();
-        listeners.0 += 1;
-        let listener = listeners.0;
-        listeners.1.insert(listener, tell);
-        listener
-    };
+    let end = tell.clone();
     let thread = thread::Builder::new().name(name.into()).spawn(move || {
-        let _moves = Moves::start(listener);
-        work(listener, hear);
+        let _moves = Moves::start(tell.clone());
+        work(tell, hear);
     });
     let thread = thread.inspect_err(|error| log::warn!("mDNS: {name}: {error}")).ok();
-    Running { listener, thread }
+    Running { end, thread }
 }
 
 /// Tells the listener whose number is the `context` of a callback.
@@ -94,12 +113,14 @@ fn tell(context: *mut c_void, message: Message) {
 }
 
 pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send>) -> Running {
-    run("mdns-browse", move |listener, hear| {
+    run("mdns-browse", move |tell, hear| {
+        let listener = Listener::new(tell);
         let mut failures = Failures::new("look for services");
         let mut rounds = Rounds::default();
         let mut last = Vec::new();
         loop {
-            let browse = Browse::start(service, listener);
+            let mut network = Network::now();
+            let browse = Browse::start(service, &listener);
             let mut end = Instant::now() + if browse.is_ok() { ROUND } else { AGAIN };
             if let Err(refused) = &browse {
                 failures.say(*refused);
@@ -110,9 +131,11 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
                     last.clone_from(&found);
                     heard(found);
                 }
-                let first = match hear.recv_timeout(end.saturating_duration_since(Instant::now())) {
+                let wait = network.settled.map_or(end, |settled| settled.min(end));
+                let first = match hear.recv_timeout(wait.saturating_duration_since(Instant::now())) {
                     Ok(message) => message,
-                    Err(RecvTimeoutError::Timeout) => break,
+                    Err(RecvTimeoutError::Timeout) if wait == end || network.is_another() => break,
+                    Err(RecvTimeoutError::Timeout) => continue,
                     Err(RecvTimeoutError::Disconnected) => return,
                 };
                 // All there is at once, so a busy network delays nothing.
@@ -123,7 +146,7 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
                             failures.say(refused);
                             end = end.min(Instant::now() + AGAIN);
                         }
-                        Message::Moved => end = end.min(Instant::now() + SETTLED),
+                        Message::Moved => network.moved(),
                         Message::Done(_) => {}
                         Message::End => return,
                     }
@@ -136,10 +159,10 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
 }
 
 pub fn announce(service: &'static str, port: u16) -> Running {
-    run("mdns-announce", move |listener, hear| {
+    run("mdns-announce", move |tell, hear| {
         let mut failures = Failures::new("announce a service");
         loop {
-            match hold(service, port, listener, &hear) {
+            match hold(service, port, &tell, &hear) {
                 Ok(Held::Moved) => continue,
                 Ok(Held::Ended) => return,
                 Err(refused) => failures.say(refused),
@@ -162,15 +185,15 @@ enum Held {
     Moved,
 }
 
-/// Announces the service until the end, or until this computer's addresses
-/// change: Windows forgets what is announced when the network goes, and does not
+/// Announces the service until the end, or until this computer is in another
+/// network: Windows forgets what is announced when the network goes, and does not
 /// announce in the next what it was given without one.
-fn hold(service: &str, port: u16, listener: usize, hear: &Receiver<Message>) -> Result<Held, Refused> {
-    let mut registration = Registration::start(service, port, listener)?;
+fn hold(service: &str, port: u16, tell: &Sender<Message>, hear: &Receiver<Message>) -> Result<Held, Refused> {
+    let mut network = Network::now();
+    let mut registration = Registration::start(service, port, Listener::new(tell.clone()))?;
     let mut announced = None;
-    let mut settled: Option<Instant> = None;
-    let held = loop {
-        let message = match settled {
+    let mut held = loop {
+        let message = match network.settled {
             Some(at) => hear.recv_timeout(at.saturating_duration_since(Instant::now())),
             None => hear.recv().map_err(RecvTimeoutError::from),
         };
@@ -179,33 +202,36 @@ fn hold(service: &str, port: u16, listener: usize, hear: &Receiver<Message>) -> 
                 log::info!("announced on the local network as {}", instance.name());
                 announced = Some(instance);
             }
-            Ok(Message::Failed(refused)) => return Err(refused),
-            Ok(Message::Moved) => settled = Some(Instant::now() + SETTLED),
-            Ok(Message::Response(_)) => {}
-            Err(RecvTimeoutError::Timeout) => break Held::Moved,
+            Ok(Message::Failed(refused)) if announced.is_none() => return Err(refused),
+            Ok(Message::Moved) => network.moved(),
+            Ok(Message::Failed(_) | Message::Response(_)) => {}
+            Err(RecvTimeoutError::Timeout) if network.is_another() => break Held::Moved,
+            Err(RecvTimeoutError::Timeout) => {}
             Ok(Message::End) | Err(RecvTimeoutError::Disconnected) => break Held::Ended,
         }
     };
     let ended = match announced {
-        Some(instance) => registration.take_back(instance, hear),
-        None => registration.cancel(hear),
+        Some(instance) => registration.take_back(instance, hear, &mut held),
+        None => registration.cancel(hear, &mut held),
     };
     if let Err(refused) = ended {
         log::info!("mDNS: could not take the announcement back: {refused}");
-        // Windows may still use it.
+        registration.listener.leave();
+        // Windows may still use the rest.
         std::mem::forget(registration);
     }
     Ok(held)
 }
 
-/// What Windows says of the end of an announcement.
-fn answer(hear: &Receiver<Message>) -> Result<Instance, Refused> {
+/// What Windows says of the end of an announcement. All may end meanwhile.
+fn answer(hear: &Receiver<Message>, held: &mut Held) -> Result<Instance, Refused> {
     let end = Instant::now() + PATIENCE;
     loop {
         match hear.recv_timeout(end.saturating_duration_since(Instant::now())) {
             Ok(Message::Done(instance)) => return Ok(instance),
             Ok(Message::Failed(refused)) => return Err(refused),
-            Ok(Message::Response(_) | Message::Moved | Message::End) => {}
+            Ok(Message::End) => *held = Held::Ended,
+            Ok(Message::Response(_) | Message::Moved) => {}
             Err(_) => return Err(Refused(TIMEOUT)),
         }
     }
@@ -255,9 +281,9 @@ struct Browse {
 }
 
 impl Browse {
-    fn start(service: &str, listener: usize) -> Result<Self, Refused> {
+    fn start(service: &str, listener: &Listener) -> Result<Self, Refused> {
         let name = wide(&format!("{service}.local"));
-        let request = Box::new(Request { version: 1, interface: 0, name: name.as_ptr(), reply: came_or_went, context: listener as *mut c_void });
+        let request = Box::new(Request { version: 1, interface: 0, name: name.as_ptr(), reply: came_or_went, context: listener.context() });
         let mut cancel = Box::new(Cancel(null_mut()));
         // SAFETY: both stay where they are until the browse is cancelled.
         Refused::unless_pending(unsafe { DnsServiceBrowse(&*request, &mut *cancel) })?;
@@ -275,6 +301,8 @@ impl Drop for Browse {
 /// A service as it was given to Windows, which may read it until it was taken
 /// back.
 struct Registration {
+    /// Its own, so that a late answer is not taken for the next one's.
+    listener: Listener,
     request: Box<Register>,
     _asked: Instance,
     announced: Instance,
@@ -282,7 +310,7 @@ struct Registration {
 }
 
 impl Registration {
-    fn start(service: &str, port: u16, listener: usize) -> Result<Self, Refused> {
+    fn start(service: &str, port: u16, listener: Listener) -> Result<Self, Refused> {
         let computer = computer_name()?;
         let (name, host) = (wide(&format!("{computer}.{service}.local")), wide(&format!("{computer}.local")));
         let (key, value) = (wide(OWN), wide(&ID));
@@ -301,23 +329,23 @@ impl Registration {
             interface: 0,
             instance: instance.0,
             reply: registered,
-            context: listener as *mut c_void,
+            context: listener.context(),
             credentials: null_mut(),
             unicast: 0,
         });
-        let mut registration = Self { request, _asked: instance, announced: Instance(null_mut()), cancel: Box::new(Cancel(null_mut())) };
+        let mut registration = Self { listener, request, _asked: instance, announced: Instance(null_mut()), cancel: Box::new(Cancel(null_mut())) };
         // SAFETY: both stay where they are until the service was taken back.
         Refused::unless_pending(unsafe { DnsServiceRegister(&*registration.request, &mut *registration.cancel) })?;
         Ok(registration)
     }
 
     /// Ends a registration that was not answered yet.
-    fn cancel(&mut self, hear: &Receiver<Message>) -> Result<(), Refused> {
+    fn cancel(&mut self, hear: &Receiver<Message>, held: &mut Held) -> Result<(), Refused> {
         // SAFETY: made by `DnsServiceRegister`, and cancelled only once.
         unsafe { DnsServiceRegisterCancel(&mut *self.cancel) };
-        match answer(hear) {
+        match answer(hear, held) {
             // The answer came first.
-            Ok(instance) => self.take_back(instance, hear),
+            Ok(instance) => self.take_back(instance, hear, held),
             Err(Refused(TIMEOUT)) => Err(Refused(TIMEOUT)),
             Err(_) => Ok(()),
         }
@@ -326,14 +354,14 @@ impl Registration {
     /// Takes the service back: the others in the network hear that it goes. It
     /// goes by the name that Windows gave it. The one that was asked for may be
     /// another's.
-    fn take_back(&mut self, announced: Instance, hear: &Receiver<Message>) -> Result<(), Refused> {
+    fn take_back(&mut self, announced: Instance, hear: &Receiver<Message>, held: &mut Held) -> Result<(), Refused> {
         if !announced.0.is_null() {
             self.request.instance = announced.0;
             self.announced = announced;
         }
         // SAFETY: the request stays where it is until the answer.
         let begun = Refused::unless_pending(unsafe { DnsServiceDeRegister(&*self.request, null_mut()) });
-        match begun.and_then(|()| answer(hear)) {
+        match begun.and_then(|()| answer(hear, held)) {
             // The network it was announced in is gone.
             Ok(_) | Err(Refused(NO_RECORD)) => Ok(()),
             Err(refused) => Err(refused),
@@ -363,14 +391,59 @@ impl Drop for Instance {
     }
 }
 
-/// Has the listener told when this computer's addresses change, until its drop.
-struct Moves(*mut c_void);
+/// The addresses by which this computer is in its networks, and when to look at
+/// them again.
+struct Network {
+    addresses: Vec<Ipv4Addr>,
+    settled: Option<Instant>,
+}
+
+impl Network {
+    fn now() -> Self {
+        Self { addresses: addresses(), settled: None }
+    }
+
+    fn moved(&mut self) {
+        self.settled.get_or_insert_with(|| Instant::now() + SETTLED);
+    }
+
+    fn is_another(&mut self) -> bool {
+        self.settled = None;
+        addresses() != self.addresses
+    }
+}
+
+/// The IPv4 addresses that this computer uses. Windows is still making sure of
+/// the others, or has no network for them.
+fn addresses() -> Vec<Ipv4Addr> {
+    let mut table: *mut AddressTable = null_mut();
+    // SAFETY: Windows makes a table, which is this function's to free.
+    if unsafe { GetUnicastIpAddressTable(IPV4, &mut table) } != 0 || table.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: the table has as many rows as it says.
+    let mut addresses: Vec<_> = unsafe {
+        let rows = (&raw const (*table).rows).cast::<AddressRow>();
+        (0..(*table).count as usize).map(|at| &*rows.add(at)).filter(|row| row.state == PREFERRED).map(|row| row.address.into()).collect()
+    };
+    addresses.sort_unstable();
+    // SAFETY: nothing of it is kept.
+    unsafe { FreeMibTable(table.cast()) };
+    addresses
+}
+
+/// Has a thread told of every change of this computer's addresses, until its
+/// drop.
+struct Moves {
+    handle: *mut c_void,
+    listener: Listener,
+}
 
 impl Moves {
-    fn start(listener: usize) -> Self {
-        let mut moves = Self(null_mut());
+    fn start(tell: Sender<Message>) -> Self {
+        let mut moves = Self { handle: null_mut(), listener: Listener::new(tell) };
         // SAFETY: the context is a number.
-        let status = unsafe { NotifyUnicastIpAddressChange(IPV4, moved, listener as *mut c_void, 0, &mut moves.0) };
+        let status = unsafe { NotifyUnicastIpAddressChange(IPV4, moved, moves.listener.context(), 0, &mut moves.handle) };
         if status != 0 {
             log::warn!("mDNS: could not follow the network's changes: {}", Refused(status));
         }
@@ -380,18 +453,15 @@ impl Moves {
 
 impl Drop for Moves {
     fn drop(&mut self) {
-        if !self.0.is_null() {
+        if !self.handle.is_null() {
             // SAFETY: made by `start`, and cancelled only here.
-            unsafe { CancelMibChangeNotify2(self.0) };
+            unsafe { CancelMibChangeNotify2(self.handle) };
         }
     }
 }
 
-extern "system" fn moved(context: *mut c_void, _address: *const c_void, change: i32) {
-    // Anything else is about an address that stays, such as its lease.
-    if matches!(change, ADDED | DELETED) {
-        tell(context, Message::Moved);
-    }
+extern "system" fn moved(context: *mut c_void, _address: *const c_void, _change: i32) {
+    tell(context, Message::Moved);
 }
 
 fn computer_name() -> Result<String, Refused> {
@@ -474,9 +544,8 @@ const PENDING: u32 = 9506;
 const NO_RECORD: u32 = 9701;
 /// `AF_INET`.
 const IPV4: u16 = 2;
-/// `MIB_NOTIFICATION_TYPE`.
-const ADDED: i32 = 1;
-const DELETED: i32 = 2;
+/// `IpDadStatePreferred`.
+const PREFERRED: i32 = 4;
 const FREE_RECORD_LIST: i32 = 1;
 const DNS_HOST_NAME: i32 = 1;
 
@@ -551,6 +620,31 @@ struct RawText {
     strings: [*const u16; 1],
 }
 
+/// `MIB_UNICASTIPADDRESS_TABLE`.
+#[repr(C)]
+struct AddressTable {
+    count: u32,
+    rows: [AddressRow; 1],
+}
+
+/// `MIB_UNICASTIPADDRESS_ROW` with an IPv4 address.
+#[repr(C)]
+struct AddressRow {
+    family: u16,
+    port: u16,
+    address: [u8; 4],
+    _rest: [u8; 20],
+    interface: u64,
+    interface_index: u32,
+    origins: [i32; 2],
+    lifetimes: [u32; 2],
+    prefix: u8,
+    skip_as_source: u8,
+    state: i32,
+    scope: u32,
+    created: i64,
+}
+
 #[link(name = "dnsapi")]
 unsafe extern "system" {
     fn DnsServiceBrowse(request: *const Request, cancel: *mut Cancel) -> u32;
@@ -583,6 +677,8 @@ unsafe extern "system" {
         initial: u8,
         handle: *mut *mut c_void,
     ) -> u32;
+    fn GetUnicastIpAddressTable(family: u16, table: *mut *mut AddressTable) -> u32;
+    fn FreeMibTable(table: *mut c_void);
     fn CancelMibChangeNotify2(handle: *mut c_void) -> u32;
 }
 
