@@ -439,12 +439,13 @@ GROUP BY date
 ORDER BY date;
 
 -- name: AvailableYears :many
--- The years that have photos, newest first (Stats.AvailableYears; legacy:
+-- The years that have photos and how many, newest first (Stats.AvailableYears; legacy:
 -- stats_05.sql GetAvailableYears).
 -- param repository_id: *string
 -- param owner_id: *int64
 -- column year: int64
-SELECT DISTINCT CAST(strftime('%Y', COALESCE(a.taken_time, a.upload_time) / 1000000, 'unixepoch') AS INTEGER) AS year
+-- column count: int64
+SELECT CAST(strftime('%Y', COALESCE(a.taken_time, a.upload_time) / 1000000, 'unixepoch') AS INTEGER) AS year, COUNT(*) AS count
 FROM assets a
 WHERE a.lifecycle_state = 'active'
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
@@ -453,4 +454,5 @@ WHERE a.lifecycle_state = 'active'
   ))
   AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
   AND (a.taken_time IS NOT NULL OR a.upload_time IS NOT NULL)
+GROUP BY year
 ORDER BY year DESC;

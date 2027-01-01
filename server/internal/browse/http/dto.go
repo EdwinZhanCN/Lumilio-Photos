@@ -195,4 +195,12 @@ type HeatmapResponse struct {
 // server/internal/api/assets/types.go:401-404).
 type AvailableYearsResponse struct {
 	Years httpapi.List[int] `json:"years"`
+	// Counts is how many photos each of the years has, in the same order.
+	Counts httpapi.List[YearCountDTO] `json:"counts"`
+}
+
+// YearCountDTO is how many photos one year has.
+type YearCountDTO struct {
+	Year  int   `json:"year" example:"2025"`
+	Count int64 `json:"count" example:"1240"`
 }

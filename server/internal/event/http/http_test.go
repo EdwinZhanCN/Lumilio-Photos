@@ -43,6 +43,7 @@ type fake struct {
 	users   []owner.UserID
 
 	list      []compose.Summary
+	total     int64
 	listQuery compose.ListQuery
 	repo      string
 	raw       string
@@ -69,10 +70,10 @@ func (f *fake) wrote(name string, user owner.UserID) {
 	f.calls, f.users = append(f.calls, name), append(f.users, user)
 }
 
-func (f *fake) List(r *catalog.Reader, _ wait.Deadline, user owner.UserID, q compose.ListQuery) ([]compose.Summary, error) {
+func (f *fake) List(r *catalog.Reader, _ wait.Deadline, user owner.UserID, q compose.ListQuery) (compose.Listed, error) {
 	f.read("list", r, user)
 	f.listQuery = q
-	return f.list, f.err
+	return compose.Listed{Events: f.list, Total: f.total}, f.err
 }
 
 func (f *fake) Detail(r *catalog.Reader, _ wait.Deadline, user owner.UserID, ev string, repository string) (compose.Detail, error) {
@@ -427,7 +428,7 @@ func TestDecodeCursor(t *testing.T) {
 }
 
 func TestListPagesAndContinues(t *testing.T) {
-	f := &fake{list: []compose.Summary{{Event: ev1, Start: 30}, {Event: ev2, Start: 20}, {Event: id.Nth(14), Start: 10}}}
+	f := &fake{total: 9, list: []compose.Summary{{Event: ev1, Start: 30}, {Event: ev2, Start: 20}, {Event: id.Nth(14), Start: 10}}}
 	h := newHandler(t, f)
 	rec := do(h, "GET", "/api/v1/events?limit=2&repository_id=%20"+strings.ToUpper(repo1.String())+"%20&include_hidden=true", "alice", "")
 	if rec.Code != 200 {
@@ -437,7 +438,7 @@ func TestListPagesAndContinues(t *testing.T) {
 		t.Errorf("query = %+v", f.listQuery)
 	}
 	var page EventListPageDTO
-	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil || len(page.Events) != 2 || page.NextCursor == "" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil || len(page.Events) != 2 || page.Total != 9 || page.NextCursor == "" {
 		t.Fatalf("page = %+v, %v", page, err)
 	}
 	next, err := decodeCursor(page.NextCursor, repo1.String(), true)

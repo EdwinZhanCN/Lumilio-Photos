@@ -119,12 +119,13 @@ test("Security shows two-factor on after it is turned on from the two-factor pag
   expect(app.texts()).not.toContain("Disabled");
 });
 
-test("About names the product, says when the version is not reported, and links the licences", async () => {
+test("About names the product and the Server's version, and links the licences", async () => {
   const app = await openApp({
     platform: "web",
     width: 1400,
     height: 1000,
     network: {
+      [`GET ${base}/api/server`]: { body: { product: "lumilio-photos", product_version: "2.4.0", contract_version: "1.3", oldest_compatible_contract_version: "1.0" } },
       [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
       [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
       [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
@@ -134,7 +135,7 @@ test("About names the product, says when the version is not reported, and links 
   });
   await app.press("label:Settings");
   await app.press("label:About");
-  await app.waitFor("text:Not reported by this server.");
+  await app.waitFor("text:2.4.0");
   await app.waitFor("label:View license");
   await app.waitFor("label:Open Repository");
 });

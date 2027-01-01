@@ -61,8 +61,7 @@ test("Utilities counts its views and opens them; Favourites and Documents are wa
   expect(filters).toContain(JSON.stringify({ liked: true }));
 });
 
-test("Insights shows the shooting statistics, each row with its count; a year sums its days", async () => {
-  const years: string[] = [];
+test("Insights shows the shooting statistics, each row with its count, the years newest first", async () => {
   const app = await openApp({
     platform: "web",
     width: 1400,
@@ -83,11 +82,14 @@ test("Insights shows the shooting statistics, each row with its count; a year su
       },
       [`GET ${base}/api/v1/stats/camera-lens*`]: { body: { data: [{ camera_model: "X100V", lens_model: "", count: 5 }] } },
       [`GET ${base}/api/v1/stats/time-distribution*`]: { body: { data: [{ value: 18, count: 4 }] } },
-      [`GET ${base}/api/v1/stats/available-years*`]: { body: { years: [2024, 2025] } },
-      [`GET ${base}/api/v1/stats/daily-activity*`]: (request: { url: string }) => {
-        const year = new URL(request.url).searchParams.get("year") ?? "";
-        years.push(year);
-        return { body: { data: year === "2025" ? [{ count: 3 }, { count: 4 }] : [{ count: 1 }] } };
+      [`GET ${base}/api/v1/stats/available-years*`]: {
+        body: {
+          years: [2025, 2024],
+          counts: [
+            { year: 2025, count: 7 },
+            { year: 2024, count: 1 },
+          ],
+        },
       },
     },
   });
@@ -98,9 +100,7 @@ test("Insights shows the shooting statistics, each row with its count; a year su
   await app.waitFor("text:X100V");
   await app.waitFor("text:Unknown");
   await app.waitFor("text:6 PM");
-  // 2025's days sum to 7; the years run newest first.
   await app.waitFor("text:2025");
-  expect(years.toSorted()).toEqual(["2024", "2025"]);
   const texts = app.texts();
   expect(texts.indexOf("2025")).toBeLessThan(texts.indexOf("2024"));
   expect(texts[texts.indexOf("2025") + 1]).toBe("7");
@@ -185,7 +185,12 @@ test("Tags and Folders open walls of their tag and folder", async () => {
 test("Duplicates keeps one of a set after a confirmation, and dismisses another", async () => {
   const calls: string[] = [];
   const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-  const member = (n: number) => ({ asset: { asset_id: id(n), original_filename: `IMG_${n}.jpg`, width: 4000, height: 3000, mime_type: "image/jpeg" }, file_size: 2048, role: "candidate" });
+  const member = (n: number) => ({
+    asset: { asset_id: id(n), original_filename: `IMG_${n}.jpg`, width: 4000, height: 3000, mime_type: "image/jpeg" },
+    file_size: 2048,
+    role: "candidate",
+    path: `2025/copy-${n}/IMG.jpg`,
+  });
   let pending = [
     { group_id: "g1", method: "exact", assets: [member(1), member(2)], asset_count: 2, recoverable_bytes: 2048, status: "pending" },
     { group_id: "g2", method: "phash", assets: [member(3), member(4)], asset_count: 2, recoverable_bytes: 2048, status: "pending" },
@@ -220,6 +225,7 @@ test("Duplicates keeps one of a set after a confirmation, and dismisses another"
   await app.press("label:Utilities");
   await app.press("label:Duplicates");
   await app.waitFor("text:2 sets could free 4 KB.");
+  await app.waitUntil(() => app.texts().includes("2025/copy-1/IMG.jpg") && app.texts().includes("2025/copy-2/IMG.jpg"));
   await app.press(`id:duplicate-candidate-${id(1)} >> label:Keep this one`);
   await app.waitFor("text:Move 1 asset to Trash?");
   expect(calls).toEqual([]);
@@ -293,7 +299,7 @@ test("Insights keeps the newer scope's figures when the older scope's answer lan
           : { body: { data: [{ focal_length: 35, count: 7 }] }, delay: STALE_MS },
       [`GET ${base}/api/v1/stats/camera-lens*`]: { body: { data: [] } },
       [`GET ${base}/api/v1/stats/time-distribution*`]: { body: { data: [] } },
-      [`GET ${base}/api/v1/stats/available-years*`]: { body: { years: [] } },
+      [`GET ${base}/api/v1/stats/available-years*`]: { body: { years: [], counts: [] } },
     },
   });
   await app.press("label:Utilities");

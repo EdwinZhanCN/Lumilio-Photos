@@ -234,7 +234,10 @@ func getGroup(q db.Query, p getGroupParams) (getGroupRow, error) {
 	return r, err
 }
 
-const listMembersSQL = `SELECT asset_id, role, file_size FROM duplicate_group_assets WHERE group_id = ?1 ORDER BY file_size DESC, asset_id ASC`
+const listMembersSQL = `SELECT m.asset_id, m.role, m.file_size, CAST(COALESCE((
+		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = e.repository_id
+		WHERE e.asset_id = m.asset_id AND e.kind = 'file' AND e.state = 'present' ORDER BY e.path LIMIT 1), '') AS TEXT) AS path
+	FROM duplicate_group_assets m WHERE m.group_id = ?1 ORDER BY m.file_size DESC, m.asset_id ASC`
 
 type listMembersParams struct {
 	GroupID string
@@ -244,19 +247,21 @@ type listMembersRow struct {
 	AssetID  string
 	Role     string
 	FileSize int64
+	Path     string
 }
 
 // listMembers runs ListMembers of queries.sql.
 //
 // The members of a group, largest file first (loadMembers; legacy:
-// GetDuplicateGroupAssets).
+// GetDuplicateGroupAssets), each with the path of its present file in the
+// group's Repository, empty when it has none.
 func listMembers(q db.Query, p listMembersParams) ([]listMembersRow, error) {
 	rows := q.Rows(listMembersSQL, p.GroupID)
 	defer func() { _ = rows.Close() }()
 	var out []listMembersRow
 	for rows.Next() {
 		var r listMembersRow
-		if err := rows.Scan(&r.AssetID, &r.Role, &r.FileSize); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.Role, &r.FileSize, &r.Path); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

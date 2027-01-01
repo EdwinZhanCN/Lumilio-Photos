@@ -106,6 +106,23 @@ WHERE e.owner_id = sqlc.arg(owner_id) AND e.status = 'active' AND (sqlc.arg(incl
        OR (e.start_at = sqlc.arg(after_start_at) AND e.event_id < sqlc.arg(after_event_id)))
 ORDER BY e.start_at DESC, e.event_id DESC LIMIT sqlc.arg(page_limit);
 
+-- name: CountEvents :one
+-- How many events ListEventIDs lists over all its pages.
+-- param include_hidden: int64
+-- param repository_id: string
+-- column total: int64
+SELECT COUNT(*) AS total FROM events e
+WHERE e.owner_id = sqlc.arg(owner_id) AND e.status = 'active' AND (sqlc.arg(include_hidden) OR e.is_hidden = 0)
+  AND EXISTS (
+    SELECT 1 FROM event_media_items emi
+    JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+    WHERE emi.event_id = e.event_id AND emi.owner_id = e.owner_id
+      AND mi.media_kind IN ('photo', 'video', 'live_photo')
+      AND (sqlc.arg(repository_id) = '' OR EXISTS (
+        SELECT 1 FROM media_item_assets scoped_membership
+        JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+        WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = sqlc.arg(repository_id))));
+
 -- name: OrderedEventAssets :many
 -- The members of kind photo, video or live_photo held under the id as sent, or
 -- under its redirect's target, with each one's representative Asset, in

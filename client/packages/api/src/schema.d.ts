@@ -12536,6 +12536,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/processing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get how your own files are processing
+         * @description How many of the signed-in person's own assets are still being processed and how many failed. An administrator gets the same: the whole Server's work is the admin operations'.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProcessingStateDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/shares/{token}": {
         parameters: {
             query?: never;
@@ -17520,6 +17559,7 @@ export interface components {
             original_filename: string;
             /** Format: int32 */
             owner_id: number | null;
+            placement?: components["schemas"]["AssetPlacementDTO"];
             /** Format: int32 */
             rating?: number;
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
@@ -17831,6 +17871,15 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/offline";
         };
+        AssetPlacementDTO: {
+            is_primary: boolean;
+            /** @example 2025/03/IMG_0001.jpg */
+            path: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /** @example Family */
+            repository_name: string;
+        };
         AssetPurgeRequestDTO: {
             asset_ids?: string[];
             /** @description Must be true */
@@ -17957,6 +18006,11 @@ export interface components {
              * @example 3
              */
             count: number;
+            /**
+             * Format: int64
+             * @example 30
+             */
+            retention_days: number;
         };
         AssetTrashedProblem: {
             /** Format: uri */
@@ -18224,6 +18278,7 @@ export interface components {
             stacks_created: number;
         };
         AvailableYearsResponse: {
+            counts: components["schemas"]["YearCountDTO"][];
             years: number[];
         };
         BackupEntryDTO: {
@@ -18800,6 +18855,8 @@ export interface components {
              * @example 6291456
              */
             file_size: number;
+            /** @example 2025/03/IMG_0001.jpg */
+            path?: string;
             /**
              * @example keeper
              * @enum {string}
@@ -18971,6 +19028,11 @@ export interface components {
         EventListPageDTO: {
             events: components["schemas"]["EventSummaryDTO"][];
             next_cursor?: string;
+            /**
+             * Format: int64
+             * @example 84
+             */
+            total: number;
         };
         EventMergeRequestDTO: {
             event_ids: string[];
@@ -20098,6 +20160,11 @@ export interface components {
         MusicPlaylistDTO: {
             cover_asset_id?: string;
             description: string;
+            /**
+             * Format: double
+             * @example 5400.5
+             */
+            duration_seconds?: number;
             /** Format: int64 */
             entry_count: number;
             /** Format: int32 */
@@ -20107,6 +20174,8 @@ export interface components {
             /** Format: int64 */
             revision: number;
             title: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         MusicPlaylistEntriesResponseDTO: {
             items: components["schemas"]["MusicPlaylistEntryDTO"][];
@@ -20466,6 +20535,20 @@ export interface components {
         };
         ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
         ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
+        ProcessingStateDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            failed: number;
+            /** @enum {string} */
+            state: "idle" | "busy" | "attention";
+            /**
+             * Format: int64
+             * @example 12
+             */
+            waiting: number;
+        };
         ProgressSummaryDTO: {
             /** Format: int64 */
             active_sessions: number;
@@ -23178,6 +23261,18 @@ export interface components {
              * @example 30
              */
             frame_rate?: number;
+        };
+        YearCountDTO: {
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @example 2025
+             */
+            year: number;
         };
     };
     responses: never;

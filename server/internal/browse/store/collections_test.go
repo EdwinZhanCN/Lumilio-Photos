@@ -416,8 +416,18 @@ func TestStats(t *testing.T) {
 		t.Errorf("days = %+v", days)
 	}
 	years := view(w, stats.AvailableYears(all, nil))
-	if len(years) != 3 || years[0] != 2026 || years[1] != 2025 || years[2] != 2024 {
+	if len(years) != 3 || years[0].Year != 2026 || years[1].Year != 2025 || years[2].Year != 2024 {
 		t.Errorf("years = %v", years)
+	}
+	// A year counts what its days add up to.
+	for _, y := range years {
+		var n int64
+		for _, d := range view(w, stats.DailyActivity(all, nil, time.Date(y.Year, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(y.Year, 12, 31, 23, 59, 59, 0, time.UTC))) {
+			n += d.Count
+		}
+		if n != y.Count || n == 0 {
+			t.Errorf("%d has %d photos, its days %d", y.Year, y.Count, n)
+		}
 	}
 	if got := view(w, stats.AvailableYears(all, ptr(w.r2.String()))); len(got) != 0 {
 		t.Errorf("repository two = %v", got)

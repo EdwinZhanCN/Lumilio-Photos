@@ -41,9 +41,9 @@ func (r *routes) saw(name string, sc owner.Scope, user owner.UserID) {
 	r.calls, r.scopes, r.users = append(r.calls, name), append(r.scopes, sc), append(r.users, user)
 }
 
-func (r *routes) List(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, _ compose.ListQuery) ([]compose.Summary, error) {
+func (r *routes) List(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, _ compose.ListQuery) (compose.Listed, error) {
 	r.saw("list", sc, user)
-	return nil, r.err
+	return compose.Listed{}, r.err
 }
 
 func (r *routes) Detail(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID, _ string) (compose.Detail, error) {

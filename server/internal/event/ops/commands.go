@@ -25,7 +25,7 @@ import (
 // each read of event/compose and event/store, each on the reader it is given
 // and in one snapshot of it. A test gives the operations a fake.
 type ReadCatalog interface {
-	List(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, q compose.ListQuery) ([]compose.Summary, error)
+	List(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, q compose.ListQuery) (compose.Listed, error)
 	Detail(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID, repository string) (compose.Detail, error)
 	Assets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev string, repository string, limit int) (compose.AssetsPage, error)
 	EventRelations(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) (compose.Relations, error)
@@ -43,7 +43,7 @@ func view[T any](r *catalog.Reader, dl wait.Deadline, x db.Read[T]) (T, error) {
 	return catalog.View(r, dl.Within(wait.ReadSnapshot), x)
 }
 
-func (liveReads) List(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, q compose.ListQuery) ([]compose.Summary, error) {
+func (liveReads) List(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, user owner.UserID, q compose.ListQuery) (compose.Listed, error) {
 	return view(r, dl, compose.List(sc, user, q))
 }
 
@@ -97,7 +97,7 @@ func eventsOf(user owner.UserID) owner.Scope { return owner.Of(user) }
 
 // List is GET /events: one page of at most limit summaries (the page reads
 // limit+1 to know whether another follows, events.go:177-185).
-func (s *Reads) List(r *catalog.Reader, dl wait.Deadline, user owner.UserID, q compose.ListQuery) ([]compose.Summary, error) {
+func (s *Reads) List(r *catalog.Reader, dl wait.Deadline, user owner.UserID, q compose.ListQuery) (compose.Listed, error) {
 	return s.cfg.Catalog.List(r, dl, eventsOf(user), user, q)
 }
 

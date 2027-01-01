@@ -6,6 +6,12 @@ import (
 	"time"
 )
 
+// YearCount is how many photos one year has.
+type YearCount struct {
+	Year  int
+	Count int64
+}
+
 // HeatmapInput is the days a daily-activity request names: a calendar year, an
 // inclusive date range, or the last days; zero is absent.
 type HeatmapInput struct {

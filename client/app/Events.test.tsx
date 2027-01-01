@@ -160,7 +160,7 @@ test("an Event's corrections: split before, remove, merge another in, and add as
     network: {
       ...signedIn,
       [`GET ${base}/api/v1/events/ev1*`]: { body: ev("ev1", "Lake") },
-      [`GET ${base}/api/v1/events*`]: { body: { events: [ev("ev1", "Lake"), ev("ev2", "Hike")] } },
+      [`GET ${base}/api/v1/events*`]: { body: { events: [ev("ev1", "Lake"), ev("ev2", "Hike")], total: 84 } },
       [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
         const { filter } = JSON.parse(request.body ?? "{}");
         if (filter.location) return { body: { items: [], limit: 200, offset: 0, total_visible: 0 } };
@@ -186,6 +186,8 @@ test("an Event's corrections: split before, remove, merge another in, and add as
     },
   });
   await app.press("label:Events");
+  // All of them, not the page that is loaded.
+  await app.waitFor("text:84");
   await app.press("label:Lake");
   await app.waitFor("label:Photo: IMG_1.jpg");
 

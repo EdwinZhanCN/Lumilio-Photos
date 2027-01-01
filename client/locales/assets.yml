@@ -719,6 +719,12 @@ _version: 2
 "assets.lifecycle.trashRetention":
   en: "Trashed assets can be restored until the retention period ends, then they are deleted permanently."
   zh: "回收站中的资源可在保留期结束前恢复，之后将被永久删除。"
+"assets.lifecycle.trashRetentionDays.one":
+  en: "Trashed assets can be restored for %{count} day, then they are deleted permanently."
+  zh: "回收站中的资源可在 %{count} 天内恢复，之后将被永久删除。"
+"assets.lifecycle.trashRetentionDays.other":
+  en: "Trashed assets can be restored for %{count} days, then they are deleted permanently."
+  zh: "回收站中的资源可在 %{count} 天内恢复，之后将被永久删除。"
 "assets.lifecycle.unavailable":
   en: "The original is unavailable."
   zh: "原文件当前不可用。"

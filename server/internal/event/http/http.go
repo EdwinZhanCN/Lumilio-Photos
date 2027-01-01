@@ -33,7 +33,7 @@ import (
 // request's own reader, in the signed-in user's events. It holds no writer
 // (DESIGN 9.3).
 type Reads interface {
-	List(r *catalog.Reader, dl wait.Deadline, user owner.UserID, q compose.ListQuery) ([]compose.Summary, error)
+	List(r *catalog.Reader, dl wait.Deadline, user owner.UserID, q compose.ListQuery) (compose.Listed, error)
 	Detail(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string, repository string) (compose.Detail, error)
 	Assets(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string, repository string, limit int) (compose.AssetsPage, error)
 	EventRelations(r *catalog.Reader, dl wait.Deadline, user owner.UserID, ev string) (compose.Relations, error)
@@ -267,7 +267,7 @@ func listEvents(reads Reads, c *httpapi.Call, in *ListInput) (*ListOutput, error
 	if err != nil {
 		return nil, err
 	}
-	summaries, err := reads.List(c.Read.Reader, readDeadline(c), user, compose.ListQuery{
+	listed, err := reads.List(c.Read.Reader, readDeadline(c), user, compose.ListQuery{
 		Repository: repository, IncludeHidden: in.IncludeHidden,
 		AfterEvent: cur.EventID, AfterStart: cur.StartAt, Limit: in.Limit + 1,
 	})
@@ -275,11 +275,12 @@ func listEvents(reads Reads, c *httpapi.Call, in *ListInput) (*ListOutput, error
 		// The old list answered its errors raw (500).
 		return nil, fmt.Errorf("event: %w", err)
 	}
+	summaries := listed.Events
 	hasMore := len(summaries) > in.Limit
 	if hasMore {
 		summaries = summaries[:in.Limit]
 	}
-	out := EventListPageDTO{Events: make(httpapi.List[EventSummaryDTO], 0, len(summaries))}
+	out := EventListPageDTO{Events: make(httpapi.List[EventSummaryDTO], 0, len(summaries)), Total: listed.Total}
 	for _, s := range summaries {
 		out.Events = append(out.Events, summaryDTO(s))
 	}

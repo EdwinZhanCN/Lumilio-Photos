@@ -52,7 +52,7 @@ type Reads interface {
 	CameraLenses(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, limit int64) ([]store.CameraLens, error)
 	TimeDistribution(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, monthly bool) ([]store.TimeBucket, error)
 	DailyActivity(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, in browse.HeatmapInput, repository string, now time.Time) ([]store.DayActivity, error)
-	AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]int, error)
+	AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error)
 }
 
 var _ Reads = (*ops.Service)(nil)
@@ -930,5 +930,10 @@ func availableYears(reads Reads, c *httpapi.Call, in *RepositoryFilter) (*availa
 	if err != nil {
 		return nil, err
 	}
-	return &availableYearsOutput{Body: AvailableYearsResponse{Years: years}}, nil
+	out := AvailableYearsResponse{Years: make(httpapi.List[int], 0, len(years)), Counts: make(httpapi.List[YearCountDTO], 0, len(years))}
+	for _, y := range years {
+		out.Years = append(out.Years, y.Year)
+		out.Counts = append(out.Counts, YearCountDTO{Year: y.Year, Count: y.Count})
+	}
+	return &availableYearsOutput{Body: out}, nil
 }

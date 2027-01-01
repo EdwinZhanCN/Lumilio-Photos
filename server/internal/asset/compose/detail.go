@@ -12,6 +12,7 @@ import (
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
+	"lumilio.dev/server/internal/storage"
 )
 
 // Detail is the read of one Asset with the relations its detail view can show
@@ -38,6 +39,15 @@ type Row struct {
 	Status               string // JSON
 	GPSLatitude          *float64
 	GPSLongitude         *float64
+}
+
+// Placement is the Repository an Asset's file is in and its path there, from
+// the Repository's root.
+type Placement struct {
+	Repository id.ID
+	Name       string
+	Role       storage.RoleState
+	Path       string
 }
 
 // Thumbnail is one stored thumbnail of an Asset.
@@ -109,11 +119,13 @@ type Faces struct {
 
 // Read is an Asset with its content's size and hash and its relations. OCR and
 // Faces are nil when the Asset has no such result. Albums are the albums the
-// Asset is in that the scope sees, by name.
+// Asset is in that the scope sees, by name. Placement is nil when no file entry
+// is the Asset's any more.
 type Read struct {
 	Row         Row
 	FileSize    int64
 	Hash        string
+	Placement   *Placement
 	Thumbnails  []Thumbnail
 	Tags        []Tag
 	Albums      []album.Membership
@@ -132,6 +144,9 @@ func (Detail) Of(sc owner.Scope, aid id.ID) db.Read[Read] {
 		}
 		r, err := row(q, arg, aid)
 		if err != nil {
+			return Read{}, err
+		}
+		if r.Placement, err = placement(q, aid); err != nil {
 			return Read{}, err
 		}
 		if r.Thumbnails, err = thumbnails(q, aid); err != nil {
@@ -184,6 +199,21 @@ func row(q db.Query, arg *int64, aid id.ID) (Read, error) {
 		a.SpecificMetadata = *x.SpecificMetadata
 	}
 	return Read{Row: a, Hash: x.FullHash, FileSize: x.FileSize}, nil
+}
+
+func placement(q db.Query, aid id.ID) (*Placement, error) {
+	r, err := assetPlacement(q, assetPlacementParams{AssetID: aid.String()})
+	if errors.Is(err, db.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read where an Asset's file is: %w", err)
+	}
+	rid, err := id.Parse(r.RepoID)
+	if err != nil {
+		return nil, fmt.Errorf("asset compose: bad identifier %q: %w", r.RepoID, err)
+	}
+	return &Placement{Repository: rid, Name: r.Name, Role: storage.RoleState(r.Role), Path: r.Path}, nil
 }
 
 // thumbnails lists the stored thumbnails, small, medium, large; a size of no

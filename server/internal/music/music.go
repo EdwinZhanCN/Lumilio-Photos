@@ -168,6 +168,10 @@ type Playlist struct {
 	Description string
 	Revision    int64
 	EntryCount  int64
+	// Duration adds up the tracks that are there to play, in seconds; nil
+	// while one of them has none recorded.
+	Duration  *float64
+	UpdatedAt time.Time
 }
 
 // PlaylistEntry is one place of a playlist; it keeps the saved title when its

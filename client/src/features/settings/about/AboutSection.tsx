@@ -1,11 +1,12 @@
 // Settings, About: the version, the licences, and where the project lives
 // (mirrors web/src/features/settings/flows/about/AboutSection.tsx).
-import { Text, View } from "nsh";
+import { resource, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Icon, Link } from "lumilio-ui";
 import { LedgerPage, PageHeader, Section } from "../../../components/page";
 import { DefinitionList, Group, Row } from "../../../components/ledger";
 import { effectiveLanguage } from "../../../lib/preferences";
+import { api } from "../../../lib/session";
 import { openExternal } from "../../../platform/download";
 
 const REPOSITORY = "https://github.com/EdwinZhanCN/Lumilio-Photos";
@@ -29,6 +30,12 @@ function ExternalAction(props: { label: string; url: string }) {
 
 export function AboutSection() {
   const terms = () => (effectiveLanguage().toLowerCase().startsWith("zh") ? "TERMS-OF-USE.zh-CN.txt" : "TERMS-OF-USE.en.txt");
+  const version = resource(() =>
+    api.GET("/api/server", {}).then(
+      ({ data }) => data?.product_version || null,
+      () => null,
+    ),
+  );
   return (
     <LedgerPage header={<PageHeader title={t("settings.nav.about")} />}>
       <Section label={t("settings.about.versionTitle")} description={t("settings.about.versionDescription")}>
@@ -38,7 +45,7 @@ export function AboutSection() {
             { label: t("settings.about.productLabel"), value: "Lumilio Photos" },
             {
               label: t("settings.about.versionLabel"),
-              value: <Text class="text-sm text-fg-muted">{t("settings.about.versionUnknown")}</Text>,
+              value: version() ?? (version.loading() ? null : <Text class="text-sm text-fg-muted">{t("settings.about.versionUnknown")}</Text>),
             },
           ]}
         />

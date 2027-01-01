@@ -887,7 +887,7 @@ func dailyActivity(q db.Query, p dailyActivityParams) ([]dailyActivityRow, error
 	return out, nil
 }
 
-const availableYearsSQL = `SELECT DISTINCT CAST(strftime('%Y', COALESCE(a.taken_time, a.upload_time) / 1000000, 'unixepoch') AS INTEGER) AS year
+const availableYearsSQL = `SELECT CAST(strftime('%Y', COALESCE(a.taken_time, a.upload_time) / 1000000, 'unixepoch') AS INTEGER) AS year, COUNT(*) AS count
 FROM assets a
 WHERE a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
@@ -896,6 +896,7 @@ WHERE a.lifecycle_state = 'active'
   ))
   AND (?2 IS NULL OR a.owner_id = ?2)
   AND (a.taken_time IS NOT NULL OR a.upload_time IS NOT NULL)
+GROUP BY year
 ORDER BY year DESC`
 
 type availableYearsParams struct {
@@ -904,12 +905,13 @@ type availableYearsParams struct {
 }
 
 type availableYearsRow struct {
-	Year int64
+	Year  int64
+	Count int64
 }
 
 // availableYears runs AvailableYears of queries.sql.
 //
-// The years that have photos, newest first (Stats.AvailableYears; legacy:
+// The years that have photos and how many, newest first (Stats.AvailableYears; legacy:
 // stats_05.sql GetAvailableYears).
 func availableYears(q db.Query, p availableYearsParams) ([]availableYearsRow, error) {
 	rows := q.Rows(availableYearsSQL, p.RepositoryID, p.OwnerID)
@@ -917,7 +919,7 @@ func availableYears(q db.Query, p availableYearsParams) ([]availableYearsRow, er
 	var out []availableYearsRow
 	for rows.Next() {
 		var r availableYearsRow
-		if err := rows.Scan(&r.Year); err != nil {
+		if err := rows.Scan(&r.Year, &r.Count); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

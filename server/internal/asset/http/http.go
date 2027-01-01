@@ -29,6 +29,7 @@ import (
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/storage"
 )
 
 // Reads is what the Read operations ask of the unit: every read is on the
@@ -357,6 +358,7 @@ type ReprocessAssetOutput struct {
 // relations its include_* flags asked for.
 type AssetDetailDTO struct {
 	dto.AssetDTO
+	Placement  *AssetPlacementDTO              `json:"placement,omitempty"`
 	Thumbnails httpapi.List[AssetThumbnailDTO] `json:"thumbnails,omitempty"`
 	Tags       httpapi.List[AssetTagDTO]       `json:"tags,omitempty"`
 	Albums     httpapi.List[AssetAlbumRefDTO]  `json:"albums,omitempty"`
@@ -385,6 +387,15 @@ func specificMetadataSchema(r huma.Registry) *huma.Schema {
 			r.Schema(reflect.TypeFor[dto.AudioSpecificMetadata](), true, ""),
 		},
 	}
+}
+
+// AssetPlacementDTO is the Repository an Asset's file is in and its path there,
+// from the Repository's root and never from the host's.
+type AssetPlacementDTO struct {
+	RepositoryID   string `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	RepositoryName string `json:"repository_name" example:"Family"`
+	IsPrimary      bool   `json:"is_primary"`
+	Path           string `json:"path" example:"2025/03/IMG_0001.jpg"`
 }
 
 // AssetThumbnailDTO is one stored thumbnail of an Asset.
@@ -651,6 +662,9 @@ func detailDTO(d compose.Read, in include) AssetDetailDTO {
 		}
 	}
 	out := AssetDetailDTO{AssetDTO: base}
+	if p := d.Placement; p != nil {
+		out.Placement = &AssetPlacementDTO{RepositoryID: p.Repository.String(), RepositoryName: p.Name, IsPrimary: p.Role == storage.RolePrimary, Path: p.Path}
+	}
 	if in.thumbnails {
 		for _, t := range d.Thumbnails {
 			out.Thumbnails = append(out.Thumbnails, AssetThumbnailDTO{ThumbnailID: t.ID, Size: t.Size, MimeType: t.MimeType})

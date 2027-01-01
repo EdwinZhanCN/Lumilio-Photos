@@ -199,6 +199,7 @@ POST	/api/v1/people/{id}/faces/{faceId}/remove	Initialized|OptionalUser|User
 PUT	/api/v1/people/{id}/hidden	Initialized|OptionalUser|User
 POST	/api/v1/people/{id}/merge	Initialized|OptionalUser|User
 GET	/api/v1/people/{id}/relations	Initialized|OptionalUser|User
+GET	/api/v1/processing	User|Initialized
 GET	/api/v1/public/shares/{token}	Initialized
 POST	/api/v1/public/shares/{token}/assets/list	Initialized
 GET	/api/v1/public/shares/{token}/assets/{assetId}/original	Initialized

@@ -277,17 +277,17 @@ func TestReadAndList(t *testing.T) {
 	}
 	// The list is newest first and continues after its cursor.
 	page, err := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 1}))
-	if err != nil || len(page) != 1 || page[0].Event != r.second {
+	if err != nil || len(page.Events) != 1 || page.Total != 2 || page.Events[0].Event != r.second {
 		t.Fatalf("first page = %+v, %v", page, err)
 	}
-	page, err = read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, AfterEvent: page[0].Event.String(), AfterStart: page[0].Start}))
-	if err != nil || len(page) != 1 || page[0].Event != r.first {
+	page, err = read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, AfterEvent: page.Events[0].Event.String(), AfterStart: page.Events[0].Start}))
+	if err != nil || len(page.Events) != 1 || page.Total != 2 || page.Events[0].Event != r.first {
 		t.Fatalf("second page = %+v, %v", page, err)
 	}
-	if page, err := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, Repository: w.repo[w.bob].String()})); err != nil || len(page) != 0 {
+	if page, err := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, Repository: w.repo[w.bob].String()})); err != nil || len(page.Events) != 0 || page.Total != 0 {
 		t.Fatalf("other repository's list = %+v, %v", page, err)
 	}
-	if page, err := read(t, r, compose.List(owner.Of(w.bob), w.bob, compose.ListQuery{Limit: 5})); err != nil || len(page) != 0 {
+	if page, err := read(t, r, compose.List(owner.Of(w.bob), w.bob, compose.ListQuery{Limit: 5})); err != nil || len(page.Events) != 0 || page.Total != 0 {
 		t.Fatalf("bob's list = %+v, %v", page, err)
 	}
 	// A hidden event leaves the default list only.
@@ -295,10 +295,10 @@ func TestReadAndList(t *testing.T) {
 	if _, err := write(t, r, compose.Patch(r.scope, w.alice, r.second.String(), event.Patch{Hidden: &hidden})); err != nil {
 		t.Fatal(err)
 	}
-	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5})); len(page) != 1 || page[0].Event != r.first {
+	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5})); len(page.Events) != 1 || page.Total != 1 || page.Events[0].Event != r.first {
 		t.Fatalf("list without hidden = %+v", page)
 	}
-	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, IncludeHidden: true})); len(page) != 2 {
+	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, IncludeHidden: true})); len(page.Events) != 2 || page.Total != 2 {
 		t.Fatalf("list with hidden = %+v", page)
 	}
 }

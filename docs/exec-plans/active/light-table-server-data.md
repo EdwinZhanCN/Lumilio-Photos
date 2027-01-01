@@ -1,7 +1,6 @@
 # Server data for the light table
 
-Status: active; no phase is complete. Of phase 1, the per-month asset counts
-(the toolbar time jump) and the Storage page's facts have landed. The paths
+Status: active; phase 1, the facts already in the catalog, is done. The paths
 below name the `web/` adapters this plan was written against; their successors
 are the typed "unavailable" adapters of `client/src/features`, so re-read each
 one in `client/` before its item starts.
@@ -150,21 +149,10 @@ was written.
   is a prototype vector, so a region can be saved as a classifier-backed view
   in Utilities.
 
-### Processing
-
-- One summarised processing state (idle/busy/attention) readable by non-admin users for the sidebar status line; /api/v1/admin/processing is admin-only so useProcessingSummary returns "unknown" for them.
-  Adapter: web/src/features/monitor/api/useProcessingStatus.ts.
-- Per-item failure reason beyond three reason codes (unsupported_media, processing_retry_exhausted, processing_failed); Details shows attempts and time but no underlying error text.
-  Adapter: web/src/features/monitor/flows/processing/FailureDetails.tsx.
-
 ### Assets
 
 - A compact colour placeholder per asset (blurhash, thumbhash or dominant colour) delivered with the asset list before its thumbnail exists; today a new tile is a neutral bg-sunken field that fades to the picture once.
   Adapter: web/src/features/assets/model/assetPlaceholder.ts.
-- The Trash retention period as a number of days outside a delete preview (assets/delete-impact returns retention_days only for a selection); the Trash page therefore states retention without a number.
-  Adapter: web/src/features/assets/flows/lifecycle/LifecycleAssetsFlow.tsx.
-- Asset detail must expose the Repository name and the path of the primary file inside it, so the info panel can fill its Repository and Path rows.
-  Adapter: web/src/features/assets/flows/viewer/info/assetRepository.ts (readAssetPlacement returns nulls).
 
 ### Events
 
@@ -174,32 +162,11 @@ was written.
   Adapter: web/src/features/events/flows/index/EventsIndexFlow.tsx.
 - Located assets in capture order for the route strip: today it reads /assets/list with event_id plus a whole-world location box, limited to 200 assets, ordered client-side; needs a compact route endpoint (all located points, ordered).
   Adapter: web/src/features/events/api/useEventRoute.ts.
-- Total Event count in the list page (cursor only), so the header count shows only once every page is loaded.
-  Adapter: web/src/features/events/flows/index/EventsIndexFlow.tsx.
 
 ### Places
 
 - Human place names: map points (/assets/map-points) carry coordinates only, so a selected cluster is named only when exactly one geocoded location cluster lies inside it; the API needs a place name per map point or per cluster.
   Adapter: web/src/features/collections/flows/places/placeName.ts.
-
-### Duplicates
-
-- Repository-relative path of each candidate (DuplicateAssetDTO has no path), so the review can show where each copy lives.
-  Adapter: web/src/features/collections/flows/duplicates/candidateFacts.ts (Repository name is shown, path is not).
-- Undo for a merge (restore the set's Trash entries and reopen the group), so Keep can be a toast with Undo instead of a confirmation.
-  Adapter: web/src/features/collections/flows/duplicates/DuplicateSet.tsx.
-
-### Utilities and Insights
-
-- Edited view: the Server keeps no record of Studio edits (they live only in the browser's localStorage under lumilio.studio.recent_edits.v1), so the Edited row has no count and no page; it needs an endpoint listing edited assets and a route /collections/utilities/edited.
-  Adapter: web/src/features/collections/flows/utilities/UtilitiesFlow.tsx (Edited row, count null).
-- Insights has no count for the Utilities row, and assets per year has no endpoint: the page sums /stats/daily-activity once per year from /stats/available-years (one request per year).
-  Adapter: web/src/features/collections/api/useShootingStats.ts (useYearStats).
-
-### Music
-
-- Playlist rows need total duration (seconds) and last-changed time; dto.MusicPlaylistDTO has only entry_count.
-  Adapter: web/src/features/music/api/playlistFacts.ts.
 
 ### Shared links
 
@@ -210,22 +177,10 @@ was written.
 - Distinct expired/revoked/password states on the public API (all are 404 today).
   Adapter: web/src/features/share/flows/public/PublicShareFlow.tsx.
 
-### Settings
-
-- The running server version (build/release) in dto.RuntimeInfoDTO so About can state "Version"; today the web build only has the optional VITE_APP_VERSION.
-  Adapter: web/src/features/settings/api/appVersion.ts.
-
 ## Execution phases
 
 Phases are ordered by how much of the design each one turns on, not by
 dependency; any of them can land alone.
-
-### Phase 1 — Facts already in the catalog
-
-Fields the Server can read without new computation: Repository and path on
-the asset detail, the retention period, the running version, playlist duration
-and change time, Event totals, the candidate path for duplicates, and a
-processing summary readable by every signed-in person.
 
 ### Phase 2 — Derived at ingest
 

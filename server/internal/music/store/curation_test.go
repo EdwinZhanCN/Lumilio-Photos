@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"lumilio.dev/server/internal/asset"
+	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/music"
@@ -200,6 +201,23 @@ func TestPlaylists(t *testing.T) {
 	}
 	if got := view(w, playlists.Lookup(as, "t")); len(got) != 1 || got[0].ID != pl.ID {
 		t.Errorf("lookup = %+v", got)
+	}
+	// It lasts as long as the tracks that are there to play; one with no
+	// duration recorded leaves the sum unknown.
+	setDuration := func(track id.ID, seconds any) {
+		must(w, func(tx db.Tx) (struct{}, error) {
+			_, err := tx.Exec("UPDATE assets SET duration = ?2 WHERE asset_id = ?1", track.String(), seconds)
+			return struct{}{}, err
+		})
+	}
+	setDuration(a, 60.5)
+	setDuration(b, nil)
+	if got := view(w, playlists.Get(as, pl.ID)); got.Duration != nil || got.UpdatedAt.IsZero() {
+		t.Errorf("with an unknown duration = %+v", got)
+	}
+	setDuration(b, 100)
+	if got := view(w, playlists.List(as, 10, 0)).Items[0]; got.Duration == nil || *got.Duration != 160.5 || got.EntryCount != 2 {
+		t.Errorf("listed = %+v", got)
 	}
 	// A track that is purged leaves its entries with the title they saved.
 	w.purge(ia)

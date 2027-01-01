@@ -18,6 +18,7 @@ import { eventTitle, type EventSummary } from "./model";
 export function EventsPage(props: { navigate: (path: string) => void }) {
   const events = signal<EventSummary[] | null>(null);
   const cursor = signal<string | undefined>(undefined);
+  const total = signal<number | undefined>(undefined);
   const failure = signal("");
   const showAll = signal(false);
   const rebuilding = signal(false);
@@ -33,6 +34,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
       if (mine !== generation) return;
       events.set(more ? [...(events() ?? []), ...page.events] : page.events);
       cursor.set(page.nextCursor);
+      total.set(page.total);
       failure.set("");
       moreFailed.set(false);
     } catch (error) {
@@ -63,6 +65,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
       header={
         <PageHeader
           title={t("events.title")}
+          count={status() === "ready" ? total() : undefined}
           actions={
             <SegmentedControl
               size="sm"

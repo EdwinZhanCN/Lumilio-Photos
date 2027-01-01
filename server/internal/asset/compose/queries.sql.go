@@ -112,6 +112,31 @@ func assetDetail(q db.Query, p assetDetailParams) (assetDetailRow, error) {
 	return r, err
 }
 
+const assetPlacementSQL = `SELECT r.repo_id, r.name, r.role, e.path FROM repository_entries e JOIN repositories r ON r.repo_id = e.repository_id
+	WHERE e.asset_id = ?1 AND e.kind = 'file'
+	ORDER BY e.state <> 'present', e.repository_id, e.path LIMIT 1`
+
+type assetPlacementParams struct {
+	AssetID string
+}
+
+type assetPlacementRow struct {
+	RepoID string
+	Name   string
+	Role   string
+	Path   string
+}
+
+// assetPlacement runs AssetPlacement of queries.sql.
+//
+// Where the user finds the Asset's file: the entry media I/O would open, in
+// Facts.Places' order, else one that is missing or in the Trash (Detail.Of).
+func assetPlacement(q db.Query, p assetPlacementParams) (assetPlacementRow, error) {
+	var r assetPlacementRow
+	err := q.Row(assetPlacementSQL, p.AssetID).Scan(&r.RepoID, &r.Name, &r.Role, &r.Path)
+	return r, err
+}
+
 const assetThumbnailsSQL = `SELECT thumbnail_id, size, mime_type FROM thumbnails WHERE asset_id = ?1
 	ORDER BY CASE size WHEN 'small' THEN 1 WHEN 'medium' THEN 2 WHEN 'large' THEN 3 END, thumbnail_id`
 

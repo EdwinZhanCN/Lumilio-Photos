@@ -288,6 +288,37 @@ func listEventIDs(q db.Query, p listEventIDsParams) ([]listEventIDsRow, error) {
 	return out, nil
 }
 
+const countEventsSQL = `SELECT COUNT(*) AS total FROM events e
+WHERE e.owner_id = ?1 AND e.status = 'active' AND (?2 OR e.is_hidden = 0)
+  AND EXISTS (
+    SELECT 1 FROM event_media_items emi
+    JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+    WHERE emi.event_id = e.event_id AND emi.owner_id = e.owner_id
+      AND mi.media_kind IN ('photo', 'video', 'live_photo')
+      AND (?3 = '' OR EXISTS (
+        SELECT 1 FROM media_item_assets scoped_membership
+        JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+        WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = ?3)))`
+
+type countEventsParams struct {
+	OwnerID       int64
+	IncludeHidden int64
+	RepositoryID  string
+}
+
+type countEventsRow struct {
+	Total int64
+}
+
+// countEvents runs CountEvents of queries.sql.
+//
+// How many events ListEventIDs lists over all its pages.
+func countEvents(q db.Query, p countEventsParams) (countEventsRow, error) {
+	var r countEventsRow
+	err := q.Row(countEventsSQL, p.OwnerID, p.IncludeHidden, p.RepositoryID).Scan(&r.Total)
+	return r, err
+}
+
 const orderedEventAssetsSQL = `WITH resolved AS (
   SELECT CASE WHEN e.status = 'redirected' THEN er.new_event_id ELSE e.event_id END AS event_id
   FROM events e

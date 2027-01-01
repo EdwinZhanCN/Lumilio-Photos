@@ -601,7 +601,6 @@ export function AssetsPage(props: {
       toolbar={
         <View class="gap-2">
           {props.lead ?? null}
-          {trash ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.trashRetention")}</Text> : null}
           {missing ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.missingHelp")}</Text> : null}
           {trash ? <TrashHoldNotice repositoryId={props.repositoryId} version={0} /> : null}
           {jumped() ? (

@@ -428,13 +428,22 @@ UPDATE music_artists SET favorite = ?4, display_name = ?5, normalized_name = ?6,
 	WHERE artist_id = ?1 AND owner_id = ?2 AND revision = ?3;
 
 -- name: SelectPlaylist :one
-SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count
+-- The duration adds up the tracks that are there to play; NULL while one of
+-- them has none recorded.
+-- column duration: *float64
+SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count,
+		p.updated_at, CAST(CASE WHEN SUM(a.asset_id IS NOT NULL AND a.duration IS NULL) > 0 THEN NULL ELSE COALESCE(SUM(a.duration), 0) END AS REAL) AS duration
 	FROM music_playlists p LEFT JOIN music_playlist_entries pe ON pe.playlist_id = p.playlist_id
+	LEFT JOIN assets a ON a.asset_id = pe.track_id AND a.owner_id = p.owner_id AND a.lifecycle_state = 'active'
 	WHERE p.playlist_id = ?1 AND p.owner_id = ?2 GROUP BY p.playlist_id;
 
 -- name: PlaylistPage :many
-SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count
+-- Each row as SelectPlaylist reads it.
+-- column duration: *float64
+SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision, COUNT(pe.entry_id) AS entry_count,
+		p.updated_at, CAST(CASE WHEN SUM(a.asset_id IS NOT NULL AND a.duration IS NULL) > 0 THEN NULL ELSE COALESCE(SUM(a.duration), 0) END AS REAL) AS duration
 	FROM music_playlists p LEFT JOIN music_playlist_entries pe ON pe.playlist_id = p.playlist_id
+	LEFT JOIN assets a ON a.asset_id = pe.track_id AND a.owner_id = p.owner_id AND a.lifecycle_state = 'active'
 	WHERE p.owner_id = ?1 GROUP BY p.playlist_id ORDER BY p.updated_at DESC, p.playlist_id LIMIT ?2 OFFSET ?3;
 
 -- name: CountPlaylists :one

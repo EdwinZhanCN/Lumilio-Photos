@@ -266,6 +266,35 @@ func mediaOverview(q db.Query) (mediaOverviewRow, error) {
 	return r, err
 }
 
+const ownerOverviewSQL = `WITH asset_work AS (
+  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
+  FROM asset_pipeline_state s
+  JOIN assets a ON a.asset_id = s.asset_id
+  WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active' AND a.owner_id = ?1
+  GROUP BY s.asset_id
+)
+SELECT COALESCE(SUM(asset_work.failed = 0), 0) AS in_progress,
+  COALESCE(SUM(asset_work.failed = 1), 0) AS failed
+FROM asset_work`
+
+type ownerOverviewParams struct {
+	OwnerID int64
+}
+
+type ownerOverviewRow struct {
+	InProgress int64
+	Failed     int64
+}
+
+// ownerOverview runs OwnerOverview of queries.sql.
+//
+// MediaOverview for one owner's Assets (Of).
+func ownerOverview(q db.Query, p ownerOverviewParams) (ownerOverviewRow, error) {
+	var r ownerOverviewRow
+	err := q.Row(ownerOverviewSQL, p.OwnerID).Scan(&r.InProgress, &r.Failed)
+	return r, err
+}
+
 const doneCountsSQL = `SELECT s.stage, COUNT(*) AS done FROM asset_pipeline_state s
 JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
 WHERE s.desired_version = s.applied_version AND s.terminal_error IS NULL

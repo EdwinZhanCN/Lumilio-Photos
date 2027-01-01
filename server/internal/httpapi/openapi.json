@@ -1343,6 +1343,9 @@
                             "null"
                         ]
                     },
+                    "placement": {
+                        "$ref": "#/components/schemas/AssetPlacementDTO"
+                    },
                     "rating": {
                         "format": "int32",
                         "type": "integer"
@@ -2141,6 +2144,39 @@
                 ],
                 "type": "object"
             },
+            "AssetPlacementDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "is_primary": {
+                        "type": "boolean"
+                    },
+                    "path": {
+                        "examples": [
+                            "2025/03/IMG_0001.jpg"
+                        ],
+                        "type": "string"
+                    },
+                    "repository_id": {
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
+                        "type": "string"
+                    },
+                    "repository_name": {
+                        "examples": [
+                            "Family"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "repository_id",
+                    "repository_name",
+                    "is_primary",
+                    "path"
+                ],
+                "type": "object"
+            },
             "AssetPurgeRequestDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -2497,11 +2533,19 @@
                         ],
                         "format": "int64",
                         "type": "integer"
+                    },
+                    "retention_days": {
+                        "examples": [
+                            30
+                        ],
+                        "format": "int64",
+                        "type": "integer"
                     }
                 },
                 "required": [
                     "asset_ids",
-                    "count"
+                    "count",
+                    "retention_days"
                 ],
                 "type": "object"
             },
@@ -3162,6 +3206,12 @@
             "AvailableYearsResponse": {
                 "additionalProperties": false,
                 "properties": {
+                    "counts": {
+                        "items": {
+                            "$ref": "#/components/schemas/YearCountDTO"
+                        },
+                        "type": "array"
+                    },
                     "years": {
                         "items": {
                             "format": "int64",
@@ -3171,7 +3221,8 @@
                     }
                 },
                 "required": [
-                    "years"
+                    "years",
+                    "counts"
                 ],
                 "type": "object"
             },
@@ -4851,6 +4902,12 @@
                         "format": "int64",
                         "type": "integer"
                     },
+                    "path": {
+                        "examples": [
+                            "2025/03/IMG_0001.jpg"
+                        ],
+                        "type": "string"
+                    },
                     "role": {
                         "enum": [
                             "keeper",
@@ -5299,10 +5356,18 @@
                     },
                     "next_cursor": {
                         "type": "string"
+                    },
+                    "total": {
+                        "examples": [
+                            84
+                        ],
+                        "format": "int64",
+                        "type": "integer"
                     }
                 },
                 "required": [
-                    "events"
+                    "events",
+                    "total"
                 ],
                 "type": "object"
             },
@@ -8631,6 +8696,13 @@
                     "description": {
                         "type": "string"
                     },
+                    "duration_seconds": {
+                        "examples": [
+                            5400.5
+                        ],
+                        "format": "double",
+                        "type": "number"
+                    },
                     "entry_count": {
                         "format": "int64",
                         "type": "integer"
@@ -8649,6 +8721,10 @@
                     },
                     "title": {
                         "type": "string"
+                    },
+                    "updated_at": {
+                        "format": "date-time",
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -8657,7 +8733,8 @@
                     "title",
                     "description",
                     "revision",
-                    "entry_count"
+                    "entry_count",
+                    "updated_at"
                 ],
                 "type": "object"
             },
@@ -10087,6 +10164,39 @@
                         "$ref": "#/components/schemas/UploadProcessingFailedProblem"
                     }
                 ]
+            },
+            "ProcessingStateDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "failed": {
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "state": {
+                        "enum": [
+                            "idle",
+                            "busy",
+                            "attention"
+                        ],
+                        "type": "string"
+                    },
+                    "waiting": {
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "state",
+                    "waiting",
+                    "failed"
+                ],
+                "type": "object"
             },
             "ProgressSummaryDTO": {
                 "additionalProperties": false,
@@ -17483,6 +17593,30 @@
                     }
                 },
                 "type": "object"
+            },
+            "YearCountDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "count": {
+                        "examples": [
+                            1240
+                        ],
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "year": {
+                        "examples": [
+                            2025
+                        ],
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "year",
+                    "count"
+                ],
+                "type": "object"
             }
         },
         "securitySchemes": {
@@ -17505,7 +17639,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.2"
+        "version": "1.3"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -31220,6 +31354,32 @@
                 "summary": "Get Person relations",
                 "tags": [
                     "people"
+                ]
+            }
+        },
+        "/api/v1/processing": {
+            "get": {
+                "description": "How many of the signed-in person's own assets are still being processed and how many failed. An administrator gets the same: the whole Server's work is the admin operations'.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProcessingStateDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get how your own files are processing",
+                "tags": [
+                    "Queue"
                 ]
             }
         },

@@ -9,10 +9,11 @@ import { Button, FilterChips, Icon, IconButton, Link } from "lumilio-ui";
 import { PageHeader, TablePage } from "../../components/page";
 import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../components/collection";
 import { SegmentedControl, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Tabs } from "lumilio-ui/controls";
+import { Timestamp } from "../../components/ledger";
 import { assetUrls } from "../../lib/assets";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 import { PAGE_SIZE, listPlaylists, listAlbums, listArtists, listTracks } from "./api";
-import { type MusicPlaylist, type MusicAlbum, type MusicArtist, type MusicTrack } from "./model";
+import { formatMusicDuration, type MusicPlaylist, type MusicAlbum, type MusicArtist, type MusicTrack } from "./model";
 import { MusicPagination } from "./MusicParts";
 import { playSource } from "./player";
 import { SortMenu, type MusicSortValue } from "./SortMenu";
@@ -29,10 +30,10 @@ function NameLink(props: { label: string; onPress: () => void }) {
   );
 }
 
-// The Server's Playlist projection carries the entry count but neither a
-// total duration nor a time of last change (web/'s playlistFacts): those two
-// columns draw a dash.
-function PlaylistRow(props: { title: string; count: number | null; onOpen: () => void }) {
+// Liked tracks is no playlist the Server keeps: it has neither a length nor a
+// time of last change, and draws dashes, as a playlist does whose tracks do
+// not all say how long they are.
+function PlaylistRow(props: { title: string; count: number | null; seconds?: number; updatedAt?: string; onOpen: () => void }) {
   return (
     <TableRow>
       <TableCell>
@@ -41,11 +42,11 @@ function PlaylistRow(props: { title: string; count: number | null; onOpen: () =>
       <TableCell width={96} numeric muted zero={!props.count}>
         {props.count === null ? "—" : props.count.toLocaleString()}
       </TableCell>
-      <TableCell width={112} numeric muted zero>
-        —
+      <TableCell width={112} numeric muted zero={!props.seconds}>
+        {props.seconds ? formatMusicDuration(props.seconds) : "—"}
       </TableCell>
-      <TableCell width={128} numeric muted zero>
-        —
+      <TableCell width={128} numeric muted zero={!props.updatedAt}>
+        {props.updatedAt ? <Timestamp value={props.updatedAt} /> : "—"}
       </TableCell>
     </TableRow>
   );
@@ -234,7 +235,13 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
                 </If>
                 <Each of={playlists()} key={(item) => item.playlist_id}>
                   {(item) => (
-                    <PlaylistRow title={item().title || t("music.playlists.untitled")} count={item().entry_count ?? 0} onOpen={() => props.navigate(`/music/playlists/${item().playlist_id}`)} />
+                    <PlaylistRow
+                      title={item().title || t("music.playlists.untitled")}
+                      count={item().entry_count ?? 0}
+                      seconds={item().duration_seconds}
+                      updatedAt={item().updated_at}
+                      onOpen={() => props.navigate(`/music/playlists/${item().playlist_id}`)}
+                    />
                   )}
                 </Each>
               </TableBody>

@@ -344,6 +344,11 @@ type MusicPlaylistDTO struct {
 	Description  string `json:"description"`
 	Revision     int64  `json:"revision"`
 	EntryCount   int64  `json:"entry_count"`
+	// DurationSeconds is how long the tracks that are there to play last,
+	// absent while one of them has no duration recorded.
+	DurationSeconds *float64 `json:"duration_seconds,omitempty" example:"5400.5"`
+	// UpdatedAt is when the title, the description or the entries last changed.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // MusicPlaylistPageDTO is one page of playlists.

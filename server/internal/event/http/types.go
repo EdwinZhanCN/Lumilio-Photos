@@ -36,6 +36,8 @@ type EventDetailDTO struct {
 type EventListPageDTO struct {
 	Events     httpapi.List[EventSummaryDTO] `json:"events"`
 	NextCursor string                        `json:"next_cursor,omitempty"`
+	// Total is how many Events the whole list has, over all its pages.
+	Total int64 `json:"total" example:"84"`
 }
 
 // EventAssetDTO is one entry of GET /events/{id}/assets.
