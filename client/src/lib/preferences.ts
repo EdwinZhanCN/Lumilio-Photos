@@ -1,9 +1,11 @@
-// Theme and language preferences (plan Phase 1 step 8), kept on the device
+// Look, theme and language preferences (plan Phase 1 step 8), kept on the device
 // through the storage port and applied app-wide. The shapes follow web/'s
 // (lib/theme/themePreferences.ts, lib/i18n.tsx): follow the system unless
 // the user chose.
-import { locale, setColorScheme, signal } from "nsh";
+import { locale, setColorScheme, setTheme, signal } from "nsh";
 import { setLocale } from "nsh/i18n";
+import { look, type Look } from "lumilio-ui";
+import lightTable from "../../themes/light-table.json";
 import { readPreference, writePreference } from "../platform/storage";
 
 export interface ThemePreference {
@@ -56,13 +58,18 @@ export function holdDarkScheme(): () => void {
   };
 }
 
+/** Lumi's theme is the app's own, theme.json; Light Table's replaces it. */
+const applyLook = () => setTheme(look() === "light-table" ? lightTable : null);
+
 function apply() {
+  applyLook();
   applyScheme();
   setLocale(language());
 }
 
 /** Reads and applies the saved preferences; call once before the first screen. */
 export async function loadPreferences() {
+  look.set((await readPreference<unknown>("look", "lumi")) === "light-table" ? "light-table" : "lumi");
   theme.set(normalizeTheme(await readPreference<unknown>("theme", defaultTheme)));
   language.set(normalizeLanguage(await readPreference<unknown>("language", null)));
   const savedRegion = await readPreference<unknown>("region", "other");
@@ -77,6 +84,12 @@ export async function setThemePreference(next: ThemePreference) {
   theme.set(normalizeTheme(next));
   apply();
   await writePreference("theme", theme());
+}
+
+export async function setLookPreference(next: Look) {
+  look.set(next);
+  applyLook();
+  await writePreference("look", next);
 }
 
 export async function setLanguagePreference(next: Language | null) {

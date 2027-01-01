@@ -9,5 +9,9 @@ import inter400 from "../node_modules/@fontsource/inter/files/inter-latin-400-no
 import inter500 from "../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2";
 import inter600 from "../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2";
 
-/** The families the fonts registered (all "Inter": one family, three weights). */
-export const BUNDLED_FONTS: readonly string[] = [inter400, inter500, inter600];
+// The rounded face of the Lumi look's headings (theme.json's `font-heading`),
+// cut by scripts/heading-font.mjs to the characters those headings use.
+import heading from "../assets/fonts/heading.woff2";
+
+/** The families the fonts registered ("Inter" in three weights, "LumilioRound" in one). */
+export const BUNDLED_FONTS: readonly string[] = [inter400, inter500, inter600, heading];

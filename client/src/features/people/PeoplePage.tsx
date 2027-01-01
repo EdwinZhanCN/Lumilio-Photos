@@ -107,7 +107,7 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
       <CollectionState
         status={status()}
         empty={
-          <If when={recognitionOff()} else={<EmptyState icon="people" title={t("people.empty.title")} sentence={t("people.empty.sentence")} />}>
+          <If when={recognitionOff()} else={<EmptyState icon="people" part="explore" title={t("people.empty.title")} sentence={t("people.empty.sentence")} />}>
             <EmptyState
               icon="people"
               title={t("people.unavailable.title")}

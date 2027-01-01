@@ -44,7 +44,7 @@ function overflowing(nodes: Node[], width: number, out: string[] = []): string[]
   return out;
 }
 
-test("Settings at 1280 px: a 224 px rail under the top bar, 240 px Section leads, 10 px hairline Groups without shadow", async () => {
+test("Settings at 1280 px: a 224 px rail under the top bar, 240 px Section leads, 14 px hairline Groups without shadow", async () => {
   const { app, headless } = await openApp({ platform: "web", width: 1280, height: 900, network });
   if (!headless) return;
   await app.press("label:Settings");
@@ -56,9 +56,12 @@ test("Settings at 1280 px: a 224 px rail under the top bar, 240 px Section leads
   expect(rail.y >= 47 && rail.y <= 50).toBe(true);
   expect(near(app.layout("id:ledger-section-lead")!.width, 240)).toBe(true);
   const group = app.viewStyle("id:ledger-group")!;
-  expect(group.cornerRadii).toEqual([10, 10, 10, 10]);
+  expect(group.cornerRadii).toEqual([14, 14, 14, 14]);
   expect(group.borderWidths).toEqual([1, 1, 1, 1]);
   expect(group.boxShadow ?? null).toBe(null);
+  // Light Table's theme takes the place of Lumi's: the corners are its 10 px.
+  await app.press("label:Light Table");
+  expect(app.viewStyle("id:ledger-group")!.cornerRadii).toEqual([10, 10, 10, 10]);
 });
 
 test("at 390 px nothing is wider than the window: Assets, the Settings list, a Settings section", async () => {

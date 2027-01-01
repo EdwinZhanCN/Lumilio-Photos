@@ -86,6 +86,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
         empty={
           <EmptyState
             icon="events"
+            part="explore"
             title={t("events.emptyTitle")}
             sentence={rebuilding() ? t("events.rebuildingSentence") : t("events.emptyDescription")}
             action={<Button label={t("events.rebuild")} pending={rebuilding()} onPress={() => void rebuild()} />}

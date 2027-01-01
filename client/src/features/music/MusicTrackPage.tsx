@@ -102,6 +102,7 @@ export function MusicTrackPage(props: { trackId: string; navigate: (path: string
         header={
           <PageHeader
             eyebrow={t("music.track.label")}
+            named
             title={trackTitle(track()!)}
             facts={trackArtist(track()!)}
             actions={

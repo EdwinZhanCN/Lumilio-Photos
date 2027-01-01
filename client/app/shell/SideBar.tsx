@@ -3,7 +3,7 @@
 import logo from "../../src/components/logo.png";
 import { Image, Scroll, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Icon, LabelText, Link } from "lumilio-ui";
+import { headingFace, Icon, isLumi, LabelText, Link, partClass, type Part } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
 import { AccountMenu } from "./AccountMenu";
 import { SystemStatusLine } from "./SystemStatusLine";
@@ -28,8 +28,27 @@ export const labels = (): Record<NavKey, string> => ({
   settings: t("shell.nav.settings"),
 });
 
+const partOf: Record<NavKey, Part> = {
+  assets: "assets",
+  events: "explore",
+  people: "explore",
+  places: "explore",
+  map: "explore",
+  albums: "collections",
+  folders: "collections",
+  tags: "collections",
+  favourites: "collections",
+  pinboard: "collections",
+  music: "music",
+  lumen: "lumi",
+  utilities: "system",
+  trash: "system",
+  settings: "system",
+};
+
 function NavRow(props: { target: NavKey; label: string; active: boolean; navigate: (path: string) => void }) {
   const { to, icon } = navTargets[props.target];
+  const part = partClass[partOf[props.target]];
   return (
     <Link
       href={to}
@@ -37,15 +56,15 @@ function NavRow(props: { target: NavKey; label: string; active: boolean; navigat
       current={props.active}
       onPress={() => props.navigate(to)}
       feedback="none"
-      class={`group relative h-8 flex-row items-center gap-2.5 rounded-md px-2 ${motion.colors} active:bg-active ${props.active ? "bg-accent-soft" : "hover:bg-hover"}`}
+      class={`group relative h-8 flex-row items-center gap-2.5 rounded-md px-2 ${motion.colors} active:bg-active ${props.active ? part.ground : "hover:bg-hover"}`}
     >
-      <If when={props.active}>
+      <If when={props.active && !isLumi()}>
         <View class="absolute -left-2 top-1.5 h-5 w-0.5 rounded-sm bg-accent" />
       </If>
-      <View class={props.active ? "text-accent-text" : "text-fg-muted group-hover:text-fg"}>
+      <View class={props.active ? part.icon : `${part.rest} ${isLumi() ? "" : "group-hover:text-fg"}`}>
         <Icon name={icon} />
       </View>
-      <Text class={`text-sm ${props.active ? "font-medium text-fg" : "text-fg-muted group-hover:text-fg"}`}>{props.label}</Text>
+      <Text class={`text-sm ${props.active ? `font-medium ${part.ink}` : "text-fg-muted group-hover:text-fg"}`}>{props.label}</Text>
     </Link>
   );
 }
@@ -60,7 +79,7 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
     <View web={{ element: "nav" }} accessibilityLabel={t("shell.nav.label")} class="h-full w-56 border-r border-sidebar-border bg-sidebar">
       <Link href="/" label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class="h-12 flex-row items-center gap-2 px-4">
         <Image src={logo} accessibilityElementsHidden class="size-5" />
-        <Text class="text-sm font-semibold text-fg">{t("app.name")}</Text>
+        <Text class={`text-sm ${headingFace()} text-fg`}>{t("app.name")}</Text>
       </Link>
       <Scroll class="flex-1">
         <View class="min-h-full gap-px px-2 pb-2">

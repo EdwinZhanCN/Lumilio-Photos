@@ -8,6 +8,8 @@ import { Heading, LabelText } from "lumilio-ui";
 export interface PageHeaderProps {
   /** The page title, in `page` type. No icon: the navigation already shows it. */
   title: string;
+  /** The title is a name (an album, a tag, a track), not the app's own words. */
+  named?: boolean;
   /** A count that belongs to the title: the number after it, muted. */
   count?: number;
   /** Optional one line of facts under the title. */
@@ -31,7 +33,9 @@ export function PageHeader(props: PageHeaderProps) {
           <LabelText>{props.eyebrow!}</LabelText>
         </If>
         <View class="min-w-0 flex-row items-baseline gap-2">
-          <Heading level={1}>{props.title}</Heading>
+          <Heading level={1} named={props.named}>
+            {props.title}
+          </Heading>
           <If when={props.count !== undefined}>
             <Text class="shrink-0 tabular-nums text-sm text-fg-muted">{props.count!.toLocaleString()}</Text>
           </If>

@@ -68,6 +68,7 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
         empty={
           <EmptyState
             icon="places"
+            part={geocoding() ? "explore" : undefined}
             title={geocoding() ? t("collections.places.collectionEmptyTitle") : t("collections.places.geocodingOffTitle")}
             sentence={geocoding() ? t("collections.places.collectionEmptySentence") : t("collections.places.geocodingOffSentence")}
             action={

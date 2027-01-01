@@ -117,7 +117,7 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
                 <Skeleton height={44} />
               </View>
             }
-            empty={<EmptyState icon="tags" title={t("collections.tags.emptyTitle")} sentence={t("collections.tags.empty")} />}
+            empty={<EmptyState icon="tags" part="collections" title={t("collections.tags.emptyTitle")} sentence={t("collections.tags.empty")} />}
             filteredEmpty={{
               onClear: () => {
                 search.set("");

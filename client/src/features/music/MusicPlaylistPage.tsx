@@ -133,6 +133,7 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
           <View class="gap-2">
             <PageHeader
               eyebrow={t("music.playlist.label")}
+              named
               title={playlist()?.title ?? ""}
               count={(entries() ?? []).length}
               facts={playlist()?.description || undefined}
@@ -172,7 +173,7 @@ export function MusicPlaylistPage(props: { playlistId: string; navigate: (path: 
           </View>
         }
       >
-        <CollectionState status={(entries() ?? []).length === 0 ? "empty" : "ready"} empty={<EmptyState icon="music" title={t("music.playlist.empty")} />} error={{}}>
+        <CollectionState status={(entries() ?? []).length === 0 ? "empty" : "ready"} empty={<EmptyState icon="music" part="music" title={t("music.playlist.empty")} />} error={{}}>
           <View class="gap-4">
             <If when={unavailable().length > 0}>
               <Table label={t("music.queue.unavailable")}>

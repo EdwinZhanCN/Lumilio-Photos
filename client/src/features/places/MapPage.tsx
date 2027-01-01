@@ -229,7 +229,7 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
       </If>
       <If when={empty()}>
         <View class="px-6">
-          <EmptyState icon="places" title={t("collections.places.emptyTitle")} sentence={t("collections.places.emptySentence")} />
+          <EmptyState icon="places" part="explore" title={t("collections.places.emptyTitle")} sentence={t("collections.places.emptySentence")} />
         </View>
       </If>
       <If when={hasMap()}>

@@ -7,9 +7,12 @@ import { context, Image, locale, signal, Text, token, View, type Accessor, type 
 import type { JSX } from "nsh/jsx-runtime";
 
 import { ICONS, type IconName } from "./icons.generated";
+import { headingFace } from "./look";
 import { motion } from "./motion";
 
 export type { IconName };
+export { headingFace, isLumi, look, partClass, type Look, type Part } from "./look";
+export { lumiArt, pileArt, printsArt, type TilePart } from "./lumiArt";
 
 export interface IconProps {
   name: IconName;
@@ -50,7 +53,8 @@ export function Icon(props: IconProps) {
   );
 }
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "link";
+/** `onTile` is the one on Lumi's first tile (a public share), whose ink is dark in both appearances. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "link" | "onTile";
 export type ControlSize = "sm" | "md" | "lg";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -61,6 +65,7 @@ const buttonVariant: Record<ButtonVariant, string> = {
   ghost: "border border-transparent bg-transparent hover:bg-hover active:bg-active",
   danger: "border border-transparent bg-destructive hover:bg-destructive-hover active:bg-destructive-active",
   link: "border border-transparent bg-transparent hover:opacity-80 active:opacity-70",
+  onTile: "border border-transparent bg-part-assets-fg hover:opacity-90 focus-visible:outline-part-assets-fg active:opacity-80",
 };
 const buttonText: Record<ButtonVariant, string> = {
   primary: "text-primary-foreground",
@@ -68,6 +73,7 @@ const buttonText: Record<ButtonVariant, string> = {
   ghost: "text-fg-muted group-hover:text-fg",
   danger: "text-destructive-foreground",
   link: "text-accent-text",
+  onTile: "text-part-assets",
 };
 const buttonSize: Record<ControlSize, string> = {
   sm: "h-7 px-2.5",
@@ -149,13 +155,15 @@ export function Button(props: ButtonProps) {
   );
 }
 
-export type IconButtonVariant = "ghost" | "outline" | "ink" | "danger";
+export type IconButtonVariant = "ghost" | "outline" | "ink" | "danger" | "onLumi";
 
 const iconButtonVariant: Record<IconButtonVariant, string> = {
   ghost: "border border-transparent bg-transparent text-fg-muted hover:bg-hover hover:text-fg active:bg-active",
   outline: "border border-border-strong bg-transparent text-fg hover:bg-hover active:bg-active",
   ink: "border border-transparent bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
   danger: "border border-transparent bg-transparent text-danger hover:bg-hover active:bg-active",
+  /** On Lumi's own ground (the Agent panel's header), whose ink is dark in both appearances. */
+  onLumi: "border border-transparent bg-transparent text-part-lumi-fg hover:bg-hover focus-visible:outline-part-lumi-fg active:bg-active",
 };
 const iconButtonSize: Record<ControlSize, string> = {
   sm: "size-7",
@@ -427,14 +435,16 @@ export function PasswordInput(props: PasswordInputProps) {
 
 export interface HeadingProps {
   level: 1 | 2 | 3;
+  /** The words are a name (an album, a share), not the app's own: they keep the body face. */
+  named?: boolean;
   children: string;
 }
 
-const headingClass = { 1: "text-xl font-semibold", 2: "text-base font-semibold", 3: "text-sm font-semibold" };
+const headingClass = { 1: "text-xl", 2: "text-base", 3: "text-sm" };
 
 export function Heading(props: HeadingProps) {
   return (
-    <Text role="header" accessibilityLevel={props.level} class={`${headingClass[props.level]} text-fg`}>
+    <Text role="header" accessibilityLevel={props.level} class={`${headingClass[props.level]} ${headingFace(props.named)} text-fg`}>
       {props.children}
     </Text>
   );

@@ -75,8 +75,8 @@ export function MusicDetailStatus(props: { title: string; status: "loading" | "e
     </CollectionState>
   );
   return (
-    <If when={props.grammar === "ledger"} else={<TablePage header={<PageHeader title={props.title} />}>{body()}</TablePage>}>
-      <LedgerPage header={<PageHeader title={props.title} />}>{body()}</LedgerPage>
+    <If when={props.grammar === "ledger"} else={<TablePage header={<PageHeader named title={props.title} />}>{body()}</TablePage>}>
+      <LedgerPage header={<PageHeader named title={props.title} />}>{body()}</LedgerPage>
     </If>
   );
 }

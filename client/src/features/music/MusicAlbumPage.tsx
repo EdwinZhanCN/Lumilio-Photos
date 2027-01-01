@@ -79,6 +79,7 @@ export function MusicAlbumPage(props: { albumId: string; navigate: (path: string
           <PageHeader
             leading={<MusicArtwork assetId={album()?.cover_asset_id} alt={albumTitle()} size="album" />}
             eyebrow={t("music.album.label")}
+            named
             title={albumTitle()}
             count={sorted().length}
             facts={
