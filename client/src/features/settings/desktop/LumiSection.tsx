@@ -15,12 +15,11 @@ import { effectiveLanguage, region } from "../../../lib/preferences";
 import { repeat } from "../../../lib/repeat";
 import { toast } from "../../../lib/toast";
 import { lumiOnThisComputer, type LumiModel, type LumiSettings, type LumiState } from "../../../platform/desktop";
-import { LumiSetup, capabilityName } from "./LumiSetup";
+import { LumiSetup, capabilityName, refusal } from "./LumiSetup";
 
 /** Between two looks: soon while Lumi gets ready. */
 const LOOK_AGAIN_MS = { busy: 1_500, still: 3_000 };
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const lumi = () => lumiOnThisComputer(effectiveLanguage());
 
 /** What Lumi starts with where nobody chose: its own defaults, with the region of the app. */
@@ -83,7 +82,7 @@ async function read() {
     state.set(await (await lumi()).state());
     unread.set(null);
   } catch (error) {
-    unread.set(message(error));
+    unread.set(refusal(error));
   }
 }
 
@@ -95,7 +94,7 @@ async function run(work: (on: Awaited<ReturnType<typeof lumi>>) => Promise<unkno
     await work(await lumi());
     return true;
   } catch (error) {
-    refused.set(message(error));
+    refused.set(refusal(error));
     return false;
   } finally {
     await read();

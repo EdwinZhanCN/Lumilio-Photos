@@ -10,7 +10,7 @@ import { identify, type Mismatch } from "./identity";
 import { keepLocalSettings, localSettings, text } from "./localSettings";
 
 const PREFERENCE = "server";
-/** What this computer's own Server is called in the keychain: its port can change. */
+/** What this computer's own Server is called where the system keeps sign-ins: its port can change. */
 const LOCAL_ACCOUNT = "This computer";
 /** The system reads a sign-in at once unless it asks the user. */
 const ASKING_AFTER_MS = 500;

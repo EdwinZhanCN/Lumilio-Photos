@@ -26,6 +26,12 @@ export function capabilityName(capability: string): string {
   }
 }
 
+/** Why Lumi did not do something, as Lumi says it, unless it could not run at all. */
+export function refusal(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes("visual_c_missing") ? t("desktop.lumi.visualCMissing") : message;
+}
+
 function checkText(check: string): string {
   switch (check) {
     case "disk_full":
@@ -78,7 +84,7 @@ export function LumiSetup(props: {
       await props.onApplied();
       open.set(false);
     } catch (reason) {
-      error.set(reason instanceof Error ? reason.message : String(reason));
+      error.set(refusal(reason));
     } finally {
       busy.set(false);
     }

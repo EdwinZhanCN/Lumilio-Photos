@@ -170,6 +170,9 @@ _version: 2
 "desktop.lumi.update.row":
   en: "Lumi updates"
   zh: "Lumi 更新"
+"desktop.lumi.visualCMissing":
+  en: "Lumi needs the Microsoft Visual C++ Redistributable. Install it from aka.ms/vs/17/release/vc_redist.x64.exe, then try again."
+  zh: "Lumi 需要 Visual C++ 运行库，请先安装：aka.ms/vs/17/release/vc_redist.x64.exe"
 "desktop.menu.file":
   en: "File"
   zh: "文件"

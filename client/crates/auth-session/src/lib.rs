@@ -6,6 +6,8 @@ mod store;
 
 #[cfg(target_os = "macos")]
 pub use store::Keychain;
+#[cfg(windows)]
+pub use store::Credentials;
 pub use store::{Memory, Store};
 
 use std::{

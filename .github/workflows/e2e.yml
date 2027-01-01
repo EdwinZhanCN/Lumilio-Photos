@@ -161,6 +161,12 @@ jobs:
             - uses: docker/setup-buildx-action@v4
             - uses: crazy-max/ghaction-github-runtime@v3
 
+            # A container that restarts gets a new network interface on the
+            # host, whose IPv6 address comes a second or two later. Chromium
+            # then drops every request it has under way (ERR_NETWORK_CHANGED).
+            - name: Give new network interfaces no IPv6 address
+              run: sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
+
             - name: Start the E2E stack
               run: task e2e:up
               env:

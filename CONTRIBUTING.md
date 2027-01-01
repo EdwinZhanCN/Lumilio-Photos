@@ -110,7 +110,8 @@ failure reproduces with the name the workflow uses.
   `desktop.yml` is the same for the desktop app, with the label `run-desktop`:
   on macOS `task desktop:sandbox`, then `task desktop:sandbox:check` without
   Homebrew; on Windows `task desktop:package`, whose installer a clean runner
-  then installs and uses.
+  then installs and uses. Both then install, use and stop the real Lumi
+  (`task desktop:lumi:check`).
 - **Tier 3, `release.yml`**, on a `v*` tag.
 
 Run `task dependencies:verify` (both cross-repository pins against their
