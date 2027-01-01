@@ -3,6 +3,7 @@
 import { signal } from "nsh";
 import type { components } from "lumilio-api";
 import { api, session } from "../../lib/session";
+import { desktop } from "../../platform/desktop";
 import { getAssertion } from "../../platform/webauthn";
 
 export type User = components["schemas"]["UserDTO"];
@@ -104,6 +105,8 @@ export const leftBehind = signal(false);
 
 /** Ends the session, then the caller opens /login (web/'s useSignOut order). */
 export async function signOut(): Promise<void> {
+  // They are this user's. Toasts come with them, which the sign-in screen does without.
+  if (desktop) await (await import("../../lib/download")).endDownloads();
   leftBehind.set(!(await session.logout()).forgotten);
   user.set(null);
 }

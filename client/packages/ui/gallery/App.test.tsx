@@ -41,6 +41,15 @@ test("a toast shows, its action runs, and it can be dismissed", async () => {
   expect(app.texts()).toContain("Pressed 1");
   // A dismissed toast animates out, then leaves.
   await app.waitFor("text:Upload failed", { state: "gone" });
+  // A detail follows its signal while the toast shows.
+  await app.press("label:Show progress toast");
+  await app.waitFor("text:1 of 3");
+  await app.press("label:Show error toast");
+  await app.press("label:Retry");
+  await app.waitFor("text:2 of 3");
+  await app.waitFor("text:Upload failed", { state: "gone" });
+  await app.press("label:Dismiss");
+  await app.waitFor("text:2 of 3", { state: "gone" });
   await app.press("label:Show toast");
   await app.waitFor("text:3 photos moved");
   await app.press("label:Dismiss");
