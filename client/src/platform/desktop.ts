@@ -48,6 +48,12 @@ export async function localServerState(): Promise<LocalServerState | null> {
   return (await LocalServer.state()) ?? null;
 }
 
+/** What this computer's Server said last, once after it ended by itself; `null` while it runs. */
+export async function localServerEnded(): Promise<string | null> {
+  const { LocalServer } = await import("lumilio-desktop");
+  return (await LocalServer.ended()) ?? null;
+}
+
 /** Shows the folder of this computer's Server's logs in the system's file manager. */
 export async function revealServerLogs(): Promise<void> {
   const { LocalServer } = await import("lumilio-desktop");

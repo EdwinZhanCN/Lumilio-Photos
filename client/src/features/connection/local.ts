@@ -63,6 +63,8 @@ async function use(settings: LocalServerSettings): Promise<void> {
   // Kept first: a start that the app does not live to see goes on with the next.
   await keepLocalSettings(settings);
   const origin = await restartLocalServer(settings);
+  const kind = trouble()?.kind;
+  if (kind === "stopped" || kind === "startFailed") trouble.set(null);
   // Something else took its port meanwhile, and the session belongs to the old one.
   if (origin !== connection()?.origin) await restartApp();
 }

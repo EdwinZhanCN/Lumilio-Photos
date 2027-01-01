@@ -10,6 +10,8 @@ use ureq::{
 
 /// Longer than the server holds a question whose answer has not changed (25 s).
 const PATIENCE: Duration = Duration::from_secs(40);
+/// For a question the server answers at once.
+const ANSWER: Duration = Duration::from_secs(10);
 const TOKEN_BYTES: usize = 32;
 
 /// What the server knows its app by. New at every start and in no file.
@@ -128,6 +130,17 @@ impl Host {
         self.settle(task, "execute", &serde_json::to_string(&Execute { nonce, path: folder }).map_err(failed)?)
     }
 
+    /// Whether the server works: it indexes, say, or is sent files.
+    pub fn working(&self) -> Result<bool, HostError> {
+        #[derive(Deserialize)]
+        struct Activity {
+            working: bool,
+        }
+        let request = self.agent.get(format!("{}/activity", self.base)).header(header::AUTHORIZATION, self.bearer());
+        let response = request.config().timeout_global(Some(ANSWER)).build().call().map_err(failed)?;
+        read::<Activity>(response).map(|activity| activity.working)
+    }
+
     /// Nobody picks a folder for the task.
     pub fn decline(&self, task: &str) -> Result<(), HostError> {
         self.settle(task, "cancel", "{}").map(drop)
@@ -229,6 +242,15 @@ mod tests {
         let (head, body) = asked.join().unwrap();
         assert!(head.starts_with("POST /internal/v1/storage/tasks/t-1/execute HTTP/1.1"), "{head}");
         assert_eq!(body, r#"{"nonce":"n-1","path":"/Volumes/a \"b\""}"#);
+    }
+
+    #[test]
+    fn whether_it_works_is_asked_with_the_token() {
+        let (host, asked) = answering("200 OK", r#"{"working":true}"#);
+        assert!(host.working().unwrap());
+        let (head, _) = asked.join().unwrap();
+        assert!(head.starts_with("GET /internal/v1/activity HTTP/1.1"), "{head}");
+        assert!(head.to_ascii_lowercase().contains("authorization: bearer secret"), "{head}");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 // sets for the one on this computer (its network, its Default Storage Location,
 // a Lumi node it does not find, its logs), and opening the app at login. Each
 // change of that Server restarts it. Loaded in the desktop app only.
-import { signal, Text, View } from "nsh";
+import { Notifications, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Application } from "nsh/desktop";
 import { Alert, Button, Field } from "lumilio-ui";
@@ -51,6 +51,11 @@ function LocalServerSections() {
   const busy = () => !changeable();
   repeat(() => LOOK_AGAIN_MS, readLocalServer, PageActive());
 
+  function share(lan: boolean) {
+    // Others are then without the Server when it stops, also while nobody looks at the app.
+    if (lan) void Notifications.requestPermission().catch(() => null);
+    void changeLocalServer({ lan });
+  }
   const savedLumi = () => settings()?.lumenNodes[0] ?? "";
   const typedLumi = () => address() ?? savedLumi();
   function saveLumi() {
@@ -78,7 +83,7 @@ function LocalServerSections() {
           <Row
             name={lanLabel()}
             description={t("desktop.settings.network.hint")}
-            action={<Switch hideLabel label={lanLabel()} checked={settings()?.lan ?? false} disabled={busy() || !settings()} onChange={(lan) => void changeLocalServer({ lan })} />}
+            action={<Switch hideLabel label={lanLabel()} checked={settings()?.lan ?? false} disabled={busy() || !settings()} onChange={share} />}
           />
         </Group>
         <If when={settings()?.lan && !changing() && localServer()?.storage}>

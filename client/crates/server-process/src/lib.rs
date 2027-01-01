@@ -3,8 +3,10 @@
 //! closes, so it never outlives this process, even one that is killed. Every
 //! function blocks; a caller with a UI runs them on a thread of its own.
 //! [`Host`] is what this process alone may ask the server.
+mod awake;
 mod host;
 
+pub use awake::Awake;
 pub use host::{FolderTask, FolderTasks, Host, HostError};
 
 use host::Token;
@@ -97,6 +99,8 @@ pub struct Server {
     child: Child,
     port: u16,
     token: Token,
+    /// Holds its error output.
+    errors: PathBuf,
 }
 
 impl Server {
@@ -108,7 +112,12 @@ impl Server {
         let manifest = config.home.join("server.toml");
         write_manifest(config, port, &manifest)?;
 
-        let errors = config.home.join("server.stderr.log");
+        // Beside the log files the server writes itself.
+        let logs = config.home.join("state").join("logs");
+        fs::create_dir_all(&logs).map_err(io_error(logs.display()))?;
+        let errors = logs.join("stderr.log");
+        // What the one before said last may be why this one is started.
+        let _ = fs::rename(&errors, logs.join("stderr.previous.log"));
         let stderr = fs::File::create(&errors).map_err(io_error(errors.display()))?;
         let token = Token::new().map_err(|error| Error::Io { what: "host token".into(), error: error.into() })?;
         let mut child = program(config)
@@ -126,8 +135,8 @@ impl Server {
         if let Some(stdin) = child.stdin.as_mut() {
             let _ = stdin.write_all(token.line().as_bytes());
         }
-        let mut server = Self { child, port, token };
-        match server.wait_ready(&errors, cancelled) {
+        let mut server = Self { child, port, token, errors };
+        match server.wait_ready(cancelled) {
             Ok(()) => Ok(server),
             Err(error) => {
                 server.stop();
@@ -151,11 +160,17 @@ impl Server {
         matches!(self.child.try_wait(), Ok(None))
     }
 
-    fn wait_ready(&mut self, errors: &Path, cancelled: &AtomicBool) -> Result<(), Error> {
+    /// How the server ended by itself; `None` while it runs.
+    pub fn ended(&mut self) -> Result<Option<Error>, Error> {
+        let status = self.child.try_wait().map_err(io_error("lumilio-server"))?;
+        Ok(status.map(|status| Error::Exited { status, output: tail(&self.errors) }))
+    }
+
+    fn wait_ready(&mut self, cancelled: &AtomicBool) -> Result<(), Error> {
         let deadline = Instant::now() + READY;
         loop {
-            if let Some(status) = self.child.try_wait().map_err(io_error("lumilio-server"))? {
-                return Err(Error::Exited { status, output: tail(errors) });
+            if let Some(ended) = self.ended()? {
+                return Err(ended);
             }
             if is_ready(self.port) {
                 return Ok(());
@@ -288,10 +303,22 @@ fn is_ready(port: u16) -> bool {
     ask().unwrap_or(false)
 }
 
+/// Why the server ended, from its error output: the end of it, and of a crash
+/// its beginning, since Go writes every goroutine after the reason.
 fn tail(path: &Path) -> String {
     let text = fs::read(path).map(|bytes| String::from_utf8_lossy(&bytes).trim().to_owned()).unwrap_or_default();
+    if let Some(crash) = crash(&text) {
+        return crash[..crash.floor_char_boundary(ERROR_TAIL)].to_owned();
+    }
     let start = text.ceil_char_boundary(text.len().saturating_sub(ERROR_TAIL));
     text[start..].to_owned()
+}
+
+/// The output from the line on that begins Go's report of a crash.
+fn crash(text: &str) -> Option<&str> {
+    let begins = |line: &str| ["panic: ", "fatal error: ", "SIG"].iter().any(|prefix| line.starts_with(prefix));
+    let line = text.lines().find(|line| begins(line))?;
+    Some(&text[line.as_ptr() as usize - text.as_ptr() as usize..])
 }
 
 #[cfg(all(test, unix))]
@@ -345,7 +372,7 @@ mod tests {
 
     fn spawn(program: &Path) -> Server {
         let child = Command::new(program).stdin(Stdio::piped()).spawn().unwrap();
-        Server { child, port: 0, token: Token::new().unwrap() }
+        Server { child, port: 0, token: Token::new().unwrap(), errors: program.with_file_name("errors") }
     }
 
     #[test]
@@ -369,6 +396,39 @@ mod tests {
             Err(other) => panic!("{other}"),
             Ok(_) => panic!("started"),
         }
+    }
+
+    #[test]
+    fn a_server_that_ends_by_itself_says_why() {
+        let dir = Dir::new();
+        fs::write(dir.0.join("errors"), "server exited with error: x\n").unwrap();
+        let mut server = spawn(&dir.config("", "cat > /dev/null; exit 3").program);
+        assert!(server.ended().unwrap().is_none());
+        drop(server.child.stdin.take());
+        server.child.wait().unwrap();
+        let why = server.ended().unwrap().expect("it ended").to_string();
+        assert!(why.ends_with("\nserver exited with error: x"), "{why}");
+    }
+
+    #[test]
+    fn a_crash_is_told_from_its_reason_on() {
+        let dir = Dir::new();
+        let path = dir.0.join("errors");
+        let goroutines = "goroutine 1 [running]:\nmain.main()\n".repeat(200);
+        fs::write(&path, format!("a warning\nSIGSEGV: segmentation violation\nPC=0x1\n{goroutines}")).unwrap();
+        let said = tail(&path);
+        assert!(said.starts_with("SIGSEGV: segmentation violation\nPC=0x1\n") && said.len() <= ERROR_TAIL, "{said}");
+    }
+
+    #[test]
+    fn the_error_output_of_the_server_before_is_kept() {
+        let dir = Dir::new();
+        for n in [1, 2] {
+            let _ = Server::start(&dir.config("", &format!("echo {n} >&2; exit 1")), &GO_ON);
+        }
+        let logs = dir.0.join("home/state/logs");
+        assert_eq!(fs::read_to_string(logs.join("stderr.previous.log")).unwrap(), "1\n");
+        assert_eq!(fs::read_to_string(logs.join("stderr.log")).unwrap(), "2\n");
     }
 
     #[test]

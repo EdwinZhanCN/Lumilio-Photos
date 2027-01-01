@@ -1,11 +1,11 @@
 //! What the desktop app does natively: runs the `lumilio-server` packaged
 //! beside its own executable, and picks the folders it is asked for.
 use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
-use server_process::{Config, Host, Server, lan_address};
+use server_process::{Awake, Config, Host, Server, lan_address};
 use std::{
     path::{Path, PathBuf},
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Mutex, MutexGuard, Once, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
@@ -71,6 +71,8 @@ impl LocalServer {
             }
             *slot = None;
             let started = Server::start(&config, &STOPPING).map_err(|error| error.to_string())?;
+            static AWAKE: Once = Once::new();
+            AWAKE.call_once(|| drop(std::thread::spawn(keep_awake)));
             Ok(slot.insert((started, config.storage)).0.port().into())
         })
         .await
@@ -90,6 +92,12 @@ impl LocalServer {
         .map_err(|error| error.to_string())
     }
 
+    /// What the server said last, once after it has ended by itself: nothing
+    /// of one that [`LocalServer::stop`] ends.
+    pub async fn ended() -> Result<Option<String>, String> {
+        blocking(ended).await.map_err(text)
+    }
+
     /// The server as it runs now; none when it does not.
     pub async fn state() -> Result<Option<LocalServerState>, String> {
         blocking(|| {
@@ -105,6 +113,28 @@ impl LocalServer {
     pub async fn reveal_logs() -> Result<(), String> {
         let logs = home()?.join("state").join("logs");
         reveal_path(logs.to_str().ok_or_else(|| format!("{}: not a name", logs.display()))?).await.map_err(text)
+    }
+}
+
+fn ended() -> Option<String> {
+    let mut slot = server();
+    let why = match slot.as_mut()?.0.ended() {
+        Ok(None) => return None,
+        Ok(Some(why)) | Err(why) => why.to_string(),
+    };
+    *slot = None;
+    Some(why)
+}
+
+/// How often the server is asked whether it works.
+const ASK: Duration = Duration::from_secs(30);
+
+/// Runs for as long as the app does.
+fn keep_awake() {
+    let mut awake = Awake::default();
+    loop {
+        awake.note(running().is_some_and(|host| host.working().unwrap_or(false)));
+        std::thread::sleep(ASK);
     }
 }
 

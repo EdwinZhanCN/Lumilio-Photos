@@ -50,6 +50,9 @@ while the app sends or saves files ([changeable](./local.ts)), which a restart
 would end. A Server that does not start because of its folder takes another
 with [startElsewhere](./server.ts).
 
+[localServerEnded](../../platform/desktop.ts) is asked while that Server runs: one that ends by
+itself is a trouble too, and trying again starts it.
+
 [judge](./identity.ts) compares contract versions: a Server that no longer serves
 this client's, or whose major is older, is refused with the side to update;
 an older minor works and is mentioned once.

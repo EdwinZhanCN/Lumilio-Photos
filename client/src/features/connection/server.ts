@@ -23,8 +23,8 @@ export interface Connection {
   older: boolean;
 }
 
-/** Why the app cannot use its Server now; `signInLocked`: the system did not let it read the sign-in. */
-export type Trouble = Mismatch | { kind: "startFailed"; detail: string } | { kind: "signInLocked" };
+/** Why the app cannot use its Server now; `stopped`: this computer's own ended by itself; `signInLocked`: the system did not let it read the sign-in. */
+export type Trouble = Mismatch | { kind: "startFailed" | "stopped"; detail: string } | { kind: "signInLocked" };
 
 /** The Server the app uses since this start; `null` until it is decided. */
 export const connection = signal<Connection | null>(null);

@@ -50,6 +50,9 @@
  * would end. A Server that does not start because of its folder takes another
  * with {@link startElsewhere}.
  *
+ * {@link localServerEnded} is asked while that Server runs: one that ends by
+ * itself is a trouble too, and trying again starts it.
+ *
  * {@link judge} compares contract versions: a Server that no longer serves
  * this client's, or whose major is older, is refused with the side to update;
  * an older minor works and is mentioned once.
@@ -58,7 +61,7 @@
  */
 import type { connect } from "../../lib/session";
 import type { openAuth } from "../../platform/auth";
-import type { restartLocalServer, startLocalServer } from "../../platform/desktop";
+import type { localServerEnded, restartLocalServer, startLocalServer } from "../../platform/desktop";
 import type { ConnectionGate } from "./ConnectionGate";
 import type { identify, judge } from "./identity";
 import type { changeable, changeLocalServer, chooseDefaultLocation } from "./local";

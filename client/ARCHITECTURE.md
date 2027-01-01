@@ -199,9 +199,16 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   app goes, even killed, that pipe closes and the server shuts down.
 - **The UI still talks HTTP only.** The window uses the API a browser on the
   same computer uses. No server code or catalog is linked into the app.
-- **Closing the window hides it.** The server keeps running and the tray icon
-  brings the window back. The tray's Quit, the quit key, logging out and
-  shutting down all stop the server first, then end the app.
+- **Closing the window hides it on macOS and while the Server is shared on the
+  local network**, which the tray icon then shows (docs/DESIGN.md, section 5);
+  otherwise it quits. Quitting, logging out and shutting down all stop the
+  server first, then end the app.
+- **A Server that does not start, or ends by itself, is said over the app**,
+  with what it wrote last, its logs, Retry, and another folder when its Default
+  Storage Location is the reason. Retry starts it under the running app.
+- **While the Server works, a Mac does not go to sleep by itself.** The app asks
+  it every 30 seconds over the host interface whether work waits or an upload
+  runs, and holds `caffeinate` until it says no twice.
 - **Folders on this computer are chosen here, and the app alone hands them
   over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
   hears of it over the Server's host interface (`/internal/v1`), whose token it

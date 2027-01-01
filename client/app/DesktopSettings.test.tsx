@@ -30,6 +30,7 @@ interface Options {
   onStart?: (start: number) => Promise<void> | void;
   routes?: Routes;
   settings?: Settings;
+  platform?: "macos" | "windows";
 }
 
 const routes = (origin: string, role: string): Routes => ({
@@ -48,13 +49,15 @@ async function openApp(options: Options = {}) {
   const origin = options.server ?? LOCAL;
   const auth = nativeAuth({ ...routes(origin, options.role ?? "admin"), ...options.routes });
   const starts: Settings[] = [];
+  const ended: string[] = [];
+  const stops = { count: 0 };
   let running: Settings | null = null;
   const storage: Record<string, string> = {};
   if (options.server) storage["pref:server"] = JSON.stringify(options.server);
   if (options.settings) storage["pref:localServer"] = JSON.stringify(options.settings);
   try {
     const app = await open("./App.tsx", {
-      platform: "macos",
+      platform: options.platform ?? "macos",
       width: 1280,
       height: 1000,
       network: auth.network,
@@ -70,9 +73,11 @@ async function openApp(options: Options = {}) {
             return ports[Math.min(starts.length, ports.length) - 1];
           },
           "LocalServer.stop": async () => {
+            stops.count++;
             running = null;
             return true;
           },
+          "LocalServer.ended": async () => ended.shift() ?? null,
           "LocalServer.state": async () => running && { storage: running.storage ?? "/Users/ana/Pictures/Lumilio Photos", address: "192.168.1.5" },
           "Folders.waiting": async () => null,
           "Folders.choose": async () => (typeof options.folder === "function" ? options.folder() : (options.folder ?? null)),
@@ -80,7 +85,7 @@ async function openApp(options: Options = {}) {
         "lumilio-auth": auth.module,
       },
     });
-    return { app, starts };
+    return { app, starts, ended, stops };
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
     throw error;
@@ -189,6 +194,42 @@ test("a Server that misses its folder at the start takes another, and keeps none
   await app.press("label:Choose Another Folder…");
   await app.waitFor("text:No assets yet");
   expect(starts.map((settings) => settings.storage)).toEqual(["/Volumes/Gone", "/Users/ana/Desktop", "/Volumes/Gone", "/Volumes/Photos"]);
+});
+
+test("a Server that ends by itself is said, and started again by Retry", async () => {
+  const opened = await openSettings({ settings: { lan: true, lumenNodes: [] } });
+  if (!opened) return;
+  const { app, starts, ended } = opened;
+  ended.push("lumilio-server ended: signal: 9 (SIGKILL)");
+  await app.waitFor("text:The Server on this computer stopped");
+  expect(app.texts().join(" ")).toContain("signal: 9 (SIGKILL)");
+  expect(app.count("label:Show the Server's logs")).toBe(1);
+  expect(app.count("label:Choose Another Folder…")).toBe(0);
+  await app.press("label:Retry");
+  await app.waitFor("label:Retry", { state: "gone" });
+  expect(starts.map((settings) => settings.lan)).toEqual([true, true]);
+});
+
+test("closing the window leaves a shared Server running", async () => {
+  const opened = await openApp({ settings: { lan: true, lumenNodes: [] }, platform: "windows" });
+  if (!opened) return;
+  const { app, starts, stops } = opened;
+  await app.waitFor("text:No assets yet");
+  const main = app["window"]("main");
+  await main.pressClose();
+  expect(main.state()).toMatchObject({ visible: false });
+  expect(starts).toHaveLength(1);
+  expect(stops.count).toBe(0);
+});
+
+test("closing the window quits where nothing else shows the app", async () => {
+  const opened = await openApp({ platform: "windows" });
+  if (!opened) return;
+  const { app, stops } = opened;
+  await app.waitFor("text:No assets yet");
+  const main = app["window"]("main");
+  await main.pressClose();
+  await app.waitUntil(() => stops.count === 1);
 });
 
 test("no folder chosen changes nothing", async () => {
