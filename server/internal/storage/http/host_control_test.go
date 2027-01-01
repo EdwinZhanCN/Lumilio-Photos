@@ -81,7 +81,7 @@ func TestHostControlListsWhatWaits(t *testing.T) {
 	if rec := control(t, &fakeControl{}, nethttp.MethodGet, "?after=x", ""); rec.Code != 400 {
 		t.Errorf("a bad version: %d", rec.Code)
 	}
-	if rec := control(t, &fakeControl{err: wait.ErrCancelled}, nethttp.MethodGet, "", ""); rec.Code != 503 {
+	if rec := control(t, &fakeControl{err: wait.ErrCancelled}, nethttp.MethodGet, "", ""); rec.Code != 204 {
 		t.Errorf("the generation stops: %d", rec.Code)
 	}
 }
@@ -101,6 +101,7 @@ func TestHostControlExecutes(t *testing.T) {
 		"at a review":        {"/" + taskID, body, task(storage.HostActionNeedsDecisionRisk), errors.New("cause"), 200, `{"status":"needs_decision"}`},
 		"no such task":       {"/" + taskID, body, storage.HostAction{}, storage.ErrHostActionNotFound, 404, ""},
 		"another nonce":      {"/" + taskID, body, storage.HostAction{}, storage.ErrHostActionNonceInvalid, 403, ""},
+		"stopped already":    {"/" + taskID, body, storage.HostAction{}, &storage.RiskConfirmationError{Risks: []string{"removable_storage"}}, 409, ""},
 		"no longer waiting":  {"/" + taskID, body, storage.HostAction{}, storage.ErrHostActionNotPending, 409, ""},
 		"a fault":            {"/" + taskID, body, storage.HostAction{}, errors.New("cause"), 500, ""},
 		"a relative path":    {"/" + taskID, `{"nonce":"n","path":"photos"}`, storage.HostAction{}, nil, 400, ""},

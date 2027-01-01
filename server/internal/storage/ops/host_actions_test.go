@@ -67,10 +67,16 @@ func (c *testHostCatalog) ClaimHostAction(_ ops.Lane, _ wait.Deadline, cl storag
 func (c *testHostCatalog) ResolveHostAction(_ ops.Lane, _ wait.Deadline, actionID string, by storage.HostCaller, r storage.Resolution, acked []string) (storage.HostAction, error) {
 	return catalogtest.Write(c.t, c.d, hostStore.Resolve(actionID, by, r, acked))
 }
-func (c *testHostCatalog) StopHostAction(_ ops.Lane, _ wait.Deadline, actionID, path string, cf storage.HostActionConflict) (storage.HostAction, error) {
+func (c *testHostCatalog) StopHostAction(_ ops.Lane, dl wait.Deadline, actionID, path string, cf storage.HostActionConflict) (storage.HostAction, error) {
+	if err := dl.Err(); err != nil {
+		return storage.HostAction{}, err
+	}
 	return catalogtest.Write(c.t, c.d, hostStore.StopForDecision(actionID, path, cf))
 }
-func (c *testHostCatalog) FinishHostAction(_ ops.Lane, _ wait.Deadline, actionID string, ok bool, r *storage.HostActionResult, code, msg string) (storage.HostAction, error) {
+func (c *testHostCatalog) FinishHostAction(_ ops.Lane, dl wait.Deadline, actionID string, ok bool, r *storage.HostActionResult, code, msg string) (storage.HostAction, error) {
+	if err := dl.Err(); err != nil {
+		return storage.HostAction{}, err
+	}
 	return catalogtest.Write(c.t, c.d, hostStore.Finish(actionID, ok, r, code, msg))
 }
 func (c *testHostCatalog) CancelHostAction(_ ops.Lane, _ wait.Deadline, actionID string, by storage.HostCaller) (storage.HostAction, error) {
@@ -97,7 +103,7 @@ func (c *testHostCatalog) AddExternalLocation(_ ops.Lane, _ wait.Deadline, p sto
 }
 
 // hosts makes the host actions over the world's current service, with the
-// recoverer registered as the wiring does; native says a Desktop is in process.
+// recoverer registered as the wiring does; native says a Desktop manages the server.
 func (w *world) hosts(native bool) (*ops.Hosts, *testHostCatalog) {
 	w.t.Helper()
 	cat := &testHostCatalog{t: w.t, d: w.d}

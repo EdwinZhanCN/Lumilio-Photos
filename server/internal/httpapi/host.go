@@ -86,9 +86,8 @@ func writeHost(gc *gin.Context, c *Call, out any, err error) {
 	gc.Data(http.StatusOK, "application/json", body)
 }
 
-// hostGate admits a request from this computer that carries the token. A
-// request a trusted proxy on this computer forwarded for someone else is not
-// from this computer.
+// hostGate admits a request from this computer that carries the token. One
+// that a proxy on this computer forwarded is refused when its headers say so.
 func hostGate(token string) gin.HandlerFunc {
 	return func(gc *gin.Context) {
 		r := gc.Request
@@ -101,7 +100,8 @@ func hostGate(token string) gin.HandlerFunc {
 			refuse(problem.AboutForbidden, "the host interface answers this computer only")
 			return
 		}
-		if st := stateOf(r.Context()); st != nil && st.resolved && st.origin.ClientIP.IsValid() && !st.origin.ClientIP.Unmap().IsLoopback() {
+		if st := stateOf(r.Context()); st != nil && st.resolved &&
+			(st.origin.ForwardedIgnored || (st.origin.ClientIP.IsValid() && !st.origin.ClientIP.Unmap().IsLoopback())) {
 			refuse(problem.AboutForbidden, "the host interface answers this computer only, not one behind a proxy")
 			return
 		}

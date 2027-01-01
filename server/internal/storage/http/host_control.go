@@ -61,7 +61,8 @@ type hostOutcome struct {
 //	POST /storage/tasks/{id}/cancel      nobody picks a folder for it
 //
 // The list answers at once unless `after` is the version it was last read at;
-// then it waits for a change, or answers the same list after wait.HostPoll.
+// then it waits for a change, or answers the same list after wait.HostPoll, or
+// 204 when the server stops.
 func HostRoutes(ctl HostControl) []httpapi.HostRoute {
 	return []httpapi.HostRoute{
 		{Method: nethttp.MethodGet, Path: "/storage/tasks", Waits: true, Handle: func(c *httpapi.Call) (any, error) { return hostList(ctl, c) }},
@@ -80,8 +81,11 @@ func hostList(ctl HostControl, c *httpapi.Call) (any, error) {
 		after = n
 	}
 	version, err := ctl.AwaitChange(c.Deadline(wait.HostPoll), after)
+	if errors.Is(err, wait.ErrCancelled) {
+		return nil, nil // the server stops, or the host has gone
+	}
 	if err != nil {
-		return nil, problem.Refuse(problem.AboutServiceUnavailable, err)
+		return nil, err
 	}
 	waiting, err := ctl.Waiting(c.Deadline(wait.ReadSnapshot))
 	if err != nil {
@@ -132,7 +136,10 @@ func hostCancel(ctl HostControl, c *httpapi.Call) (any, error) {
 }
 
 func hostRefusal(err error) error {
+	var review *storage.RiskConfirmationError
 	switch {
+	case errors.As(err, &review): // stopped at a review, which the administrator answers
+		return problem.Refuse(problem.AboutConflict, err)
 	case errors.Is(err, storage.ErrHostActionNotFound):
 		return problem.Refuse(problem.AboutNotFound, err)
 	case errors.Is(err, storage.ErrHostActionNonceInvalid):

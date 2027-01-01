@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"lumilio.dev/server/internal/kernel/problem"
 	"lumilio.dev/server/internal/kernel/wait"
@@ -20,10 +21,14 @@ func hostEdge(t *testing.T, token string, stop context.Context, routes ...HostRo
 	t.Helper()
 	cfg := baseConfig(newWorld())
 	cfg.Stop = stop
+	cfg.Web = fstest.MapFS{"index.html": {Data: []byte("<html>")}}
 	cfg.Host = HostInterface{Token: token, Routes: routes}
 	cfg.Origin.Resolve = func(f Facts) (Origin, error) {
 		peer := netip.MustParseAddrPort(f.RemoteAddr).Addr()
 		client := peer
+		if len(f.XForwardedHost) > 0 {
+			return Origin{PeerIP: peer, ClientIP: peer, ForwardedIgnored: true}, nil
+		}
 		if f.XForwardedFor != "" {
 			client = netip.MustParseAddr(f.XForwardedFor)
 		}
@@ -79,14 +84,30 @@ func TestHostInterfaceAnswersThisComputerWithTheTokenOnly(t *testing.T) {
 	}
 }
 
+func TestHostInterfaceRefusesWhatAnUntrustedProxyForwards(t *testing.T) {
+	h := hostEdge(t, hostToken, nil, HostRoute{Method: "GET", Path: "/things", Handle: func(*Call) (any, error) { return nil, nil }})
+	r := httptest.NewRequest(http.MethodGet, "/internal/v1/things", nil)
+	r.RemoteAddr = "127.0.0.1:5000"
+	r.Header.Set("Authorization", "Bearer "+hostToken)
+	r.Header.Set("X-Forwarded-Host", "photos.example")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	if rec.Code != 403 {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+}
+
 func TestNoHostTokenNoHostInterface(t *testing.T) {
-	h := hostEdge(t, "", nil, HostRoute{Method: "POST", Path: "/things", Handle: func(*Call) (any, error) {
+	ran := func(*Call) (any, error) {
 		t.Error("the handler ran")
 		return nil, nil
-	}})
-	for _, auth := range []string{"", "Bearer ", "Bearer " + hostToken} {
-		if rec := hostRequest(h, "POST", "/internal/v1/things", "127.0.0.1:5000", auth, "", ""); rec.Code != 404 {
-			t.Errorf("%q: %d %s", auth, rec.Code, rec.Body)
+	}
+	h := hostEdge(t, "", nil, HostRoute{Method: "POST", Path: "/things", Handle: ran}, HostRoute{Method: "GET", Path: "/things", Handle: ran})
+	for _, method := range []string{"GET", "POST"} {
+		for _, auth := range []string{"", "Bearer ", "Bearer " + hostToken} {
+			if rec := hostRequest(h, method, "/internal/v1/things", "127.0.0.1:5000", auth, "", ""); rec.Code != 404 || rec.Header().Get("Content-Type") != problem.MediaType {
+				t.Errorf("%s %q: %d %s", method, auth, rec.Code, rec.Body)
+			}
 		}
 	}
 }

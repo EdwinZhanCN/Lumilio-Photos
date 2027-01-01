@@ -233,7 +233,8 @@ type Hosts struct {
 	native bool
 
 	// version counts the commands that may have changed which tasks wait for
-	// the Desktop; changes wakes AwaitChange after each.
+	// the Desktop, from the instant the generation began, so no generation
+	// repeats an earlier one's; changes wakes AwaitChange after each.
 	version atomic.Uint64
 	changes wait.Signal
 }
@@ -242,7 +243,7 @@ type Hosts struct {
 // server: when false a task cannot be created.
 func NewHosts(svc *Service, cat HostCatalog, native bool) *Hosts {
 	h := &Hosts{svc: svc, cat: cat, native: native}
-	h.version.Store(1)
+	h.version.Store(uint64(h.now().UnixMicro()))
 	return h
 }
 
@@ -404,7 +405,7 @@ func (h *Hosts) Execute(dl wait.Deadline, in ExecuteInput) (storage.HostAction, 
 	})
 	if err != nil {
 		if perr != nil && errors.Is(err, storage.ErrHostActionInvalid) {
-			return h.fail(dl, found.Action, "invalid_path", "The selected directory is unavailable", perr)
+			return h.fail(found.Action, "invalid_path", "The selected directory is unavailable", perr)
 		}
 		return storage.HostAction{}, err
 	}
@@ -564,7 +565,7 @@ func (h *Hosts) run(dl wait.Deadline, a storage.HostAction, acknowledged []strin
 		if rid, err := id.Parse(strings.TrimSpace(a.Summary.RepositoryID)); err == nil {
 			if cur, err := h.svc.cfg.Catalog.StampedRepository(nil, h.svc.cfg.Coordinator.Stamper(), dl, rid); err == nil && cur.Value.Found {
 				if err := h.svc.admitReconnect(dl, cur.Value.Repo, cur.Cutover, ""); err != nil {
-					return h.failTyped(dl, a, "locate_repository_failed", "Repository could not be reconnected", err)
+					return h.failTyped(a, "locate_repository_failed", "Repository could not be reconnected", err)
 				}
 			}
 		}
@@ -572,7 +573,7 @@ func (h *Hosts) run(dl wait.Deadline, a storage.HostAction, acknowledged []strin
 		if lid, err := id.Parse(strings.TrimSpace(a.Summary.StorageLocationID)); err == nil {
 			if cur, err := h.svc.cfg.Catalog.Location(nil, dl, lid); err == nil && cur.Found {
 				if err := h.admitLocation(dl, cur.Location, policy.LocationReconnect); err != nil {
-					return h.failTyped(dl, a, "locate_storage_location_failed", "Storage Location could not be reconnected", err)
+					return h.failTyped(a, "locate_storage_location_failed", "Storage Location could not be reconnected", err)
 				}
 			}
 		}
@@ -580,23 +581,23 @@ func (h *Hosts) run(dl wait.Deadline, a storage.HostAction, acknowledged []strin
 	}
 	rv := h.review(dl, a, path)
 	if rv.Class.Problem != "" {
-		return h.fail(dl, a, string(rv.Class.Problem), hostProblemMessage(rv.Class.Problem),
+		return h.fail(a, string(rv.Class.Problem), hostProblemMessage(rv.Class.Problem),
 			&policy.Refusal{Stage: "storage_support", Problem: rv.Class.Problem})
 	}
 	if rv.Facts.Access == policy.AccessAbsent {
 		// The picker returns folders that exist; one that is gone by the time
 		// the task runs is unavailable, never created on its behalf.
-		return h.fail(dl, a, "invalid_path", "The selected directory is unavailable", fmt.Errorf("%w: %s", errLocationOffline, path))
+		return h.fail(a, "invalid_path", "The selected directory is unavailable", fmt.Errorf("%w: %s", errLocationOffline, path))
 	}
 	if len(rv.Risks) > 0 {
 		if resuming && a.Result != nil && a.Result.Conflict != nil && rv.Fingerprint != a.Result.Conflict.Fingerprint {
 			// The facts moved under the acknowledgement: the current review is
 			// presented instead of running on consent given for other facts.
-			return h.stop(dl, a, path, riskConflict(path, rv),
+			return h.stop(a, path, riskConflict(path, rv),
 				&policy.Refusal{Stage: "assessment_stale", Problem: problem.StorageAssessmentStale, Risks: rv.Risks})
 		}
 		if !storage.AcknowledgesRisks(acknowledged, policy.Codes(rv.Risks)) {
-			return h.stop(dl, a, path, riskConflict(path, rv),
+			return h.stop(a, path, riskConflict(path, rv),
 				&policy.Refusal{Stage: "risk_confirmation", Problem: problem.StorageConfirmationRequired, Risks: rv.Risks})
 		}
 	}
@@ -609,12 +610,12 @@ func (h *Hosts) run(dl wait.Deadline, a storage.HostAction, acknowledged []strin
 		if err != nil {
 			var conflict *LocationConflict
 			if errors.As(err, &conflict) {
-				return h.stop(dl, a, path, storage.HostActionConflict{
+				return h.stop(a, path, storage.HostActionConflict{
 					Type: "storage_location_identity", StorageLocationID: conflict.LocationID,
 					RegisteredPath: conflict.RegisteredPath, RequestedPath: conflict.RequestedPath, Actions: conflict.Actions,
 				}, err)
 			}
-			return h.failTyped(dl, a, "storage_location_failed", "Storage Location could not be added", err)
+			return h.failTyped(a, "storage_location_failed", "Storage Location could not be added", err)
 		}
 		result = storage.HostActionResult{StorageLocationID: loc.ID.String(), Name: loc.Name}
 	case storage.HostActionOpenRepository:
@@ -622,12 +623,12 @@ func (h *Hosts) run(dl wait.Deadline, a storage.HostAction, acknowledged []strin
 		if err != nil {
 			var conflict *RepositoryConflict
 			if errors.As(err, &conflict) {
-				return h.stop(dl, a, path, storage.HostActionConflict{
+				return h.stop(a, path, storage.HostActionConflict{
 					Type: "repository_identity", RepositoryID: conflict.RepositoryID,
 					RegisteredPath: conflict.RegisteredPath, RequestedPath: path, Actions: conflict.Actions,
 				}, err)
 			}
-			return h.failTyped(dl, a, "open_repository_failed", "Repository could not be opened", err)
+			return h.failTyped(a, "open_repository_failed", "Repository could not be opened", err)
 		}
 		result = storage.HostActionResult{RepositoryID: repo.ID.String(), Name: repo.Name}
 	case storage.HostActionLocateStorageLocation:
@@ -637,18 +638,18 @@ func (h *Hosts) run(dl wait.Deadline, a storage.HostAction, acknowledged []strin
 			loc, err = h.ReconnectLocation(dl, requestFor("host-action-reconnect-root:"+a.ActionID, a.Actor, a), lid, path)
 		}
 		if err != nil {
-			return h.failTyped(dl, a, "locate_storage_location_failed", "Storage Location could not be reconnected", err)
+			return h.failTyped(a, "locate_storage_location_failed", "Storage Location could not be reconnected", err)
 		}
 		result = storage.HostActionResult{StorageLocationID: loc.ID.String(), Name: loc.Name}
 	case storage.HostActionLocateRepository:
 		repo, err := h.reconnectRepositoryAt(dl, requestFor("host-action-reconnect:"+a.ActionID, a.Actor, a),
 			a.Summary.RepositoryID, path, confirmationOf(risky, "native_directory_selection"), risky)
 		if err != nil {
-			return h.failTyped(dl, a, "locate_repository_failed", "Repository could not be reconnected", err)
+			return h.failTyped(a, "locate_repository_failed", "Repository could not be reconnected", err)
 		}
 		result = storage.HostActionResult{RepositoryID: repo.ID.String(), Name: repo.Name}
 	}
-	return h.finish(dl, a, &result)
+	return h.finish(a, &result)
 }
 
 // resolveIdentity runs the answer to an identity conflict on the path the
@@ -661,7 +662,7 @@ func (h *Hosts) resolveIdentity(dl wait.Deadline, a storage.HostAction, resoluti
 	var result storage.HostActionResult
 	if conflict.Type == "storage_location_identity" {
 		if !relocate {
-			return h.fail(dl, a, "unsupported_resolution", "A copied Storage Location cannot be registered automatically", nil)
+			return h.fail(a, "unsupported_resolution", "A copied Storage Location cannot be registered automatically", nil)
 		}
 		lid, err := id.Parse(strings.TrimSpace(conflict.StorageLocationID))
 		var loc storage.Location
@@ -669,37 +670,42 @@ func (h *Hosts) resolveIdentity(dl wait.Deadline, a storage.HostAction, resoluti
 			loc, err = h.ReconnectLocation(dl, requestFor("host-action-resolve-reconnect-root:"+a.ActionID, a.Actor, a), lid, path)
 		}
 		if err != nil {
-			return h.failTyped(dl, a, "resolution_failed", "Storage Location could not be reconnected", err)
+			return h.failTyped(a, "resolution_failed", "Storage Location could not be reconnected", err)
 		}
 		result = storage.HostActionResult{StorageLocationID: loc.ID.String(), Name: loc.Name}
-		return h.finish(dl, a, &result)
+		return h.finish(a, &result)
 	}
 	if relocate {
 		repo, err := h.reconnectRepositoryAt(dl, requestFor("host-action-resolve-reconnect:"+a.ActionID, a.Actor, a),
 			conflict.RepositoryID, path, "update_location", false)
 		if err != nil {
-			return h.failTyped(dl, a, "resolution_failed", "Repository could not be reconnected", err)
+			return h.failTyped(a, "resolution_failed", "Repository could not be reconnected", err)
 		}
 		result = storage.HostActionResult{RepositoryID: repo.ID.String(), Name: repo.Name}
-		return h.finish(dl, a, &result)
+		return h.finish(a, &result)
 	}
 	repo, err := h.copyAt(dl, requestFor("host-action-resolve:"+a.ActionID, a.Actor, a), path)
 	if err != nil {
-		return h.failTyped(dl, a, "resolution_failed", "Repository copy could not be added separately", err)
+		return h.failTyped(a, "resolution_failed", "Repository copy could not be added separately", err)
 	}
 	result = storage.HostActionResult{RepositoryID: repo.ID.String(), Name: repo.Name}
-	return h.finish(dl, a, &result)
+	return h.finish(a, &result)
 }
 
-func (h *Hosts) finish(dl wait.Deadline, a storage.HostAction, r *storage.HostActionResult) (storage.HostAction, error) {
-	done, err := h.cat.FinishHostAction(Foreground, dl, a.ActionID, true, r, "", "")
+func (h *Hosts) finish(a storage.HostAction, r *storage.HostActionResult) (storage.HostAction, error) {
+	done, err := h.cat.FinishHostAction(Foreground, h.settling(), a.ActionID, true, r, "", "")
 	return done, err
 }
 
+// settling is the deadline of the write that records how a run ended. It is the
+// write's own: a run may end because its caller left or its time ran out, and a
+// task nobody settles stays running until the next start.
+func (h *Hosts) settling() wait.Deadline { return wait.Cleanup.Start(h.svc.cfg.Clock) }
+
 // stop stores the decision a task stopped at (machine host-action K1, K2; a
 // conflict with no allowed action fails the task, J) and answers the cause.
-func (h *Hosts) stop(dl wait.Deadline, a storage.HostAction, path string, c storage.HostActionConflict, cause error) (storage.HostAction, error) {
-	stopped, err := h.cat.StopHostAction(Foreground, dl, a.ActionID, path, c)
+func (h *Hosts) stop(a storage.HostAction, path string, c storage.HostActionConflict, cause error) (storage.HostAction, error) {
+	stopped, err := h.cat.StopHostAction(Foreground, h.settling(), a.ActionID, path, c)
 	if err != nil {
 		return storage.HostAction{}, err
 	}
@@ -707,11 +713,11 @@ func (h *Hosts) stop(dl wait.Deadline, a storage.HostAction, path string, c stor
 }
 
 // fail records a failed task and answers its cause (legacy failHostAction).
-func (h *Hosts) fail(dl wait.Deadline, a storage.HostAction, code, message string, cause error) (storage.HostAction, error) {
+func (h *Hosts) fail(a storage.HostAction, code, message string, cause error) (storage.HostAction, error) {
 	if cause != nil && strings.TrimSpace(message) == "" {
 		message = cause.Error()
 	}
-	failed, err := h.cat.FinishHostAction(Foreground, dl, a.ActionID, false, nil, code, message)
+	failed, err := h.cat.FinishHostAction(Foreground, h.settling(), a.ActionID, false, nil, code, message)
 	if err != nil {
 		return storage.HostAction{}, err
 	}
@@ -725,7 +731,7 @@ func (h *Hosts) fail(dl wait.Deadline, a storage.HostAction, code, message strin
 // that refusal's Problem code, keeping the policy verdict's blockers and
 // alternatives, so the Web presents the same reason the HTTP command would;
 // other causes keep the task-specific fallback code (legacy failHostActionTyped).
-func (h *Hosts) failTyped(dl wait.Deadline, a storage.HostAction, fallbackCode, message string, cause error) (storage.HostAction, error) {
+func (h *Hosts) failTyped(a storage.HostAction, fallbackCode, message string, cause error) (storage.HostAction, error) {
 	code := fallbackCode
 	var refusal *storage.HostActionRefusal
 	var unavailable *policy.Unavailable
@@ -750,7 +756,7 @@ func (h *Hosts) failTyped(dl wait.Deadline, a storage.HostAction, fallbackCode, 
 	if refusal != nil {
 		result = &storage.HostActionResult{Refusal: refusal}
 	}
-	failed, err := h.cat.FinishHostAction(Foreground, dl, a.ActionID, false, result, code, message)
+	failed, err := h.cat.FinishHostAction(Foreground, h.settling(), a.ActionID, false, result, code, message)
 	if err != nil {
 		return storage.HostAction{}, err
 	}
@@ -760,17 +766,16 @@ func (h *Hosts) failTyped(dl wait.Deadline, a storage.HostAction, fallbackCode, 
 // ---- the commands a task reaches
 
 // canonicalHostPath is the selected folder as a path: absolute, cleaned and
-// with the symbolic links of its longest existing prefix resolved (legacy
-// CanonicalizeRepositoryPath).
+// with the symbolic links of its longest existing prefix resolved. It is taken
+// as picked: a name may begin or end with a space.
 //
 // TODO(port): realCasePath (legacy repo_paths.go:59-63) is not applied; the
 // judge runs on Linux (QUESTIONS C4/C8).
 func canonicalHostPath(p string) (string, error) {
-	t := strings.TrimSpace(p)
-	if t == "" {
+	if p == "" {
 		return "", errors.New("path is empty")
 	}
-	abs, err := filepath.Abs(filepath.Clean(t))
+	abs, err := filepath.Abs(filepath.Clean(p))
 	if err != nil {
 		return "", fmt.Errorf("invalid path: %w", err)
 	}

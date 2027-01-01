@@ -3,13 +3,18 @@ package ops_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
+	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/run"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/storage"
 	"lumilio.dev/server/internal/storage/compose"
 	"lumilio.dev/server/internal/storage/ops"
+	storagestore "lumilio.dev/server/internal/storage/store"
 )
 
 // A change the Desktop has not seen is answered at once, and the list it reads
@@ -70,11 +75,77 @@ func TestAwaitChangeIsWoken(t *testing.T) {
 		defer done.Open()
 		woken, werr = h.AwaitChange(w.dl(), seen)
 	})
+	w.clk.BlockUntil(1) // the wait has begun
 	if _, err := h.Create(w.dl(), hostCreate("t-1", storage.HostActionOpenRepository)); err != nil {
 		t.Fatal(err)
 	}
-	if err := done.Wait(w.dl()); err != nil || werr != nil || woken == seen {
+	if err := done.Wait(wait.Cleanup.Start(clock.System())); err != nil || werr != nil || woken == seen {
 		t.Fatalf("woken at %d: %v %v", woken, werr, err)
+	}
+}
+
+// No generation answers a version of an earlier one, or the Desktop would take
+// its list for the one it has.
+func TestAGenerationRepeatsNoVersion(t *testing.T) {
+	w := newWorld(t)
+	first, _ := w.hosts(true)
+	if _, err := first.Create(w.dl(), hostCreate("t-1", storage.HostActionOpenRepository)); err != nil {
+		t.Fatal(err)
+	}
+	seen, err := first.AwaitChange(w.dl(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.advance(time.Second)
+	next, _ := w.hosts(true)
+	if v, err := next.AwaitChange(wait.TryOnly.Start(w.clk), seen); err != nil || v <= seen {
+		t.Errorf("the next generation answers %d after %d: %v", v, seen, err)
+	}
+}
+
+// A run whose caller left still settles its task: one nobody settles stays
+// running until the next start, and cannot be cancelled.
+func TestARunOutlivesItsCaller(t *testing.T) {
+	w := newWorld(t)
+	h, cat := w.hosts(true)
+	a, err := h.Create(w.dl(), hostCreate("t-1", storage.HostActionAuthorizeStorageLocation))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := tempDir(t)
+	if err := os.WriteFile(filepath.Join(dir, "keep.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cat.onAdmit = func(storagestore.NewLocation) { cancel() }
+	cat.failAdd = wait.ErrCancelled
+	got, err := h.Execute(wait.FromRequest(ctx, wait.Lease, w.clk), ops.ExecuteInput{ActionID: a.Action.ActionID, Nonce: a.Action.Nonce, SelectedPath: dir})
+	if ctx.Err() == nil || err == nil || got.State != storage.HostActionFailed {
+		t.Fatalf("the run ended as %q: %v", got.State, err)
+	}
+}
+
+// The folder is the one that was picked, to the last space of its name.
+func TestAPickedNameKeepsItsSpaces(t *testing.T) {
+	w := newWorld(t)
+	h, _ := w.hosts(true)
+	around := tempDir(t)
+	for _, name := range []string{"Photos", "Photos "} {
+		if err := os.MkdirAll(filepath.Join(around, name, "kept"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a, err := h.Create(w.dl(), hostCreate("t-1", storage.HostActionAuthorizeStorageLocation))
+	if err != nil {
+		t.Fatal(err)
+	}
+	picked := filepath.Join(around, "Photos ")
+	got, err := h.Execute(w.dl(), ops.ExecuteInput{ActionID: a.Action.ActionID, Nonce: a.Action.Nonce, SelectedPath: picked})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := w.location(mustID(t, got.Result.StorageLocationID)); l.Path != picked {
+		t.Errorf("registered %q", l.Path)
 	}
 }
 
