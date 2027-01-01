@@ -23,9 +23,6 @@ import (
 // touches a media file.
 type LifecycleFS struct{ c *core }
 
-// TODO(port): Windows private modes (a mode without group/other bits becomes a
-// protected DACL, contract 11) are not written; hostfs.ApplyDirectoryMode chmods.
-//
 // Init is the idempotent init of 4.2: each directory is created and chmod'd to
 // its class mode every time it runs; the files are created exclusively and
 // never truncated.

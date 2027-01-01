@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -9,18 +9,12 @@ import (
 // holds the other (legacy rejectOverlappingStorageLocation,
 // storage_locations.go:1243-1261): the refusal of `(none)` x `add-external`.
 func PathsOverlap(a, b string) bool {
-	a, b = path.Clean(a), path.Clean(b)
-	return a == b || strictlyInside(a, b) || strictlyInside(b, a)
+	return holds(a, b) || holds(b, a)
 }
 
-// strictlyInside is legacy pathIsStrictlyInside on slash paths: p lies under
-// root and is not root itself.
-func strictlyInside(root, p string) bool {
-	if root == p {
-		return false
-	}
-	if root == "/" {
-		return strings.HasPrefix(p, "/")
-	}
-	return strings.HasPrefix(p, root+"/")
+// holds reports that p is root or lies under it, by the host's separators and
+// volumes.
+func holds(root, p string) bool {
+	rel, err := filepath.Rel(root, p)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }

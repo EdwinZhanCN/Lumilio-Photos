@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
-	"path/filepath"
+	"path"
 	"strconv"
 	"strings"
 )
@@ -39,7 +39,7 @@ func ParseMountInfo(r io.Reader) ([]Mount, error) {
 		m := Mount{
 			ID:         fields[0],
 			Device:     fields[2],
-			Path:       filepath.Clean(decodeMountInfoPath(fields[4])),
+			Path:       path.Clean(decodeMountInfoPath(fields[4])),
 			Filesystem: fields[sep+1],
 		}
 		if sep+2 < len(fields) {
@@ -53,18 +53,18 @@ func ParseMountInfo(r io.Reader) ([]Mount, error) {
 	return mounts, nil
 }
 
-// MountFor selects the mount with the longest mount point containing path,
+// MountFor selects the mount with the longest mount point containing name,
 // so a child mount wins over its parent. The first of two equal lengths wins.
-// ok is false when no mount contains path or path is not absolute.
-func MountFor(mounts []Mount, path string) (Mount, bool) {
-	target := filepath.Clean(path)
-	if !filepath.IsAbs(target) {
+// ok is false when no mount contains name or name is not absolute.
+func MountFor(mounts []Mount, name string) (Mount, bool) {
+	target := path.Clean(name)
+	if !path.IsAbs(target) {
 		return Mount{}, false
 	}
 	var best Mount
 	found := false
 	for _, m := range mounts {
-		inside := m.Path == string(filepath.Separator) || strings.HasPrefix(target, m.Path+string(filepath.Separator))
+		inside := m.Path == "/" || strings.HasPrefix(target, m.Path+"/")
 		if target != m.Path && !inside {
 			continue
 		}
@@ -75,9 +75,9 @@ func MountFor(mounts []Mount, path string) (Mount, bool) {
 	return best, found
 }
 
-// MountPointIn reports whether path is itself a mount point of mounts.
-func MountPointIn(mounts []Mount, path string) bool {
-	target := filepath.Clean(path)
+// MountPointIn reports whether name is itself a mount point of mounts.
+func MountPointIn(mounts []Mount, name string) bool {
+	target := path.Clean(name)
 	for _, m := range mounts {
 		if m.Path == target {
 			return true

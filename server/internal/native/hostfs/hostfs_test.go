@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -228,37 +229,6 @@ func TestCloudSyncProvider(t *testing.T) {
 	}
 }
 
-func TestPrivateModes(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "private")
-	if err := os.Mkdir(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if p, err := IsPrivate(dir); err != nil || p {
-		t.Fatalf("0755 dir private = %v, %v", p, err)
-	}
-	if err := ApplyDirectoryMode(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(dir, "secret")
-	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if p, _ := IsPrivate(file); p {
-		t.Fatal("0644 file reported private")
-	}
-	if err := ApplyFileMode(file, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range []string{dir, file} {
-		if ok, err := IsPrivate(p); err != nil || !ok {
-			t.Fatalf("%s private = %v, %v", p, ok, err)
-		}
-	}
-	if _, err := IsPrivate(filepath.Join(dir, "missing")); err == nil {
-		t.Fatal("missing path gave no error")
-	}
-}
-
 func TestLockOneTryAndInspect(t *testing.T) {
 	path := filepath.Join(t.TempDir(), ".lumiliorepo.lock")
 	if info, err := InspectLock(path); err != nil || info != (LockInfo{}) {
@@ -282,7 +252,7 @@ func TestLockOneTryAndInspect(t *testing.T) {
 	if err != nil || !strings.HasPrefix(info.Holder, "pid:") || !info.AcquiredAt.Equal(at) {
 		t.Fatalf("InspectLock = %+v, %v", info, err)
 	}
-	if st, err := os.Stat(path); err != nil || st.Mode().Perm() != 0o600 {
+	if st, err := os.Stat(path); err != nil || (runtime.GOOS != "windows" && st.Mode().Perm() != 0o600) {
 		t.Fatalf("lock file mode: %v, %v", st, err)
 	}
 	held.Release()

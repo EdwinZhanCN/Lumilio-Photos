@@ -33,7 +33,7 @@ func TestRenameNoReplace(t *testing.T) {
 
 	err = RenameNoReplace(da, "src", db, "dst")
 	if errors.Is(err, errors.ErrUnsupported) {
-		if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
+		if runtime.GOOS == "linux" || runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 			t.Fatalf("test filesystem has no no-replace rename: %v", err)
 		}
 		return
