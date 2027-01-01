@@ -235,8 +235,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   another, Lumi is updated there.
 - **Another Server** (an address the user types, or one found in the local
   network) is kept on the device and takes effect by restarting the app.
-- **The app does the mDNS on macOS**, with the system's Bonjour
-  (`crates/bonjour`); its Server runs with `--mdns=external`.
+- **The app does the mDNS**, with the system's own: Bonjour on macOS, the DNS
+  client on Windows (`crates/bonjour`). Its Server runs with `--mdns=external`.
   `ext/lumilio-desktop` tells the Server the Lumi nodes, those of the last run
   first, and announces it while it is shared. `ext/lumilio-mdns` finds the
   Servers that the connection page offers.
