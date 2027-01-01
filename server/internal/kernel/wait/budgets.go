@@ -47,6 +47,9 @@ var (
 	// StreamIdle is the old heartbeat interval of the agent run stream
 	// (legacy: server/internal/api/agent/stream.go:22-23).
 	StreamIdle = Budget{"StreamIdle", 30 * time.Second}
+	// HostPoll: how long a route of the host interface holds its answer while
+	// nothing changes.
+	HostPoll = Budget{"HostPoll", 25 * time.Second}
 	// SideEvent is as StreamIdle (amendment 161). TODO(port): the old send had no bound.
 	SideEvent = Budget{"SideEvent", 30 * time.Second}
 	// ProviderValidation: one outbound check of an LLM provider draft

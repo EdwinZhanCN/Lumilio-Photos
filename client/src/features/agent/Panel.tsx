@@ -1,11 +1,12 @@
 // Both hosts share the conversation and size. The active NavPage owns the panel.
-import { cleanup, computed, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
+import { cleanup, computed, Scroll, signal, Text, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, headingFace, Icon, IconButton, isLumi, partClass, Pressable, Spinner, TextLink } from "lumilio-ui";
-import { ResizablePanel, ResizablePanelGroup } from "lumilio-ui/layout";
+import { ResizablePanel, ResizablePanelGroup, TitleBar } from "lumilio-ui/layout";
 import { Sheet, Tooltip } from "lumilio-ui/overlays";
 import { AgentComposer, Lumi, lumiPose, type AgentComposerState, type IslandMention, type LumiState } from "lumilio-ui/agent";
 import { activeContext, exclude } from "../../lib/agent/contextStore";
+import { repeat } from "../../lib/repeat";
 import { readPreference, writePreference } from "../../platform/storage";
 import { user } from "../auth";
 import { turnSucceeded } from "./trace";
@@ -123,42 +124,34 @@ function PanelContent() {
     );
   // Read the capability now and every 5 s while open (an administrator may
   // have just turned the Agent on in Settings).
-  let polling = true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const poll = () =>
-    void refreshAgentAvailability().then(() => {
-      if (polling) timer = setTimeout(poll, AVAILABILITY_POLL_MS);
-    });
-  untracked(poll);
-  cleanup(() => {
-    polling = false;
-    if (timer !== undefined) clearTimeout(timer);
-  });
+  cleanup(repeat(() => AVAILABILITY_POLL_MS, refreshAgentAvailability));
 
   const headerButton = () => (isLumi() ? "onLumi" : "ghost");
   const content = () => (
     <View web={{ element: "aside" }} accessibilityLabel={t("lumilio.dock.title")} class="min-h-0 flex-1 bg-bg text-fg">
-      <View class={`h-12 shrink-0 flex-row items-center gap-2 pl-4 pr-2 ${isLumi() ? partClass.lumi.ground : "border-b border-border"}`}>
-        <AgentMascot />
-        <View class="min-w-0 flex-1">
-          <Text role="header" accessibilityLevel={2} class={`truncate text-sm ${isLumi() ? `${headingFace()} ${partClass.lumi.ink}` : "font-medium text-fg"}`}>
-            {t("lumilio.dock.title")}
-          </Text>
-          <Status />
+      <TitleBar class={`h-12 ${isLumi() ? partClass.lumi.ground : "border-b border-border"}`}>
+        <View class="min-w-0 flex-1 flex-row items-center gap-2 pl-4 pr-2">
+          <AgentMascot />
+          <View class="min-w-0 flex-1">
+            <Text role="header" accessibilityLevel={2} class={`truncate text-sm ${isLumi() ? `${headingFace()} ${partClass.lumi.ink}` : "font-medium text-fg"}`}>
+              {t("lumilio.dock.title")}
+            </Text>
+            <Status />
+          </View>
+          <If when={turns().length > 0}>
+            <IconButton variant={headerButton()} label={t("lumilio.chat.newConversation")} icon={<Icon name="lucide/rotate-ccw" />} onPress={reset} />
+          </If>
+          <If when={!narrow()}>
+            <IconButton
+              variant={headerButton()}
+              label={maximised() ? t("lumilio.panel.restore") : t("lumilio.panel.maximise")}
+              icon={<Icon name={maximised() ? "lucide/minimize-2" : "lucide/maximize-2"} />}
+              onPress={() => maximised.set(!maximised())}
+            />
+          </If>
+          <IconButton variant={headerButton()} label={t("lumilio.dock.close")} icon={<Icon name="lucide/x" />} onPress={closePanel} />
         </View>
-        <If when={turns().length > 0}>
-          <IconButton variant={headerButton()} label={t("lumilio.chat.newConversation")} icon={<Icon name="lucide/rotate-ccw" />} onPress={reset} />
-        </If>
-        <If when={!narrow()}>
-          <IconButton
-            variant={headerButton()}
-            label={maximised() ? t("lumilio.panel.restore") : t("lumilio.panel.maximise")}
-            icon={<Icon name={maximised() ? "lucide/minimize-2" : "lucide/maximize-2"} />}
-            onPress={() => maximised.set(!maximised())}
-          />
-        </If>
-        <IconButton variant={headerButton()} label={t("lumilio.dock.close")} icon={<Icon name="lucide/x" />} onPress={closePanel} />
-      </View>
+      </TitleBar>
       <If when={showNotice()}>
         <View class="flex-row items-center gap-2 p-4">
           <If when={availability() === "checking"}>

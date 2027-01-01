@@ -20,6 +20,7 @@ const repository = (id: string, name: string, role: "primary" | "regular", asset
   trash_bytes: 0,
   trash_held_count: 0,
   recovery_item_count: 0,
+  last_scan_at: undefined as string | undefined,
   write_policy: { upload: { allowed: true, reasons: [] }, ingest: { allowed: true, reasons: [] } },
 });
 
@@ -47,7 +48,6 @@ test("Storage lists Repositories by location, adds one through the wizard, and s
           repositories,
         },
       }),
-      [`GET ${base}/api/v1/storage/repositories/*/verifications/latest`]: { status: 404, body: {} },
       [`POST ${base}/api/v1/storage/assessments`]: (request: { body?: string | null }) => {
         posts.push(`assess ${request.body}`);
         return { body: { intent: "create_repository", can_create: true, directory_name: "Family", marker_state: "absent", risks: [], token: "tok" } };
@@ -110,7 +110,7 @@ test("Storage lists Repositories by location, adds one through the wizard, and s
 test("a row's commands: Review missing opens the Missing view, which removes them; Detect stacks, Rebuild location and Empty trash run from the menu", async () => {
   const posts: string[] = [];
   let lists: string[] = [];
-  const family = { ...repository("repo-f", "Family", "regular", 4), missing_count: 2 };
+  const family = { ...repository("repo-f", "Family", "regular", 4), missing_count: 2, last_scan_at: new Date(Date.now() - 2 * 3_600_000).toISOString() };
   const missing = (n: number) => {
     const id = `00000000-0000-4000-8000-00000000000${n}`;
     return {
@@ -154,15 +154,41 @@ test("a row's commands: Review missing opens the Missing view, which removes the
       [`GET ${base}/api/v1/storage/view`]: {
         body: {
           observed_at: "2025-03-10T10:00:00Z",
-          capacity_groups: [],
+          capacity_groups: [
+            { id: "0", grouping_known: true, capacity_known: true, total_bytes: 10 * 1024 ** 3, available_bytes: 8 * 1024 ** 3 },
+            { id: "1", grouping_known: true, capacity_known: true, total_bytes: 4 * 1024 ** 3, available_bytes: 1024 ** 3 },
+          ],
           storage_locations: [
-            { id: "loc-default", name: "storage", kind: "default", can_remove: false, files_preserved: false, repository_count: 1, actions: [], unavailable_actions: [] },
-            { id: "loc-ext", name: "Backup", kind: "external", can_remove: true, files_preserved: false, repository_count: 0, actions: [], unavailable_actions: [] },
+            {
+              id: "loc-default",
+              name: "storage",
+              kind: "default",
+              path: "/data/storage",
+              reachability: "active",
+              capacity_group_id: "0",
+              can_remove: false,
+              files_preserved: false,
+              repository_count: 1,
+              actions: [],
+              unavailable_actions: [],
+            },
+            {
+              id: "loc-ext",
+              name: "Backup",
+              kind: "external",
+              path: "/mnt/backup",
+              reachability: "active",
+              capacity_group_id: "1",
+              can_remove: true,
+              files_preserved: false,
+              repository_count: 0,
+              actions: [],
+              unavailable_actions: [],
+            },
           ],
           repositories: [family],
         },
       },
-      [`GET ${base}/api/v1/storage/repositories/*/verifications/latest`]: { status: 404, body: {} },
       [`GET ${base}/api/v1/storage/repositories/repo-f/verifications`]: {
         body: {
           scans: [
@@ -212,16 +238,15 @@ test("a row's commands: Review missing opens the Missing view, which removes the
         body: {
           events: [
             { event_id: "e2", action: "detach_repository", target_id: "repo-f", result: "rejected", occurred_at: "2025-03-11T10:00:00Z" },
-            { event_id: "e1", action: "create_repository", target_id: "repo-f", result: "succeeded", occurred_at: "2025-03-10T10:00:00Z" },
+            { event_id: "e1", action: "create_repository", target_id: "repo-f", actor_name: "Mina", result: "succeeded", occurred_at: "2025-03-10T10:00:00Z" },
+            // No longer registered: the event says what it was called.
+            { event_id: "e0", action: "remove_repository", target_id: "repo-gone", target_name: "Old phone", result: "succeeded", occurred_at: "2025-03-09T10:00:00Z" },
           ],
         },
       }),
       [`GET ${base}/api/v1/storage/diagnostics`]: {
         body: {
-          items: [
-            { target_type: "repository", target_id: "repo-f", marker_uuid: "marker-123", case_behavior_known: true, case_sensitive: true },
-            { target_type: "storage_location", target_id: "loc-ext", path: "/mnt/backup", capacity_known: true, total_bytes: 4 * 1024 ** 3, available_bytes: 1024 ** 3, device: "d2" },
-          ],
+          items: [{ target_type: "repository", target_id: "repo-f", marker_uuid: "marker-123", case_behavior_known: true, case_sensitive: true }],
         },
       },
       [`GET ${base}/api/v1/storage/repositories/repo-f/recovery`]: () => ({
@@ -282,8 +307,13 @@ test("a row's commands: Review missing opens the Missing view, which removes the
   // web/'s Activity: the audit trail as sentences, named from the view.
   await app.waitFor("text:Created the Repository Family.");
   await app.waitFor("text:Refused");
+  await app.waitFor("text:By Mina");
+  await app.waitFor("text:Removed the Repository Old phone from Lumilio.");
+  // The row's last scan and the Locations' folders come with the view.
+  await app.waitFor("id:repository-row-repo-f >> text:2 hours ago");
+  await app.waitUntil(() => app.texts().includes("/data/storage"));
   // web/'s status sentence and Attention group name the missing files.
-  await app.waitUntil(() => app.texts().includes("2 assets are missing. All storage is reachable."));
+  await app.waitUntil(() => app.texts().includes("2 assets are missing. All storage is reachable, with 9 GB free."));
   await app.waitFor("text:Family has 2 missing assets.");
   // Missing files make Review missing the row's action; it opens the view.
   await app.press("id:repository-row-repo-f >> label:Review missing");

@@ -23,6 +23,7 @@ import { api } from "../../lib/session";
 import { t } from "nsh/i18n";
 import { Button, FilterChips, SelectionBar, Spinner } from "lumilio-ui";
 import { PageActive, PageHeader, TablePage } from "../../components/page";
+import { WindowStrip } from "../../components/page/WindowStrip";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog, Lightbox, Menu, type MenuEntry } from "lumilio-ui/overlays";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
@@ -749,6 +750,7 @@ export function AssetsPage(props: {
       {/* web/'s viewer before it knows its slide: black, with what it waits for. */}
       <If when={Boolean(props.assetId) && !viewerOpen()}>
         <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(`${base}${searchWithout()}`)}>
+          <WindowStrip />
           <View testID="viewer-locating" class="flex-1 items-center justify-center p-6">
             <View class="items-start gap-2">
               <View class="flex-row items-center gap-2">

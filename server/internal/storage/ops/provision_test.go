@@ -256,6 +256,9 @@ func TestCreateRiskGate(t *testing.T) {
 		if !strings.Contains(string(e.DetailsJSON), "assessment_token_present") {
 			t.Errorf("details %s", e.DetailsJSON)
 		}
+		if e.TargetName == "" {
+			t.Errorf("a refused create has no name: %+v", e)
+		}
 	}
 	if w.incomplete() != 0 || w.journal("r1") != nil || w.journal("r3") != nil {
 		t.Fatal("a refusal before the journal began wrote a journal row")

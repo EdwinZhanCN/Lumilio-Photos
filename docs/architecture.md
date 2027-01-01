@@ -71,7 +71,7 @@ internal/repofs      the Repository on-disk format; repofs/access: ownership,
                      lifecycle leases, access barriers
 internal/journal     journaled operations as step lists, and their recovery
 internal/native      proc (subprocesses), vips, raw (cgo), exiftool, ffmpeg, hostfs,
-                     tailscale
+                     mdns, tailscale
 internal/work        background work: the delivery ledger, deriver, dispatcher, governor
 internal/httpapi     the HTTP edge: huma over gin bound to the contract, gates,
                      Problems, streams; httpapi/dto: schemas several units share
@@ -180,6 +180,16 @@ never around another acquisition.
   product name, the product version, the contract version and the oldest
   contract version the server still serves. A native client asks it before
   signing in; the embedded web client never needs to.
+- **The host interface.** A process that starts the server with
+  `--host-token-stdin` also gets routes under `/internal/v1`
+  (`httpapi/host.go`): loopback callers with its token only, not in the
+  contract, absent without a token. The folder picked for a storage task crosses
+  HTTP only there. With `--mdns=external` the process also does the server's
+  mDNS and reports the Lumi nodes there (`lumen/ops/external.go`).
+- **Discovery.** On Linux a server that other computers reach announces
+  `_lumilio._tcp` with mDNS (`internal/native/mdns`), on physical interfaces
+  only, so never to containers or over a VPN. A client asks `GET /api/server`
+  before it believes what it found.
 - **Fronts.** The manifest's listener is the way in; a front (`Gen.Front`)
   serves the same handler elsewhere, from readiness until shutdown begins. The
   one front is the tailnet: `tailnet/ops` owns the node and its state, and

@@ -65,6 +65,15 @@ export function createJob<F extends FileLike>(input: { id: string; files: F[]; r
 /** Jobs that occupy the one sending slot. */
 export const isActivePhase = (phase: JobPhase): boolean => phase === "running" || phase === "paused" || phase === "stopping";
 
+/** What is left to send as one bar: how much of the jobs not ended yet is done, 0 to 1; null with none. */
+export function overallProgress<F extends FileLike>(jobs: readonly UploadJob<F>[]): { value: number; paused: boolean } | null {
+  const open = jobs.filter((job) => job.phase === "queued" || isActivePhase(job.phase));
+  if (open.length === 0) return null;
+  const bytes = open.reduce((sum, job) => sum + job.summary.totalBytes, 0);
+  const share = (job: UploadJob<F>) => (bytes > 0 ? job.summary.totalBytes / bytes : 1 / open.length);
+  return { value: open.reduce((sum, job) => sum + completionFraction(job.summary) * share(job), 0), paused: open.some((job) => job.phase === "paused") };
+}
+
 /** The job to run next: the first queued one, while no job is being sent. */
 export function nextQueued<F extends FileLike>(jobs: readonly UploadJob<F>[]): UploadJob<F> | undefined {
   if (jobs.some((job) => isActivePhase(job.phase))) return undefined;

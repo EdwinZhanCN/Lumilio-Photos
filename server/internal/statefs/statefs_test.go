@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/kernel/clock"
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 	"lumilio.dev/server/internal/statefs"
 )
 
@@ -122,11 +123,8 @@ func TestSecretKeyFile(t *testing.T) {
 	if err != nil || len(first) != 64 {
 		t.Fatalf("create: %q %v", first, err)
 	}
-	st, _ := os.Stat(path)
-	dst, _ := os.Stat(filepath.Dir(path))
-	if st.Mode().Perm() != 0o600 || dst.Mode().Perm() != 0o700 {
-		t.Fatalf("modes %v %v", st.Mode().Perm(), dst.Mode().Perm())
-	}
+	hostfstest.CheckMode(t, path, 0o600)
+	hostfstest.CheckMode(t, filepath.Dir(path), 0o700)
 	if raw, _ := os.ReadFile(path); string(raw) != first+"\n" {
 		t.Fatalf("file %q", raw)
 	}
@@ -135,9 +133,7 @@ func TestSecretKeyFile(t *testing.T) {
 	if err != nil || second != first {
 		t.Fatalf("reload: %q %v", second, err)
 	}
-	if st, _ := os.Stat(path); st.Mode().Perm() != 0o600 {
-		t.Fatal("mode not tightened")
-	}
+	hostfstest.CheckMode(t, path, 0o600)
 	empty := filepath.Join(dir, "empty")
 	_ = os.WriteFile(empty, []byte(" \n"), 0o600)
 	if _, err := statefs.LoadOrCreateSecretKey(empty); err == nil {
@@ -170,9 +166,7 @@ func TestWritePair(t *testing.T) {
 		t.Fatalf("manifest %+v", m)
 	}
 	for _, f := range []string{p.Path, p.ManifestPath} {
-		if st, _ := os.Stat(f); st.Mode().Perm() != 0o600 {
-			t.Errorf("%s mode %v", f, st.Mode().Perm())
-		}
+		hostfstest.CheckMode(t, f, 0o600)
 	}
 	// Same instant: refused, nothing disturbed.
 	if _, err := statefs.WritePair(clk, dir, "", produceBytes("x", statefs.Manifest{})); err == nil {
@@ -292,9 +286,7 @@ func TestRemoveTree(t *testing.T) {
 	if err := statefs.PrivateDir(filepath.Join(dir, "nested")); err != nil {
 		t.Fatal(err)
 	}
-	if fi, err := os.Stat(filepath.Join(dir, "nested")); err != nil || fi.Mode().Perm() != 0o700 {
-		t.Fatalf("PrivateDir: %v %v", fi, err)
-	}
+	hostfstest.CheckMode(t, filepath.Join(dir, "nested"), 0o700)
 	if err := os.WriteFile(filepath.Join(dir, "nested", "f"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -341,7 +333,7 @@ func TestRemoveTreeRefusals(t *testing.T) {
 // The file steps of the restore journal go through statefs (DESIGN 6.1: the
 // rename into place and the directory sync are backup's through statefs).
 func TestFileSteps(t *testing.T) {
-	dir := t.TempDir()
+	dir := hostfstest.PrivateDir(t)
 	a, b, c := filepath.Join(dir, "a"), filepath.Join(dir, "b"), filepath.Join(dir, "c")
 	if err := os.WriteFile(a, []byte("data"), 0o600); err != nil {
 		t.Fatal(err)
@@ -352,9 +344,7 @@ func TestFileSteps(t *testing.T) {
 	if got, _ := os.ReadFile(b); string(got) != "data" {
 		t.Errorf("copy %q", got)
 	}
-	if info, _ := os.Stat(b); info.Mode().Perm() != 0o600 {
-		t.Errorf("mode %v", info.Mode())
-	}
+	hostfstest.CheckMode(t, b, 0o600)
 	if err := statefs.CopyNew(a, b); err == nil {
 		t.Error("CopyNew over an existing file")
 	}
@@ -392,9 +382,7 @@ func TestFileSteps(t *testing.T) {
 	if err := statefs.Mkdir(sub); err != nil {
 		t.Fatal(err)
 	}
-	if info, _ := os.Stat(sub); !info.IsDir() || info.Mode().Perm() != 0o700 {
-		t.Errorf("mkdir %v", info.Mode())
-	}
+	hostfstest.CheckMode(t, sub, 0o700)
 	if err := statefs.Mkdir(filepath.Join(dir, "x", "y")); err == nil {
 		t.Error("Mkdir made a parent")
 	}

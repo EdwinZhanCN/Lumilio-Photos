@@ -221,7 +221,7 @@ func TestAdminRoutesRefuseAUser(t *testing.T) {
 }
 
 func TestAuditPassesTheFilterAndDefaultsTheLimit(t *testing.T) {
-	api := &fakeAPI{records: []storage.AuditRecord{{EventID: "e1", OccurredAt: now, AuditInput: storage.AuditInput{Actor: "web:user:1", Action: "rename_repository", TargetType: "repository", Source: "web", ConfirmationType: "none", Result: "succeeded"}}}}
+	api := &fakeAPI{records: []storage.AuditRecord{{EventID: "e1", OccurredAt: now, AuditInput: storage.AuditInput{Actor: "web:user:1", Action: "rename_repository", TargetType: "repository", Source: "web", ConfirmationType: "none", Result: "succeeded", TargetName: "Family"}, ActorName: "Mina"}}}
 	rec := do(newHandler(t, api), "GET", "/api/v1/storage/audit?target_type=repository&target_id="+rid.String(), "admin", "")
 	if rec.Code != 200 {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
@@ -229,7 +229,8 @@ func TestAuditPassesTheFilterAndDefaultsTheLimit(t *testing.T) {
 	if api.filter.TargetType != "repository" || api.filter.TargetID != rid.String() || api.filter.Limit != 100 {
 		t.Fatalf("filter %+v", api.filter)
 	}
-	if got := decode[ListLifecycleAuditEventsResponseDTO](t, rec); len(got.Events) != 1 || got.Events[0].EventID != "e1" {
+	if got := decode[ListLifecycleAuditEventsResponseDTO](t, rec); len(got.Events) != 1 || got.Events[0].EventID != "e1" ||
+		got.Events[0].ActorName != "Mina" || got.Events[0].TargetName != "Family" {
 		t.Fatalf("%+v", got)
 	}
 	api.err = store.ErrFilter
@@ -239,7 +240,7 @@ func TestAuditPassesTheFilterAndDefaultsTheLimit(t *testing.T) {
 }
 
 func TestSupportBundleIsRedactedAndAnAttachment(t *testing.T) {
-	api := &fakeAPI{records: []storage.AuditRecord{{AuditInput: storage.AuditInput{Action: "x", OldPath: "/home/me/p", NewPath: "/home/me/q", Result: "succeeded"}, DetailsJSON: []byte(`{"p":"/home/me/p"}`)}}}
+	api := &fakeAPI{records: []storage.AuditRecord{{AuditInput: storage.AuditInput{Action: "x", OldPath: "/home/me/p", NewPath: "/home/me/q", Result: "succeeded"}, ActorName: "Mina", DetailsJSON: []byte(`{"p":"/home/me/p"}`)}}}
 	rec := do(newHandler(t, api), "GET", "/api/v1/storage/support-bundle", "admin", "")
 	if rec.Code != 200 || !strings.Contains(rec.Header().Get("Content-Disposition"), "lumilio-storage-support.json") {
 		t.Fatalf("%d %v", rec.Code, rec.Header())
@@ -249,6 +250,9 @@ func TestSupportBundleIsRedactedAndAnAttachment(t *testing.T) {
 	}
 	if strings.Contains(rec.Body.String(), "/home/me") {
 		t.Errorf("a path leaked into the bundle: %s", rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), "Mina") {
+		t.Errorf("a person is named in the bundle: %s", rec.Body)
 	}
 	if got := decode[StorageSupportBundleDTO](t, rec); !got.PathsRedacted || len(got.AuditEvents) != 1 {
 		t.Errorf("%+v", got)
@@ -433,6 +437,27 @@ func TestViewCarriesTheRecoveryItemCount(t *testing.T) {
 	got := decode[StorageViewResponseDTO](t, rec)
 	if rec.Code != 200 || len(got.Repositories) != 1 || got.Repositories[0].RecoveryItemCount != 3 {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestViewCarriesWhereAStorageLocationIsAndWhenARepositoryWasScanned(t *testing.T) {
+	api := &fakeAPI{view: ops.View{
+		Locations: []ops.LocationView{{
+			Impact:  ops.LocationImpact{Location: storage.Location{ID: id.Nth(2), Name: "Backup", Kind: storage.LocationKindExternal, Path: "/mnt/backup", Status: storage.LocationStatusActive}},
+			GroupID: "1",
+		}},
+		Repositories: []ops.RepositoryView{{Repository: store.Repo{Repository: storage.Repository{ID: id.Nth(1)}}, LastScanAt: &now}},
+	}}
+	rec := do(newHandler(t, api), "GET", "/api/v1/storage/view", "admin", "")
+	got := decode[StorageViewResponseDTO](t, rec)
+	if rec.Code != 200 || len(got.StorageLocations) != 1 || len(got.Repositories) != 1 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if l := got.StorageLocations[0]; l.Path != "/mnt/backup" || l.Reachability != "active" || l.CapacityGroupID != "1" {
+		t.Errorf("location %+v", l)
+	}
+	if at := got.Repositories[0].LastScanAt; at == nil || !at.Equal(now) {
+		t.Errorf("last scan %v", at)
 	}
 }
 

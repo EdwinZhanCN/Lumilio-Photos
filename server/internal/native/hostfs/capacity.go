@@ -5,8 +5,9 @@ import "strings"
 // Capacity group key kinds. The kind is part of the key so keys of different
 // platforms never compare equal.
 const (
-	capacityKindLinuxStatfs  = "linux-statfs"
-	capacityKindDarwinStatfs = "darwin-statfs"
+	capacityKindLinuxStatfs   = "linux-statfs"
+	capacityKindDarwinStatfs  = "darwin-statfs"
+	capacityKindWindowsVolume = "windows-volume"
 )
 
 // CapacityGroup is one backing capacity pool observed at Repository paths.
@@ -75,7 +76,8 @@ func capacityKey(kind, filesystemID, filesystemType string) string {
 }
 
 // capacityGroupingProvable: network, FUSE and VM-shared filesystems assign
-// identities outside this host's control, so they stay unknown.
+// identities outside this host's control, and Btrfs subvolumes and ZFS
+// datasets share one pool under identities of their own, so they stay unknown.
 func capacityGroupingProvable(fs string) bool {
 	switch {
 	case fs == "":
@@ -86,7 +88,8 @@ func capacityGroupingProvable(fs string) bool {
 		strings.HasPrefix(fs, "macfuse"), strings.HasPrefix(fs, "osxfuse"):
 		return false
 	case fs == "webdav", fs == "autofs", fs == "glusterfs", fs == "vboxsf", fs == "prl_fs",
-		fs == "vmhgfs", fs == "virtiofs", fs == "drvfs":
+		fs == "vmhgfs", fs == "virtiofs", fs == "drvfs",
+		fs == "btrfs", fs == "zfs":
 		return false
 	default:
 		return true

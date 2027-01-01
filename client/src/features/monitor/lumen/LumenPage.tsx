@@ -8,9 +8,9 @@
 // web/'s LumenSummaryPanel: what needs attention, what each capability has
 // understood with Reindex, the nodes and the subject; docked beside the map
 // from 640 px, under it below.
-import { cleanup, computed, signal, Text, View, windowSize } from "nsh";
+import { computed, signal, Text, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
-import { PageActive, WorkbenchPage, SidePanel } from "../../../components/page";
+import { WorkbenchPage, SidePanel } from "../../../components/page";
 import { StatusSentence } from "../../../components/ledger";
 import { Alert, Button, Icon, LabelText, Pressable, SearchField, Skeleton } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
@@ -20,6 +20,7 @@ import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { toast } from "../../../lib/toast";
+import { poll } from "../poll";
 import { loadCoverage, loadNodes, rebuildIndexes } from "./facts";
 import { lumenStatus } from "./lumenStatus";
 import type { LumenCapability, LumenCoverage, LumenFacts, LumenNodeFact } from "./types";
@@ -289,25 +290,17 @@ export function LumenPage() {
   const rebuildError = signal("");
   // A failed read keeps the last facts it had; only a first failure is an error.
   const readCoverage = () =>
-    void loadCoverage().then(
+    loadCoverage().then(
       (coverage) => facts.set({ ...facts(), coverage: { status: "ready", ...coverage } }),
       () => (facts().coverage.status === "ready" ? undefined : facts.set({ ...facts(), coverage: { ...facts().coverage, status: "error" } })),
     );
   const readNodes = () =>
-    void loadNodes().then(
+    loadNodes().then(
       (nodes) => facts.set({ ...facts(), nodes: { status: "ready", ...nodes } }),
       () => (facts().nodes.status === "ready" ? undefined : facts.set({ ...facts(), nodes: { ...facts().nodes, status: "error" } })),
     );
-  readCoverage();
-  readNodes();
-  // Not while the Shell keeps the page hidden.
-  const shown = PageActive();
-  const coverageTimer = setInterval(() => shown() && readCoverage(), 15_000);
-  const nodesTimer = setInterval(() => shown() && readNodes(), 5_000);
-  cleanup(() => {
-    clearInterval(coverageTimer);
-    clearInterval(nodesTimer);
-  });
+  poll(15_000, readCoverage);
+  poll(5_000, readNodes);
 
   const sentence = computed(() => statusSentence(facts()));
   const busy = computed(() => lumenStatus(facts()).kind === "reading");

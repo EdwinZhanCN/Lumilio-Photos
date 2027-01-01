@@ -266,8 +266,8 @@ func AcknowledgesRisks(acknowledged, reported []string) bool {
 }
 
 // HostAction is one native task as the catalog records it. Nonce and
-// SelectedPath never cross the HTTP contract: they are for the in-process
-// native-host control plane only.
+// SelectedPath never cross the HTTP contract: they are for the
+// Desktop's control plane only.
 type HostAction struct {
 	ActionID        string
 	RequestID       string

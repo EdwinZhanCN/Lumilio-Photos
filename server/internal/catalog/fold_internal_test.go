@@ -41,6 +41,7 @@ func TestFoldOfABusyCheckpointIsAnErrorAndKeepsTheWAL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { _ = conn.Close() }()
 	reading := func(stmt string) {
 		t.Helper()
 		if _, err := conn.ExecContext(ctx, stmt); err != nil {

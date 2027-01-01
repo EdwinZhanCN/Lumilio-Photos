@@ -3,6 +3,7 @@ package ops_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -63,7 +64,8 @@ func TestFirstScanIndexesAndHashesEveryFile(t *testing.T) {
 	if e.Stat.QuickFingerprint == nil || *e.Stat.QuickFingerprintVersion == "" {
 		t.Fatalf("a scanned file records its quick fingerprint: %+v", e.Stat)
 	}
-	if e.Stat.CtimeNS == nil || e.Stat.FileID == nil {
+	// A Windows directory listing has neither.
+	if runtime.GOOS != "windows" && (e.Stat.CtimeNS == nil || e.Stat.FileID == nil) {
 		t.Fatalf("a scanned file records its change time and identity: %+v", e.Stat)
 	}
 }

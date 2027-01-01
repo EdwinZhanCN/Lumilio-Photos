@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"lumilio.dev/server/internal/kernel/id"
@@ -67,7 +68,7 @@ func (t *tree) verifyMarker(repo id.ID) error {
 
 func (t *tree) close() { _ = t.root.Close() }
 
-func (t *tree) abs(name string) string { return path.Join(t.dir, name) }
+func (t *tree) abs(name string) string { return filepath.Join(t.dir, filepath.FromSlash(name)) }
 
 // FileIdentity is what a move saw: the device and inode of the file, with its
 // size and mtime. An Undo compares it before it acts (DESIGN 6.8, amendment 052).
@@ -77,8 +78,9 @@ type FileIdentity struct {
 	MtimeNs  int64
 }
 
-func identityOf(info fs.FileInfo) FileIdentity {
-	dev, ino := devIno(info)
+// identityOf is the identity of the file at name, whose FileInfo is info.
+func (t *tree) identityOf(name string, info fs.FileInfo) FileIdentity {
+	dev, ino := t.devIno(name, info)
 	return FileIdentity{Dev: dev, Ino: ino, Size: info.Size(), MtimeNs: info.ModTime().UnixNano()}
 }
 
@@ -332,6 +334,9 @@ type moveOpts struct {
 
 // moveNoReplace is a hard link then an unlink of the source (with
 // moveOpts.copyFallback, an exclusive copy then an unlink). It never replaces.
+// On Windows it is one no-replace rename where the volume has it: there a
+// program that has the file open can refuse the unlink of both names, and the
+// file would be left at the two.
 // A destination that is already the source's own file is a taken destination:
 // an interrupted move is finished only by the recovery of a receipt (9.2).
 func (t *tree) moveNoReplace(from, to string, o moveOpts) (FileIdentity, error) {
@@ -350,6 +355,15 @@ func (t *tree) moveNoReplace(from, to string, o moveOpts) (FileIdentity, error) 
 	if o.parents != 0 {
 		if err := t.mkdirs(path.Dir(to), o.parents); err != nil {
 			return FileIdentity{}, err
+		}
+	}
+	if renameFirst && t.link == nil && t.rename == nil {
+		id, err := t.renameSynced(from, to, o)
+		if hostfs.FileInUse(err) {
+			return FileIdentity{}, fmt.Errorf("%w: another program has %s open: %w", ErrBusy, from, err)
+		}
+		if !errors.Is(err, errors.ErrUnsupported) {
+			return id, err
 		}
 	}
 	switch lerr := t.linkOnce(from, to); {
@@ -384,11 +398,22 @@ func (t *tree) moveNoReplace(from, to string, o moveOpts) (FileIdentity, error) 
 	if err != nil {
 		return FileIdentity{}, err
 	}
-	return identityOf(dst), nil
+	return t.identityOf(to, dst), nil
 }
 
-// renameNoReplace is the move of a volume that refuses hard links: one
-// no-replace rename (renameat2 RENAME_NOREPLACE and its kin), never a check
+// renameSynced is renameNoReplace of a file whose bytes are durable before its
+// new name is: one the server wrote (o.copyFallback) is flushed first.
+func (t *tree) renameSynced(from, to string, o moveOpts) (FileIdentity, error) {
+	if o.copyFallback {
+		if err := t.syncFile(from); err != nil {
+			return FileIdentity{}, err
+		}
+	}
+	return t.renameNoReplace(from, to, nil)
+}
+
+// renameNoReplace is the move of a volume that refuses hard links (lerr is its
+// refusal), and of Windows: one no-replace rename (renameat2 RENAME_NOREPLACE and its kin), never a check
 // then a rename. A taken destination is ErrDestinationExists; a filesystem
 // that cannot refuse to replace is ErrEntryUnsupported, and nothing has moved.
 func (t *tree) renameNoReplace(from, to string, lerr error) (FileIdentity, error) {
@@ -411,9 +436,9 @@ func (t *tree) renameNoReplace(from, to string, lerr error) (FileIdentity, error
 	case errors.Is(rerr, fs.ErrExist):
 		return FileIdentity{}, fmt.Errorf("%w: %s", ErrDestinationExists, to)
 	case errors.Is(rerr, errors.ErrUnsupported):
-		return FileIdentity{}, fmt.Errorf("%w: the volume has no hard links and no no-replace rename: %w", ErrEntryUnsupported, rerr)
+		return FileIdentity{}, fmt.Errorf("%w: the volume has no no-replace rename: %w", ErrEntryUnsupported, rerr)
 	default:
-		return FileIdentity{}, fmt.Errorf("move %s by no-replace rename: %w (link: %w)", from, rerr, lerr)
+		return FileIdentity{}, errors.Join(fmt.Errorf("move %s by no-replace rename: %w", from, rerr), lerr)
 	}
 	if err := errors.Join(t.syncOpened(toDir), t.syncOpened(fromDir)); err != nil {
 		return FileIdentity{}, err
@@ -422,7 +447,7 @@ func (t *tree) renameNoReplace(from, to string, lerr error) (FileIdentity, error
 	if err != nil {
 		return FileIdentity{}, err
 	}
-	return identityOf(dst), nil
+	return t.identityOf(to, dst), nil
 }
 
 // copyExclusive copies from to a new file `to` (O_EXCL), fsyncs it and its

@@ -415,6 +415,7 @@ func storageView(reads Reads, c *httpapi.Call, _ *struct{}) (*ViewOutput, error)
 		a, u := locationActions(l.Policy)
 		out.StorageLocations = append(out.StorageLocations, StorageLocationViewDTO{
 			ID: l.Impact.Location.ID.String(), Name: l.Impact.Location.Name, Kind: string(l.Impact.Location.Kind),
+			Path: l.Impact.Location.Path, Reachability: string(l.Impact.Location.Status), CapacityGroupID: l.GroupID,
 			CanRemove: l.Impact.CanRemove, BlockingReason: l.Impact.BlockingReason, FilesPreserved: l.Impact.FilesPreserved,
 			RepositoryCount: l.Impact.RepositoryCount, Actions: a, UnavailableActions: u,
 		})
@@ -435,6 +436,7 @@ func storageView(reads Reads, c *httpapi.Call, _ *struct{}) (*ViewOutput, error)
 			g := r.GroupID
 			row.CapacityGroupID = &g
 		}
+		row.LastScanAt = r.LastScanAt
 		if r.Verification != nil {
 			row.Verification = &StorageRepositoryVerificationSummaryDTO{OperationID: r.Verification.OperationID, Status: r.Verification.Status, Mode: r.Verification.Mode}
 		}
@@ -449,8 +451,10 @@ func storageView(reads Reads, c *httpapi.Call, _ *struct{}) (*ViewOutput, error)
 func auditDTOs(rs []storage.AuditRecord, redact bool) httpapi.List[LifecycleAuditEventDTO] {
 	out := make(httpapi.List[LifecycleAuditEventDTO], 0, len(rs))
 	for _, r := range rs {
-		oldPath, newPath, details := r.OldPath, r.NewPath, r.DetailsJSON
+		oldPath, newPath, details, actorName := r.OldPath, r.NewPath, r.DetailsJSON, r.ActorName
 		if redact {
+			// A bundle leaves the instance: no person is named in it.
+			actorName = ""
 			oldPath, newPath, details = ops.RedactPath(oldPath), ops.RedactPath(newPath), ops.RedactDetails(details)
 		}
 		var actorUser *int32
@@ -459,9 +463,9 @@ func auditDTOs(rs []storage.AuditRecord, redact bool) httpapi.List[LifecycleAudi
 			actorUser = &v
 		}
 		out = append(out, LifecycleAuditEventDTO{
-			EventID: r.EventID, OccurredAt: r.OccurredAt, Actor: r.Actor, ActorUserID: actorUser,
+			EventID: r.EventID, OccurredAt: r.OccurredAt, Actor: r.Actor, ActorUserID: actorUser, ActorName: actorName,
 			HostInstanceID: r.HostInstanceID, RequestID: r.RequestID, OperationID: r.OperationID,
-			Action: r.Action, TargetType: r.TargetType, TargetID: r.TargetID, Source: r.Source,
+			Action: r.Action, TargetType: r.TargetType, TargetID: r.TargetID, TargetName: r.TargetName, Source: r.Source,
 			ConfirmationType: r.ConfirmationType, OldPath: oldPath, NewPath: newPath,
 			Result: r.Result, FailureStage: r.FailureStage, Details: details,
 		})

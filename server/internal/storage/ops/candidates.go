@@ -31,7 +31,7 @@ func (s *Service) candidateTarget(dl wait.Deadline, req Request, directory, acti
 	if err != nil {
 		return Assessed{}, storage.Location{}, false, err
 	}
-	c.TargetID = directory
+	c.TargetID, c.TargetName = directory, directory
 	risks, err := s.AdmitTarget(dl, req, action, c, target)
 	if err != nil {
 		return Assessed{}, storage.Location{}, false, err
