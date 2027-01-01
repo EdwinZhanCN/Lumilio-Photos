@@ -59,7 +59,8 @@ process that starts the server holds that pipe open, so the server never outlive
 With `--host-token-stdin` the server reads a token from the first line of its standard input, before anything else, and
 serves the host interface: routes under `/internal/v1`, outside the API contract, that answer only a request from this
 computer with that token (`Authorization: Bearer`). It is how the desktop app, which makes a new token at every start,
-runs the storage tasks that need a folder picked on this computer. Without the flag those routes do not exist and no
+runs the storage tasks that need a folder picked on this computer, and asks whether the server works
+(`GET /internal/v1/activity`) to keep the computer awake meanwhile. Without the flag those routes do not exist and no
 such task can be created.
 
 With `--mdns=external` as well, that process does the mDNS and the server does none: it reports the Lumi nodes it finds

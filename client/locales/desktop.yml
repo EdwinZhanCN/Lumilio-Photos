@@ -17,6 +17,15 @@ _version: 2
 "desktop.menu.upload":
   en: "Upload…"
   zh: "上传…"
+"desktop.quit.confirm":
+  en: "Quit"
+  zh: "退出"
+"desktop.quit.description":
+  en: "What hasn't been uploaded or downloaded yet won't go on by itself the next time you open the app."
+  zh: "尚未上传或下载完的文件，下次打开应用时不会自动继续。"
+"desktop.quit.title":
+  en: "Quit before the transfer ends?"
+  zh: "传输尚未结束，仍要退出吗？"
 "desktop.settings.location.description":
   en: "Holds your Primary Repository. To move it, move the whole folder first, then choose it here."
   zh: "存放主资源库的文件夹。如需搬动，请先移动整个文件夹，再在这里选择它。"
@@ -113,9 +122,27 @@ _version: 2
 "desktop.settings.transferring":
   en: "An upload or download hasn't ended. Let it finish or stop it before you change the Server."
   zh: "有上传或下载尚未结束。请等它完成或停止它，再更改服务器设置。"
+"desktop.stillShared.body":
+  en: "It stays in the tray for the other devices that use it. Quit it from there."
+  zh: "它会留在系统托盘中，供其他设备继续使用。可从托盘退出。"
+"desktop.stillShared.title":
+  en: "Lumilio Photos is still shared"
+  zh: "流明集仍在共享"
+"desktop.tray.browser":
+  en: "Open in Browser"
+  zh: "在浏览器中打开"
+"desktop.tray.noNetwork":
+  en: "Shared, but not on a network now"
+  zh: "已共享，但当前没有连接网络"
 "desktop.tray.open":
   en: "Open Lumilio Photos"
   zh: "打开流明集"
 "desktop.tray.quit":
   en: "Quit"
   zh: "退出"
+"desktop.tray.shared":
+  en: "Shared at %{address}"
+  zh: "共享地址：%{address}"
+"desktop.tray.stopSharing":
+  en: "Stop Sharing"
+  zh: "停止共享"
