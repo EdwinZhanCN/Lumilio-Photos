@@ -11,6 +11,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -133,8 +136,8 @@ func TestANodeFromTheSignInToTheVisitorAndBack(t *testing.T) {
 		if s := await(ctx, t, n, "running", isRunning); len(s.Domains) != 1 || s.Domains[0] != domain {
 			t.Fatalf("status %+v", s)
 		}
-		if err := n.Certificate(ctx, domain); err != nil {
-			t.Fatal(err)
+		if end, err := n.Certificate(ctx, domain); err != nil || !end.Equal(cert.Leaf.NotAfter) {
+			t.Fatalf("a certificate until %v: %v", end, err)
 		}
 		l, err := n.Listen()
 		if err != nil {
@@ -146,11 +149,11 @@ func TestANodeFromTheSignInToTheVisitorAndBack(t *testing.T) {
 		go func() { _ = web.Serve(l) }()
 		return web
 	}
-	visit := func(n *Node) (*http.Response, error) {
+	visit := func(n *Node, name string) (*http.Response, error) {
 		address, _ := n.server.TailscaleIPs()
 		roots := x509.NewCertPool()
 		roots.AddCert(cert.Leaf)
-		transport := &http.Transport{DialContext: visitor.Dial, TLSClientConfig: &tls.Config{RootCAs: roots, ServerName: domain}, ForceAttemptHTTP2: true, DisableKeepAlives: true}
+		transport := &http.Transport{DialContext: visitor.Dial, TLSClientConfig: &tls.Config{RootCAs: roots, ServerName: name, InsecureSkipVerify: name != domain}, ForceAttemptHTTP2: true, DisableKeepAlives: true}
 		r, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+netip.AddrPortFrom(address, 443).String(), nil)
 		if err != nil {
 			t.Fatal(err)
@@ -159,7 +162,7 @@ func TestANodeFromTheSignInToTheVisitorAndBack(t *testing.T) {
 	}
 	look := func(n *Node) {
 		t.Helper()
-		res, err := visit(n)
+		res, err := visit(n, domain)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -179,6 +182,11 @@ func TestANodeFromTheSignInToTheVisitorAndBack(t *testing.T) {
 	signIn(n)
 	web := serve(n)
 	look(n)
+	// For another name nobody is asked for a certificate.
+	if res, err := visit(n, "other.example.com"); err == nil {
+		res.Body.Close()
+		t.Error("the server answers for another name")
+	}
 	address, _ := n.server.TailscaleIPs()
 	_ = web.Close()
 	if err := n.Close(); err != nil {
@@ -227,5 +235,28 @@ func TestNoLogsGoToTailscale(t *testing.T) {
 	defer n.Close()
 	if !envknob.NoLogsNoSupport() {
 		t.Error("log upload is on")
+	}
+}
+
+// A node that cannot start leaves nothing running: it is tried again and again.
+func TestAStartThatFailsLeavesNothing(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "tailscaled.state"), []byte("no JSON"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const starts = 5
+	before := runtime.NumGoroutine()
+	for range starts {
+		n := New(dir, "lumilio")
+		n.server.ControlURL = "http://127.0.0.1:1"
+		if err := n.Start(); err == nil {
+			t.Fatal("started")
+		}
+	}
+	// What was told to end does so in its own time.
+	for end := time.Now().Add(30 * time.Second); runtime.NumGoroutine() >= before+starts; runtime.Gosched() {
+		if time.Now().After(end) {
+			t.Fatalf("%d goroutines before, %d after %d starts", before, runtime.NumGoroutine(), starts)
+		}
 	}
 }

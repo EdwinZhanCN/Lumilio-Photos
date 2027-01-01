@@ -1,7 +1,7 @@
 // Settings → Server: the Server on the administrator's own tailnet. The switch
 // is a system setting; what is left to do before the Server answers there (a
 // sign-in, an approval, certificates) is its Tailscale status, followed while
-// the switch is on. A Server that cannot do it shows no section.
+// the switch is on. A Server that says it cannot do it shows no section.
 import { effect, signal, View } from "nsh";
 import { t } from "nsh/i18n";
 import type { components } from "lumilio-api";
@@ -14,6 +14,7 @@ import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { copyText } from "../../../platform/clipboard";
 import { openExternal } from "../../../platform/download";
+import { savedFlag } from "../SaveBar";
 
 type Status = components["schemas"]["TailscaleStatusDTO"];
 
@@ -36,22 +37,23 @@ export function TailscaleSection(props: { currentOrigin?: string }) {
   const loadFailed = signal(false);
   const saving = signal(false);
   const error = signal("");
-  const copied = signal(false);
+  const copied = savedFlag();
   const confirming = signal(false);
 
-  const load = () =>
-    void api.GET("/api/v1/settings/system", {}).then(
-      ({ data }) => (data?.tailscale ? (enabled.set(data.tailscale.enabled), loadFailed.set(false)) : loadFailed.set(true)),
-      () => loadFailed.set(true),
-    );
-  void api.GET("/api/v1/capabilities", {}).then(
-    ({ data }) => {
-      if (!data?.tailscale?.available) return;
-      available.set(true);
-      load();
-    },
-    () => null,
-  );
+  async function load() {
+    try {
+      const { data: capabilities } = await api.GET("/api/v1/capabilities", {});
+      if (!capabilities) return loadFailed.set(true);
+      available.set(capabilities.tailscale?.available === true);
+      if (!available()) return loadFailed.set(false);
+      const { data } = await api.GET("/api/v1/settings/system", {});
+      if (data?.tailscale) enabled.set(data.tailscale.enabled);
+      loadFailed.set(!data?.tailscale);
+    } catch {
+      loadFailed.set(true);
+    }
+  }
+  void load();
 
   effect(() => {
     if (!enabled()) return;
@@ -84,8 +86,13 @@ export function TailscaleSection(props: { currentOrigin?: string }) {
       saving.set(false);
     }
   }
-  // Switched off at its own address, this page loses the Server.
-  const change = (next: boolean) => (!next && props.currentOrigin !== undefined && status()?.url === props.currentOrigin ? confirming.set(true) : void save(next));
+  // Switched off at its own address, this page loses the Server. Until the
+  // status is there, any tailnet address may be that one.
+  const atItsAddress = () => {
+    const origin = props.currentOrigin;
+    return origin !== undefined && origin.endsWith(".ts.net") && (status()?.url ?? origin) === origin;
+  };
+  const change = (next: boolean) => (!next && atItsAddress() ? confirming.set(true) : void save(next));
 
   const label = () => t("settings.serverSettings.tailscale.label");
   const sentence = () => {
@@ -111,9 +118,9 @@ export function TailscaleSection(props: { currentOrigin?: string }) {
   const copy = () =>
     void copyText(status()!.url!)
       .catch(() => false)
-      .then((done) => (copied.set(done), done || error.set(t("common.copyFailed"))));
+      .then((done) => (done ? copied.flash() : error.set(t("common.copyFailed"))));
   return (
-    <If when={available()}>
+    <If when={available() || loadFailed()}>
       <Section label={t("settings.serverSettings.tailscale.title")} description={t("settings.serverSettings.tailscale.description")}>
         <View class="gap-3">
           <Group>
@@ -123,27 +130,29 @@ export function TailscaleSection(props: { currentOrigin?: string }) {
               action={<Switch hideLabel label={label()} checked={enabled() ?? false} disabled={enabled() === null || saving()} onChange={change} />}
             />
             <If when={enabled()}>
-              <Row
-                sentence
-                name={sentence()}
-                mono={status()?.url}
-                action={
-                  status()?.url ? (
-                    <Button size="sm" label={copied() ? t("common.copied") : t("settings.serverSettings.tailscale.copy")} onPress={copy} />
-                  ) : status() && page(status()!) ? (
-                    <Button
-                      size="sm"
-                      variant={status()!.state === "needs_sign_in" ? "primary" : "secondary"}
-                      label={status()!.state === "needs_sign_in" ? t("settings.serverSettings.tailscale.signIn") : t("settings.serverSettings.tailscale.openConsole")}
-                      onPress={open}
-                    />
-                  ) : null
-                }
-              />
+              <View role="status" accessibilityLiveRegion="polite">
+                <Row
+                  sentence
+                  name={sentence()}
+                  mono={status()?.url}
+                  action={
+                    status()?.url ? (
+                      <Button size="sm" label={copied.saved() ? t("common.copied") : t("settings.serverSettings.tailscale.copy")} onPress={copy} />
+                    ) : status() && page(status()!) ? (
+                      <Button
+                        size="sm"
+                        variant={status()!.state === "needs_sign_in" ? "primary" : "secondary"}
+                        label={status()!.state === "needs_sign_in" ? t("settings.serverSettings.tailscale.signIn") : t("settings.serverSettings.tailscale.openConsole")}
+                        onPress={open}
+                      />
+                    ) : null
+                  }
+                />
+              </View>
             </If>
           </Group>
           <If when={loadFailed()}>
-            <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={load} />}>
+            <Alert tone="warning" action={<Button size="sm" label={t("common.retry")} onPress={() => void load()} />}>
               {t("settings.serverSettings.tailscale.loadError")}
             </Alert>
           </If>

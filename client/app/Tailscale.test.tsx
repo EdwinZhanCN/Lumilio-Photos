@@ -7,7 +7,15 @@ const base = "*";
 const me = { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } };
 const address = "https://lumilio.tail1234.ts.net";
 
-async function openServer(facts: { available?: boolean; enabled: boolean; status: () => Record<string, string>; origin?: string; patches?: string[] }) {
+async function openServer(facts: {
+  available?: boolean;
+  enabled: boolean;
+  status: () => Record<string, string>;
+  origin?: string;
+  patches?: string[];
+  refuse?: boolean;
+  capabilitiesFail?: () => boolean;
+}) {
   let enabled = facts.enabled;
   const settings = () => ({ body: { tailscale: { enabled }, backup: { enabled: true, interval_hours: 24, keep_last: 14 } } });
   const options = {
@@ -21,10 +29,11 @@ async function openServer(facts: { available?: boolean; enabled: boolean; status
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { current_origin: facts.origin ?? "http://localhost:6680" } },
       [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
-      [`GET ${base}/api/v1/capabilities`]: { body: facts.available === false ? {} : { tailscale: { available: true } } },
+      [`GET ${base}/api/v1/capabilities`]: () => (facts.capabilitiesFail?.() ? { status: 500, body: {} } : { body: facts.available === false ? {} : { tailscale: { available: true } } }),
       [`GET ${base}/api/v1/settings/system`]: settings,
       [`PATCH ${base}/api/v1/settings/system`]: (request: { body?: string | null }) => {
         facts.patches?.push(request.body ?? "");
+        if (facts.refuse) return { status: 500, body: {} };
         enabled = JSON.parse(request.body!).tailscale.enabled;
         return settings();
       },
@@ -86,4 +95,22 @@ test("turning Tailscale off at its own address asks first", async () => {
 test("a Server that has no Tailscale shows no section", async () => {
   const app = await openServer({ available: false, enabled: false, status: () => ({ state: "off" }) });
   expect(app.count("text:Remote access")).toBe(0);
+});
+
+test("a refused switch says so and stays where it was", async () => {
+  const app = await openServer({ enabled: false, status: () => ({ state: "off" }), refuse: true });
+  await app.waitUntil(() => app.count("label:Tailscale") > 0 && app.enabled("label:Tailscale"));
+  await app.press("label:Tailscale");
+  await app.waitUntil(() => app.count("role:alert") > 0);
+  expect(app.count("text:Connecting to Tailscale. The first time takes up to a few minutes.")).toBe(0);
+});
+
+test("a section that could not be loaded can be loaded again", async () => {
+  let fails = true;
+  const app = await openServer({ enabled: true, status: () => ({ state: "on", url: address }), capabilitiesFail: () => fails });
+  await app.waitFor("text:The Tailscale setting is temporarily unavailable.");
+  // The sections below it that are not stubbed offer the same.
+  fails = false;
+  await app.press("label:Retry >> nth=0");
+  await app.waitFor(`text:${address}`);
 });

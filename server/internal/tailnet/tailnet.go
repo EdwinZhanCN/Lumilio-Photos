@@ -30,7 +30,8 @@ const (
 type Status struct {
 	State State
 	// SignInURL is set in NeedsSignIn. Whoever opens it decides which tailnet
-	// the server joins, so it goes to administrators only and never to a log.
+	// the server joins, so it goes to administrators only and never to the
+	// server's log.
 	SignInURL string
 	// URL is set in On.
 	URL string
@@ -40,7 +41,10 @@ type Status struct {
 const (
 	BackendNeedsLogin   = "NeedsLogin"
 	BackendNeedsMachine = "NeedsMachineAuth"
-	BackendRunning      = "Running"
+	// BackendStopped is a node that gave up by itself, for one because its
+	// tailnet demands the logs that the server does not send.
+	BackendStopped = "Stopped"
+	BackendRunning = "Running"
 )
 
 // Node is what a running node reports of itself.
@@ -51,7 +55,8 @@ type Node struct {
 	SignInURL string
 	// Domains are the names it can have a certificate for.
 	Domains []string
-	// Problems are Tailscale's own words on what is wrong, for the log.
+	// Problems are Tailscale's own words on what is wrong, for the log, in an
+	// order that does not change while they do not.
 	Problems []string
 }
 

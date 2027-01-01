@@ -2,20 +2,36 @@
 // it needs no Tailscale app, no TUN device and no privileges, and listens on
 // the tailnet alone. It is the one importer of tailscale.com.
 //
-// The node uploads no logs to Tailscale. Tailscale's own code reads some
-// environment variables (TS_AUTHKEY among them); the server sets none.
+// The node uploads no logs to Tailscale. A tailnet whose administrator turned
+// network flow logs on demands them and stops the node.
 package tailscale
 
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"net"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"time"
 
 	"tailscale.com/client/local"
 	"tailscale.com/envknob"
 	"tailscale.com/tsnet"
 )
+
+// Tailscale reads its switch for logs, and an identity to sign in with, from
+// the environment. The server's configuration is its manifest alone, and who
+// signs it in is the administrator. Tailscale wants its environment set before
+// any goroutine runs.
+func init() {
+	envknob.SetNoLogsNoSupport()
+	for _, name := range []string{"TS_AUTHKEY", "TS_AUTH_KEY", "TS_CLIENT_SECRET", "TS_CLIENT_ID", "TS_ID_TOKEN", "TS_AUDIENCE"} {
+		envknob.Setenv(name, "")
+	}
+}
 
 // Node is one node. Start comes first; no method but Start may be called
 // unless it succeeded.
@@ -25,6 +41,8 @@ type Node struct {
 	// certificate gets the certificate of a name of this node, from the disk
 	// while it is valid. A test has no certificate authority and sets its own.
 	certificate func(ctx context.Context, domain string) (*tls.Certificate, error)
+	// domain is the name Certificate last got one for.
+	domain atomic.Pointer[string]
 }
 
 // Status is what a node reports of itself.
@@ -50,9 +68,16 @@ func New(dir, hostname string) *Node {
 // Start brings the node up without waiting for the network. A node that no
 // tailnet knows asks for a sign-in link.
 func (n *Node) Start() error {
-	envknob.SetNoLogsNoSupport()
 	c, err := n.server.LocalClient()
 	if err != nil {
+		// A start that failed half way leaves what it made running, and Close
+		// knows nothing of its network engine.
+		if sys := n.server.Sys(); sys != nil {
+			_ = n.server.Close()
+			if engine, ok := sys.Engine.GetOK(); ok {
+				engine.Close()
+			}
+		}
 		return fmt.Errorf("start the Tailscale node: %w", err)
 	}
 	n.client = c
@@ -65,6 +90,7 @@ func (n *Node) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, fmt.Errorf("read the Tailscale node's status: %w", err)
 	}
+	slices.Sort(s.Health) // it comes in the order of a map
 	return Status{Backend: s.BackendState, SignInURL: s.AuthURL, Domains: s.CertDomains, Problems: s.Health}, nil
 }
 
@@ -78,15 +104,19 @@ func (n *Node) SignIn(ctx context.Context) error {
 
 // Certificate makes sure that the node has a valid certificate for domain. The
 // first one takes the certificate authority some seconds; one near its end is
-// renewed in the background.
-func (n *Node) Certificate(ctx context.Context, domain string) error {
-	if _, err := n.certificate(ctx, domain); err != nil {
-		return fmt.Errorf("get the certificate of %s: %w", domain, err)
+// renewed in the background. It returns when the one in use ends.
+func (n *Node) Certificate(ctx context.Context, domain string) (time.Time, error) {
+	c, err := n.certificate(ctx, domain)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("get the certificate of %s: %w", domain, err)
 	}
-	return nil
+	n.domain.Store(&domain)
+	return c.Leaf.NotAfter, nil
 }
 
-// Listen listens for HTTPS on the tailnet, at the node's own addresses.
+// Listen listens for HTTPS on the tailnet, at the node's own addresses and for
+// the name that Certificate got one for: asked for another name, Tailscale
+// would turn to the certificate authority before it refuses.
 func (n *Node) Listen() (net.Listener, error) {
 	l, err := n.server.Listen("tcp", ":443")
 	if err != nil {
@@ -94,7 +124,11 @@ func (n *Node) Listen() (net.Listener, error) {
 	}
 	return tls.NewListener(l, &tls.Config{
 		GetCertificate: func(hi *tls.ClientHelloInfo) (*tls.Certificate, error) {
-			return n.certificate(hi.Context(), hi.ServerName)
+			domain := n.domain.Load()
+			if domain == nil || !strings.EqualFold(hi.ServerName, *domain) {
+				return nil, errors.New("no such name on this server")
+			}
+			return n.certificate(hi.Context(), *domain)
 		},
 		NextProtos: []string{"h2", "http/1.1"},
 	}), nil

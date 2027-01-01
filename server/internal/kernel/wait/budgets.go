@@ -95,6 +95,9 @@ var (
 	// while somebody may be watching it come up and once it serves.
 	TailnetPoll = Budget{"TailnetPoll", 2 * time.Second}
 	TailnetIdle = Budget{"TailnetIdle", 30 * time.Second}
+	// TailnetDrain: the requests over the tailnet when its listener goes. It is
+	// well within Shutdown, in which the node is closed after them.
+	TailnetDrain = Budget{"TailnetDrain", 3 * time.Second}
 	// TailnetRetry: how long until a failed node is made again. The
 	// certificate authority allows few failures an hour for one name.
 	TailnetRetry = Budget{"TailnetRetry", 15 * minute}

@@ -29,7 +29,11 @@ type state struct {
 	node      tailnet.Node
 	startErr  error
 	certErr   error
-	webEnded  bool
+	// expires is when the certificate ends; start gives it 90 days.
+	expires  time.Time
+	webEnded bool
+	// atDrain is the status while the last requests end.
+	atDrain tailnet.State
 	// calls are the names of the calls made, in order; made the instants at
 	// which a node was made.
 	calls []string
@@ -76,13 +80,20 @@ func (n fakeNode) call(name string) state {
 	return cell.Do(n.r.st, func(s *state) state { s.calls = append(s.calls, name); return *s })
 }
 func (n fakeNode) Start() error { return n.call("start").startErr }
-func (n fakeNode) Status(ctx context.Context) (tailnet.Node, error) {
-	return cell.Do(n.r.st, func(s *state) tailnet.Node { return s.node }), ctx.Err()
+
+// Status answers from memory, as the real one does: no budget runs out on it
+// however fast the test's clock goes.
+func (n fakeNode) Status(context.Context) (tailnet.Node, error) {
+	return cell.Do(n.r.st, func(s *state) tailnet.Node { return s.node }), nil
 }
 func (n fakeNode) SignIn(context.Context) error { n.call("sign-in"); return nil }
-func (n fakeNode) Certificate(_ context.Context, d string) error {
+func (n fakeNode) Certificate(_ context.Context, d string) (time.Time, error) {
 	n.r.do(func(s *state) { s.certs = append(s.certs, n.r.clk.Now()) })
-	return n.call("certificate " + d).certErr
+	s := n.call("certificate " + d)
+	if s.certErr != nil {
+		return time.Time{}, s.certErr
+	}
+	return s.expires, nil
 }
 func (n fakeNode) Listen() (net.Listener, error) { n.call("listen"); return nil, nil }
 func (n fakeNode) Close() error                  { n.call("close"); return nil }
@@ -96,12 +107,16 @@ func (w fakeWeb) Wait(wait.Deadline) error {
 	return wait.ErrTimeout
 }
 func (w fakeWeb) Shutdown(wait.Deadline) error {
-	w.r.do(func(s *state) { s.calls = append(s.calls, "drain") })
+	status := w.r.svc.Status().State
+	w.r.do(func(s *state) { s.calls, s.atDrain = append(s.calls, "drain"), status })
 	return nil
 }
 
 func start(t *testing.T, initial state) *rig {
 	clk := clock.NewFake(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
+	if initial.expires.IsZero() {
+		initial.expires = clk.Now().Add(90 * 24 * time.Hour)
+	}
 	r := &rig{t: t, clk: clk, st: cell.New(initial), group: run.NewGroup(clk), stop: wait.NewStop(clk), log: &syncBuffer{cell.New(bytes.Buffer{})}}
 	r.svc = New(Config{
 		Clock: clk, Group: r.group, Settings: r,
@@ -188,9 +203,15 @@ func TestFromTheSwitchToTheAddressAndBack(t *testing.T) {
 	r.reaches(on)
 	r.set(false)
 	r.reaches(tailnet.Status{State: tailnet.Off})
+	r.until("closed", func(s state) bool { return s.calls[len(s.calls)-1] == "close" })
 	if got, want := r.calls(), []string{"start", "certificate " + domain, "listen", "serve", "drain", "close"}; !slices.Equal(got, want) {
 		t.Errorf("calls %v, want %v", got, want)
 	}
+	r.do(func(s *state) {
+		if s.atDrain != tailnet.Off {
+			t.Errorf("%s while the last requests end", s.atDrain)
+		}
+	})
 	// On again is a new node.
 	r.set(true)
 	r.reaches(on)
@@ -269,6 +290,34 @@ func TestTheCertificateIsCheckedHourly(t *testing.T) {
 			t.Errorf("%d nodes", len(s.made))
 		}
 	})
+	r.end()
+}
+
+// Without a valid certificate no visitor gets in, so the node fails, and is on
+// again with the next certificate. That it is not renewed is said before.
+func TestACertificateThatRunsOut(t *testing.T) {
+	r := start(t, state{enabled: true, node: running, expires: time.Date(2026, 1, 2, 6, 30, 0, 0, time.UTC)})
+	r.reaches(on)
+	r.do(func(s *state) { s.certErr = errors.New("rate limited") })
+	r.reaches(tailnet.Status{State: tailnet.Failed})
+	if now := r.clk.Now(); now.Before(time.Date(2026, 1, 2, 6, 30, 0, 0, time.UTC)) || now.Hour() > 6 {
+		t.Errorf("failed at %v", now)
+	}
+	if log := cell.Do(r.log.b, func(b *bytes.Buffer) string { return b.String() }); !strings.Contains(log, "not being renewed") {
+		t.Errorf("no warning: %s", log)
+	}
+	r.do(func(s *state) { s.certErr, s.expires = nil, r.clk.Now().Add(90*24*time.Hour) })
+	r.reaches(on)
+	r.end()
+}
+
+// A node that gave up by itself is a failure, and the log has its reason.
+func TestANodeThatStopsByItself(t *testing.T) {
+	r := start(t, state{enabled: true, node: tailnet.Node{Backend: tailnet.BackendStopped, Problems: []string{"tailnet requires logging"}}})
+	r.reaches(tailnet.Status{State: tailnet.Failed})
+	if log := cell.Do(r.log.b, func(b *bytes.Buffer) string { return b.String() }); !strings.Contains(log, "stopped by itself: tailnet requires logging") {
+		t.Errorf("log: %s", log)
+	}
 	r.end()
 }
 

@@ -17,7 +17,7 @@ repeat them.
   node with `--profile ml`, and HTTPS at a domain with `--profile caddy`, where
   Caddy owns ports 80 and 443 and the server listens on loopback only.
 - **Tailscale.** Any of them can also be reached at `https://….ts.net` from the
-  administrator's own tailnet, without a domain, a proxy or an open port: the
+  administrator's own tailnet, without a domain, a proxy or a port to open: the
   server runs a Tailscale node in its process once Settings turns it on.
 - **Versions.** `YY.TRAIN.PATCH[-beta.N|-rc.N]`; one tag on `main` builds the
   image and publishes a GitHub Release whose server bundle pins it by digest.
@@ -196,7 +196,9 @@ never around another acquisition.
   while the switch in the system settings is off there is no node. A request
   over it has TLS and its visitor's own address, and its forwarded headers are
   dropped. The node's identity is in `tailscale/` beside the catalog, outside
-  every backup; its sign-in link goes to administrators and never to a log.
+  every backup; its sign-in link goes to administrators and never to the
+  server's log. The listener opens with a valid certificate and goes before it
+  would serve without one.
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in
