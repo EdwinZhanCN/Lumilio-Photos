@@ -29,8 +29,11 @@ pub const AVAILABLE: bool = true;
 const ROUND: Duration = Duration::from_secs(60);
 /// Before the system is asked again after it refused.
 const AGAIN: Duration = Duration::from_secs(10);
-/// How long the end waits for an announcement to be taken back, which takes
-/// Windows a millisecond.
+/// From a change of this computer's addresses until the system is asked again:
+/// Windows makes sure of a new address first.
+const SETTLED: Duration = Duration::from_secs(3);
+/// How long the end of an announcement waits for each of Windows' answers, which
+/// take a millisecond.
 const PATIENCE: Duration = Duration::from_secs(2);
 
 enum Message {
@@ -39,6 +42,8 @@ enum Message {
     /// The service was announced, by the name that it has here, or taken back.
     Done(Instance),
     Failed(Refused),
+    /// This computer has an address more or less.
+    Moved,
     End,
 }
 
@@ -73,7 +78,10 @@ fn run(name: &str, work: impl FnOnce(usize, Receiver<Message>) + Send + 'static)
         listeners.1.insert(listener, tell);
         listener
     };
-    let thread = thread::Builder::new().name(name.into()).spawn(move || work(listener, hear));
+    let thread = thread::Builder::new().name(name.into()).spawn(move || {
+        let _moves = Moves::start(listener);
+        work(listener, hear);
+    });
     let thread = thread.inspect_err(|error| log::warn!("mDNS: {name}: {error}")).ok();
     Running { listener, thread }
 }
@@ -115,6 +123,7 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
                             failures.say(refused);
                             end = end.min(Instant::now() + AGAIN);
                         }
+                        Message::Moved => end = end.min(Instant::now() + SETTLED),
                         Message::Done(_) => {}
                         Message::End => return,
                     }
@@ -129,8 +138,12 @@ pub fn browse(service: &'static str, mut heard: Box<dyn FnMut(Vec<Found>) + Send
 pub fn announce(service: &'static str, port: u16) -> Running {
     run("mdns-announce", move |listener, hear| {
         let mut failures = Failures::new("announce a service");
-        while let Err(refused) = hold(service, port, listener, &hear) {
-            failures.say(refused);
+        loop {
+            match hold(service, port, listener, &hear) {
+                Ok(Held::Moved) => continue,
+                Ok(Held::Ended) => return,
+                Err(refused) => failures.say(refused),
+            }
             let end = Instant::now() + AGAIN;
             loop {
                 match hear.recv_timeout(end.saturating_duration_since(Instant::now())) {
@@ -143,31 +156,46 @@ pub fn announce(service: &'static str, port: u16) -> Running {
     })
 }
 
-/// Announces the service until the end, and takes it back then.
-fn hold(service: &str, port: u16, listener: usize, hear: &Receiver<Message>) -> Result<(), Refused> {
+/// Why an announcement was taken back.
+enum Held {
+    Ended,
+    Moved,
+}
+
+/// Announces the service until the end, or until this computer's addresses
+/// change: Windows forgets what is announced when the network goes, and does not
+/// announce in the next what it was given without one.
+fn hold(service: &str, port: u16, listener: usize, hear: &Receiver<Message>) -> Result<Held, Refused> {
     let mut registration = Registration::start(service, port, listener)?;
-    // Without a network the answer may take as long as there is none.
-    let announced = loop {
-        match hear.recv() {
-            Ok(Message::Done(instance)) => break Some(instance),
+    let mut announced = None;
+    let mut settled: Option<Instant> = None;
+    let held = loop {
+        let message = match settled {
+            Some(at) => hear.recv_timeout(at.saturating_duration_since(Instant::now())),
+            None => hear.recv().map_err(RecvTimeoutError::from),
+        };
+        match message {
+            Ok(Message::Done(instance)) => {
+                log::info!("announced on the local network as {}", instance.name());
+                announced = Some(instance);
+            }
             Ok(Message::Failed(refused)) => return Err(refused),
+            Ok(Message::Moved) => settled = Some(Instant::now() + SETTLED),
             Ok(Message::Response(_)) => {}
-            Ok(Message::End) | Err(_) => break None,
+            Err(RecvTimeoutError::Timeout) => break Held::Moved,
+            Ok(Message::End) | Err(RecvTimeoutError::Disconnected) => break Held::Ended,
         }
     };
-    let ended = if let Some(instance) = announced {
-        log::info!("announced on the local network as {}", instance.name());
-        while !matches!(hear.recv(), Ok(Message::End) | Err(_)) {}
-        registration.take_back(instance, hear)
-    } else {
-        registration.cancel(hear)
+    let ended = match announced {
+        Some(instance) => registration.take_back(instance, hear),
+        None => registration.cancel(hear),
     };
     if let Err(refused) = ended {
         log::info!("mDNS: could not take the announcement back: {refused}");
         // Windows may still use it.
         std::mem::forget(registration);
     }
-    Ok(())
+    Ok(held)
 }
 
 /// What Windows says of the end of an announcement.
@@ -177,7 +205,7 @@ fn answer(hear: &Receiver<Message>) -> Result<Instance, Refused> {
         match hear.recv_timeout(end.saturating_duration_since(Instant::now())) {
             Ok(Message::Done(instance)) => return Ok(instance),
             Ok(Message::Failed(refused)) => return Err(refused),
-            Ok(Message::Response(_) | Message::End) => {}
+            Ok(Message::Response(_) | Message::Moved | Message::End) => {}
             Err(_) => return Err(Refused(TIMEOUT)),
         }
     }
@@ -248,7 +276,8 @@ impl Drop for Browse {
 /// back.
 struct Registration {
     request: Box<Register>,
-    instance: Instance,
+    _asked: Instance,
+    announced: Instance,
     cancel: Box<Cancel>,
 }
 
@@ -276,7 +305,7 @@ impl Registration {
             credentials: null_mut(),
             unicast: 0,
         });
-        let mut registration = Self { request, instance, cancel: Box::new(Cancel(null_mut())) };
+        let mut registration = Self { request, _asked: instance, announced: Instance(null_mut()), cancel: Box::new(Cancel(null_mut())) };
         // SAFETY: both stay where they are until the service was taken back.
         Refused::unless_pending(unsafe { DnsServiceRegister(&*registration.request, &mut *registration.cancel) })?;
         Ok(registration)
@@ -298,11 +327,17 @@ impl Registration {
     /// goes by the name that Windows gave it. The one that was asked for may be
     /// another's.
     fn take_back(&mut self, announced: Instance, hear: &Receiver<Message>) -> Result<(), Refused> {
-        self.request.instance = announced.0;
-        self.instance = announced;
+        if !announced.0.is_null() {
+            self.request.instance = announced.0;
+            self.announced = announced;
+        }
         // SAFETY: the request stays where it is until the answer.
-        Refused::unless_pending(unsafe { DnsServiceDeRegister(&*self.request, null_mut()) })?;
-        answer(hear).map(drop)
+        let begun = Refused::unless_pending(unsafe { DnsServiceDeRegister(&*self.request, null_mut()) });
+        match begun.and_then(|()| answer(hear)) {
+            // The network it was announced in is gone.
+            Ok(_) | Err(Refused(NO_RECORD)) => Ok(()),
+            Err(refused) => Err(refused),
+        }
     }
 }
 
@@ -325,6 +360,37 @@ impl Drop for Instance {
             // SAFETY: made by Windows, and freed only here.
             unsafe { DnsServiceFreeInstance(self.0) };
         }
+    }
+}
+
+/// Has the listener told when this computer's addresses change, until its drop.
+struct Moves(*mut c_void);
+
+impl Moves {
+    fn start(listener: usize) -> Self {
+        let mut moves = Self(null_mut());
+        // SAFETY: the context is a number.
+        let status = unsafe { NotifyUnicastIpAddressChange(IPV4, moved, listener as *mut c_void, 0, &mut moves.0) };
+        if status != 0 {
+            log::warn!("mDNS: could not follow the network's changes: {}", Refused(status));
+        }
+        moves
+    }
+}
+
+impl Drop for Moves {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: made by `start`, and cancelled only here.
+            unsafe { CancelMibChangeNotify2(self.0) };
+        }
+    }
+}
+
+extern "system" fn moved(context: *mut c_void, _address: *const c_void, change: i32) {
+    // Anything else is about an address that stays, such as its lease.
+    if matches!(change, ADDED | DELETED) {
+        tell(context, Message::Moved);
     }
 }
 
@@ -405,6 +471,12 @@ const OUT_OF_MEMORY: u32 = 14;
 const CANCELLED: u32 = 1223;
 const TIMEOUT: u32 = 1460;
 const PENDING: u32 = 9506;
+const NO_RECORD: u32 = 9701;
+/// `AF_INET`.
+const IPV4: u16 = 2;
+/// `MIB_NOTIFICATION_TYPE`.
+const ADDED: i32 = 1;
+const DELETED: i32 = 2;
 const FREE_RECORD_LIST: i32 = 1;
 const DNS_HOST_NAME: i32 = 1;
 
@@ -500,6 +572,18 @@ unsafe extern "system" {
     fn DnsServiceRegisterCancel(cancel: *mut Cancel) -> u32;
     fn DnsServiceDeRegister(request: *const Register, cancel: *mut Cancel) -> u32;
     fn DnsRecordListFree(list: *mut RawRecord, kind: i32);
+}
+
+#[link(name = "iphlpapi")]
+unsafe extern "system" {
+    fn NotifyUnicastIpAddressChange(
+        family: u16,
+        reply: extern "system" fn(*mut c_void, *const c_void, i32),
+        context: *mut c_void,
+        initial: u8,
+        handle: *mut *mut c_void,
+    ) -> u32;
+    fn CancelMibChangeNotify2(handle: *mut c_void) -> u32;
 }
 
 #[link(name = "kernel32")]

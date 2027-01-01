@@ -72,6 +72,7 @@ impl Services {
     }
 
     /// Both, where `newer` knows better.
+    #[cfg(any(windows, test))]
     pub fn joined(&self, newer: &Self) -> Self {
         let mut all = self.clone();
         for (instance, known) in &newer.0 {
