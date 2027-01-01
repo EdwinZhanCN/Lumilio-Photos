@@ -197,8 +197,8 @@ never around another acquisition.
   over it has TLS and its visitor's own address, and its forwarded headers are
   dropped. The node's identity is in `tailscale/` beside the catalog, outside
   every backup; its sign-in link goes to administrators and never to the
-  server's log. The listener opens with a valid certificate and goes before it
-  would serve without one.
+  server's log. The listener opens once there is a certificate, and the
+  node is started anew when one runs out and no other is to be had.
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in

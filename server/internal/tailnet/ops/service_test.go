@@ -32,6 +32,9 @@ type state struct {
 	// expires is when the certificate ends; start gives it 90 days.
 	expires  time.Time
 	webEnded bool
+	// looks counts the looks at a node that serves. The question whether it
+	// still does is the last thing before the pause.
+	looks int
 	// atDrain is the status while the last requests end.
 	atDrain tailnet.State
 	// calls are the names of the calls made, in order; made the instants at
@@ -101,7 +104,7 @@ func (n fakeNode) Close() error                  { n.call("close"); return nil }
 type fakeWeb struct{ r *rig }
 
 func (w fakeWeb) Wait(wait.Deadline) error {
-	if cell.Do(w.r.st, func(s *state) bool { return s.webEnded }) {
+	if cell.Do(w.r.st, func(s *state) bool { s.looks++; return s.webEnded }) {
 		return nil
 	}
 	return wait.ErrTimeout
@@ -134,7 +137,8 @@ func start(t *testing.T, initial state) *rig {
 	return r
 }
 
-// until lets time pass, a second at a time, until ok.
+// until lets time pass, a second at a time, until ok. Time does not wait for
+// the service: this shows an order and a least duration, never a most.
 func (r *rig) until(what string, ok func(state) bool) {
 	r.t.Helper()
 	for end := time.Now().Add(30 * time.Second); !ok(cell.Do(r.st, func(s *state) state { return *s })); runtime.Gosched() {
@@ -142,6 +146,30 @@ func (r *rig) until(what string, ok func(state) bool) {
 			r.t.Fatalf("never: %s; status %+v, state %+v", what, r.svc.Status(), cell.Do(r.st, func(s *state) state { return *s }))
 		}
 		r.clk.Advance(time.Second)
+	}
+}
+
+// idle is the pause between two looks at a node that serves.
+const idle = 30 * time.Second
+
+// look lets the pause after a look at a serving node pass and returns when the
+// next one is over, with time standing still meanwhile.
+func (r *rig) look() {
+	r.t.Helper()
+	looks := func() int { return cell.Do(r.st, func(s *state) int { return s.looks }) }
+	before := looks()
+	r.clk.BlockUntil(2) // the wait for the switch, and the pause
+	r.clk.Advance(idle)
+	r.still("a further look", func() bool { return looks() > before || r.svc.Status().State == tailnet.Failed })
+}
+
+// still waits for ok with time standing still.
+func (r *rig) still(what string, ok func() bool) {
+	r.t.Helper()
+	for end := time.Now().Add(30 * time.Second); !ok(); runtime.Gosched() {
+		if time.Now().After(end) {
+			r.t.Fatalf("never: %s; status %+v", what, r.svc.Status())
+		}
 	}
 }
 
@@ -230,11 +258,37 @@ func TestANodeWithoutALinkIsAskedForOne(t *testing.T) {
 	r := start(t, state{enabled: true, node: tailnet.Node{Backend: tailnet.BackendNeedsLogin}})
 	r.until("sign-in", func(s state) bool { return slices.Contains(s.calls, "sign-in") })
 	r.do(func(s *state) {
-		if waited := r.clk.Now().Sub(s.made[0]); waited < (linkPatience-1)*2*time.Second {
+		if waited := r.clk.Now().Sub(s.made[0]); waited < linkPatience {
 			t.Errorf("asked after %v", waited)
 		}
 	})
 	r.end()
+}
+
+// An answer under way is not broken off: the node is asked again much later,
+// and from the start when it wants a sign-in anew.
+func TestWhenALinkIsAskedFor(t *testing.T) {
+	var a asker
+	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, c := range []struct {
+		after  time.Duration
+		wanted bool
+		due    bool
+	}{
+		{0, false, false},
+		{0, true, false},
+		{linkPatience - 1, true, false},
+		{linkPatience, true, true},
+		{linkPatience + time.Minute, true, false},
+		{linkPatience + linkAgain, true, true},
+		{time.Hour, false, false},
+		{time.Hour, true, false},
+		{time.Hour + linkPatience, true, true},
+	} {
+		if got := a.due(c.wanted, start.Add(c.after)); got != c.due {
+			t.Errorf("after %v, wanted %t: %t", c.after, c.wanted, got)
+		}
+	}
 }
 
 // A failure closes the node and is not hammered; the switch still works while
@@ -251,11 +305,11 @@ func TestAFailedNodeIsMadeAgainAfterAPause(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := start(t, c.broken)
 			r.reaches(tailnet.Status{State: tailnet.Failed})
+			r.do(func(s *state) { s.startErr, s.certErr = nil, nil })
+			r.reaches(on)
 			if got := slices.Contains(r.calls(), "close"); got != c.closed {
 				t.Errorf("closed: %t, want %t", got, c.closed)
 			}
-			r.do(func(s *state) { s.startErr, s.certErr = nil, nil })
-			r.reaches(on)
 			r.do(func(s *state) {
 				if pause := s.made[1].Sub(s.made[0]); pause < 15*time.Minute {
 					t.Errorf("tried again after %v", pause)
@@ -296,11 +350,14 @@ func TestTheCertificateIsCheckedHourly(t *testing.T) {
 // Without a valid certificate no visitor gets in, so the node fails, and is on
 // again with the next certificate. That it is not renewed is said before.
 func TestACertificateThatRunsOut(t *testing.T) {
-	r := start(t, state{enabled: true, node: running, expires: time.Date(2026, 1, 2, 6, 30, 0, 0, time.UTC)})
-	r.reaches(on)
+	end := time.Date(2026, 1, 2, 6, 30, 0, 0, time.UTC)
+	r := start(t, state{enabled: true, node: running, expires: end})
+	r.still("on", func() bool { return r.svc.Status() == on })
 	r.do(func(s *state) { s.certErr = errors.New("rate limited") })
-	r.reaches(tailnet.Status{State: tailnet.Failed})
-	if now := r.clk.Now(); now.Before(time.Date(2026, 1, 2, 6, 30, 0, 0, time.UTC)) || now.Hour() > 6 {
+	for r.svc.Status().State != tailnet.Failed {
+		r.look()
+	}
+	if now := r.clk.Now(); now.Before(end) || now.Sub(end) > idle {
 		t.Errorf("failed at %v", now)
 	}
 	if log := cell.Do(r.log.b, func(b *bytes.Buffer) string { return b.String() }); !strings.Contains(log, "not being renewed") {
@@ -315,7 +372,7 @@ func TestACertificateThatRunsOut(t *testing.T) {
 func TestANodeThatStopsByItself(t *testing.T) {
 	r := start(t, state{enabled: true, node: tailnet.Node{Backend: tailnet.BackendStopped, Problems: []string{"tailnet requires logging"}}})
 	r.reaches(tailnet.Status{State: tailnet.Failed})
-	if log := cell.Do(r.log.b, func(b *bytes.Buffer) string { return b.String() }); !strings.Contains(log, "stopped by itself: tailnet requires logging") {
+	if log := cell.Do(r.log.b, func(b *bytes.Buffer) string { return b.String() }); !strings.Contains(log, "network flow logs on: tailnet requires logging") {
 		t.Errorf("log: %s", log)
 	}
 	r.end()
@@ -326,6 +383,12 @@ func TestAWebServerThatEndsFailsTheNode(t *testing.T) {
 	r.reaches(on)
 	r.do(func(s *state) { s.webEnded = true })
 	r.reaches(tailnet.Status{State: tailnet.Failed})
+	r.until("drain", func(s state) bool { return slices.Contains(s.calls, "drain") })
+	r.do(func(s *state) {
+		if s.atDrain != tailnet.Failed {
+			t.Errorf("%s while the last requests end", s.atDrain)
+		}
+	})
 	r.end()
 }
 

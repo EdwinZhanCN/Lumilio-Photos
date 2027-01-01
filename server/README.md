@@ -86,7 +86,7 @@ administrator turns it on; `GET /api/v1/settings/tailscale` says what is left to
 HTTPS certificates in Tailscale's settings) and then the address. Nothing else changes: the listener above stays as it is,
 and the public internet reaches neither. The node (`internal/native/tailscale`) runs in the server's process, needs no
 Tailscale app and no privileges, and keeps its identity in `tailscale/` beside the catalog. It sends Tailscale no logs,
-so a tailnet with network flow logs turned on refuses it. Its certificate is from Let's Encrypt, which publishes every
+so it stops in a tailnet with network flow logs turned on. Its certificate is from Let's Encrypt, which publishes every
 name it certifies: the name of the server, not its address, can be looked up by anyone.
 
 **Reverse proxy.** A proxy in front of the listener terminates TLS and forwards the request-facing host and scheme in

@@ -807,8 +807,8 @@ _version: 2
   en: "Turn off"
   zh: "关闭"
 "settings.serverSettings.tailscale.confirmOffBody":
-  en: "You are using this server over Tailscale now. This page will lose its connection."
-  zh: "你正在通过 Tailscale 使用此服务器，关闭后本页面会断开。"
+  en: "If you opened this page over Tailscale, it will lose its connection."
+  zh: "如果你是通过 Tailscale 打开的本页面，关闭后页面会断开。"
 "settings.serverSettings.tailscale.copy":
   en: "Copy address"
   zh: "复制地址"

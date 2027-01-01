@@ -63,6 +63,8 @@ export function TailscaleSection(props: { currentOrigin?: string }) {
       const { data } = await api.GET("/api/v1/settings/tailscale", {}).catch(() => ({ data: undefined }));
       if (stopped) return;
       if (data) status.set(data);
+      // Just switched on, or switched off by somebody else.
+      if (data?.state === "off") void load();
       timer = setTimeout(() => void poll(), pollMs(data?.state));
     };
     void poll();
@@ -86,13 +88,13 @@ export function TailscaleSection(props: { currentOrigin?: string }) {
       saving.set(false);
     }
   }
-  // Switched off at its own address, this page loses the Server. Until the
-  // status is there, any tailnet address may be that one.
-  const atItsAddress = () => {
+  // Switched off at its own address, this page loses the Server. While either
+  // address is unknown, they may be the same.
+  const mayBeHere = () => {
     const origin = props.currentOrigin;
-    return origin !== undefined && origin.endsWith(".ts.net") && (status()?.url ?? origin) === origin;
+    return origin === undefined || (origin.endsWith(".ts.net") && (status()?.url ?? origin) === origin);
   };
-  const change = (next: boolean) => (!next && atItsAddress() ? confirming.set(true) : void save(next));
+  const change = (next: boolean) => (!next && mayBeHere() ? confirming.set(true) : void save(next));
 
   const label = () => t("settings.serverSettings.tailscale.label");
   const sentence = () => {

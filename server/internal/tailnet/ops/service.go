@@ -27,13 +27,35 @@ import (
 const certificateCheck = time.Hour
 
 // renewalLate is how long before its end a certificate is renewed at the
-// latest when all is well: Tailscale renews one in the background, after two
-// thirds of its life, and tells nobody when that fails.
+// latest when all is well: Tailscale renews one in the background, weeks ahead,
+// and tells nobody when that fails.
 const renewalLate = 7 * 24 * time.Hour
 
-// linkPatience is how many looks at a node that wants a sign-in and has no
-// link pass before it is asked for one: a new node asks by itself.
-const linkPatience = 5
+// A node that nobody knows asks for a sign-in link by itself; one whose key
+// expired, or whose link grew old, does not. So a node that wants a sign-in is
+// told to ask after linkPatience, and again every linkAgain: asking anew breaks
+// off an answer that is still under way, and is nothing while the link is good.
+const (
+	linkPatience = 10 * time.Second
+	linkAgain    = 5 * time.Minute
+)
+
+// asker says when a node is told to ask for a sign-in link. Zero, nobody needs
+// one.
+type asker struct{ at time.Time }
+
+func (a *asker) due(wanted bool, now time.Time) bool {
+	switch {
+	case !wanted:
+		a.at = time.Time{}
+	case a.at.IsZero():
+		a.at = now.Add(linkPatience)
+	case !now.Before(a.at):
+		a.at = now.Add(linkAgain)
+		return true
+	}
+	return false
+}
 
 // Settings is the administrator's switch.
 type Settings interface {
@@ -130,12 +152,7 @@ func (s *Service) session(stop wait.Deadline, h http.Handler) {
 	var never wait.Signal
 	for on.Err() == nil {
 		s.publish(tailnet.Status{State: tailnet.Starting})
-		err := s.serve(on, h)
-		if on.Err() != nil {
-			return
-		}
-		s.cfg.Log.Error("the Tailscale node failed and will be started again", "err", err)
-		s.publish(tailnet.Status{State: tailnet.Failed})
+		s.serve(on, h)
 		_ = never.Waiter().Wait(on.Within(wait.TailnetRetry))
 	}
 }
@@ -156,68 +173,74 @@ func (s *Service) watchSwitch(on wait.Deadline, off func()) {
 	}
 }
 
-// serve runs one node until on ends, which is nil, or the node fails. Whatever
-// it made is gone when it returns.
-func (s *Service) serve(on wait.Deadline, h http.Handler) error {
+// serve runs one node until on ends or the node fails, and says which at once:
+// what is still open then may take its time. Whatever it made is gone when it
+// returns.
+func (s *Service) serve(on wait.Deadline, h http.Handler) {
 	node, err := s.cfg.NewNode()
+	if err == nil {
+		err = node.Start()
+	}
 	if err != nil {
-		return err
+		s.ended(on, err)
+		return
 	}
-	if err := node.Start(); err != nil {
-		return err
-	}
-	defer func() {
-		if err := node.Close(); err != nil {
-			s.cfg.Log.Warn("closing the Tailscale node failed", "err", err)
-		}
-	}()
-	var web Web
-	defer func() {
-		if web == nil {
-			return
-		}
-		if on.Err() != nil {
-			// What is still open may take its time; the address is gone now.
-			s.publish(tailnet.Status{State: tailnet.Off})
-		}
+	web, err := s.follow(on, node, h)
+	s.ended(on, err)
+	if web != nil {
 		if err := web.Shutdown(wait.TailnetDrain.Start(s.cfg.Clock)); err != nil {
 			s.cfg.Log.Warn("requests over Tailscale were cut off", "err", err)
 		}
-	}()
+	}
+	if err := node.Close(); err != nil {
+		s.cfg.Log.Warn("closing the Tailscale node failed", "err", err)
+	}
+}
+
+func (s *Service) ended(on wait.Deadline, err error) {
+	if on.Err() != nil {
+		s.publish(tailnet.Status{State: tailnet.Off})
+		return
+	}
+	s.cfg.Log.Error("the Tailscale node failed and will be started again", "err", err)
+	s.publish(tailnet.Status{State: tailnet.Failed})
+}
+
+// follow takes a started node from the sign-in to the address and watches over
+// it until on ends or the node fails. It returns what serves on it, if that
+// came about.
+func (s *Service) follow(on wait.Deadline, node Node, h http.Handler) (web Web, err error) {
 	var (
 		never     wait.Signal
 		certified string    // the domain whose certificate was last checked
 		checked   time.Time // and when,
 		expires   time.Time // and its end
-		linkless  int
+		link      asker
 		problems  []string
 	)
 	for on.Err() == nil {
 		n, err := call(on, wait.TailnetCall, node.Status)
 		if err != nil {
-			return err
+			return web, err
 		}
 		if !slices.Equal(n.Problems, problems) {
 			problems = n.Problems
 			s.cfg.Log.Info("Tailscale reports on the node", "backend", n.Backend, "problems", problems)
 		}
 		if n.Backend == tailnet.BackendStopped {
-			return fmt.Errorf("the node stopped by itself: %s", strings.Join(n.Problems, "; "))
-		}
-		if n.Backend == tailnet.BackendNeedsLogin && n.SignInURL == "" {
-			if linkless++; linkless >= linkPatience {
-				linkless = 0
-				if _, err := call(on, wait.TailnetCall, func(ctx context.Context) (struct{}, error) { return struct{}{}, node.SignIn(ctx) }); err != nil {
-					return err
-				}
-			}
-		} else {
-			linkless = 0
+			return web, fmt.Errorf("the node stopped by itself, as it does in a tailnet with network flow logs on: %s", strings.Join(n.Problems, "; "))
 		}
 		now := s.cfg.Clock.Now()
+		if link.due(n.Backend == tailnet.BackendNeedsLogin, now) {
+			if _, err := call(on, wait.TailnetCall, func(ctx context.Context) (struct{}, error) { return struct{}{}, node.SignIn(ctx) }); err != nil {
+				return web, err
+			}
+		}
 		if domain := n.Domain(); domain != "" && (domain != certified || now.Sub(checked) >= certificateCheck || !now.Before(expires)) {
 			if domain != certified {
 				expires = time.Time{}
+			}
+			if !now.Before(expires) {
 				s.publish(tailnet.Status{State: tailnet.Starting})
 			}
 			end, err := call(on, wait.TailnetCertificate, func(ctx context.Context) (time.Time, error) { return node.Certificate(ctx, domain) })
@@ -227,7 +250,7 @@ func (s *Service) serve(on wait.Deadline, h http.Handler) error {
 			}
 			switch {
 			case !checked.Before(expires):
-				return errors.Join(fmt.Errorf("there is no valid certificate for %s", domain), err)
+				return web, errors.Join(fmt.Errorf("there is no valid certificate for %s", domain), err)
 			case err != nil:
 				s.cfg.Log.Warn("checking the certificate failed", "expires", expires, "err", err)
 			case expires.Sub(checked) < renewalLate:
@@ -236,14 +259,14 @@ func (s *Service) serve(on wait.Deadline, h http.Handler) error {
 			if web == nil {
 				l, err := node.Listen()
 				if err != nil {
-					return err
+					return web, err
 				}
 				web = s.cfg.Serve(l, h)
 			}
 		}
 		if web != nil {
 			if err := web.Wait(wait.TryOnly.Start(s.cfg.Clock)); !errors.Is(err, wait.ErrTimeout) {
-				return errors.Join(errors.New("serving on the tailnet ended"), err)
+				return web, errors.Join(errors.New("serving on the tailnet ended"), err)
 			}
 		}
 		st := tailnet.Assess(n, web != nil)
@@ -254,7 +277,7 @@ func (s *Service) serve(on wait.Deadline, h http.Handler) error {
 		}
 		_ = never.Waiter().Wait(on.Within(pause))
 	}
-	return nil
+	return web, nil
 }
 
 // call makes one call to the node under budget b.

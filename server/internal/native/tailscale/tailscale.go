@@ -2,8 +2,8 @@
 // it needs no Tailscale app, no TUN device and no privileges, and listens on
 // the tailnet alone. It is the one importer of tailscale.com.
 //
-// The node uploads no logs to Tailscale. A tailnet whose administrator turned
-// network flow logs on demands them and stops the node.
+// The node uploads no logs to Tailscale. In a tailnet whose administrator
+// turned network flow logs on, which needs them, it stops.
 package tailscale
 
 import (
@@ -19,6 +19,7 @@ import (
 
 	"tailscale.com/client/local"
 	"tailscale.com/envknob"
+	"tailscale.com/ipn"
 	"tailscale.com/tsnet"
 )
 
@@ -89,6 +90,14 @@ func (n *Node) Status(ctx context.Context) (Status, error) {
 	s, err := n.client.StatusWithoutPeers(ctx)
 	if err != nil {
 		return Status{}, fmt.Errorf("read the Tailscale node's status: %w", err)
+	}
+	p, err := n.client.GetPrefs(ctx)
+	if err != nil {
+		return Status{}, fmt.Errorf("read the Tailscale node's settings: %w", err)
+	}
+	if !p.WantRunning {
+		// A node that gives up over the logs leaves its state as it was.
+		s.BackendState = ipn.Stopped.String()
 	}
 	slices.Sort(s.Health) // it comes in the order of a map
 	return Status{Backend: s.BackendState, SignInURL: s.AuthURL, Domains: s.CertDomains, Problems: s.Health}, nil

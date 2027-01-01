@@ -8,7 +8,7 @@ package tailnet
 type State string
 
 const (
-	// Off: the switch is off. No node exists.
+	// Off: the switch is off. What was open over the tailnet ends.
 	Off State = "off"
 	// Starting: the node is connecting, or getting its certificate.
 	Starting State = "starting"
@@ -41,8 +41,9 @@ type Status struct {
 const (
 	BackendNeedsLogin   = "NeedsLogin"
 	BackendNeedsMachine = "NeedsMachineAuth"
-	// BackendStopped is a node that gave up by itself, for one because its
-	// tailnet demands the logs that the server does not send.
+	// BackendStopped is a node that does not want to run, which the server
+	// never tells one: it gave up by itself, because its tailnet has network
+	// flow logs on and the server sends no logs.
 	BackendStopped = "Stopped"
 	BackendRunning = "Running"
 )

@@ -9,7 +9,7 @@ const address = "https://lumilio.tail1234.ts.net";
 
 async function openServer(facts: {
   available?: boolean;
-  enabled: boolean;
+  enabled: boolean | (() => boolean);
   status: () => Record<string, string>;
   origin?: string;
   patches?: string[];
@@ -17,7 +17,7 @@ async function openServer(facts: {
   capabilitiesFail?: () => boolean;
 }) {
   let enabled = facts.enabled;
-  const settings = () => ({ body: { tailscale: { enabled }, backup: { enabled: true, interval_hours: 24, keep_last: 14 } } });
+  const settings = () => ({ body: { tailscale: { enabled: typeof enabled === "function" ? enabled() : enabled }, backup: { enabled: true, interval_hours: 24, keep_last: 14 } } });
   const options = {
     platform: "web" as const,
     width: 1400,
@@ -95,6 +95,15 @@ test("turning Tailscale off at its own address asks first", async () => {
 test("a Server that has no Tailscale shows no section", async () => {
   const app = await openServer({ available: false, enabled: false, status: () => ({ state: "off" }) });
   expect(app.count("text:Remote access")).toBe(0);
+});
+
+test("somebody else turning Tailscale off shows", async () => {
+  let off = false;
+  const app = await openServer({ enabled: () => !off, status: () => (off ? { state: "off" } : { state: "needs_https" }) });
+  await app.waitFor("text:Turn on MagicDNS and HTTPS certificates in Tailscale's DNS settings.");
+  off = true;
+  await app.waitUntil(() => app.count("label:Open Tailscale") === 0);
+  await app.waitUntil(() => app.count("text:Connecting to Tailscale. The first time takes up to a few minutes.") === 0);
 });
 
 test("a refused switch says so and stays where it was", async () => {

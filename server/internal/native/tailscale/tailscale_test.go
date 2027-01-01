@@ -205,6 +205,42 @@ func TestANodeFromTheSignInToTheVisitorAndBack(t *testing.T) {
 	}
 }
 
+// In a tailnet with network flow logs on a node gives up, as it must without
+// log upload, and says so: while it runs, and when it comes back.
+func TestANodeInATailnetThatWantsItsLogs(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	control, dir := tailnet(t), t.TempDir()
+	start := func() *Node {
+		t.Helper()
+		n := New(dir, "lumilio")
+		n.server.ControlURL = control.HTTPTestServer.URL
+		if err := n.Start(); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	n := start()
+	s := await(ctx, t, n, "a sign-in link", func(s Status) bool { return s.SignInURL != "" })
+	if !control.CompleteAuth(s.SignInURL) {
+		t.Fatalf("no sign-in with %+v", s)
+	}
+	await(ctx, t, n, "running", func(s Status) bool { return s.Backend == "Running" })
+	full, err := n.client.StatusWithoutPeers(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	control.SetNodeCapMap(full.Self.PublicKey, tailcfg.NodeCapMap{tailcfg.CapabilityDataPlaneAuditLogs: nil})
+	stopped := func(s Status) bool { return s.Backend == "Stopped" }
+	await(ctx, t, n, "stopped while it runs", stopped)
+	if err := n.Close(); err != nil {
+		t.Fatal(err)
+	}
+	n = start()
+	defer n.Close()
+	await(ctx, t, n, "stopped when it comes back", stopped)
+}
+
 // Without the network a node starts, says so, and closes.
 func TestANodeWithoutTheNetwork(t *testing.T) {
 	gone := httptest.NewServer(http.NotFoundHandler())
