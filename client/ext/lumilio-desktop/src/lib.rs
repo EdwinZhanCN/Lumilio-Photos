@@ -271,12 +271,16 @@ fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let data = data_dir()?;
     let resources = app.parent().and_then(|dir| dir.parent()).map(|contents| contents.join("Resources"));
     let user = std::env::home_dir().ok_or("no home directory")?;
+    let mut lumen_nodes = settings.lumen_nodes;
+    if !is_released(&data) {
+        lumen_nodes.push(::lumi::APART_ADDR.into());
+    }
     Ok(Config {
         program: app.with_file_name(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
         home: home()?,
         storage: settings.storage.map_or_else(|| storage(&data, &user), PathBuf::from),
         lan: settings.lan,
-        lumen_nodes: settings.lumen_nodes,
+        lumen_nodes,
         hardware_accel: hardware_accel(&data),
         // Where Homebrew links exiftool, ffmpeg and ffprobe.
         tool_dirs: if cfg!(target_os = "macos") { ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into() } else { vec![] },

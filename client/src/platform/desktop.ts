@@ -145,7 +145,7 @@ export const restartApp = () => leave(() => Application.restart());
 
 export type { LumiModel, LumiPlan, LumiSettings, LumiState };
 
-/** Controls Lumi on this computer, which says its errors in `language`: what `ext/lumilio-desktop` documents. */
+/** Controls Lumi on this computer, which speaks `language`: what `ext/lumilio-desktop` documents. */
 export async function lumiOnThisComputer(language: "en" | "zh") {
   const { Lumi } = await import("lumilio-desktop");
   const speaks = language === "zh" ? "zh-CN" : "en";

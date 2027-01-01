@@ -1,6 +1,6 @@
 // The dialog that chooses what Lumi on this computer does. Lumi says what the
 // choice would download, need and change before anything is done.
-import { platform, signal, Text, View } from "nsh";
+import { platform, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button } from "lumilio-ui";
 import { Checkbox, Select } from "lumilio-ui/controls";
@@ -46,14 +46,13 @@ const runtimes = platform.os === "macos" ? ["metal", "cpu"] : ["cuda", "vulkan",
 
 export function LumiSetup(props: {
   from: LumiSettings;
-  /** Lumi was never set up. */
-  first: boolean;
   lumi: () => ReturnType<typeof lumiOnThisComputer>;
-  /** Runs Lumi with the choice, rather than only keeping it. */
+  /** Runs Lumi with the choice, rather than only keeping it: as it was when the dialog opened. */
   start: boolean;
   onApplied: () => Promise<void>;
   onClose: () => void;
 }) {
+  const start = untracked(() => props.start);
   const open = signal(true);
   const choice = signal<LumiSettings>({ ...props.from });
   const plan = signal<LumiPlan | null>(null);
@@ -75,7 +74,7 @@ export function LumiSetup(props: {
         plan.set(await lumi.plan(choice()));
         return;
       }
-      await lumi.apply(choice(), props.start);
+      await lumi.apply(choice(), start);
       await props.onApplied();
       open.set(false);
     } catch (reason) {
@@ -85,8 +84,12 @@ export function LumiSetup(props: {
     }
   }
   async function chooseCache() {
-    const folder = await chooseFolder(t("desktop.lumi.setup.cacheDialog"), t("desktop.settings.location.use"));
-    if (folder !== null) set({ cacheDir: folder });
+    try {
+      const folder = await chooseFolder(t("desktop.lumi.setup.cacheDialog"), t("desktop.settings.location.use"));
+      if (folder !== null) set({ cacheDir: folder });
+    } catch (reason) {
+      error.set(reason instanceof Error ? reason.message : String(reason));
+    }
   }
   const blocked = () => (plan()?.blocking.length ?? 0) > 0;
 
@@ -104,7 +107,7 @@ export function LumiSetup(props: {
           <Button label={t("common.cancel")} disabled={busy()} onPress={() => open.set(false)} />
           <Button
             variant="primary"
-            label={!plan() ? t("desktop.lumi.setup.next") : props.start ? t("desktop.lumi.setup.applyAndStart") : t("common.save")}
+            label={!plan() ? t("desktop.lumi.setup.next") : start ? t("desktop.lumi.setup.applyAndStart") : t("common.save")}
             pending={busy()}
             disabled={none() || blocked()}
             onPress={() => void next()}

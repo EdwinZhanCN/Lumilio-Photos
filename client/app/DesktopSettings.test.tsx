@@ -427,3 +427,32 @@ test("Lumi is started, stopped and updated, and says why it could not", async ()
   await app.press("label:Show");
   await app.waitFor("text:INFO lumid listening");
 });
+
+test("a first start that fails is tried again, not only saved", async () => {
+  let state: Record<string, unknown> = { ...ABSENT, installed: true };
+  const starts: boolean[] = [];
+  const opened = await openSettings({
+    lumi: {
+      "Lumi.state": async () => state,
+      "Lumi.plan": async () => PLAN,
+      "Lumi.apply": async (_language: string, _settings: object, start: boolean) => {
+        starts.push(start);
+        // Lumi keeps the settings it did not start with when there were none before.
+        state = { installed: true, settings: CHOSEN, running: starts.length > 1, phase: "ready", models: [] };
+        if (starts.length === 1) throw new Error("lumid exited during startup");
+      },
+    },
+  });
+  if (!opened) return;
+  const { app } = opened;
+  expect(app.count("text:Lumi log")).toBe(0);
+  await app.press("label:Choose…");
+  await app.press("label:Continue");
+  await app.press("label:Save and Start");
+  await app.waitFor("text:lumid exited during startup");
+  await app.waitFor("text:Not running");
+  await app.press("label:Save and Start");
+  await app.waitFor("text:Running");
+  expect(app.count("text:lumid exited during startup")).toBe(0);
+  expect(starts).toEqual([true, true]);
+});

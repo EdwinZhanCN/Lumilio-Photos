@@ -64,7 +64,7 @@ pub struct LumiPlan {
     pub blocking: Vec<String>,
 }
 
-/// Lumi on this computer. `language` is what it says its errors in.
+/// Lumi on this computer. `language` is what it speaks.
 #[module]
 pub struct Lumi;
 
@@ -76,10 +76,15 @@ impl Lumi {
             if !lumi.is_installed() {
                 return Ok(LumiState::default());
             }
+            // Before it is set up, whatever answers at its default address is
+            // another installation's.
+            let Some(chosen) = lumi.settings()? else {
+                return Ok(LumiState { installed: true, ..Default::default() });
+            };
             let status = lumi.status()?;
             Ok(LumiState {
                 installed: true,
-                settings: lumi.settings()?.map(settings),
+                settings: Some(settings(chosen)),
                 running: status.running,
                 phase: status.phase,
                 version: status.version,
@@ -149,8 +154,8 @@ async fn run<T: Send + 'static>(language: String, work: impl FnOnce(&Installatio
 }
 
 /// The user's installation. An app packaged under another id
-/// (`task desktop:sandbox`) has one in its own data directory, so it never
-/// touches the user's.
+/// (`task desktop:sandbox`) has one in its own data directory and at other
+/// addresses, so it never touches the user's.
 fn installation(language: String) -> Result<Installation, String> {
     let data = data_dir()?;
     if is_released(&data) { Installation::of_user(language).ok_or_else(|| "no home directory".into()) } else { Ok(Installation::apart(data.join("lumi"), language)) }

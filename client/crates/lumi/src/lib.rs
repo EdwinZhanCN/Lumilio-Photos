@@ -5,13 +5,20 @@
 //! this process. Every function blocks.
 use serde::Deserialize;
 use std::{
-    env, fmt, fs, io,
+    env, fmt,
+    fs::{self, File},
+    io,
     path::{Path, PathBuf},
-    process::{Command, Output, Stdio},
+    process::{Command, ExitStatus, Stdio},
+    sync::atomic::{AtomicU32, Ordering},
 };
 
 /// Where Lumi's releases and its installer are.
 const RELEASES: &str = "https://lumi.lumilio.org";
+/// Where an installation apart from the user's listens, beside the user's own.
+/// `lumid` serves inference at the first.
+pub const APART_ADDR: &str = "127.0.0.1:50061";
+const APART_CONTROL: &str = "127.0.0.1:50062";
 /// Names another place, for Lumi's installer too.
 const RELEASES_ENV: &str = "LUMI_DOWNLOAD_BASE";
 
@@ -45,7 +52,8 @@ fn io_error(what: impl fmt::Display) -> impl FnOnce(io::Error) -> Error {
 /// An installation of Lumi, there or not.
 pub struct Lumi {
     home: PathBuf,
-    /// What `lumi` speaks: `en` or `zh-CN`.
+    /// What `lumi` speaks, where it does: `en` or `zh-CN`. Most of its errors
+    /// are in English.
     language: String,
     /// The home is the user's own, not one of a test run.
     own: bool,
@@ -176,7 +184,7 @@ impl Lumi {
         // A file, not a pipe into the shell: half a script is never run.
         let script = scratch.join("lumi-install.sh");
         let url = format!("{releases}/install.sh");
-        let fetched = said(Command::new("curl").args(["-fsSL", "--retry", "3", "--output"]).arg(&script).arg(&url), "curl");
+        let fetched = said(Command::new("curl").args(["-fsSL", "--retry", "3", "--connect-timeout", "20", "--speed-limit", "1", "--speed-time", "60", "--output"]).arg(&script).arg(&url), "curl");
         let done = fetched.and_then(|_| {
             let mut installer = Command::new("/bin/sh");
             installer.arg(&script).env("LUMI_INSTALL_DIR", self.home.join("bin"));
@@ -227,8 +235,8 @@ impl Lumi {
     /// What `lumi apply` with `changes` would do. Without a terminal to ask on
     /// and without `--yes`, it says so and changes nothing.
     pub fn plan(&self, changes: &[String]) -> Result<Plan, Error> {
-        let output = self.run(&change("--no-start", &[], changes))?;
-        let plan = String::from_utf8_lossy(&output.stdout).lines().find_map(|line| {
+        let output = self.run(&self.change("--no-start", &[], changes))?;
+        let plan = output.stdout.lines().find_map(|line| {
             let value: serde_json::Value = serde_json::from_str(line).ok()?;
             (value["event"] == "plan").then_some(value)
         });
@@ -243,13 +251,19 @@ impl Lumi {
     /// start.
     pub fn apply(&self, changes: &[String], start: bool) -> Result<(), Error> {
         let how = if start { "--no-wait" } else { "--no-start" };
-        self.lumi(&change(how, &["--yes"], changes)).map(drop)
+        self.lumi(&self.change(how, &["--yes"], changes)).map(drop)
     }
 
     /// The output of a `lumi` command that succeeded.
     fn lumi(&self, arguments: &[&str]) -> Result<String, Error> {
         let output = self.run(arguments)?;
-        if output.status.success() { Ok(String::from_utf8_lossy(&output.stdout).into_owned()) } else { Err(Error::Said(words(&output))) }
+        if output.status.success() { Ok(output.stdout) } else { Err(Error::Said(words(&output))) }
+    }
+
+    /// The arguments of `lumi apply`.
+    fn change<'a>(&self, how: &'a str, more: &[&'a str], changes: &'a [String]) -> Vec<&'a str> {
+        let apart: &[&str] = if self.own { &[] } else { &["--inference-addr", APART_ADDR, "--control-addr", APART_CONTROL, "--discovery", "off"] };
+        ["apply", "--json", how].into_iter().chain(more.iter().chain(apart).copied()).chain(changes.iter().map(String::as_str)).collect()
     }
 
     fn run(&self, arguments: &[&str]) -> Result<Output, Error> {
@@ -258,12 +272,33 @@ impl Lumi {
     }
 }
 
-fn change<'a>(how: &'a str, more: &[&'a str], changes: &'a [String]) -> Vec<&'a str> {
-    ["apply", "--json", how].into_iter().chain(more.iter().copied()).chain(changes.iter().map(String::as_str)).collect()
+/// What a command that ended wrote.
+struct Output {
+    status: ExitStatus,
+    stdout: String,
+    stderr: String,
 }
 
+/// Runs a command to its end, which it reaches without this app, too: a change
+/// has `lumid` stopped for a while, and a `lumi` that wrote into a pipe nobody
+/// reads any more would leave it so. It writes into files and is in no group a
+/// signal to the app reaches.
 fn output(command: &mut Command, what: &str) -> Result<Output, Error> {
-    command.stdin(Stdio::null()).output().map_err(io_error(what))
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let name = format!("lumilio-lumi-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+    let files = ["out", "err"].map(|kind| env::temp_dir().join(format!("{name}.{kind}")));
+    let mut run = || {
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(command, 0);
+        let status = command.stdin(Stdio::null()).stdout(File::create(&files[0])?).stderr(File::create(&files[1])?).status()?;
+        let [stdout, stderr] = [fs::read(&files[0])?, fs::read(&files[1])?].map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+        Ok(Output { status, stdout, stderr })
+    };
+    let done = run().map_err(io_error(what));
+    for file in &files {
+        let _ = fs::remove_file(file);
+    }
+    done
 }
 
 fn said(command: &mut Command, what: &str) -> Result<Output, Error> {
@@ -273,8 +308,7 @@ fn said(command: &mut Command, what: &str) -> Result<Output, Error> {
 
 /// The last thing a command that failed said.
 fn words(output: &Output) -> String {
-    let text = String::from_utf8_lossy(&output.stderr);
-    let text = text.trim();
+    let text = output.stderr.trim();
     let text = text.strip_prefix("lumi: ").unwrap_or(text);
     if text.is_empty() { output.status.to_string() } else { text.to_owned() }
 }
@@ -286,7 +320,6 @@ mod tests {
         io::{Read, Write},
         net::TcpListener,
         os::unix::fs::PermissionsExt,
-        sync::atomic::{AtomicU32, Ordering},
     };
 
     /// A home directory of its own for one test, removed with it.
@@ -309,7 +342,7 @@ mod tests {
             fs::write(&draft, format!("#!/bin/sh\n{script}\n")).unwrap();
             assert!(Command::new("cp").arg(&draft).arg(&program).status().unwrap().success());
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-            let lumi = Lumi::apart(home.0.clone(), "en".into());
+            let lumi = Lumi { home: home.0.clone(), language: "en".into(), own: true };
             (home, lumi)
         }
     }
@@ -391,6 +424,14 @@ mod tests {
         let args = fs::read_to_string(lumi.home.join("args")).unwrap();
         let home = lumi.home.display();
         assert_eq!(args, format!("--home {home} --lang en apply --json --no-wait --yes --enable=ocr\n--home {home} --lang en apply --json --no-start --yes --region=cn\n"));
+    }
+
+    #[test]
+    fn an_installation_apart_listens_beside_the_users() {
+        let (home, _) = Home::with("echo \"$*\" >> \"$2/args\"");
+        Lumi::apart(home.0.clone(), "en".into()).apply(&[], false).unwrap();
+        let args = fs::read_to_string(home.0.join("args")).unwrap();
+        assert!(args.ends_with(" apply --json --no-start --yes --inference-addr 127.0.0.1:50061 --control-addr 127.0.0.1:50062 --discovery off\n"), "{args}");
     }
 
     #[test]

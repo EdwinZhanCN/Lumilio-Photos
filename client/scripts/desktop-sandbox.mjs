@@ -71,6 +71,8 @@ async function post(url, body, token) {
 
 if (!existsSync(app)) throw new Error("package the sandbox app first: task desktop:sandbox");
 await quit();
+// Its Lumi, if it has one, runs on without the app.
+succeeds(join(data, "lumi", "bin", "lumi"), "--home", join(data, "lumi"), "stop");
 rmSync(data, { recursive: true, force: true });
 while (succeeds("security", "delete-generic-password", "-s", id));
 

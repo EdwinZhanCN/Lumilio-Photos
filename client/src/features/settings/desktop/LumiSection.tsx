@@ -18,12 +18,12 @@ import { lumiOnThisComputer, type LumiModel, type LumiSettings, type LumiState }
 import { LumiSetup, capabilityName } from "./LumiSetup";
 
 /** Between two looks: soon while Lumi gets ready. */
-const LOOK_AGAIN_MS = { busy: 1_500, still: 10_000 };
+const LOOK_AGAIN_MS = { busy: 1_500, still: 3_000 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const lumi = () => lumiOnThisComputer(effectiveLanguage());
 
-/** What Lumi starts with where nobody chose: its own defaults. */
+/** What Lumi starts with where nobody chose: its own defaults, with the region of the app. */
 const firstSettings = (): LumiSettings => ({
   siglip: true,
   siglipModel: "siglip2-base-patch16-224",
@@ -68,43 +68,56 @@ function modelState(model: LumiModel): string {
   }
 }
 
+// Of the module, not the page: an installation goes on while the page is left.
+const state = signal<LumiState | null>(null);
+/** Why Lumi cannot be looked at now. */
+const unread = signal<string | null>(null);
+/** Why it did not do what it was last told. */
+const refused = signal<string | null>(null);
+const busy = signal(false);
+/** What the dialog that sets Lumi up begins with, while it shows. */
+const choosing = signal<LumiSettings | null>(null);
+
+async function read() {
+  try {
+    state.set(await (await lumi()).state());
+    unread.set(null);
+  } catch (error) {
+    unread.set(message(error));
+  }
+}
+
+async function run(work: (on: Awaited<ReturnType<typeof lumi>>) => Promise<unknown>): Promise<boolean> {
+  if (busy()) return false;
+  busy.set(true);
+  refused.set(null);
+  try {
+    await work(await lumi());
+    return true;
+  } catch (error) {
+    refused.set(message(error));
+    return false;
+  } finally {
+    await read();
+    busy.set(false);
+  }
+}
+
 export function LumiSection() {
-  const state = signal<LumiState | null>(null);
-  const failed = signal<string | null>(null);
-  const busy = signal(false);
   const installing = signal(false);
-  const choosing = signal<LumiSettings | null>(null);
   const log = signal<string | null>(null);
 
-  async function read() {
-    try {
-      state.set(await (await lumi()).state());
-    } catch (error) {
-      failed.set(message(error));
-    }
-  }
   repeat(() => (state() && gettingReady(state()!) ? LOOK_AGAIN_MS.busy : LOOK_AGAIN_MS.still), read, PageActive());
 
-  async function run(work: (on: Awaited<ReturnType<typeof lumi>>) => Promise<unknown>): Promise<boolean> {
-    if (busy()) return false;
-    busy.set(true);
-    failed.set(null);
-    try {
-      await work(await lumi());
-      return true;
-    } catch (error) {
-      failed.set(message(error));
-      return false;
-    } finally {
-      await read();
-      busy.set(false);
-    }
-  }
   async function install() {
     if ((await run((on) => on.install())) && !state()?.settings) choosing.set(firstSettings());
   }
   async function update() {
     if (await run((on) => on.update())) toast(t("desktop.lumi.update.done"), { tone: "success" });
+  }
+  async function applied() {
+    refused.set(null);
+    await read();
   }
   const showLog = () => run(async (on) => log.set(await on.logs()));
   const settings = () => state()?.settings;
@@ -116,7 +129,7 @@ export function LumiSection() {
 
   return (
     <Section label={t("desktop.lumi.title")} description={t("desktop.lumi.description")}>
-      <If when={failed()}>
+      <If when={refused() ?? unread()}>
         {(detail) => (
           <Alert tone="danger" title={t("desktop.lumi.refused")}>
             {detail()}
@@ -167,12 +180,14 @@ export function LumiSection() {
                   />
                 }
               />
-              <Row name={t("desktop.lumi.log.row")} action={<Button size="sm" label={t("desktop.lumi.log.show")} disabled={busy()} onPress={() => void showLog()} />} />
-              <Row
-                name={t("desktop.lumi.update.row")}
-                description={t("desktop.lumi.update.hint")}
-                action={<Button size="sm" label={t("desktop.lumi.update.action")} disabled={busy()} onPress={() => void update()} />}
-              />
+              <If when={settings()}>
+                <Row name={t("desktop.lumi.log.row")} action={<Button size="sm" label={t("desktop.lumi.log.show")} disabled={busy()} onPress={() => void showLog()} />} />
+                <Row
+                  name={t("desktop.lumi.update.row")}
+                  description={t("desktop.lumi.update.hint")}
+                  action={<Button size="sm" label={t("desktop.lumi.update.action")} disabled={busy()} onPress={() => void update()} />}
+                />
+              </If>
             </Group>
           </If>
         )}
@@ -186,9 +201,7 @@ export function LumiSection() {
         onConfirm={() => void install()}
         onClose={() => installing.set(false)}
       />
-      <If when={choosing()}>
-        {(from) => <LumiSetup from={from()} first={!settings()} lumi={lumi} start={!settings() || state()?.running === true} onApplied={read} onClose={() => choosing.set(null)} />}
-      </If>
+      <If when={choosing()}>{(from) => <LumiSetup from={from()} lumi={lumi} start={!settings() || state()?.running === true} onApplied={applied} onClose={() => choosing.set(null)} />}</If>
       <Dialog title={t("desktop.lumi.log.row")} size="lg" open={log() !== null} onClose={() => log.set(null)}>
         <View selectable>
           <Text class="font-mono text-xs text-fg">{log() || t("desktop.lumi.log.empty")}</Text>
