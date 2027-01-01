@@ -11,11 +11,11 @@ import { WindowStrip } from "../../components/page/WindowStrip";
 import { EntryShell } from "../auth/EntryShell";
 import { user } from "../auth/state";
 import { identify, type Mismatch } from "./identity";
-import { asking, chooseServer, chosen, connection, openConnection, originOf, trouble, type Trouble } from "./server";
+import { startFailureReason } from "./localSettings";
+import { asking, chooseServer, choosing, chosen, connection, openConnection, originOf, trouble, type Trouble } from "./server";
 
 /** `restart` ends the app, its Server first, and starts it again. */
 export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JSX.Element }) => JSX.Element; restart: () => Promise<void> }) {
-  const choosing = signal(false);
   const use = async (origin: string | null) => {
     await chooseServer(origin);
     await props.restart();
@@ -82,7 +82,7 @@ function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; 
   const words = (): [title: string, description: string] => {
     switch (props.trouble.kind) {
       case "startFailed":
-        return [t("connection.failed.title"), t("connection.failed.description")];
+        return [t("connection.failed.title"), startFailureReason(props.trouble.detail) ?? t("connection.failed.description")];
       case "signInLocked":
         return [t("connection.signInLocked.title"), t("connection.signInLocked.description")];
       case "unreachable":

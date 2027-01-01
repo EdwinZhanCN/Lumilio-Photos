@@ -1,2 +1,4 @@
 export { ConnectionGate } from "./ConnectionGate";
-export { connection } from "./server";
+export { choosing, connection } from "./server";
+export { changeLocalServer, changing, chooseDefaultLocation, localServer, readLocalServer, refused } from "./local";
+export { lumiNode, startFailureReason } from "./localSettings";

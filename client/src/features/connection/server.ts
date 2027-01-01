@@ -3,9 +3,10 @@
 import { signal } from "nsh";
 import { connect } from "../../lib/session";
 import { CredentialError, openAuth } from "../../platform/auth";
-import { startLocalServer } from "../../platform/desktop";
+import { restartApp, startLocalServer } from "../../platform/desktop";
 import { readPreference, writePreference } from "../../platform/storage";
 import { identify, type Mismatch } from "./identity";
+import { localSettings, text } from "./localSettings";
 
 const PREFERENCE = "server";
 /** What this computer's own Server is called in the keychain: its port can change. */
@@ -30,6 +31,8 @@ export const connection = signal<Connection | null>(null);
 export const chosen = signal<string | null>(null);
 /** At the start, or when the Server changed under the app; `null` when all is well. */
 export const trouble = signal<Trouble | null>(null);
+/** Whether the user is giving the app another Server. */
+export const choosing = signal(false);
 /** At the start: the system seems to be asking the user for the sign-in. */
 export const asking = signal(false);
 
@@ -40,6 +43,14 @@ export const asking = signal(false);
 export async function openConnection(): Promise<void> {
   const current = connection();
   if (current) {
+    if (current.local) {
+      try {
+        // The session belongs to the port the Server had.
+        if ((await startLocalServer(await localSettings())) !== current.origin) return void (await restartApp());
+      } catch (error) {
+        return trouble.set({ kind: "startFailed", detail: text(error) });
+      }
+    }
     const found = await identify(current.origin);
     return trouble.set("kind" in found ? found : null);
   }
@@ -47,7 +58,7 @@ export async function openConnection(): Promise<void> {
   const remote = await readPreference<string | null>(PREFERENCE, null);
   chosen.set(remote);
   try {
-    const found = await identify(remote ?? (await startLocalServer()));
+    const found = await identify(remote ?? (await startLocalServer(await localSettings())));
     if ("kind" in found) return trouble.set(found);
     const { origin, older } = found;
     const auth = await openAuth(origin, remote === null ? LOCAL_ACCOUNT : origin);
@@ -60,7 +71,7 @@ export async function openConnection(): Promise<void> {
     connection.set({ origin, local: remote === null, older });
   } catch (error) {
     if (error instanceof CredentialError) return trouble.set({ kind: "signInLocked" });
-    trouble.set({ kind: "startFailed", detail: error instanceof Error ? error.message : String(error) });
+    trouble.set({ kind: "startFailed", detail: text(error) });
   }
 }
 

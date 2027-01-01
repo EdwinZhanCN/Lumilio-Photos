@@ -1,15 +1,15 @@
 // The steps registration, first-run setup and the two-factor page share
 // (web/'s auth components PasswordStrength, RecoveryCodes, CopyButton,
-// AuthQr, TotpSetup and PasskeySetup). They use lumilio-ui/controls, which the
+// TotpSetup and PasskeySetup). They use lumilio-ui/controls, which the
 // sign-in screen does not load.
-import { Image, signal, Text, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, type ControlSize } from "lumilio-ui";
 import { Checkbox, Progress } from "lumilio-ui/controls";
+import { QrCode } from "../../components/QrCode";
 import { copyText } from "../../platform/clipboard";
 import { downloadText } from "../../platform/download";
 import { OneTimeCodeInput } from "./EntryShell";
-import { qrSource } from "./qr";
 
 /** web/'s estimate (model/passwordStrength.ts). The Server enforces the policy. */
 function passwordScore(pw: string): number {
@@ -114,19 +114,6 @@ export function RecoveryCodes(props: { codes: string[]; confirmLabel: string; ch
   );
 }
 
-/** The authenticator QR code: dark on white in both themes so scanners read it. */
-export function AuthQr(props: { value: string; size?: number }) {
-  const size = () => props.size ?? 168;
-  return (
-    <If when={props.value}>
-      {/* A named image (nsh's Image takes no image role; as RouteStrip). */}
-      <View role="image" accessibilityLabel={t("auth.mfa.qrAlt")} class="overflow-hidden rounded-md border border-border" style={{ width: size(), height: size() }}>
-        <Image src={qrSource(props.value)} style={{ width: "100%", height: "100%" }} />
-      </View>
-    </If>
-  );
-}
-
 type Secondary = { label: string; onPress: () => void; disabled?: boolean };
 
 /** The action row of a setup step: a quiet way out on the left, the ink action on the right (full width alone). */
@@ -174,7 +161,7 @@ export function TotpSetup(props: {
     <View class="gap-4">
       <Text class="text-sm text-fg-muted">{t("auth.bootstrap.totp.setup.openAppSub")}</Text>
       <View class="items-start gap-2">
-        <AuthQr value={props.otpauthUri} />
+        <If when={props.otpauthUri}>{(uri) => <QrCode value={uri()} label={t("auth.mfa.qrAlt")} />}</If>
         <Button variant="link" size="sm" label={reveal() ? t("auth.bootstrap.totp.setup.hideKey") : t("auth.bootstrap.totp.setup.showKey")} onPress={() => reveal.set(!reveal())} />
         <If when={reveal()}>
           <View class="flex-row items-center gap-1">

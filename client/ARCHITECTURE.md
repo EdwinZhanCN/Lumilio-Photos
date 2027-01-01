@@ -210,6 +210,11 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   request its own window made, known by the key it gave it, and after a question
   for any other. The path never passes through the API. With another Server there
   is none of this.
+- **What the user sets for that Server** (Settings, Desktop app: the Default
+  Storage Location, sharing on the local network, a Lumi node's address) is a
+  preference of the app, passed to `config init`. A change restarts the Server
+  under the running app and is taken back when the Server does not start with
+  it. First-run setup offers the folder before the Primary Repository is made.
 - **Another Server** (an address the user types) is kept on the device and
   takes effect by restarting the app.
 - **The refresh cookie never enters the app's code.** Every request under

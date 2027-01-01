@@ -275,8 +275,12 @@ func (s *Service) moveDefault(dl wait.Deadline, registered storage.Location, can
 			LocationID: registered.ID.String(), Name: rd.Marker.Name(), Path: canon, OldPath: registered.Path,
 		}, startupState{LocationID: registered.ID.String()})
 	}
-	if rd.State == repofs.MarkerAbsent {
-		// A fresh folder replaces a default nothing uses. DecideFreshDefault
+	if s.cfg.Lifecycle.ReadRepoMarker(canon).State == repofs.MarkerValid {
+		return fmt.Errorf("%w: %s is a Repository itself", ErrDefaultUnavailable, canon)
+	}
+	if rd.State == repofs.MarkerAbsent || rd.State == repofs.MarkerValid {
+		// Another folder replaces a default nothing uses; the root of a library
+		// from before keeps its identity. DecideFreshDefault
 		// (INV-03, amendment 455) refuses before the journal begins, so a refusal
 		// leaves no row, no claim and no directory; the write's own evaluation in
 		// ReplaceUnusedDefault is the authority.
@@ -287,12 +291,22 @@ func (s *Service) moveDefault(dl wait.Deadline, registered storage.Location, can
 		if err := storage.DecideFreshDefault(facts); err != nil {
 			return fmt.Errorf("%w: %w", ErrDefaultMigrationRejected, err)
 		}
-		lid := s.cfg.IDs.New()
+		lid, name := s.cfg.IDs.New(), defaultStorageName
+		if rd.State == repofs.MarkerValid {
+			lid, name = rd.Marker.ID(), rd.Marker.Name()
+			other, err := s.cfg.Catalog.Location(nil, dl, lid)
+			if err != nil {
+				return err
+			}
+			if other.Found {
+				return fmt.Errorf("%w: %w", ErrDefaultMigrationRejected, storage.ErrStorageLocationExists)
+			}
+		}
 		return s.runStartup(dl, storage.KindSwitchDefaultStorage, startupPayload{
-			LocationID: lid.String(), Name: defaultStorageName, Path: canon, OldPath: registered.Path, OldLocationID: registered.ID.String(),
+			LocationID: lid.String(), Name: name, Path: canon, OldPath: registered.Path, OldLocationID: registered.ID.String(),
 		}, startupState{LocationID: lid.String()})
 	}
-	return fmt.Errorf("%w: %s does not carry the registered Default Storage Location", ErrDefaultMigrationRejected, canon)
+	return fmt.Errorf("%w: the root marker in %s is not readable", ErrDefaultMigrationRejected, canon)
 }
 
 // RecoverWork repairs each Repository's layout and moves every `work/` file

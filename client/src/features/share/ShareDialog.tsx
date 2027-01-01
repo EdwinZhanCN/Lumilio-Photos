@@ -11,7 +11,7 @@ import { Dialog } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
-import { connection } from "../connection";
+import { connection, localServer, readLocalServer } from "../connection";
 import { createShareLink, shareEvent, shareUrls, type CreateShareLinkRequest } from "./api";
 
 const EXPIRY_PRESETS = [7, 30, 90] as const;
@@ -49,6 +49,8 @@ export function ShareDialog(props: {
   const copied = signal(false);
   const failure = signal("");
   const busy = signal(false);
+  // Where the link will open.
+  if (connection()?.local) void readLocalServer();
   const canSubmit = () => title().trim().length > 0 && !busy();
 
   async function submit() {
@@ -112,7 +114,7 @@ export function ShareDialog(props: {
     >
       <View class="gap-4">
         <If when={connection()?.local}>
-          <Alert tone="warning">{t("share.create.thisComputerOnly")}</Alert>
+          <Alert tone="warning">{localServer()?.shared ? t("share.create.localNetworkOnly") : t("share.create.thisComputerOnly")}</Alert>
         </If>
         {token() ? (
           // Read-only by ignoring edits: nsh's Input has no read-only mode.

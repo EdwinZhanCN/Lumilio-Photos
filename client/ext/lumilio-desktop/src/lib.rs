@@ -1,7 +1,7 @@
 //! What the desktop app does natively: runs the `lumilio-server` packaged
 //! beside its own executable, and picks the folders it is asked for.
 use nsh_core::{element::pick_paths, file_dialog::OpenDialog, prelude::*};
-use server_process::{Config, Host, Server};
+use server_process::{Config, Host, Server, lan_address};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -16,13 +16,34 @@ fn native(registry: &mut Registry) {
     registry.module::<LocalServer>().module::<Folders>();
 }
 
-/// The process's one server. Whoever starts or stops it holds the lock.
-static SERVER: Mutex<Option<Server>> = Mutex::new(None);
+/// The process's one server, and where its originals are. Whoever starts or
+/// stops it holds the lock.
+static SERVER: Mutex<Option<(Server, PathBuf)>> = Mutex::new(None);
 /// Set while a stop waits for a start to give up.
 static STOPPING: AtomicBool = AtomicBool::new(false);
 
-fn server() -> MutexGuard<'static, Option<Server>> {
+fn server() -> MutexGuard<'static, Option<(Server, PathBuf)>> {
     SERVER.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What the user set for this computer's server.
+#[derive(Clone, Debug, Default, PartialEq, JsObject)]
+pub struct LocalServerSettings {
+    /// The Default Storage Location; none is a folder in the user's Pictures.
+    pub storage: Option<String>,
+    /// Whether the local network reaches the server, too.
+    pub lan: bool,
+    /// `host:port` of Lumi nodes the server does not find by itself.
+    pub lumen_nodes: Vec<String>,
+}
+
+/// This computer's server as it runs.
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct LocalServerState {
+    /// The Default Storage Location.
+    pub storage: String,
+    /// This computer's address in its local network; none while it has none.
+    pub address: Option<String>,
 }
 
 /// This computer's own server.
@@ -31,24 +52,26 @@ pub struct LocalServer;
 
 #[module]
 impl LocalServer {
-    /// Starts the server and resolves with its loopback port once it is
-    /// ready; at once when it already runs.
-    pub async fn start() -> Result<u32, String> {
-        let config = config()?;
+    /// Starts the server and resolves with its port once it is ready; at once
+    /// when it already runs.
+    pub async fn start(settings: LocalServerSettings) -> Result<u32, String> {
+        let by_default = settings.storage.is_none();
+        let config = config(settings)?;
         blocking(move || {
-            // The server makes its Storage Location, not the folder around it.
-            if let Some(pictures) = config.storage.parent() {
+            // The server makes the default folder, not the one around it. Around
+            // a chosen one may be a disk that is not there now.
+            if by_default && let Some(pictures) = config.storage.parent() {
                 std::fs::create_dir_all(pictures).map_err(|error| format!("{}: {error}", pictures.display()))?;
             }
             let mut slot = server();
-            if let Some(running) = slot.as_mut()
+            if let Some((running, _)) = slot.as_mut()
                 && running.is_running()
             {
                 return Ok(running.port().into());
             }
             *slot = None;
             let started = Server::start(&config, &STOPPING).map_err(|error| error.to_string())?;
-            Ok(slot.insert(started).port().into())
+            Ok(slot.insert((started, config.storage)).0.port().into())
         })
         .await
         .map_err(|error| error.to_string())?
@@ -61,10 +84,27 @@ impl LocalServer {
             STOPPING.store(true, Ordering::Relaxed);
             let running = server().take();
             STOPPING.store(false, Ordering::Relaxed);
-            running.is_none_or(Server::stop)
+            running.is_none_or(|(server, _)| server.stop())
         })
         .await
         .map_err(|error| error.to_string())
+    }
+
+    /// The server as it runs now; none when it does not.
+    pub async fn state() -> Result<Option<LocalServerState>, String> {
+        blocking(|| {
+            let mut slot = server();
+            let (running, storage) = slot.as_mut()?;
+            running.is_running().then(|| LocalServerState { storage: storage.display().to_string(), address: lan_address().map(|ip| ip.to_string()) })
+        })
+        .await
+        .map_err(text)
+    }
+
+    /// Shows the folder of the server's logs in the system's file manager.
+    pub async fn reveal_logs() -> Result<(), String> {
+        let logs = home()?.join("state").join("logs");
+        reveal_path(logs.to_str().ok_or_else(|| format!("{}: not a name", logs.display()))?).await.map_err(text)
     }
 }
 
@@ -145,7 +185,7 @@ impl Folders {
 
 fn running() -> Option<Host> {
     let mut slot = server();
-    let server = slot.as_mut()?;
+    let (server, _) = slot.as_mut()?;
     server.is_running().then(|| server.host())
 }
 
@@ -184,15 +224,22 @@ fn storage(data: &Path, user: &Path) -> PathBuf {
     around.join("Lumilio Photos")
 }
 
-fn config() -> Result<Config, String> {
+/// The manifest, the server's state and its error output.
+fn home() -> Result<PathBuf, String> {
+    Ok(nsh_core::data_dir().ok_or("no data directory")?.join("server"))
+}
+
+fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let app = std::env::current_exe().map_err(|error| error.to_string())?;
     let data = nsh_core::data_dir().ok_or("no data directory")?;
     let resources = app.parent().and_then(|dir| dir.parent()).map(|contents| contents.join("Resources"));
     let user = std::env::home_dir().ok_or("no home directory")?;
     Ok(Config {
         program: app.with_file_name(format!("lumilio-server{}", std::env::consts::EXE_SUFFIX)),
-        home: data.join("server"),
-        storage: storage(&data, &user),
+        home: home()?,
+        storage: settings.storage.map_or_else(|| storage(&data, &user), PathBuf::from),
+        lan: settings.lan,
+        lumen_nodes: settings.lumen_nodes,
         hardware_accel: hardware_accel(&data),
         // Where Homebrew links exiftool, ffmpeg and ffprobe.
         tool_dirs: if cfg!(target_os = "macos") { ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into() } else { vec![] },

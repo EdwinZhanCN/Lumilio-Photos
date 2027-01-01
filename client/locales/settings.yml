@@ -572,6 +572,9 @@ _version: 2
 "settings.nav.cloudImport":
   en: "Cloud import"
   zh: "云导入"
+"settings.nav.desktop":
+  en: "Desktop app"
+  zh: "桌面应用"
 "settings.nav.media":
   en: "Media"
   zh: "媒体"

@@ -59,6 +59,18 @@ _version: 2
 "connection.signInLocked.title":
   en: "Your sign-in is locked"
   zh: "登录信息未解锁"
+"connection.startFailure.catalogForeign":
+  en: "The file that should hold its catalog is not one of Lumilio Photos. Your photographs are untouched."
+  zh: "本应存放目录数据的文件不是流明集的文件。你的照片未受影响。"
+"connection.startFailure.catalogNewer":
+  en: "A newer version of the app wrote its catalog. Install that version again."
+  zh: "目录数据由更新版本的应用写入。请重新安装那个版本。"
+"connection.startFailure.locationRejected":
+  en: "This folder doesn't hold your Primary Repository. Choose the folder it is in, or the one you moved all of it to."
+  zh: "这个文件夹里没有你的主资源库。请选择它所在的文件夹，或你把它整个移到的文件夹。"
+"connection.startFailure.locationUnavailable":
+  en: "The folder for photographs can't be used. Check that its disk is connected, that the app may write to it, and that it isn't a Repository itself."
+  zh: "无法使用存放照片的文件夹。请确认磁盘已连接、应用有写入权限，并且它本身不是资源库。"
 "connection.starting":
   en: "Starting the Server on this computer…"
   zh: "正在启动本机服务器…"
