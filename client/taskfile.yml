@@ -91,7 +91,8 @@ tasks:
   lint:crates:
     desc: Run cargo clippy (-D warnings) over the Rust crates the app uses on this computer's system
     cmds:
-      - for m in crates/*/Cargo.toml ext/*/Cargo.toml; do cargo clippy --quiet --all-targets --manifest-path "$m" -- -D warnings || exit 1; done
+      # The crates share most of their dependencies, so they share the compiled ones.
+      - for m in crates/*/Cargo.toml ext/*/Cargo.toml; do cargo clippy --quiet --all-targets --target-dir target/crates --manifest-path "$m" -- -D warnings || exit 1; done
 
   fmt:
     desc: Format the client's TypeScript and JavaScript with oxfmt
@@ -132,7 +133,7 @@ tasks:
   test:crates:
     desc: Run the Rust cores' tests
     cmds:
-      - for m in crates/*/Cargo.toml; do cargo test --release --quiet --manifest-path "$m" || exit 1; done
+      - for m in crates/*/Cargo.toml; do cargo test --release --quiet --target-dir target/crates --manifest-path "$m" || exit 1; done
 
   test:desktop:
     desc: Run the tests that fit a real window in this computer's own, off the screen (macOS or Windows)
