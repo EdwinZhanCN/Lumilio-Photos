@@ -35,14 +35,8 @@ jobs:
         env:
             NSH_VERSION: v0.10.1
             NSH_SHA256: cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678
-            SCCACHE_DIR: ${{ github.workspace }}/.sccache
-            SCCACHE_CACHE_SIZE: 2G
-            RUSTC_WRAPPER: sccache
-            CARGO_INCREMENTAL: '0'
         steps:
             - uses: actions/checkout@v7
-
-            - uses: mozilla-actions/sccache-action@v0.0.11
 
             - name: Install Task
               uses: go-task/setup-task@v2
@@ -83,36 +77,13 @@ jobs:
                   echo "$HOME/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
             - name: Install Rust for the Mac and wasm32
-              id: rust
               run: |
                   rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
                   rustup default stable
-                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
 
-            - name: Restore crate sources and compiled objects
-              id: objects
-              uses: actions/cache/restore@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      .sccache
-                  key: desktop-objects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
-                  restore-keys: |
-                      desktop-objects-${{ runner.os }}-
-
+            # Without a cache of compiled objects, as in e2e.yml.
             - name: Package the app and open it
               run: task desktop:sandbox
-
-            - name: Save crate sources and compiled objects
-              if: github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      .sccache
-                  key: ${{ steps.objects.outputs.cache-primary-key }}
 
             # git-lfs is Homebrew's.
             - name: Fetch the test media

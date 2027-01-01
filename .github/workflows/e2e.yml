@@ -92,48 +92,23 @@ jobs:
               run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
             - name: Install Rust for wasm32 and the C toolchain
-              id: rust
               run: |
                   rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
                   rustup default stable
-                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm
-
-            # GitHub drops the repository's oldest caches past 10 GB, so only a
-            # run on next saves the large ones, and every pull request reads it.
-            - name: Restore Rust builds
-              id: rust-builds
-              uses: actions/cache/restore@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      client/target
-                      client/crates/*/target
-                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
-                  restore-keys: |
-                      client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
 
             - name: Install dependencies
               run: task client:install:ci
 
+            # Without a cache of compiled objects: GitHub drops the repository's
+            # oldest caches past 10 GB, which ci.yml's need, and the job below
+            # takes as long as this one.
             - name: Web-engine tests
               run: task client:test:web CHROME_PATH="$(command -v google-chrome)"
 
             - name: Package
               run: task client:package
-
-            - name: Save Rust builds
-              if: github.ref == 'refs/heads/next' && steps.rust-builds.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      client/target
-                      client/crates/*/target
-                  key: ${{ steps.rust-builds.outputs.cache-primary-key }}
 
     # The full Playwright suite on one Compose stack built from this commit,
     # slice by slice in the order their state needs.
