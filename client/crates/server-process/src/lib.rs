@@ -47,7 +47,7 @@ pub struct Config {
     pub lan: bool,
     /// Lumi nodes (`host:port`) the server does not find by itself.
     pub lumen_nodes: Vec<String>,
-    /// Directories searched for exiftool, ffmpeg and ffprobe after `PATH`.
+    /// Directories searched for exiftool, ffmpeg and ffprobe before `PATH`.
     pub tool_dirs: Vec<PathBuf>,
     /// Holds `lib/`, with the libvips modules, when the app carries the
     /// server's libraries.
@@ -255,11 +255,10 @@ fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Err
     Err(Error::Manifest(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
 }
 
-/// This process's `PATH`, then `extra`. An app opened from the Finder has a
-/// `PATH` without the package managers' directories.
-fn search_path(extra: &[PathBuf]) -> std::ffi::OsString {
+/// `first`, then this process's `PATH`.
+fn search_path(first: &[PathBuf]) -> std::ffi::OsString {
     let path = std::env::var_os("PATH").unwrap_or_default();
-    let dirs = std::env::split_paths(&path).chain(extra.iter().cloned());
+    let dirs = first.iter().cloned().chain(std::env::split_paths(&path));
     std::env::join_paths(dirs).unwrap_or(path)
 }
 
@@ -474,7 +473,7 @@ mod tests {
         config.tool_dirs = vec!["/tools".into()];
         config.vips_home = Some("/app/Resources".into());
         let error = Server::start(&config, &GO_ON).err().expect("refused").to_string();
-        assert!(error.ends_with(":/tools /app/Resources"), "{error}");
+        assert!(error.contains("/tools:") && error.ends_with(" /app/Resources"), "{error}");
     }
 
     #[test]

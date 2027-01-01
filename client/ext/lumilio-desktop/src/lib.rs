@@ -269,7 +269,8 @@ fn home() -> Result<PathBuf, String> {
 fn config(settings: LocalServerSettings) -> Result<Config, String> {
     let app = std::env::current_exe().map_err(|error| error.to_string())?;
     let data = data_dir()?;
-    let resources = app.parent().and_then(|dir| dir.parent()).map(|contents| contents.join("Resources"));
+    // The bundle's, on macOS.
+    let contents = app.parent().and_then(Path::parent).ok_or("no directory of the app")?;
     let user = std::env::home_dir().ok_or("no home directory")?;
     let mut lumen_nodes = settings.lumen_nodes;
     if !is_released(&data) {
@@ -282,9 +283,9 @@ fn config(settings: LocalServerSettings) -> Result<Config, String> {
         lan: settings.lan,
         lumen_nodes,
         hardware_accel: hardware_accel(&data),
-        // Where Homebrew links exiftool, ffmpeg and ffprobe.
-        tool_dirs: if cfg!(target_os = "macos") { ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from).into() } else { vec![] },
-        vips_home: resources.filter(|dir| dir.join("lib").is_dir()),
+        // ffmpeg and ffprobe, and exiftool.
+        tool_dirs: if cfg!(target_os = "macos") { ["Helpers", "Resources/exiftool"].map(|dir| contents.join(dir)).into() } else { vec![] },
+        vips_home: Some(contents.join("Resources")).filter(|dir| dir.join("lib").is_dir()),
     })
 }
 

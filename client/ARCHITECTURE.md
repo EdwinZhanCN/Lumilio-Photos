@@ -4,7 +4,8 @@
 in mixed mode: TSX for the UI and Rust `ext/` crates for heavy or native
 work. It is built for the web (`nsh package --target web`) and served by the
 server, which embeds the build. `task desktop:package` also builds it as the
-desktop app, with that server beside its executable. Commands live in [`taskfile.yml`](taskfile.yml)
+desktop app, with that server beside its executable and, on macOS, ffmpeg,
+exiftool and every library inside the bundle. Commands live in [`taskfile.yml`](taskfile.yml)
 (`task client:check`, `:lint`, `:fmt`, `:test`, `:test:web`, `:package`,
 `:dev`).
 
@@ -267,7 +268,8 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`
   packages it under its own id and opens it with a test administrator and an
   empty Primary Repository; `task desktop:sandbox:reset` starts over without
-  packaging. State, originals and keychain items go by the app's id, so it
+  packaging, and `task desktop:sandbox:check` uploads test media to it and
+  waits until the server has processed them. State, originals and keychain items go by the app's id, so it
   never touches the user's library. It encodes video on the CPU; only
   the released app's id uses the video hardware.
 
