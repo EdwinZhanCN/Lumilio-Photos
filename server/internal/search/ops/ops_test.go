@@ -241,6 +241,7 @@ func TestOCRDeliveryOutcomes(t *testing.T) {
 			if got == work.Done() || got == work.Stale() || len(f.calls) != 0 {
 				t.Errorf("%s: outcome %+v, calls %v", c.name, got, f.calls)
 			}
+			_ = s.CloseStores(dl())
 			continue
 		}
 		if got != c.want {
