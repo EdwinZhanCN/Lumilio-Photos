@@ -151,6 +151,7 @@ tasks:
       - docker compose -f deploy/compose/lumi.compose.yml config --quiet
       - docker compose -f deploy/compose/dev.compose.yml config --quiet
       - docker compose -f e2e/compose.yml -f e2e/compose.ci.yml config --quiet
+      - docker compose -f e2e/compose.yml -f e2e/compose.ci-next.yml config --quiet
       - docker compose -f e2e/compose.yml -f e2e/compose.record.yml config --quiet
       # Without a profile only Lumilio runs; every service shares the host
       # network, which mDNS discovery of Lumi nodes needs.

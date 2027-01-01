@@ -92,21 +92,26 @@ jobs:
               run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
             - name: Install Rust for wasm32 and the C toolchain
+              id: rust
               run: |
                   rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
                   rustup default stable
+                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm
 
-            - name: Cache Rust builds
-              uses: actions/cache@v4
+            # GitHub drops the repository's oldest caches past 10 GB, so only a
+            # run on next saves the large ones, and every pull request reads it.
+            - name: Restore Rust builds
+              id: rust-builds
+              uses: actions/cache/restore@v4
               with:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
                       client/target
                       client/crates/*/target
-                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
                   restore-keys: |
                       client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
 
@@ -118,6 +123,17 @@ jobs:
 
             - name: Package
               run: task client:package
+
+            - name: Save Rust builds
+              if: github.ref == 'refs/heads/next' && steps.rust-builds.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      client/target
+                      client/crates/*/target
+                  key: ${{ steps.rust-builds.outputs.cache-primary-key }}
 
     # The full Playwright suite on one Compose stack built from this commit,
     # slice by slice in the order their state needs.
@@ -165,15 +181,15 @@ jobs:
               run: task e2e:check
 
             # A docker-container builder plus the ACTIONS_* runtime env let the
-            # image builds read and write the GitHub Actions layer cache;
-            # e2e/compose.ci.yml wires the cache in per service.
+            # image builds read and, on next, write the GitHub Actions layer
+            # cache; e2e/compose.ci*.yml wire the cache in per service.
             - uses: docker/setup-buildx-action@v4
             - uses: crazy-max/ghaction-github-runtime@v3
 
             - name: Start the E2E stack
               run: task e2e:up
               env:
-                  LUMILIO_E2E_COMPOSE_EXTRA: e2e/compose.ci.yml
+                  LUMILIO_E2E_COMPOSE_EXTRA: ${{ github.ref == 'refs/heads/next' && 'e2e/compose.ci-next.yml' || 'e2e/compose.ci.yml' }}
 
             - name: First-admin TOTP bootstrap
               run: task e2e:test:auth-totp
