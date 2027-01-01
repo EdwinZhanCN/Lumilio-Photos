@@ -122,7 +122,7 @@ function tasks(options: Options = {}) {
   return side;
 }
 
-const location = { id: "loc-x", name: "Archive", kind: "external", can_remove: false, files_preserved: true, repository_count: 0, actions: ["reconnect"], unavailable_actions: [] };
+const location = { id: "loc-x", name: "Archive", kind: "external", path: "/Volumes/Old", reachability: "active", can_remove: false, files_preserved: true, repository_count: 0, actions: ["reconnect"], unavailable_actions: [] };
 const library = (origin: string): Routes => ({
   [`GET ${origin}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
   [`GET ${origin}/api/v1/auth/browser-capabilities`]: { body: { insecure_transport: false, passkey_available: false } },
@@ -132,7 +132,6 @@ const library = (origin: string): Routes => ({
   [`GET ${origin}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
   [`GET ${origin}/api/v1/health`]: { body: { status: "ok" } },
   [`POST ${origin}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
-  [`GET ${origin}/api/v1/storage/diagnostics`]: { body: { items: [] } },
   [`GET ${origin}/api/v1/storage/view`]: { body: { observed_at: "2025-03-10T10:00:00Z", capacity_groups: [], storage_locations: [location], repositories: [] } },
   [`GET ${origin}/api/v1/storage/candidates`]: { body: { candidates: [] } },
 });
