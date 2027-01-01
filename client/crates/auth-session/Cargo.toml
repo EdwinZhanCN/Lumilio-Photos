@@ -1,0 +1,15 @@
+[package]
+name = "auth-session"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+# The version and trust store of nsh's own `fetch` on Windows and Linux, so an
+# app has one copy.
+ureq = { version = "~3.5.2", default-features = false, features = ["platform-verifier", "rustls"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3.7"

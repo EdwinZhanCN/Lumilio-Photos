@@ -76,6 +76,8 @@ those headers are ignored, and the server logs a warning, once per peer, that na
 | `desktop-local` | yes | the desktop app's child process, loopback only; needs `--state-dir` and `--storage-dir`, and `--listen` picks another loopback port |
 | `desktop-lan-http` | no | a desktop host, reachable on the LAN over HTTP |
 
+`--hardware-accel` replaces `transcode.hardware_accel` for any of them; `none` encodes video on the CPU.
+
 ## Layout
 
 | Path | What it holds |
