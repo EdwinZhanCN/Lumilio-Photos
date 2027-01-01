@@ -111,12 +111,16 @@ test("an Event opens from the index, is renamed and shared", async () => {
   const dates = candidates.find((text) => app.count(`label:${text}`) > 0)!;
   // Its tile is a contact sheet of one large frame and three small ones, over where it was.
   await app.waitFor("text:Grindelwald, Wengen");
-  const sheet = app.layout("id:contact-sheet")!;
   type Node = ReturnType<typeof app.layoutTree>[number];
   const images = (nodes: Node[]): Node[] => nodes.flatMap((node) => [...(node.type === "image" ? [node] : []), ...images(node.children)]);
   const find = (nodes: Node[]): Node | undefined => nodes.map((node) => (node.testID === "contact-sheet" ? node : find(node.children))).find(Boolean);
-  const widths = images([find(app.layoutTree())!]).map(({ frame }) => Math.round((frame.width / sheet.width) * 4));
-  expect(widths).toEqual([3, 1, 1, 1]);
+  try {
+    const sheet = find(app.layoutTree())!;
+    expect(images([sheet]).map(({ frame }) => Math.round((frame.width / sheet.frame.width) * 4))).toEqual([3, 1, 1, 1]);
+  } catch (error) {
+    // --target web has no layout tree; the headless run holds the geometry.
+    if ((error as { code?: string }).code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
+  }
   await app.press(`label:${dates}`);
   await app.waitFor("label:Photo: IMG_1.jpg");
   // The page says where it was too.

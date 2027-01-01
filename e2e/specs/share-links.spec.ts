@@ -214,8 +214,10 @@ test("@smoke owner shares a photo, a logged-out recipient opens it and downloads
     // Revoke through the owner's Shared Links page.
     await page.goto("/collections/shared-links");
     const row = page.getByRole("row").filter({ hasText: title });
-    // The page still has the link's address to give.
-    await expect(row.getByText(`/s/${created.token}`, { exact: true })).toBeVisible();
+    // The page still has the link's address to give; the column cuts it on
+    // screen, so it is found by its label.
+    const address = row.getByLabel(`/s/${created.token}`, { exact: true });
+    await expect(address).toBeVisible();
     await expect(row.getByRole("button", { name: t("share.manage.actions.copy"), exact: true })).toBeVisible();
     const revoked = page.waitForResponse(
       (response) =>
@@ -235,7 +237,7 @@ test("@smoke owner shares a photo, a logged-out recipient opens it and downloads
     expect(((await revokeResponse.json()) as RevokedShare).status).toBe("revoked");
 
     // A revoked link says so, on every public endpoint, and keeps no address.
-    await expect(row.getByText(`/s/${created.token}`, { exact: true })).toHaveCount(0);
+    await expect(address).toHaveCount(0);
     const refused = publicPage.waitForResponse(
       (response) => new URL(response.url()).pathname === metadataPath,
     );
