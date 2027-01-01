@@ -27,7 +27,7 @@ const signedIn = (origin: string): Routes => ({
 
 // Null in a browser (--target web): it runs no desktop app, so there is nothing
 // to check there. The headless run checks every test here.
-async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[]; auth?: object; nearby?: object } = {}) {
+async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[]; auth?: object; nearby?: object; ended?: () => Promise<string | null> } = {}) {
   const auth = nativeAuth(served, options.calls);
   try {
     return await open("./App.tsx", {
@@ -37,7 +37,12 @@ async function openDesktop(start: () => Promise<number>, served: Routes, options
       network: auth.network,
       storage: options.server ? { "pref:server": JSON.stringify(options.server) } : {},
       modules: {
-        "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => Boolean(options.calls?.push("stop this computer's Server") ?? true), "Folders.waiting": async () => null },
+        "lumilio-desktop": {
+          "LocalServer.start": start,
+          "LocalServer.stop": async () => Boolean(options.calls?.push("stop this computer's Server") ?? true),
+          "LocalServer.ended": options.ended ?? (async () => null),
+          "Folders.waiting": async () => null,
+        },
         "lumilio-auth": { ...auth.module, ...options.auth },
         "lumilio-mdns": { "Nearby.start": async () => null, ...options.nearby },
       },
@@ -361,4 +366,129 @@ test("a wake during a read has the Server asked again when it ends", async () =>
   await app.wake();
   expect(asked).toBe(1);
   await app.waitUntil(() => asked === 2);
+});
+
+/** A library of `count` photographs, all at one place, and the map's tiles. */
+const library = (count: number): Routes => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const svg = { headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' };
+  const items = Array.from({ length: count }, (_, n) => ({
+    id: `media:${id(n)}`,
+    type: "media_item",
+    media_item: {
+      media_item_id: id(n),
+      media_kind: "photo",
+      composition: { component_count: 1, has_raw: false, has_jpeg: true, has_live_video: false },
+      primary_asset: {
+        asset_id: id(n),
+        content_id: id(n),
+        type: "PHOTO",
+        original_filename: `IMG_${n}.jpg`,
+        mime_type: "image/jpeg",
+        upload_time: "2026-05-01T00:00:00Z",
+        taken_time: "2026-05-01T00:00:00Z",
+        lifecycle_state: "active",
+        status: { state: "completed" },
+        owner_id: 1,
+        width: 3000,
+        height: 2000,
+        duration: null,
+        specific_metadata: {},
+      },
+    },
+  }));
+  return {
+    // Two of them are left when a type is chosen.
+    [`POST ${LOCAL}/api/v1/assets/list`]: ({ body }) => {
+      const shown = JSON.parse(body ?? "{}").filter.type ? items.slice(0, 2) : items;
+      return { body: { items: shown, limit: 50, offset: 0, total_visible: shown.length } };
+    },
+    [`GET ${LOCAL}/api/v1/assets/*/thumbnail*`]: svg,
+    [`GET ${LOCAL}/api/v1/locations/clusters*`]: { body: { clusters: [{ cluster_id: "c1", centroid_latitude: 35, centroid_longitude: 135.7, photo_count: count }], total: 1 } },
+    [`GET ${LOCAL}/api/v1/assets/map-points*`]: {
+      body: { points: items.map((_, n) => ({ asset_id: id(n), gps_latitude: 35, gps_longitude: 135.7, original_filename: `IMG_${n}.jpg` })), total: count },
+    },
+    "GET https://tile.openstreetmap.org/*": svg,
+  };
+};
+
+test("a Server that ended and is started again leaves the user where they were, though the map was open before", async () => {
+  let ended: string | null = null;
+  const app = await openDesktop(async () => 6680, { ...signedIn(LOCAL), ...library(6) }, { ended: async () => ended });
+  if (!app) return;
+  await app.waitFor("label:Photo: IMG_0.jpg");
+  await app.press("label:Map");
+  await app.waitFor("id:places-map");
+  await app.waitFor("label:IMG_0.jpg");
+  await app.press("label:Assets");
+  await app.waitFor("label:Photo: IMG_0.jpg");
+  ended = "lumilio-server ended: signal: 9 (SIGKILL)";
+  await app.waitFor("text:The Server on this computer stopped");
+  ended = null;
+  await app.press("label:Retry");
+  await app.waitUntil(() => app.count("text:The Server on this computer stopped") === 0);
+  await app.waitFor("label:Photo: IMG_0.jpg");
+  expect(app.texts().join(" ")).not.toContain("Error");
+});
+
+test("the library opens unfiltered again from another section after a type was chosen", async () => {
+  const app = await openDesktop(async () => 6680, { ...signedIn(LOCAL), ...library(50) });
+  if (!app) return;
+  await app.waitFor("label:Photo: IMG_5.jpg");
+  await app.press("text:Videos");
+  await app.waitFor("label:Photo: IMG_5.jpg", { state: "gone" });
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  await app.press("label:Albums");
+  await app.waitFor("label:New album");
+  await app.press("label:Assets");
+  await app.waitFor("label:Photo: IMG_5.jpg");
+});
+
+test("a map that was empty shows the photographs that came since when it is opened again", async () => {
+  let located = false;
+  const full = library(2);
+  const none = { body: { clusters: [], points: [], total: 0 } };
+  const late = (route: string) => ({ [route]: () => (located ? (full[route] as object) : none) });
+  const app = await openDesktop(async () => 6680, {
+    ...signedIn(LOCAL),
+    ...full,
+    ...late(`GET ${LOCAL}/api/v1/locations/clusters*`),
+    ...late(`GET ${LOCAL}/api/v1/assets/map-points*`),
+  });
+  if (!app) return;
+  await app.waitFor("label:Photo: IMG_0.jpg");
+  await app.press("label:Map");
+  await app.waitFor("text:No assets have a location yet.");
+  await app.press("label:Assets");
+  await app.waitFor("label:Photo: IMG_0.jpg");
+  located = true;
+  await app.press("label:Map");
+  await app.waitFor("label:IMG_1.jpg");
+  expect(app.count("text:No assets have a location yet.")).toBe(0);
+});
+
+test("a map left open shows the photographs added since, where it was left", async () => {
+  let count = 2;
+  const route = `GET ${LOCAL}/api/v1/assets/map-points*`;
+  const boxes: string[] = [];
+  const app = await openDesktop(async () => 6680, {
+    ...signedIn(LOCAL),
+    ...library(3),
+    [route]: ({ url }) => {
+      boxes.push(new URL(url).searchParams.get("west")!);
+      return library(count)[route] as object;
+    },
+  });
+  if (!app) return;
+  await app.press("label:Map");
+  await app.waitFor("label:IMG_0.jpg");
+  // It has settled on its first photographs.
+  await app.wait(1000);
+  const before = boxes.at(-1);
+  await app.press("label:Albums");
+  await app.waitFor("label:New album");
+  count = 3;
+  await app.press("label:Map");
+  await app.waitFor("label:IMG_2.jpg");
+  expect(boxes.at(-1)).toBe(before);
 });

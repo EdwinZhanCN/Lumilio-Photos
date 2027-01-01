@@ -522,11 +522,13 @@ export function TileMap(props: TileMapProps) {
     setTimeout(() => void pruneTiles(), RETRY_MS);
   }
   async function resized(next: Size) {
+    // A map that is hidden has no size. It keeps its last one, so that it looks
+    // where it did when it shows again.
+    if (next.width <= 0 || next.height <= 0) return;
     const last = size();
     if (next.width === last.width && next.height === last.height) return;
     const f = frame();
     size.set(next);
-    if (next.width <= 0 || next.height <= 0) return;
     if (!f) return untracked(start);
     // The middle stays; a map being moved settles by itself.
     frame.set({ ...f, x: f.x + Math.round((last.width - next.width) / 2), y: f.y + Math.round((last.height - next.height) / 2) });
