@@ -150,7 +150,11 @@ const LINES: u32 = 200;
 
 async fn run<T: Send + 'static>(language: String, work: impl FnOnce(&Installation) -> Result<T, Error> + Send + 'static) -> Result<T, String> {
     let lumi = installation(language)?;
-    blocking(move || work(&lumi)).await.map_err(text)?.map_err(text)
+    blocking(move || work(&lumi)).await.map_err(text)?.map_err(|error| match error {
+        // The app says this one itself.
+        Error::NoRuntime => "visual_c_missing".into(),
+        error => text(error),
+    })
 }
 
 /// The user's installation. An app packaged under another id

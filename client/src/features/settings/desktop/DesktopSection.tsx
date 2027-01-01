@@ -3,7 +3,7 @@
 // a Lumi node it does not find, its logs), Lumi on this computer, and opening
 // the app at login. Each change of that Server restarts it. Loaded in the
 // desktop app only.
-import { Notifications, platform, signal, Text, View } from "nsh";
+import { Notifications, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Application } from "nsh/desktop";
 import { Alert, Button, Field } from "lumilio-ui";
@@ -41,10 +41,7 @@ export function DesktopSection() {
       <If when={local() && user()?.role === "admin"}>
         <LocalServerSections />
       </If>
-      {/* Its installer for Windows is not run yet. */}
-      <If when={platform.os !== "windows"}>
-        <LumiSection />
-      </If>
+      <LumiSection />
       <LoginSection />
     </LedgerPage>
   );

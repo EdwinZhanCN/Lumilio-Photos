@@ -93,7 +93,10 @@ jobs:
 
             # Nothing the app loads or runs may come from here.
             - name: Take Homebrew away
-              run: sudo mv /opt/homebrew /opt/homebrew.away
+              run: |
+                  # rustup's cargo is Homebrew's; the toolchain is not.
+                  echo "$(rustc --print sysroot)/bin" >> "$GITHUB_PATH"
+                  sudo mv /opt/homebrew /opt/homebrew.away
 
             - name: Start the app again from nothing
               run: task desktop:sandbox:reset

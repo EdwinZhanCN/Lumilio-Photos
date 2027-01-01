@@ -376,7 +376,7 @@ tasks:
       - node client/scripts/desktop-install.mjs "{{.SETUP}}" demo {{.DESKTOP_MEDIA}}
 
   desktop:lumi:check:
-    desc: Install the newest Lumi apart from the user's own and have it run Person Recognition, as the app's settings do (macOS or Windows)
+    desc: Install the newest Lumi apart from the user's own and have it run Person Recognition, as the app's settings do (macOS or Windows, where no other lumid may run)
     platforms: [darwin, windows]
     vars:
       DRIVE: cargo run --quiet --manifest-path client/crates/lumi/Cargo.toml --example drive --

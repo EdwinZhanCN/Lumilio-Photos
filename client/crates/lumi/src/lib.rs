@@ -34,6 +34,8 @@ pub enum Error {
     Io { what: String, error: io::Error },
     /// An answer this version does not read.
     Unread(String),
+    /// Windows lacks Microsoft's Visual C++ runtime, which Lumi needs to run.
+    NoRuntime,
 }
 
 impl std::error::Error for Error {}
@@ -43,6 +45,7 @@ impl fmt::Display for Error {
         match self {
             Self::Said(text) => f.write_str(text),
             Self::Io { what, error } => write!(f, "{what}: {error}"),
+            Self::NoRuntime => write!(f, "Lumi needs the Microsoft Visual C++ Redistributable"),
             Self::Unread(text) => write!(f, "lumi: an answer this app does not read: {text}"),
         }
     }
@@ -239,7 +242,7 @@ impl Lumi {
         });
         match plan {
             Some(plan) => serde_json::from_value(plan).map_err(|error| Error::Unread(error.to_string())),
-            None => Err(Error::Said(words(&output))),
+            None => Err(failure(&output)),
         }
     }
 
@@ -254,7 +257,7 @@ impl Lumi {
     /// The output of a `lumi` command that succeeded.
     fn lumi(&self, arguments: &[&str]) -> Result<String, Error> {
         let output = self.run(arguments)?;
-        if output.status.success() { Ok(output.stdout) } else { Err(Error::Said(words(&output))) }
+        if output.status.success() { Ok(output.stdout) } else { Err(failure(&output)) }
     }
 
     /// The arguments of `lumi apply`.
@@ -290,18 +293,19 @@ fn installer(releases: &str, scratch: &Path) -> Result<Command, Error> {
     Ok(installer)
 }
 
-/// The installer for PowerShell, run as Lumi's own instructions do. It is
-/// fetched whole before any of it runs, and no file, which Windows may refuse
-/// to run as a script.
+/// The installer for PowerShell, run as Lumi's own instructions do: it is
+/// fetched whole before any of it runs.
 #[cfg(windows)]
 fn installer(releases: &str, _: &Path) -> Result<Command, Error> {
     // Only the message of an error, and that in UTF-8.
     const RUN: &str = "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; \
-        try { Invoke-RestMethod -UseBasicParsing $env:LUMILIO_LUMI_INSTALLER | Invoke-Expression } \
+        try { Invoke-RestMethod -UseBasicParsing -TimeoutSec 60 $env:LUMILIO_LUMI_INSTALLER | Invoke-Expression } \
         catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
     let system = env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
     let mut installer = Command::new(system.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
-    installer.args(["-NoProfile", "-NonInteractive", "-Command", RUN]).env("LUMILIO_LUMI_INSTALLER", format!("{releases}/install.ps1"));
+    // By default Windows runs no script, those of its own modules that the
+    // installer uses among them.
+    installer.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", RUN]).env("LUMILIO_LUMI_INSTALLER", format!("{releases}/install.ps1"));
     // The modules of a newer PowerShell that started the app do not load here.
     installer.env_remove("PSModulePath");
     Ok(installer)
@@ -341,17 +345,17 @@ fn output(command: &mut Command, what: &str) -> Result<Output, Error> {
 
 fn said(command: &mut Command, what: &str) -> Result<Output, Error> {
     let output = output(command, what)?;
-    if output.status.success() { Ok(output) } else { Err(Error::Said(words(&output))) }
+    if output.status.success() { Ok(output) } else { Err(failure(&output)) }
 }
 
-/// The last thing a command that failed said.
-fn words(output: &Output) -> String {
+/// Why a command failed: the last thing it said.
+fn failure(output: &Output) -> Error {
     if output.status.code().map(|code| code as u32) == Some(DLL_NOT_FOUND) {
-        return "Lumi needs the Microsoft Visual C++ Redistributable: https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist".into();
+        return Error::NoRuntime;
     }
     let text = output.stderr.trim();
     let text = text.strip_prefix("lumi: ").unwrap_or(text);
-    if text.is_empty() { output.status.to_string() } else { text.to_owned() }
+    Error::Said(if text.is_empty() { output.status.to_string() } else { text.to_owned() })
 }
 
 #[cfg(test)]

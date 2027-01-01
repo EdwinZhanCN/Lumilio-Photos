@@ -102,7 +102,7 @@ async function openSettings(options: Options = {}) {
   const opened = await openApp(options);
   if (!opened) return null;
   await opened.app.waitFor("text:No assets yet");
-  await opened.app.keyboard.press("mod+,");
+  await opened.app.press("label:Settings");
   await opened.app.press("label:Desktop app");
   await opened.app.waitFor("text:Open at login");
   return opened;
@@ -454,6 +454,23 @@ test("Lumi is started, stopped and updated, and says why it could not", async ()
   await app.waitFor("text:no connection to lumi.lumilio.org");
   await app.press("label:Show");
   await app.waitFor("text:INFO lumid listening");
+});
+
+test("on a Windows without the Visual C++ runtime, Lumi's setup says what to install", async () => {
+  const opened = await openSettings({
+    platform: "windows",
+    lumi: {
+      "Lumi.state": async () => ({ ...ABSENT, installed: true }),
+      "Lumi.plan": async () => {
+        throw new Error("visual_c_missing");
+      },
+    },
+  });
+  if (!opened) return;
+  const { app } = opened;
+  await app.press("label:Choose…");
+  await app.press("label:Continue");
+  await app.waitFor("text:/Microsoft Visual C\\+\\+ Redistributable/");
 });
 
 test("a first start that fails is tried again, not only saved", async () => {
