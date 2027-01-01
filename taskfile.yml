@@ -379,12 +379,15 @@ tasks:
     desc: Install the newest Lumi apart from the user's own and have it run Person Recognition, as the app's settings do (macOS or Windows, where no other lumid may run)
     platforms: [darwin, windows]
     vars:
-      DRIVE: cargo run --quiet --manifest-path client/crates/lumi/Cargo.toml --example drive --
       DIR: '{{.ROOT_DIR}}/.local/lumi-check'
+      DRIVE: '{{.DIR}}/target/debug/examples/drive{{exeExt}}'
     cmds:
-      # Two processes: lumid outlives the one that has it started.
-      - '{{.DRIVE}} start "{{.DIR}}"'
-      - '{{.DRIVE}} stop "{{.DIR}}"'
+      - cargo build --quiet --manifest-path client/crates/lumi/Cargo.toml --target-dir "{{.DIR}}/target" --example drive
+      # Two processes: lumid outlives the one that has it started. Not through
+      # `cargo run`: on Windows lumid would inherit cargo's streams, and Task
+      # waits until nobody has them.
+      - '"{{.DRIVE}}" start "{{.DIR}}"'
+      - '"{{.DRIVE}}" stop "{{.DIR}}"'
 
   # Release smoke: install an image the way the release bundle does, into
   # .local/release-smoke, and keep what it made. SUDO=sudo on runners where
