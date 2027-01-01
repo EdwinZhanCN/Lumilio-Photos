@@ -19,6 +19,7 @@ flowchart LR
   StoragePage --> AddRepositoryWizard
   StoragePage --> RecoveryDialog
   StoragePage --> CandidatesDialog
+  StoragePage --> NativeTaskDialog
   StoragePage --> ScanHistoryDialog
   StoragePage --> DetailsDialog
   StoragePage --> summarizeStorage
@@ -34,3 +35,9 @@ flowchart LR
 [removeRepositoryMissing](./storage/api.ts) and [emptyRepositoryTrash](./storage/api.ts); the scans
 [listScans](./storage/api.ts); the page's maintenance [rebuildEvents](./storage/api.ts) and
 [rebuildPeople](./storage/api.ts); and a location's [removeStorageLocation](./storage/api.ts).
+
+A folder outside the Default Storage Location is chosen on the computer that
+runs the Server, by its desktop app: [canChooseFolders](./storage/native.ts) says whether it
+can be asked, [requestFolder](./storage/native.ts) asks, and the answer is read with
+[readTask](./storage/native.ts). What the Server finds wrong with the folder is answered
+with [resolveTask](./storage/native.ts).

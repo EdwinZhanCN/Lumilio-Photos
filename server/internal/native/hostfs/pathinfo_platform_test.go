@@ -1,10 +1,11 @@
-//go:build linux || darwin
+//go:build linux || darwin || windows
 
 package hostfs
 
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -65,9 +66,16 @@ func TestFileIdentity(t *testing.T) {
 	}
 	defer f.Close()
 	st, _ := f.Stat()
+	wantKind := "unix-dev-inode-v1"
+	if runtime.GOOS == "windows" {
+		wantKind = "windows-volume-file-index-v1"
+	}
 	kind, value, change := FileIdentity(f, st)
-	if kind == nil || value == nil || change == nil || *kind != "unix-dev-inode-v1" || *value == "" || *change <= 0 {
+	if kind == nil || value == nil || change == nil || *kind != wantKind || *value == "" || *change <= 0 {
 		t.Fatalf("identity = %v %v %v", kind, value, change)
+	}
+	if runtime.GOOS == "windows" {
+		return // it asks the open file, not the FileInfo
 	}
 	if k, v, c := FileIdentity(f, fakeInfo{}); k != nil || v != nil || c != nil {
 		t.Fatal("identity of a non-stat FileInfo")

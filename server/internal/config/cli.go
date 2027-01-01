@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 // RunCLI runs one `config` subcommand: init, validate or healthcheck. args
@@ -119,7 +121,7 @@ func writeAtomic(path string, data []byte) error {
 	}
 	tmpPath := tmp.Name()
 	defer func() { _ = os.Remove(tmpPath) }()
-	if err := tmp.Chmod(0o600); err != nil {
+	if err := hostfs.ApplyFileMode(tmpPath, 0o600); err != nil {
 		_ = tmp.Close()
 		return err
 	}

@@ -19,6 +19,7 @@
  *   StoragePage --> AddRepositoryWizard
  *   StoragePage --> RecoveryDialog
  *   StoragePage --> CandidatesDialog
+ *   StoragePage --> NativeTaskDialog
  *   StoragePage --> ScanHistoryDialog
  *   StoragePage --> DetailsDialog
  *   StoragePage --> summarizeStorage
@@ -35,10 +36,18 @@
  * {@link listScans}; the page's maintenance {@link rebuildEvents} and
  * {@link rebuildPeople}; and a location's {@link removeStorageLocation}.
  *
+ * A folder outside the Default Storage Location is chosen on the computer that
+ * runs the Server, by its desktop app: {@link canChooseFolders} says whether it
+ * can be asked, {@link requestFolder} asks, and the answer is read with
+ * {@link readTask}. What the Server finds wrong with the folder is answered
+ * with {@link resolveTask}.
+ *
  * @module
  */
 import type { AddRepositoryWizard } from "./storage/AddRepositoryWizard";
 import type { CandidatesDialog } from "./storage/CandidatesDialog";
+import type { NativeTaskDialog } from "./storage/NativeTaskDialog";
+import type { canChooseFolders, readTask, requestFolder, resolveTask } from "./storage/native";
 import type { RecoveryDialog } from "./storage/RecoveryDialog";
 import type { StoragePage } from "./storage/StoragePage";
 import type {

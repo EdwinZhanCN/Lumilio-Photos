@@ -174,8 +174,10 @@ func TestBodyDeadlineThroughARealServer(t *testing.T) {
 
 	onTime := serveReal(t, h, clock.System())
 	t.Run("c: huma's whole-body deadline is meterWriter's bound", func(t *testing.T) {
+		// The bound passes only after the server has set it, so the client's
+		// half stays open: a half-close could be met first.
 		rc := dialRaw(t, onTime)
-		rc.stall(login.Method, login.Path, declared, "Content-Type", "application/json")
+		rc.head(login.Method, login.Path, declared, "Content-Type", "application/json")
 		res, body := rc.answer()
 		typ, status := problemType(t, body)
 		if res.StatusCode != http.StatusRequestTimeout || typ != "about:blank" || status != 408 || jsonCalls.Load() != 0 {

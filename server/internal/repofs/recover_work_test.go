@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -108,7 +109,7 @@ func TestRecoverWorkKeepsPendingAndManifestSessions(t *testing.T) {
 	if _, ok := snap[".lumilio/work/uploads/"+dead.String()]; ok {
 		t.Error("the emptied session directory stayed")
 	}
-	if snap[".lumilio/quarantine/recovery/"+rid].Mode.Perm() != 0o700 {
+	if snap[".lumilio/quarantine/recovery/"+rid].Mode.Perm() != set(0o700) {
 		t.Errorf("recovery directory mode %v", snap[".lumilio/quarantine/recovery/"+rid].Mode)
 	}
 
@@ -263,9 +264,11 @@ func TestRecoverWorkRefusesAnUnlistableEntryBeforeAnyWrite(t *testing.T) {
 				t.Fatal(err)
 			}
 		},
-		"not portable": func(t *testing.T, f *repofstest.Fixture) {
+	}
+	if runtime.GOOS != "windows" { // no file there can have such a name
+		cases["not portable"] = func(t *testing.T, f *repofstest.Fixture) {
 			f.Write(t, `.lumilio/work/tmp/back\slash`, "x", 0o600)
-		},
+		}
 	}
 	for name, plant := range cases {
 		t.Run(name, func(t *testing.T) {

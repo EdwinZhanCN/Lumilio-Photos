@@ -94,6 +94,16 @@ ffmpeg_threads = 3
 ffmpeg_software_preset = "veryfast"
 `
 
+// absolute is path as this system writes it: on Windows with the drive.
+func absolute(t *testing.T, path string) string {
+	t.Helper()
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return abs
+}
+
 func parseOK(t *testing.T, src string) Config {
 	t.Helper()
 	cfg, err := Parse("/etc/lumilio/server.toml", []byte(src))
@@ -141,13 +151,13 @@ func TestValidManifestLoads(t *testing.T) {
 	if cfg.SchemaVersion != 1 || cfg.Environment != "test" {
 		t.Fatalf("header: %+v", cfg)
 	}
-	if cfg.Database.Path != "/state/library.sqlite3" || cfg.Storage.Path != "/storage" {
+	if cfg.Database.Path != filepath.FromSlash("/state/library.sqlite3") || cfg.Storage.Path != filepath.FromSlash("/storage") {
 		t.Fatalf("paths: %+v %+v", cfg.Database, cfg.Storage)
 	}
 	if cfg.Auth.RateLimit.Window != 10*time.Second || cfg.Auth.RefreshTokenTTL != time.Hour {
 		t.Fatalf("durations: %+v", cfg.Auth)
 	}
-	if cfg.ManifestPath != "/etc/lumilio/server.toml" || len(cfg.ManifestSHA256) != 64 {
+	if cfg.ManifestPath != absolute(t, "/etc/lumilio/server.toml") || len(cfg.ManifestSHA256) != 64 {
 		t.Fatalf("identity: %q %q", cfg.ManifestPath, cfg.ManifestSHA256)
 	}
 }
@@ -292,10 +302,10 @@ func TestRelativePathsResolveFromManifestDirectory(t *testing.T) {
 	src := replaceOnce(t, validTOML, `dir = "/state/logs"`, `dir = "logs"`)
 	src = replaceOnce(t, src, `exiftool_path = "exiftool"`, `exiftool_path = "bin/exiftool"`)
 	cfg := parseOK(t, src)
-	if cfg.Logging.LogDir != "/etc/lumilio/logs" {
+	if cfg.Logging.LogDir != absolute(t, "/etc/lumilio/logs") {
 		t.Fatalf("LogDir = %q", cfg.Logging.LogDir)
 	}
-	if cfg.Tools.ExifToolPath != "/etc/lumilio/bin/exiftool" || cfg.Tools.FFmpegPath != "ffmpeg" {
+	if cfg.Tools.ExifToolPath != absolute(t, "/etc/lumilio/bin/exiftool") || cfg.Tools.FFmpegPath != "ffmpeg" {
 		t.Fatalf("tools = %+v", cfg.Tools)
 	}
 }

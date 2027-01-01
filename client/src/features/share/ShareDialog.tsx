@@ -5,13 +5,14 @@
 // is a line above the buttons.
 import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Button, Field, TextArea } from "lumilio-ui";
+import { Alert, Button, Field, TextArea } from "lumilio-ui";
 import { SegmentedControl, Switch } from "lumilio-ui/controls";
 import { Dialog } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
 import { copyText } from "../../platform/clipboard";
+import { connection } from "../connection";
 import { createShareLink, shareEvent, shareUrls, type CreateShareLinkRequest } from "./api";
 
 const EXPIRY_PRESETS = [7, 30, 90] as const;
@@ -117,6 +118,9 @@ export function ShareDialog(props: {
       }
     >
       <View class="gap-4">
+        <If when={connection()?.local}>
+          <Alert tone="warning">{t("share.create.thisComputerOnly")}</Alert>
+        </If>
         {token() ? (
           // Read-only by ignoring edits: nsh's Input has no read-only mode.
           <Field

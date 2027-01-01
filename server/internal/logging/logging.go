@@ -16,6 +16,7 @@ import (
 	"gopkg.in/natefinch/lumberjack.v2"
 
 	"lumilio.dev/server/internal/config"
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 const (
@@ -178,7 +179,7 @@ func prepareSecurityLog(path string) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Chmod(path, 0o600)
+	return hostfs.ApplyFileMode(path, 0o600)
 }
 
 // multiHandler fans a record out to every sink that enables its level.

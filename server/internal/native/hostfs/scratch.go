@@ -79,5 +79,8 @@ func (s Scratch) With(ext string, fn func(f File) error) (err error) {
 			err = errors.Join(err, rerr)
 		}
 	}()
+	if err := makePrivateWhereInherited(dir); err != nil {
+		return err
+	}
 	return fn(File{path: filepath.Join(dir, "out"+ext)})
 }

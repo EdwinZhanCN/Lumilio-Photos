@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/kernel/clock"
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 // ManifestFormatVersion is the snapshot manifest contract (legacy format 1).
@@ -103,7 +104,7 @@ func WritePair(clk clock.Clock, dir, prefix string, produce func(tmpPath string)
 	if err != nil {
 		return Pair{}, err
 	}
-	if err := os.Chmod(tmp, 0o600); err != nil {
+	if err := hostfs.ApplyFileMode(tmp, 0o600); err != nil {
 		return Pair{}, fmt.Errorf("secure snapshot: %w", err)
 	}
 	if err := SyncFile(tmp); err != nil {

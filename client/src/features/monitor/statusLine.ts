@@ -3,6 +3,7 @@
 // anyone else how their own files stand, which is all the Server tells them.
 // Anything unread is "unknown".
 import { signal } from "nsh";
+import { repeat } from "../../lib/repeat";
 import { api } from "../../lib/session";
 import { processingFacts, processingTone, type ProcessingSummary } from "./processing";
 
@@ -26,20 +27,16 @@ const own = async (): Promise<ProcessingState> => (await api.GET("/api/v1/proces
 
 export function pollProcessing(isAdmin: boolean): () => void {
   let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tick = async () => {
-    try {
-      const state = await (isAdmin ? everyone() : own());
+  const stop = repeat(
+    () => 5000,
+    async () => {
+      const state = await (isAdmin ? everyone() : own()).catch(() => UNKNOWN);
       if (!stopped) processingState.set(state);
-    } catch {
-      if (!stopped) processingState.set(UNKNOWN);
-    }
-    if (!stopped) timer = setTimeout(() => void tick(), 5000);
-  };
-  void tick();
+    },
+  );
   return () => {
     stopped = true;
-    if (timer !== undefined) clearTimeout(timer);
+    stop();
     processingState.set(UNKNOWN);
   };
 }

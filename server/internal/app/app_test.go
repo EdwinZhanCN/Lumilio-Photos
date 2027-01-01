@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -152,7 +153,7 @@ func TestLoopNamesAreStepEightsList(t *testing.T) {
 		"deriver", "dispatcher", "storage-reconciler", "capacity-monitor", "scan-periodic", "scan-watcher",
 		"trash-maintenance", "upload-staging-sweep", "upload-manifest-writer", "lumen-discovery",
 		"backup-periodic", "agent-janitor", "artifact-cleaner", "initial-scan-retry", "classifier-prototypes",
-		"vector-index",
+		"vector-index", "server-announcer",
 	}
 	if !slices.Equal(LoopNames, want) {
 		t.Errorf("LoopNames = %v, want %v (DESIGN 8.2 step 8)", LoopNames, want)
@@ -246,9 +247,15 @@ func TestAnIncompleteQuiesceRetainsOwnership(t *testing.T) {
 		g.Quiescer("trash-ops", func(wait.Deadline) error { return errors.New("a file step is hung") })
 		return nil
 	}})
-	s := startServer(t, t.TempDir())
+	// Not t.TempDir: what the server keeps open cannot be removed on Windows.
+	dir, err := os.MkdirTemp("", "lumilio-retained-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	s := startServer(t, dir)
 	s.awaitReady()
-	err := s.stop()
+	err = s.stop()
 	if !errors.Is(err, ErrOwnershipRetained) {
 		t.Fatalf("Run = %v, want ErrOwnershipRetained: nothing may be released after an incomplete quiesce (DESIGN 8.3)", err)
 	}

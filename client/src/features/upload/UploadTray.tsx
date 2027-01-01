@@ -19,8 +19,8 @@ import { DefinitionList } from "../../components/ledger";
 import { tn } from "../../lib/i18n";
 import { effectiveLanguage } from "../../lib/preferences";
 import type { PickedFile } from "../../platform/files";
-import { blockedSentence, durationText, timeLeftText } from "./copy";
-import { describeDuration, formatTransferSize } from "./model/format";
+import { blockedSentence, finishedText, timeLeftText } from "./copy";
+import { formatTransferSize } from "./model/format";
 import { buildGraph } from "./model/graph";
 import { percentComplete } from "./model/job-summary";
 import { isActivePhase, type UploadJob } from "./model/jobs";
@@ -121,11 +121,8 @@ function JobCard(props: { job: () => UploadJob<PickedFile>; navigate?: (path: st
     switch (phase()) {
       case "blocked":
         return tn("upload.tray.notStarted", live().files.length);
-      case "finished": {
-        const took = durationText(describeDuration(live().elapsedMs));
-        if (live().stopped) return tn("upload.tray.stopped", summary().sentFiles, { duration: took });
-        return summary().sentFiles > 0 ? tn("upload.tray.finished", summary().sentFiles, { duration: took }) : t("upload.tray.nothingSent");
-      }
+      case "finished":
+        return finishedText(live());
       case "paused":
         return t("upload.tray.paused");
       case "stopping":

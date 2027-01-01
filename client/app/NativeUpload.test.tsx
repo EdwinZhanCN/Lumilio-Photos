@@ -49,7 +49,7 @@ async function openDesktop(files: Record<string, (...args: any[]) => unknown>, n
       height: 1000,
       storage: { "pref:uploadRepositoryId": JSON.stringify("repo-f") },
       modules: {
-        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true },
+        "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true, "Folders.waiting": async () => null },
         "lumilio-auth": auth.module,
         "lumilio-files": {
           "Files.hash": async (path: string) => ({ hash: `hash of ${path}`, size: 2048, modified: 1000 }),

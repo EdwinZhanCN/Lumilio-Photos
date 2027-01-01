@@ -57,6 +57,13 @@ let active: Run | null = null;
 let nextId = 0;
 const retrying = new Set<string>();
 
+const finishedListeners = new Set<(job: UploadJob<PickedFile>) => void>();
+/** Hears each job that ends, stopped ones included; returns the unsubscribe. */
+export function onJobFinished(listener: (job: UploadJob<PickedFile>) => void): () => void {
+  finishedListeners.add(listener);
+  return () => finishedListeners.delete(listener);
+}
+
 const dispatch = (action: JobsAction<PickedFile>) => jobs.set(jobsReducer(jobs(), action));
 const find = (id: string) => jobs().find((job) => job.id === id);
 
@@ -169,6 +176,8 @@ function finish(run: Run): void {
   void releaseFiles(run.files.filter((file) => !kept.has(file)));
   active = null;
   pump();
+  const job = find(run.id);
+  if (job) finishedListeners.forEach((listener) => listener(job));
 }
 
 /** Holds the requests not yet sent; the ones in flight finish. */
