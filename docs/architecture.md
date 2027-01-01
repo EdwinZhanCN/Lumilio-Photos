@@ -67,7 +67,7 @@ internal/statefs     files of the state directory other than catalog and logs
 internal/repofs      the Repository on-disk format; repofs/access: ownership,
                      lifecycle leases, access barriers
 internal/journal     journaled operations as step lists, and their recovery
-internal/native      proc (subprocesses), vips, raw (cgo), exiftool, ffmpeg, hostfs
+internal/native      proc (subprocesses), vips, raw (cgo), exiftool, ffmpeg, hostfs, mdns
 internal/work        background work: the delivery ledger, deriver, dispatcher, governor
 internal/httpapi     the HTTP edge: huma over gin bound to the contract, gates,
                      Problems, streams; httpapi/dto: schemas several units share
@@ -182,6 +182,10 @@ never around another acquisition.
   contract, absent without a token. The folder picked for a storage task crosses
   HTTP only there. With `--mdns=external` the process also does the server's
   mDNS and reports the Lumi nodes there (`lumen/ops/external.go`).
+- **Discovery.** On Linux a server that other computers reach announces
+  `_lumilio._tcp` with mDNS (`internal/native/mdns`), on physical interfaces
+  only, so never to containers or over a VPN. A client asks `GET /api/server`
+  before it believes what it found.
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in

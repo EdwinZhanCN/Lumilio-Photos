@@ -67,6 +67,10 @@ with `PUT /internal/v1/lumi/nodes`, the whole set each time (`{"nodes":[{"name",
 restarts itself after a restore begins with none. Whether the
 server looks for nodes at all is still the manifest's (`lumen.discovery_enabled`, `lumen.discovery_mdns_enabled`).
 
+On Linux, a server that listens beyond loopback announces itself on the local network as `_lumilio._tcp` (mDNS, IPv4), so
+an app finds it without an address. It does so on interfaces with hardware behind them, a bridge, bond or VLAN over one
+included, and never on a container's bridge or a VPN. In a container this needs the host's network, as `deploy/` sets it.
+
 A written manifest starts with a `#:schema` line naming the manifest's JSON Schema, so a TOML editor (Taplo, Even Better
 TOML) completes and checks its keys. The schema is `config.JSONSchema` (`internal/config/schema.go`, which also holds
 each key's description); `task server:config:schema` writes it to `site/docs/public/schema/`, from which the site
@@ -100,7 +104,7 @@ those headers are ignored, and the server logs a warning, once per peer, that na
 | `internal/<domain>` | one package per domain (asset, upload, scan, storage, trash, album, people, event, search, music, share, agent, ...), each with its `store` (SQLite), `ops` (behaviour) and `http` (handlers) |
 | `internal/repofs`, `internal/statefs` | the only code that touches Repositories and the state directory |
 | `internal/work` | in-process background work: derivation, scheduling, retries |
-| `internal/native` | wrappers for libvips, libraw, exiftool, ffmpeg and the host filesystem |
+| `internal/native` | wrappers for libvips, libraw, exiftool, ffmpeg and the host filesystem; the mDNS announcer |
 | `internal/kernel` | shared building blocks: clock, deadlines, state tables, ids |
 | `tools/sqlcgen` | the sqlc plugin that generates each store's `queries.sql.go` |
 
