@@ -6,6 +6,128 @@
   "entry": "app/App.tsx",
   "theme": "theme.json",
   "singleInstance": true,
+  "fileTypes": [
+    {
+      "name": "Photo",
+      "extensions": [
+        "jpg",
+        "jpeg",
+        "png",
+        "webp",
+        "gif",
+        "bmp",
+        "tiff",
+        "tif",
+        "heic",
+        "heif",
+        "avif",
+        "jxl"
+      ],
+      "mimeTypes": [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+        "image/bmp",
+        "image/tiff",
+        "image/heic",
+        "image/heif",
+        "image/avif",
+        "image/jxl"
+      ]
+    },
+    {
+      "name": "Raw photo",
+      "extensions": [
+        "cr2",
+        "cr3",
+        "nef",
+        "arw",
+        "dng",
+        "orf",
+        "rw2",
+        "pef",
+        "raf",
+        "mrw",
+        "srw",
+        "rwl",
+        "x3f"
+      ],
+      "mimeTypes": [
+        "image/x-canon-cr2",
+        "image/x-canon-cr3",
+        "image/x-nikon-nef",
+        "image/x-sony-arw",
+        "image/x-adobe-dng",
+        "image/x-olympus-orf",
+        "image/x-panasonic-rw2",
+        "image/x-pentax-pef",
+        "image/x-fuji-raf",
+        "image/x-minolta-mrw",
+        "image/x-samsung-srw",
+        "image/x-leica-rwl",
+        "image/x-sigma-x3f"
+      ]
+    },
+    {
+      "name": "Video",
+      "extensions": [
+        "mp4",
+        "mov",
+        "avi",
+        "mkv",
+        "webm",
+        "flv",
+        "wmv",
+        "m4v",
+        "3gp",
+        "mpg",
+        "mpeg",
+        "m2ts",
+        "mts",
+        "ogv"
+      ],
+      "mimeTypes": [
+        "video/mp4",
+        "video/quicktime",
+        "video/x-msvideo",
+        "video/x-matroska",
+        "video/webm",
+        "video/x-flv",
+        "video/x-ms-wmv",
+        "video/3gpp",
+        "video/mpeg",
+        "video/mp2t",
+        "video/ogg"
+      ]
+    },
+    {
+      "name": "Audio",
+      "extensions": [
+        "mp3",
+        "aac",
+        "m4a",
+        "flac",
+        "wav",
+        "ogg",
+        "aiff",
+        "wma",
+        "opus",
+        "oga"
+      ],
+      "mimeTypes": [
+        "audio/mpeg",
+        "audio/aac",
+        "audio/mp4",
+        "audio/flac",
+        "audio/wav",
+        "audio/ogg",
+        "audio/x-aiff",
+        "audio/x-ms-wma",
+        "audio/opus"
+      ]
+    }
+  ],
   "application": {
     "quitMode": "explicit"
   },

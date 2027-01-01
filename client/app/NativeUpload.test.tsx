@@ -205,3 +205,29 @@ test("a failed file is sent again with Retry", async () => {
   await app.waitFor("text:/^1 file uploaded in /");
   expect(tries).toBe(2);
 });
+
+test("files the system opens the app with wait in the dialog", async () => {
+  const asked: string[][] = [];
+  let app: App;
+  try {
+    app = await open("./OpenedFiles.fixture.tsx", {
+      platform: "macos",
+      modules: {
+        "lumilio-files": {
+          "Files.open": async (paths: string[]) => {
+            asked.push(paths);
+            return paths.map((path) => file(path));
+          },
+        },
+      },
+      network: { "GET *": { status: 503, body: {} } },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return;
+    throw error;
+  }
+  await app.press("label:Open");
+  await app.waitFor("text:1 file, 2 KB, is ready to upload.");
+  await app.waitFor("text:1 file was left out because its format is not supported.");
+  expect(asked).toEqual([["/photos/beach.jpg", "/photos/notes.txt"]]);
+});

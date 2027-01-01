@@ -38,6 +38,17 @@ export function stageDropsInDialog(stage: (files: PickedFile[]) => void): () => 
   };
 }
 
+/**
+ * Opens the Upload dialog with `files`. They come from outside the app (its
+ * icon, Open With), where nothing says which Repository they go to.
+ */
+export async function offerUpload(files: Promise<PickedFile[]>): Promise<void> {
+  const found = await readable(files);
+  if (found.length === 0) return;
+  dialogStage?.(found);
+  dialogOpen.set(true);
+}
+
 /** Every upload job of the session, in the order they were started; the tray shows each. */
 export const jobs = signal<UploadJob<PickedFile>[]>([]);
 noteTransfers(() => overallProgress(jobs()) !== null);

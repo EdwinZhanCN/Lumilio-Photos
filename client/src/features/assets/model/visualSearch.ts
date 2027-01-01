@@ -11,6 +11,8 @@ const SEARCH_BY_IMAGE_EXTENSIONS = [
   ".tif",
   ".heic",
   ".heif",
+  ".avif",
+  ".jxl",
   ".cr2",
   ".cr3",
   ".nef",
