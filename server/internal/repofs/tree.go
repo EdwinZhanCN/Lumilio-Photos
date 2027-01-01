@@ -208,17 +208,7 @@ func (t *tree) atomicWrite(name string, data []byte, perm fs.FileMode, ids id.So
 		_ = t.root.Remove(tmp)
 		return err
 	}
-	t.share(name, perm)
 	return t.syncDir(path.Dir(name))
-}
-
-// share gives a file made at perm under `work/`, and now at name, the access of
-// its new directory, unless perm is private. Where that fails it stays as
-// closed as `work/` is, which is no reason to undo a write that is done.
-func (t *tree) share(name string, perm fs.FileMode) {
-	if perm&0o077 != 0 {
-		_ = hostfs.InheritAccess(t.abs(name))
-	}
 }
 
 // publishImmutable writes data at name and never replaces: a file already
@@ -247,7 +237,6 @@ func (t *tree) publishStream(name string, data source, perm fs.FileMode, ids id.
 	lerr := t.linkOnce(tmp, name)
 	switch {
 	case lerr == nil:
-		t.share(name, perm)
 		// As the old write: fsync after the link, remove the temp, fsync again.
 		if err := t.syncDir(path.Dir(name)); err != nil {
 			return true, err
@@ -264,7 +253,6 @@ func (t *tree) publishStream(name string, data source, perm fs.FileMode, ids id.
 			if err := t.root.Rename(tmp, name); err != nil {
 				return false, fmt.Errorf("publish immutable file by rename: %w (link: %w)", err, lerr)
 			}
-			t.share(name, perm)
 		case serr != nil:
 			return false, serr
 		default:
@@ -370,12 +358,10 @@ func (t *tree) moveNoReplace(from, to string, o moveOpts) (FileIdentity, error) 
 		}
 	}
 	if renameFirst && t.link == nil && t.rename == nil {
-		if o.copyFallback { // the server wrote it: durable before the name is
-			if err := t.syncFile(from); err != nil {
-				return FileIdentity{}, err
-			}
+		id, err := t.renameSynced(from, to, o)
+		if hostfs.FileInUse(err) {
+			return FileIdentity{}, fmt.Errorf("%w: another program has %s open: %w", ErrBusy, from, err)
 		}
-		id, err := t.renameNoReplace(from, to, nil)
 		if !errors.Is(err, errors.ErrUnsupported) {
 			return id, err
 		}
@@ -413,6 +399,17 @@ func (t *tree) moveNoReplace(from, to string, o moveOpts) (FileIdentity, error) 
 		return FileIdentity{}, err
 	}
 	return t.identityOf(to, dst), nil
+}
+
+// renameSynced is renameNoReplace of a file whose bytes are durable before its
+// new name is: one the server wrote (o.copyFallback) is flushed first.
+func (t *tree) renameSynced(from, to string, o moveOpts) (FileIdentity, error) {
+	if o.copyFallback {
+		if err := t.syncFile(from); err != nil {
+			return FileIdentity{}, err
+		}
+	}
+	return t.renameNoReplace(from, to, nil)
 }
 
 // renameNoReplace is the move of a volume that refuses hard links (lerr is its

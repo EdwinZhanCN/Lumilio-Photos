@@ -24,9 +24,6 @@ func IsPrivate(path string) (bool, error) {
 
 func makePrivateWhereInherited(string) error { return nil }
 
-// InheritAccess does nothing: a file has the mode it was made with.
-func InheritAccess(string) error { return nil }
-
 // RequirePrivateDirectory fails unless only this user can reach the existing
 // directory path; it changes nothing.
 func RequirePrivateDirectory(path string) error {

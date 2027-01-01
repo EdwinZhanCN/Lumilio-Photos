@@ -271,7 +271,6 @@ func (u UploadFS) Commit(repo Repo, adm proof.Admission, staged, target Path) (F
 		to, _ := target.Local()
 		out, err = t.moveNoReplace(from, to, moveOpts{parents: publicDir, copyFallback: true})
 		if err == nil {
-			t.share(to, publicFile) // on Windows an original takes its folder's access
 			t.removeEmptyUpTo(path.Dir(from), path.Join(PrivateRoot, uploadsDir))
 		}
 		return err

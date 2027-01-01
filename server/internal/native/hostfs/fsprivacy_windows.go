@@ -27,7 +27,7 @@ func ApplyDirectoryMode(path string, mode os.FileMode) error {
 	if mode&0o077 != 0 {
 		return requirePresent(path)
 	}
-	if isVolumeRoot(path) {
+	if ownsAccess(path) && isVolumeRoot(path) {
 		return &os.PathError{Op: "set access of", Path: path, Err: errors.New("the root of a volume cannot be made private")}
 	}
 	return applyPrivateAccess(path, windows.SUB_CONTAINERS_AND_OBJECTS_INHERIT)
@@ -39,23 +39,6 @@ func ApplyFileMode(path string, mode os.FileMode) error {
 		return requirePresent(path)
 	}
 	return applyPrivateAccess(path, windows.NO_INHERITANCE)
-}
-
-// InheritAccess gives a file the access of the directory it is in. A file that
-// was linked or renamed into place has kept the access of where it was made.
-func InheritAccess(path string) error {
-	if !ownsAccess(path) {
-		return requirePresent(path)
-	}
-	empty, err := windows.SecurityDescriptorFromString("D:")
-	if err != nil {
-		return fmt.Errorf("build the access list: %w", err)
-	}
-	acl, _, err := empty.DACL()
-	if err != nil {
-		return fmt.Errorf("build the access list: %w", err)
-	}
-	return setAccess(path, acl, windows.UNPROTECTED_DACL_SECURITY_INFORMATION)
 }
 
 func isVolumeRoot(path string) bool {
@@ -104,14 +87,8 @@ func applyPrivateAccess(path string, inheritance uint32) error {
 	if err != nil {
 		return err
 	}
-	return setAccess(path, acl, windows.PROTECTED_DACL_SECURITY_INFORMATION)
-}
-
-// setAccess replaces the access list of path; protection says whether it also
-// takes what the parent hands down.
-func setAccess(path string, acl *windows.ACL, protection windows.SECURITY_INFORMATION) error {
 	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT,
-		windows.DACL_SECURITY_INFORMATION|protection, nil, nil, acl, nil); err != nil {
+		windows.DACL_SECURITY_INFORMATION|windows.PROTECTED_DACL_SECURITY_INFORMATION, nil, nil, acl, nil); err != nil {
 		return &os.PathError{Op: "set access of", Path: path, Err: err}
 	}
 	return nil

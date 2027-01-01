@@ -2,6 +2,6 @@ package hostfs
 
 import "os"
 
-// SyncDirectory does nothing: Windows has no flush of a directory. What makes
-// a move safe is that the file itself is flushed before its old name goes.
+// SyncDirectory does nothing: Windows flushes no directory. RenameNoReplace
+// writes its change through instead.
 func SyncDirectory(*os.File) error { return nil }

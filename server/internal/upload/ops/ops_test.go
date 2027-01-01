@@ -3,14 +3,13 @@ package ops_test
 import (
 	"errors"
 	"io"
-	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"lumilio.dev/server/internal/catalog/catalogtest"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
-	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 	"lumilio.dev/server/internal/receipt"
 	receiptstore "lumilio.dev/server/internal/receipt/store"
 	"lumilio.dev/server/internal/repofs"
@@ -47,10 +46,9 @@ func TestUploadOneStagesAndRecordsTheCommit(t *testing.T) {
 	}
 	snap := repofstest.Snapshot(t, r.fx.Dir)
 	got, ok := snap[commit.StagingPath]
-	if !ok || got.Content != "hello" {
+	if !ok || got.Content != "hello" || (runtime.GOOS != "windows" && got.Mode.Perm() != 0o600) {
 		t.Errorf("staged file %q = %+v (ok %v)", commit.StagingPath, got, ok)
 	}
-	hostfstest.CheckMode(t, filepath.Join(r.fx.Dir, filepath.FromSlash(commit.StagingPath)), 0o600)
 }
 
 func TestUploadOneRefusals(t *testing.T) {

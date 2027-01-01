@@ -25,7 +25,10 @@ type LifecycleFS struct{ c *core }
 
 // Init is the idempotent init of 4.2: each directory is created and chmod'd to
 // its class mode every time it runs; the files are created exclusively and
-// never truncated.
+// never truncated. On Windows a Repository has the access of the folder it is
+// in throughout: a list of its own on `work/` would go with every file made
+// there to where it is published, and name an account that another computer the
+// disk is moved to does not know.
 func (l LifecycleFS) Init(dir string) error {
 	return l.c.fenced(func() error { return initTree(dir) })
 }
@@ -41,7 +44,7 @@ func initTree(dir string) error {
 			if err := os.MkdirAll(target, e.Perm); err != nil {
 				return fmt.Errorf("create %s: %w", e.Path, err)
 			}
-			if err := hostfs.ApplyDirectoryMode(target, e.Perm); err != nil {
+			if err := os.Chmod(target, e.Perm); err != nil {
 				return fmt.Errorf("set permissions of %s: %w", e.Path, err)
 			}
 			continue

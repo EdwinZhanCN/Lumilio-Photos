@@ -80,21 +80,6 @@ func TestPrivateAccess(t *testing.T) {
 	if err := ApplyFileMode(filepath.Join(dir, "missing"), 0o644); err == nil {
 		t.Fatal("a mode on a missing path gave no error")
 	}
-	// Renamed out of it, the file keeps the list until it is given the other's.
-	moved := filepath.Join(t.TempDir(), "moved")
-	letEveryoneIn(t, filepath.Dir(moved))
-	if err := os.Rename(made, moved); err != nil {
-		t.Fatal(err)
-	}
-	if !private(t, moved) {
-		t.Fatal("a rename changed the access of the file")
-	}
-	if err := InheritAccess(moved); err != nil {
-		t.Fatal(err)
-	}
-	if private(t, moved) {
-		t.Fatal("the file did not take the access of its directory")
-	}
 	if !isVolumeRoot(filepath.VolumeName(dir)+`\`) || isVolumeRoot(dir) {
 		t.Fatal("the root of the volume is not told from a directory")
 	}

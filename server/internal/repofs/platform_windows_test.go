@@ -1,10 +1,10 @@
 package repofs_test
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -38,28 +38,13 @@ func ident(t *testing.T, path string) (uint64, uint64) {
 	return hostfs.FileNumber(f)
 }
 
-// The 0700 directories of Init get an access list of their own, which what is
-// created in them inherits; the 0755 ones keep what the parent gives (11).
-func TestInitMakesTheWorkDirectoriesPrivate(t *testing.T) {
-	f := repofstest.New(t, "", "")
-	for name, want := range map[string]bool{".lumilio/work": true, ".lumilio/work/tmp": true, ".lumilio/work/uploads": true, ".lumilio": false, "inbox": false} {
-		if got, err := hostfs.IsPrivate(filepath.Join(f.Dir, filepath.FromSlash(name))); err != nil || got != want {
-			t.Errorf("%s: private = %v, %v; want %v", name, got, err, want)
-		}
-	}
-}
-
-// What is written under `work/` and published is as open as the folder it ends
-// in: an original, a record of it and an artifact.
-func TestPublishedFilesTakeTheAccessOfTheirFolder(t *testing.T) {
+// Everything in a Repository has the access of the folder it is in: the
+// directories of Init, an original, a record of it and an artifact.
+func TestARepositoryHasTheAccessOfItsFolder(t *testing.T) {
 	f := repofstest.New(t, repofs.StrategyFlat, "")
 	staged, _ := repofs.UploadFilePath(id.Nth(20), "photo.jpg")
 	if err := f.Gen.Upload.Stage(f.Repo, adm(f), staged, []byte("abc")); err != nil {
 		t.Fatal(err)
-	}
-	stagedFile := filepath.Join(f.Dir, filepath.FromSlash(staged.String()))
-	if private, err := hostfs.IsPrivate(stagedFile); err != nil || !private {
-		t.Fatalf("staged file: private = %v, %v", private, err)
 	}
 	if _, err := f.Gen.Upload.Commit(f.Repo, adm(f), staged, media(t, "inbox/photo.jpg")); err != nil {
 		t.Fatal(err)
@@ -70,19 +55,18 @@ func TestPublishedFilesTakeTheAccessOfTheirFolder(t *testing.T) {
 	if _, err := f.Gen.Artifacts.Publish(f.Repo, repofs.ArtifactID{SourceFence: "f", Stage: "s", PipelineVersion: "v", Name: "n"}, []byte("x")); err != nil {
 		t.Fatal(err)
 	}
-	checked := 0
-	for name, node := range repofstest.Snapshot(t, f.Dir) {
-		published := strings.HasPrefix(name, "inbox/") || strings.HasPrefix(name, ".lumilio/user/") || strings.HasPrefix(name, ".lumilio/cache/artifacts/")
-		if node.Mode.IsDir() || !published {
-			continue
-		}
-		checked++
-		if private, err := hostfs.IsPrivate(filepath.Join(f.Dir, filepath.FromSlash(name))); err != nil || private {
-			t.Errorf("%s: private = %v, %v", name, private, err)
-		}
+	snap := repofstest.Snapshot(t, f.Dir)
+	if snap["inbox/photo.jpg"].Content != "abc" {
+		t.Fatal("the original was not committed")
 	}
-	if checked != 3 {
-		t.Errorf("%d files checked, want the original, the Studio record and the artifact", checked)
+	want, err := hostfs.IsPrivate(f.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range snap {
+		if private, err := hostfs.IsPrivate(filepath.Join(f.Dir, filepath.FromSlash(name))); err != nil || private != want {
+			t.Errorf("%s: private = %v, %v, the folder %v", name, private, err, want)
+		}
 	}
 }
 
@@ -108,8 +92,8 @@ func TestTrashingAnOpenAndAReadOnlyOriginal(t *testing.T) {
 	}
 	_, err = tr.MoveNoReplace(f.Repo, media(t, "inbox/a.jpg"), trashed)
 	_ = windows.CloseHandle(open)
-	if err == nil {
-		t.Fatal("moved a file another program keeps in place")
+	if !errors.Is(err, repofs.ErrBusy) {
+		t.Fatalf("a file another program keeps in place: %v", err)
 	}
 	snap := repofstest.Snapshot(t, f.Dir)
 	if _, second := snap[trashed.String()]; second || snap["inbox/a.jpg"].Content != "original" {
