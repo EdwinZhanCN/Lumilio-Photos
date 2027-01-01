@@ -21,6 +21,10 @@ pub const APART_ADDR: &str = "127.0.0.1:50061";
 const APART_CONTROL: &str = "127.0.0.1:50062";
 /// Names another place, for Lumi's installer too.
 const RELEASES_ENV: &str = "LUMI_DOWNLOAD_BASE";
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// How a program ends on a Windows without a library it was built with.
+const DLL_NOT_FOUND: u32 = 0xc000_0135;
 
 #[derive(Debug)]
 pub enum Error {
@@ -180,20 +184,13 @@ impl Lumi {
     /// is a directory of the app's own.
     pub fn install(&self, scratch: &Path) -> Result<(), Error> {
         let releases = env::var(RELEASES_ENV).unwrap_or_else(|_| RELEASES.into());
-        fs::create_dir_all(scratch).map_err(io_error(scratch.display()))?;
-        // A file, not a pipe into the shell: half a script is never run.
-        let script = scratch.join("lumi-install.sh");
-        let url = format!("{releases}/install.sh");
-        let fetched = said(Command::new("curl").args(["-fsSL", "--retry", "3", "--connect-timeout", "20", "--speed-limit", "1", "--speed-time", "60", "--output"]).arg(&script).arg(&url), "curl");
-        let done = fetched.and_then(|_| {
-            let mut installer = Command::new("/bin/sh");
-            installer.arg(&script).env("LUMI_INSTALL_DIR", self.home.join("bin"));
-            if !self.own {
-                installer.env("LUMI_NO_MODIFY_PATH", "1");
-            }
-            said(&mut installer, "lumi-install.sh")
-        });
-        let _ = fs::remove_file(&script);
+        let mut installer = installer(&releases, scratch)?;
+        installer.env("LUMI_INSTALL_DIR", self.home.join("bin"));
+        if !self.own {
+            installer.env("LUMI_NO_MODIFY_PATH", "1");
+        }
+        let done = said(&mut installer, "Lumi's installer");
+        let _ = fs::remove_file(scratch.join(SCRIPT));
         done.map(drop)
     }
 
@@ -272,6 +269,44 @@ impl Lumi {
     }
 }
 
+/// The installer's script in the app's scratch directory.
+const SCRIPT: &str = "lumi-install.sh";
+
+/// The installer for a shell, fetched first: into a file and not through a
+/// pipe into the shell, so half a script is never run.
+#[cfg(not(windows))]
+fn installer(releases: &str, scratch: &Path) -> Result<Command, Error> {
+    fs::create_dir_all(scratch).map_err(io_error(scratch.display()))?;
+    let script = scratch.join(SCRIPT);
+    let url = format!("{releases}/install.sh");
+    let mut curl = Command::new("curl");
+    curl.args(["-fsSL", "--retry", "3", "--connect-timeout", "20", "--speed-limit", "1", "--speed-time", "60", "--output"]).arg(&script).arg(&url);
+    if let Err(error) = said(&mut curl, "curl") {
+        let _ = fs::remove_file(&script);
+        return Err(error);
+    }
+    let mut installer = Command::new("/bin/sh");
+    installer.arg(&script);
+    Ok(installer)
+}
+
+/// The installer for PowerShell, run as Lumi's own instructions do. It is
+/// fetched whole before any of it runs, and no file, which Windows may refuse
+/// to run as a script.
+#[cfg(windows)]
+fn installer(releases: &str, _: &Path) -> Result<Command, Error> {
+    // Only the message of an error, and that in UTF-8.
+    const RUN: &str = "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; \
+        try { Invoke-RestMethod -UseBasicParsing $env:LUMILIO_LUMI_INSTALLER | Invoke-Expression } \
+        catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
+    let system = env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    let mut installer = Command::new(system.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
+    installer.args(["-NoProfile", "-NonInteractive", "-Command", RUN]).env("LUMILIO_LUMI_INSTALLER", format!("{releases}/install.ps1"));
+    // The modules of a newer PowerShell that started the app do not load here.
+    installer.env_remove("PSModulePath");
+    Ok(installer)
+}
+
 /// What a command that ended wrote.
 struct Output {
     status: ExitStatus,
@@ -281,8 +316,9 @@ struct Output {
 
 /// Runs a command to its end, which it reaches without this app, too: a change
 /// has `lumid` stopped for a while, and a `lumi` that wrote into a pipe nobody
-/// reads any more would leave it so. It writes into files and is in no group a
-/// signal to the app reaches.
+/// reads any more would leave it so. It writes into files, and is in no group a
+/// signal to the app reaches or, on Windows, in a console of its own that has
+/// no window.
 fn output(command: &mut Command, what: &str) -> Result<Output, Error> {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let name = format!("lumilio-lumi-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
@@ -290,6 +326,8 @@ fn output(command: &mut Command, what: &str) -> Result<Output, Error> {
     let mut run = || {
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(command, 0);
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(command, CREATE_NO_WINDOW);
         let status = command.stdin(Stdio::null()).stdout(File::create(&files[0])?).stderr(File::create(&files[1])?).status()?;
         let [stdout, stderr] = [fs::read(&files[0])?, fs::read(&files[1])?].map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
         Ok(Output { status, stdout, stderr })
@@ -308,18 +346,20 @@ fn said(command: &mut Command, what: &str) -> Result<Output, Error> {
 
 /// The last thing a command that failed said.
 fn words(output: &Output) -> String {
+    if output.status.code().map(|code| code as u32) == Some(DLL_NOT_FOUND) {
+        return "Lumi needs the Microsoft Visual C++ Redistributable: https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist".into();
+    }
     let text = output.stderr.trim();
     let text = text.strip_prefix("lumi: ").unwrap_or(text);
     if text.is_empty() { output.status.to_string() } else { text.to_owned() }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::{
         io::{Read, Write},
         net::TcpListener,
-        os::unix::fs::PermissionsExt,
     };
 
     /// A home directory of its own for one test, removed with it.
@@ -331,19 +371,6 @@ mod tests {
             let path = env::temp_dir().join(format!("lumi-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
             fs::create_dir_all(path.join("bin")).unwrap();
             Self(path)
-        }
-
-        /// An installation whose `lumi` runs `script`. `cp` writes the program:
-        /// a child another test is forking would inherit the handle, and Linux
-        /// refuses to run a file open for writing.
-        fn with(script: &str) -> (Self, Lumi) {
-            let home = Self::new();
-            let (draft, program) = (home.0.join("draft"), home.0.join("bin/lumi"));
-            fs::write(&draft, format!("#!/bin/sh\n{script}\n")).unwrap();
-            assert!(Command::new("cp").arg(&draft).arg(&program).status().unwrap().success());
-            fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-            let lumi = Lumi { home: home.0.clone(), language: "en".into(), own: true };
-            (home, lumi)
         }
     }
 
@@ -361,7 +388,12 @@ mod tests {
         assert_eq!(lumi.settings().unwrap(), None);
     }
 
-    /// A release site whose installer notes what it was told.
+    #[cfg(not(windows))]
+    const SCRIPT: &str = "echo ran $LUMI_NO_MODIFY_PATH > \"$LUMI_INSTALL_DIR/note\"\necho 'lumi: 磁盘已满' >&2\nexit 1\n";
+    #[cfg(windows)]
+    const SCRIPT: &str = "[IO.File]::WriteAllText(\"$env:LUMI_INSTALL_DIR\\note\", \"ran $env:LUMI_NO_MODIFY_PATH`n\")\nthrow \"磁盘已满\"\n";
+
+    /// A release site whose installer notes what it was told, and then fails.
     #[test]
     fn the_official_installer_is_fetched_and_run() {
         let home = Home::new();
@@ -375,8 +407,7 @@ mod tests {
                 stream.read_exact(&mut byte).unwrap();
                 request.push(byte[0]);
             }
-            let script = "echo ran $LUMI_NO_MODIFY_PATH > \"$LUMI_INSTALL_DIR/note\"\n";
-            write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{script}", script.len()).unwrap();
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{SCRIPT}", SCRIPT.len()).unwrap();
             String::from_utf8(request).unwrap()
         });
         let scratch = home.0.join("scratch");
@@ -384,54 +415,11 @@ mod tests {
         unsafe { env::set_var(RELEASES_ENV, &site) };
         let done = Lumi::apart(home.0.clone(), "en".into()).install(&scratch);
         unsafe { env::remove_var(RELEASES_ENV) };
-        done.unwrap();
-        assert!(asked.join().unwrap().starts_with("GET /install.sh "));
+        assert_eq!(done.unwrap_err().to_string(), "磁盘已满");
+        let script = if cfg!(windows) { "GET /install.ps1 " } else { "GET /install.sh " };
+        assert!(asked.join().unwrap().starts_with(script));
         assert_eq!(fs::read_to_string(home.0.join("bin/note")).unwrap(), "ran 1\n");
-        assert_eq!(fs::read_dir(scratch).unwrap().count(), 0, "the script is gone");
-    }
-
-    #[test]
-    fn status_is_what_lumi_says() {
-        let json = r#"{"running":true,"pid":7,"instance_id":"i","version":"0.1.4","phase":"ready","error":null,"uptime_seconds":3,"models":[{"id":"pp-ocrv6-tiny","revision":"v2","capability":"ocr","phase":"downloading","backend":"metal","error":null,"download":{"bytes_done":5,"bytes_total":53}}]}"#;
-        let (_home, lumi) = Home::with(&format!("echo \"$*\" > \"$2/args\"; echo '{json}'"));
-        let status = lumi.status().unwrap();
-        assert!(status.running);
-        assert_eq!(status.models[0].download, Some(Download { bytes_done: 5, bytes_total: Some(53) }));
-        assert!(fs::read_to_string(lumi.home.join("args")).unwrap().ends_with(" status --json\n"));
-
-        let (_home, lumi) = Home::with(r#"echo '{"running":false}'"#);
-        assert_eq!(lumi.status().unwrap(), Status::default());
-    }
-
-    #[test]
-    fn a_plan_is_read_though_lumi_then_asks_for_a_terminal() {
-        let plan = r#"{"event":"plan","unchanged":false,"enabled":["siglip","ocr"],"added":["ocr"],"removed":[],"reindex":{"from":"a","to":"b"},"disk_bytes":9,"download_bytes":7,"memory_bytes":8,"reclaimable_bytes":0,"checks":[{"check":"disk_full","blocking":true,"detail":{"needed":1,"free":0}}]}"#;
-        let (_home, lumi) = Home::with(&format!("echo '{plan}'; echo 'lumi: Apply these changes? Pass --yes' >&2; exit 2"));
-        let plan = lumi.plan(&["--enable=ocr".into()]).unwrap();
-        assert!(plan.reindex && !plan.unchanged);
-        assert_eq!((plan.download_bytes, plan.memory_bytes), (7, 8));
-        assert_eq!(plan.checks, [Check { check: "disk_full".into(), blocking: true }]);
-
-        let (_home, lumi) = Home::with("echo 'lumi: enable at least one capability' >&2; exit 2");
-        assert_eq!(lumi.plan(&["--disable=ocr".into()]).unwrap_err().to_string(), "enable at least one capability");
-    }
-
-    #[test]
-    fn a_change_starts_lumid_only_when_asked_to() {
-        let (_home, lumi) = Home::with("echo \"$*\" >> \"$2/args\"");
-        lumi.apply(&["--enable=ocr".into()], true).unwrap();
-        lumi.apply(&["--region=cn".into()], false).unwrap();
-        let args = fs::read_to_string(lumi.home.join("args")).unwrap();
-        let home = lumi.home.display();
-        assert_eq!(args, format!("--home {home} --lang en apply --json --no-wait --yes --enable=ocr\n--home {home} --lang en apply --json --no-start --yes --region=cn\n"));
-    }
-
-    #[test]
-    fn an_installation_apart_listens_beside_the_users() {
-        let (home, _) = Home::with("echo \"$*\" >> \"$2/args\"");
-        Lumi::apart(home.0.clone(), "en".into()).apply(&[], false).unwrap();
-        let args = fs::read_to_string(home.0.join("args")).unwrap();
-        assert!(args.ends_with(" apply --json --no-start --yes --inference-addr 127.0.0.1:50061 --control-addr 127.0.0.1:50062 --discovery off\n"), "{args}");
+        assert_eq!(fs::read_dir(scratch).map_or(0, Iterator::count), 0, "the script is gone");
     }
 
     #[test]
@@ -442,5 +430,69 @@ mod tests {
         let settings = Lumi::apart(home.0.clone(), "en".into()).settings().unwrap().unwrap();
         assert_eq!((settings.region.as_str(), settings.runtime.as_str()), ("cn", "metal"));
         assert!(settings.capabilities.face.enabled && !settings.capabilities.ocr.enabled);
+    }
+
+    /// With a `lumi` that is a shell script.
+    #[cfg(unix)]
+    mod commands {
+        use super::*;
+        use std::os::unix::fs::PermissionsExt;
+
+        /// An installation whose `lumi` runs `script`. `cp` writes the program:
+        /// a child another test is forking would inherit the handle, and Linux
+        /// refuses to run a file open for writing.
+        fn installed(script: &str) -> (Home, Lumi) {
+            let home = Home::new();
+            let (draft, program) = (home.0.join("draft"), home.0.join("bin/lumi"));
+            fs::write(&draft, format!("#!/bin/sh\n{script}\n")).unwrap();
+            assert!(Command::new("cp").arg(&draft).arg(&program).status().unwrap().success());
+            fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+            let lumi = Lumi { home: home.0.clone(), language: "en".into(), own: true };
+            (home, lumi)
+        }
+
+        #[test]
+        fn status_is_what_lumi_says() {
+            let json = r#"{"running":true,"pid":7,"instance_id":"i","version":"0.1.4","phase":"ready","error":null,"uptime_seconds":3,"models":[{"id":"pp-ocrv6-tiny","revision":"v2","capability":"ocr","phase":"downloading","backend":"metal","error":null,"download":{"bytes_done":5,"bytes_total":53}}]}"#;
+            let (_home, lumi) = installed(&format!("echo \"$*\" > \"$2/args\"; echo '{json}'"));
+            let status = lumi.status().unwrap();
+            assert!(status.running);
+            assert_eq!(status.models[0].download, Some(Download { bytes_done: 5, bytes_total: Some(53) }));
+            assert!(fs::read_to_string(lumi.home.join("args")).unwrap().ends_with(" status --json\n"));
+
+            let (_home, lumi) = installed(r#"echo '{"running":false}'"#);
+            assert_eq!(lumi.status().unwrap(), Status::default());
+        }
+
+        #[test]
+        fn a_plan_is_read_though_lumi_then_asks_for_a_terminal() {
+            let plan = r#"{"event":"plan","unchanged":false,"enabled":["siglip","ocr"],"added":["ocr"],"removed":[],"reindex":{"from":"a","to":"b"},"disk_bytes":9,"download_bytes":7,"memory_bytes":8,"reclaimable_bytes":0,"checks":[{"check":"disk_full","blocking":true,"detail":{"needed":1,"free":0}}]}"#;
+            let (_home, lumi) = installed(&format!("echo '{plan}'; echo 'lumi: Apply these changes? Pass --yes' >&2; exit 2"));
+            let plan = lumi.plan(&["--enable=ocr".into()]).unwrap();
+            assert!(plan.reindex && !plan.unchanged);
+            assert_eq!((plan.download_bytes, plan.memory_bytes), (7, 8));
+            assert_eq!(plan.checks, [Check { check: "disk_full".into(), blocking: true }]);
+
+            let (_home, lumi) = installed("echo 'lumi: enable at least one capability' >&2; exit 2");
+            assert_eq!(lumi.plan(&["--disable=ocr".into()]).unwrap_err().to_string(), "enable at least one capability");
+        }
+
+        #[test]
+        fn a_change_starts_lumid_only_when_asked_to() {
+            let (_home, lumi) = installed("echo \"$*\" >> \"$2/args\"");
+            lumi.apply(&["--enable=ocr".into()], true).unwrap();
+            lumi.apply(&["--region=cn".into()], false).unwrap();
+            let args = fs::read_to_string(lumi.home.join("args")).unwrap();
+            let home = lumi.home.display();
+            assert_eq!(args, format!("--home {home} --lang en apply --json --no-wait --yes --enable=ocr\n--home {home} --lang en apply --json --no-start --yes --region=cn\n"));
+        }
+
+        #[test]
+        fn an_installation_apart_listens_beside_the_users() {
+            let (home, _) = installed("echo \"$*\" >> \"$2/args\"");
+            Lumi::apart(home.0.clone(), "en".into()).apply(&[], false).unwrap();
+            let args = fs::read_to_string(home.0.join("args")).unwrap();
+            assert!(args.ends_with(" apply --json --no-start --yes --inference-addr 127.0.0.1:50061 --control-addr 127.0.0.1:50062 --discovery off\n"), "{args}");
+        }
     }
 }

@@ -375,6 +375,17 @@ tasks:
       - task: desktop:sandbox:media
       - node client/scripts/desktop-install.mjs "{{.SETUP}}" demo {{.DESKTOP_MEDIA}}
 
+  desktop:lumi:check:
+    desc: Install the newest Lumi apart from the user's own and have it run Person Recognition, as the app's settings do (macOS or Windows)
+    platforms: [darwin, windows]
+    vars:
+      DRIVE: cargo run --quiet --manifest-path client/crates/lumi/Cargo.toml --example drive --
+      DIR: '{{.ROOT_DIR}}/.local/lumi-check'
+    cmds:
+      # Two processes: lumid outlives the one that has it started.
+      - '{{.DRIVE}} start "{{.DIR}}"'
+      - '{{.DRIVE}} stop "{{.DIR}}"'
+
   # Release smoke: install an image the way the release bundle does, into
   # .local/release-smoke, and keep what it made. SUDO=sudo on runners where
   # the container's app user owns the bind mounts.

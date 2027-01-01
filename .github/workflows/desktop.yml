@@ -101,6 +101,9 @@ jobs:
             - name: Read, draw and transcode test media with the app's own tools
               run: task desktop:sandbox:check
 
+            - name: Install, use and stop the real Lumi
+              run: task desktop:lumi:check
+
             - name: The app's logs
               if: failure()
               run: tail -n 200 "$HOME/Library/Application Support/photos.lumilio.app.sandbox/server/state/logs/"* || true
@@ -212,6 +215,9 @@ jobs:
 
             - name: Install, use, kill, reopen and uninstall the app
               run: task desktop:install:check SETUP="$((Get-ChildItem package -Filter *-setup.exe).FullName)"
+
+            - name: Install, use and stop the real Lumi
+              run: task desktop:lumi:check
 
             - name: The app's logs
               if: failure()
