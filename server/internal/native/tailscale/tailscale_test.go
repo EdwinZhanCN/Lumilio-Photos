@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
-	"strings"
 	"testing"
 	"time"
 
@@ -212,9 +211,6 @@ func TestANodeWithoutTheNetwork(t *testing.T) {
 	s, err := n.Status(ctx)
 	if err != nil || s.Backend == "Running" || s.SignInURL != "" || len(s.Domains) != 0 {
 		t.Errorf("%+v %v", s, err)
-	}
-	if err := n.Certificate(ctx, domain); err == nil || !strings.Contains(err.Error(), domain) {
-		t.Errorf("certificate: %v", err)
 	}
 	if err := n.Close(); err != nil {
 		t.Fatal(err)

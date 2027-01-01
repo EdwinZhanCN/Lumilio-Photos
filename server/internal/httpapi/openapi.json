@@ -17391,12 +17391,16 @@
                             "on",
                             "failed"
                         ],
-                        "example": "on",
+                        "examples": [
+                            "on"
+                        ],
                         "type": "string"
                     },
                     "url": {
                         "description": "The server's tailnet address, with on.",
-                        "example": "https://lumilio.example.ts.net",
+                        "examples": [
+                            "https://lumilio.example.ts.net"
+                        ],
                         "type": "string"
                     }
                 },
