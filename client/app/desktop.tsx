@@ -11,11 +11,13 @@ import { stopLocalServer } from "../src/platform/desktop";
 
 const show = () => Window.get("main")?.focus();
 
-/** Stops the Server, then ends the app with `end`; only the first call counts. */
+/** Ends the downloads and stops the Server, then ends the app with `end`; only the first call counts. */
 let leaving = false;
 async function leave(end: () => void) {
   if (leaving) return;
   leaving = true;
+  // Toasts come with it, which the first screen does without.
+  await (await import("../src/lib/download")).endDownloads();
   // A Server that cannot be stopped ends with this process: its lifeline closes.
   await stopLocalServer().catch((error: unknown) => console.warn(String(error)));
   end();

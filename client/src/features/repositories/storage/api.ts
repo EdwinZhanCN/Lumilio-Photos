@@ -1,8 +1,8 @@
 // The Storage page's Server calls (web/'s useStorageView,
 // useStorageAssessment, useCreateRepository and the scan command).
 import type { components } from "lumilio-api";
-import { api, session } from "../../../lib/session";
-import { downloadAuthenticated } from "../../../platform/download";
+import { api } from "../../../lib/session";
+import { downloadFile, serverFile } from "../../../lib/download";
 import { buildStorageView, type StorageView } from "./viewModel";
 
 type Schemas = components["schemas"];
@@ -202,9 +202,9 @@ export function recoveryItemFilename(item: Pick<RecoveryItem, "path">): string {
 }
 
 /** web/'s exportRecoveryItem: the preserved bytes saved as a file; the item stays. */
-export function exportRecoveryItem(repositoryId: string, item: Pick<RecoveryItem, "id" | "path">): Promise<string> {
+export async function exportRecoveryItem(repositoryId: string, item: Pick<RecoveryItem, "id" | "path">): Promise<void> {
   const path = `/api/v1/storage/repositories/${encodeURIComponent(repositoryId)}/recovery/items/${encodeURIComponent(item.id ?? "")}/content`;
-  return downloadAuthenticated(`${session.origin}${path}`, session.authHeaders(), recoveryItemFilename(item));
+  await downloadFile(serverFile(recoveryItemFilename(item), path));
 }
 
 /** web/'s useDeleteRecoveryItem: the item is deleted from disk. */
