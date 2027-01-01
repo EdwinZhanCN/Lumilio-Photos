@@ -5,10 +5,12 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/quick"
@@ -594,5 +596,47 @@ func TestColors(t *testing.T) {
 	}
 	if _, _, _, err := ColorsOf(nil, 0); !errors.Is(err, ErrEmpty) {
 		t.Errorf("no bytes: %v", err)
+	}
+}
+
+func TestSheetLaysPicturesOutAndLeavesTheUnreadableEmpty(t *testing.T) {
+	start(t)
+	solid := func(w, h int, c color.Color) []byte {
+		img := image.NewRGBA(image.Rect(0, 0, w, h))
+		draw.Draw(img, img.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
+		var b bytes.Buffer
+		if err := png.Encode(&b, img); err != nil {
+			t.Fatal(err)
+		}
+		return b.Bytes()
+	}
+	red, blue := solid(40, 20, color.NRGBA{R: 255, A: 255}), solid(20, 400, color.NRGBA{B: 255, A: 255})
+	sheet, drawn, err := Sheet([][]byte{red, nil, []byte("no picture"), blue}, 3, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(drawn, []bool{true, false, false, true}) {
+		t.Errorf("drawn %v", drawn)
+	}
+	img, err := load(sheet, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer img.Close()
+	pixels, err := img.ToGoImage()
+	if err != nil || pixels.Bounds() != image.Rect(0, 0, 48, 32) {
+		t.Fatalf("%v, %v", pixels.Bounds(), err)
+	}
+	for _, c := range []struct {
+		x, y       int
+		r, b, seen bool
+	}{{8, 8, true, false, true}, {24, 8, false, false, false}, {40, 8, false, false, false}, {8, 24, false, true, true}} {
+		r, _, b, a := pixels.At(c.x, c.y).RGBA()
+		if (a > 0xf000) != c.seen || (a > 0 && r > 0x8000) != c.r || (a > 0 && b > 0x8000) != c.b {
+			t.Errorf("at %d, %d: r %x b %x a %x", c.x, c.y, r, b, a)
+		}
+	}
+	if _, _, err := Sheet(nil, 8, 64); !errors.Is(err, ErrBadOptions) {
+		t.Errorf("no pictures: %v", err)
 	}
 }

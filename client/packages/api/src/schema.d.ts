@@ -4295,6 +4295,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/thumbnail-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get many small thumbnails as one image
+         * @description The thumbnails of up to 64 of the signed-in user's assets on one image, for a view that draws thousands of them: squares of 64 pixels, cropped to the middle, eight in a row in the order asked. The square of an asset that is not the user's, is not there or has no thumbnail is transparent.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The ids of 1 to 64 assets, each as its 16 bytes, after one another in unpadded base64url */
+                    assets: string;
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": string;
+                    };
+                };
+                /** @description Invalid asset IDs */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/timeline": {
         parameters: {
             query?: never;

@@ -1,6 +1,6 @@
 // The map of meaning: every asset a square of its colour at the place its
-// meaning gives it, a picture once there is room for one, and the names of the
-// regions over them.
+// meaning gives it, a picture once there is room for one (a small one from a
+// sheet, then one of its own), and the names of the regions over them.
 //
 // As on the map of places (platform/tile-map), the platform moves it: a
 // drawing is made once for a `shot` (where the camera looks, and some way
@@ -27,14 +27,18 @@ import {
 } from "nsh";
 import { t } from "nsh/i18n";
 import { Icon, IconButton, LabelText } from "lumilio-ui";
-import { assetUrls } from "../../../../lib/assets";
+import { assetUrls, mediaToken } from "../../../../lib/assets";
 import { tn } from "../../../../lib/i18n";
 import type { Arrival, Waiting } from "./data";
 import { countsIn, placeNames, type Region } from "./regions";
 import { color as colorOf, contains, density, fitScale, grow, nearest, oneByOne, rowsIn, scaleLimits, SIDE, tileEdge, WAITING_HEIGHT, waitingPlaces, type Box, type Points, type Size } from "./scene";
+import { PICTURE, Sheets } from "./sheets";
 
-/** A tile this large shows its picture, while no more than this many do. */
-const PICTURE_FROM = 40;
+/** A tile this large shows its small picture, while no more sheets than this hold them: one takes a megabyte of memory. */
+const SHEET_FROM = 18;
+const MAX_SHEETS = 64;
+/** A tile this large shows a picture of its own, sharper than a sheet's, while no more than this many do. */
+const PICTURE_FROM = 48;
 const MAX_PICTURES = 200;
 /** How far past its edge the middle of the view may go, of the map's side. */
 const BEYOND = 0.25;
@@ -367,6 +371,25 @@ export function MeaningMap(props: MeaningMapProps) {
       bright: light ? rowsIn(points, at.box, (region) => light.has(region)) : [],
     };
   });
+  const sheets = computed(() => new Sheets(props.points));
+  /** The addresses of the sheets drawn from. One keeps its address while it is, so a new media token does not load it again. */
+  let addresses: { of: Sheets | null; at: Map<number, string> } = { of: null, at: new Map() };
+  const pages = computed(() => {
+    const now = drawn();
+    if (!now?.single || now.edge < SHEET_FROM || !mediaToken()) return null;
+    const of = sheets();
+    const last = addresses.of === of ? addresses.at : null;
+    const at = new Map<number, string>();
+    for (const row of [...now.others, ...now.bright]) {
+      const sheet = of.sheet(row);
+      if (sheet < 0 || at.has(sheet)) continue;
+      if (at.size === MAX_SHEETS) return null;
+      // drawImage of nsh 0.10.1 leaves out an address over 512 characters that was put together with `+`; join makes one string of it.
+      at.set(sheet, last?.get(sheet) ?? [assetUrls.thumbnailSheet(of.ids(sheet))].join(""));
+    }
+    addresses = { of, at };
+    return addresses;
+  });
   /** A place from the frame's corner. */
   const inFrame = (at: Frame, x: number, y: number): Point => ({ x: (x / SIDE) * at.scale - at.x, y: (y / SIDE) * at.scale - at.y });
 
@@ -389,6 +412,16 @@ export function MeaningMap(props: MeaningMapProps) {
     };
     if (single) for (const row of now[which]) square(points.x[row]!, points.y[row]!, edge, points.colors[row]!, 1);
     else density(points, now[which], at.box, at.scale, square);
+    const from = pages();
+    if (!from) return;
+    const wide = edge * unit;
+    for (const row of now[which]) {
+      const sheet = from.at.get(from.of!.sheet(row));
+      if (!sheet) continue;
+      const corner = from.of!.corner(row);
+      const to = inFrame(at.frame, points.x[row]!, points.y[row]!);
+      cx.drawImage(sheet, corner.x, corner.y, PICTURE, PICTURE, to.x - wide / 2, to.y - wide / 2, wide, wide);
+    }
   }
 
   /** An asset drawn as its picture. */
@@ -399,12 +432,14 @@ export function MeaningMap(props: MeaningMapProps) {
   type Spot = ReturnType<typeof spot>;
   const pictures = computed<Spot[]>(() => {
     const now = drawn();
-    if (!now?.single || now.edge < PICTURE_FROM) return [];
+    if (!now?.single || now.edge < SHEET_FROM) return [];
     const { points, shot: at, edge } = now;
     const half = (edge / 2 / at.scale) * SIDE;
     const reach = { left: at.view.left - half, top: at.view.top - half, right: at.view.right + half, bottom: at.view.bottom + half };
     const rows = [...now.others, ...now.bright].filter((row) => points.x[row]! >= reach.left && points.x[row]! <= reach.right && points.y[row]! >= reach.top && points.y[row]! <= reach.bottom);
-    return rows.length > MAX_PICTURES ? [] : rows.map((row) => spot(row, (edge * at.frame.scale) / at.scale));
+    // Assets that joined the map have no sheet until there are enough of them.
+    const own = edge >= PICTURE_FROM && rows.length <= MAX_PICTURES ? rows : pages() ? rows.filter((row) => sheets().sheet(row) < 0) : [];
+    return own.map((row) => spot(row, (edge * at.frame.scale) / at.scale));
   });
   const row = (id: string) => drawn()?.points.rows.get(id) ?? -1;
   const chosen = computed(() => (props.selected === null ? -1 : row(props.selected)));

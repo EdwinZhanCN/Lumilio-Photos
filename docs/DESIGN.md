@@ -4,9 +4,8 @@ It describes the product as built: the client (`client/`) is built to it. A
 change to this document is a product decision and lands with the change that
 makes the client follow it. How the client builds and enforces it is in
 [client/ARCHITECTURE.md](../client/ARCHITECTURE.md). Where a target shows a
-fact the server does not expose yet, the page keeps its designed form and
-shows the fact as unavailable; that work is sequenced in
-[Server data for the light table](exec-plans/active/light-table-server-data.md).
+fact the server does not know, the page keeps its designed form and shows the
+fact as unavailable: it never invents a number.
 
 ## 1. Tone: the light table
 

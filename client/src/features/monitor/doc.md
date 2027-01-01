@@ -39,3 +39,5 @@ for each revision the Server computes; every 5 s the assets that joined it
 since, and every 15 s those Lumi has still to read. [MeaningMap](./lumen/map/MeaningMap.tsx) draws
 it: [Points](./lumen/map/scene.ts) holds the assets in columns, and a drawing is made when
 the camera comes to rest or leaves what is drawn, not for every frame.
+Small pictures are drawn from [Sheets](./lumen/map/sheets.ts), 64 assets to one image
+(`/assets/thumbnail-sheet`); larger ones are the assets' own thumbnails.

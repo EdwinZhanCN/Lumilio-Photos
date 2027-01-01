@@ -66,6 +66,7 @@ POST	/api/v1/assets/timeline	Initialized|OptionalUser
 POST	/api/v1/assets/trash	Initialized|OptionalUser
 GET	/api/v1/assets/trash-holds	Initialized|OptionalUser
 GET	/api/v1/assets/types	Initialized|OptionalUser
+GET	/api/v1/assets/thumbnail-sheet	Initialized|OptionalUser
 DELETE	/api/v1/assets/{id}	Initialized|OptionalUser
 GET	/api/v1/assets/{id}	Initialized|OptionalUser
 PUT	/api/v1/assets/{id}	Initialized|OptionalUser

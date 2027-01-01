@@ -1,9 +1,11 @@
 // Package meaning is the model of the map of meaning (docs/DESIGN.md, "The map
 // of meaning"): where each picture of a collection sits on a plane so that
 // pictures with similar meaning sit together, and the regions the collection
-// falls into. Its input is the stored Image Semantic Analysis vectors, and
-// everything here is a pure function of its arguments: equal input gives an
-// equal map (of one processor architecture, whose rounding it shares).
+// falls into: its own clusters, never a fixed list of categories, which would
+// give every collection the same map. Its input is the stored Image Semantic
+// Analysis vectors, and everything here is a pure function of its arguments:
+// equal input gives an equal map (of one processor architecture, whose rounding
+// it shares).
 // A region is named (Name) by what sets its pictures apart from the others: the
 // person's own words, a recognized species, or a concept of the vocabulary
 // (package words).

@@ -18415,7 +18415,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.8"
+        "version": "1.9"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -23001,6 +23001,83 @@
                     }
                 },
                 "summary": "List/search tags",
+                "tags": [
+                    "assets"
+                ]
+            }
+        },
+        "/api/v1/assets/thumbnail-sheet": {
+            "get": {
+                "description": "The thumbnails of up to 64 of the signed-in user's assets on one image, for a view that draws thousands of them: squares of 64 pixels, cropped to the middle, eight in a row in the order asked. The square of an asset that is not the user's, is not there or has no thumbnail is transparent.",
+                "parameters": [
+                    {
+                        "description": "The ids of 1 to 64 assets, each as its 16 bytes, after one another in unpadded base64url",
+                        "explode": false,
+                        "in": "query",
+                        "name": "assets",
+                        "required": true,
+                        "schema": {
+                            "description": "The ids of 1 to 64 assets, each as its 16 bytes, after one another in unpadded base64url",
+                            "maxLength": 1366,
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "image/webp": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "The image"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid asset IDs"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "Get many small thumbnails as one image",
                 "tags": [
                     "assets"
                 ]

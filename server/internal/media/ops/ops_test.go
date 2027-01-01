@@ -21,11 +21,13 @@ import (
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/problem"
+	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/media"
 	"lumilio.dev/server/internal/media/ops"
 	"lumilio.dev/server/internal/media/store"
 	"lumilio.dev/server/internal/native/vips"
 	"lumilio.dev/server/internal/pipeline"
+	pipelinestore "lumilio.dev/server/internal/pipeline/store"
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
 	"lumilio.dev/server/internal/storage"
@@ -1037,5 +1039,47 @@ func TestArchiveKeepsAnEmptyFile(t *testing.T) {
 	got := readZip(t, buf.Bytes())
 	if v, ok := got["e.jpg"]; !ok || v != "" || got["a.jpg"] != "alpha" || len(got) != 2 {
 		t.Errorf("archive = %v", got)
+	}
+}
+
+// A sheet holds the pictures of the one who asks and nobody else's, an
+// administrator's question included; what cannot be read is an empty square.
+func TestASheetShowsOnlyTheAskersPictures(t *testing.T) {
+	w := newWorld(t)
+	thumbnail := func(there bool) id.ID {
+		aid := w.add(alice, asset.Photo, "a.jpg", "image/jpeg", "a.jpg", photoBytes)
+		fence := w.cat.located[aid].Content
+		if there {
+			w.artifact(fence, "derivatives", "small.webp", jpegOf(t, 90, 60))
+		}
+		w.cat.thumbs[aid] = store.ThumbnailPlace{Thumbnail: pipelinestore.Thumbnail{Asset: aid, Size: pipeline.Small, Fence: fence,
+			Version: pipeline.Version, Name: "small.webp", MimeType: "image/webp", Repository: w.row.ID}, Repository: w.row}
+		return aid
+	}
+	mine, gone := thumbnail(true), thumbnail(false)
+	w.tokens["alice-token"] = authops.MediaClaims{User: alice, Role: auth.RoleUser}
+	deadline := func() wait.Deadline { return dl }
+
+	sheet, whole, err := w.reads.Sheet(nil, w.streams(), deadline, ops.Request{Token: "alice-token"}, []id.ID{mine, id.Nth(9999), gone, mine})
+	if err != nil || whole {
+		t.Fatalf("whole %v, %v", whole, err)
+	}
+	if width, height, err := vips.Dimensions(sheet); err != nil || width != 4*media.SheetEdge || height != media.SheetEdge {
+		t.Errorf("%d x %d, %v", width, height, err)
+	}
+	for _, sc := range w.cat.scopes {
+		if sc != owner.Of(alice) {
+			t.Errorf("read in %v", sc)
+		}
+	}
+	if _, whole, err := w.reads.Sheet(nil, w.streams(), deadline, session(alice), []id.ID{mine, mine}); err != nil || !whole {
+		t.Errorf("whole %v, %v", whole, err)
+	}
+	w.cat.scopes = nil
+	if _, _, err := w.reads.Sheet(nil, w.streams(), deadline, administrator(), []id.ID{mine}); err != nil || w.cat.scopes[0] != owner.Of(admin) {
+		t.Errorf("an administrator read in %v, %v", w.cat.scopes, err)
+	}
+	if _, _, err := w.reads.Sheet(nil, w.streams(), deadline, ops.Request{}, []id.ID{mine}); refusal(t, err) != problem.AboutUnauthorized {
+		t.Errorf("nobody got %v", err)
 	}
 }

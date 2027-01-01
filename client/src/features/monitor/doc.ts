@@ -39,6 +39,8 @@
  * since, and every 15 s those Lumi has still to read. {@link MeaningMap} draws
  * it: {@link Points} holds the assets in columns, and a drawing is made when
  * the camera comes to rest or leaves what is drawn, not for every frame.
+ * Small pictures are drawn from {@link Sheets}, 64 assets to one image
+ * (`/assets/thumbnail-sheet`); larger ones are the assets' own thumbnails.
  *
  * @module
  */
@@ -56,5 +58,6 @@ import type { AssetPanel } from "./lumen/map/AssetPanel";
 import type { readMeaningMap } from "./lumen/map/data";
 import type { MeaningMap } from "./lumen/map/MeaningMap";
 import type { Points } from "./lumen/map/scene";
+import type { Sheets } from "./lumen/map/sheets";
 
 export {};

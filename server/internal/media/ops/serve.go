@@ -7,11 +7,13 @@ import (
 	"io"
 	"io/fs"
 	"mime"
+	"slices"
 	"strings"
 
 	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/kernel/id"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/problem"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/media"
@@ -71,6 +73,51 @@ func (s *Reads) Thumbnail(r *catalog.Reader, dl wait.Deadline, req Request, aid 
 	return Stream{at: []target{{repo: handle(t.Repository, st.Cutover), path: path}}, name: t.Name, kind: kindThumbnail,
 		validator: media.Validator{On: true, Asset: aid, Size: t.Size, IfNoneMatch: ifNoneMatch},
 		headers:   func(o media.Observed) []media.Field { return media.ThumbnailHeaders(aid, t.Size, t.MimeType, o) }}, nil
+}
+
+// maxSmall bounds a small thumbnail that is read whole.
+const maxSmall = 8 << 20
+
+// Sheet answers GET /api/v1/assets/thumbnail-sheet: the small thumbnails of
+// Assets of the one who asks, an administrator's own too, on one picture
+// (vips.Sheet). An Asset that is someone else's, is not there, or has no
+// thumbnail that can be read now leaves its square empty, and whole is false:
+// the answer can be another one later. Each read has a deadline of its own.
+func (s *Reads) Sheet(r *catalog.Reader, streams Streams, deadline func() wait.Deadline, req Request, assets []id.ID) (sheet []byte, whole bool, err error) {
+	subject, err := s.subject(r, deadline(), req)
+	if err != nil {
+		return nil, false, err
+	}
+	pictures := make([][]byte, len(assets))
+	for i, aid := range assets {
+		if pictures[i], err = s.small(r, streams, deadline(), owner.Of(subject.User), aid); err != nil {
+			return nil, false, err
+		}
+	}
+	sheet, drawn, err := vips.Sheet(pictures, media.SheetAcross, media.SheetEdge)
+	return sheet, !slices.Contains(drawn, false), err
+}
+
+// small reads the small thumbnail of an Asset, nil for none that can be read.
+func (s *Reads) small(r *catalog.Reader, streams Streams, dl wait.Deadline, sc owner.Scope, aid id.ID) ([]byte, error) {
+	st, err := s.cfg.Catalog.Thumbnail(r, s.cfg.Stamper, dl, sc, aid, pipeline.Small)
+	switch {
+	case errors.Is(err, store.ErrNoAsset), errors.Is(err, store.ErrNoThumbnail), errors.Is(err, storage.ErrRepositoryNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	}
+	t := st.Value
+	path, err := repofs.ArtifactPath(repofs.ArtifactID{SourceFence: t.Fence.String(), Stage: derivativesStage, PipelineVersion: t.Version, Name: t.Name})
+	if err != nil {
+		return nil, err
+	}
+	data, err := streams.ReadAll(handle(t.Repository, st.Cutover), path, maxSmall)
+	if err != nil {
+		s.log.Debug("thumbnail left out of a sheet", "asset", aid, "err", err)
+		return nil, nil
+	}
+	return data, nil
 }
 
 // The artifact stages of the asset pipeline (legacy: storage/artifact StageDerivatives and

@@ -22,7 +22,10 @@ test("@library an asset that Lumi has read sits on the map of meaning and opens 
     .toBe(1);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
+  // Its small picture is drawn from a sheet.
+  const sheet = page.waitForResponse((response) => response.url().includes("/api/v1/assets/thumbnail-sheet"));
   await page.goto("/lumen");
+  expect((await sheet).headers()["content-type"]).toBe("image/webp");
   const map = page.getByRole("img", { name: t("monitor.lumen.map.label") });
   const asset = page.getByRole("complementary", { name });
   // The map draws the asset a moment after it is there.
