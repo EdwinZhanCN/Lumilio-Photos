@@ -86,7 +86,7 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
           <If when={!beside()}>
             <Image src={logo} accessibilityElementsHidden class="size-5" />
           </If>
-          <Text class={`truncate text-sm ${headingFace()} text-fg`}>{t("app.name")}</Text>
+          <Text class={`min-w-0 shrink truncate text-sm ${headingFace()} text-fg`}>{t("app.name")}</Text>
         </Link>
       </TitleBar>
       <Scroll class="flex-1">
