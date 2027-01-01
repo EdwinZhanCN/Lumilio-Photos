@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 // ErrNotStandalone is Inspect's refusal of a file beside which a -wal of
@@ -80,9 +81,9 @@ func syncDir(dir string) error {
 	if err != nil {
 		return fmt.Errorf("sync directory: %w", err)
 	}
-	if err := d.Sync(); err != nil {
+	if err := hostfs.SyncDirectory(d); err != nil {
 		_ = d.Close()
-		return fmt.Errorf("sync directory: %w", err)
+		return err
 	}
 	return d.Close()
 }

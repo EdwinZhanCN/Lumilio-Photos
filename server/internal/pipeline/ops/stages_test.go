@@ -16,6 +16,7 @@ import (
 	"lumilio.dev/server/internal/lumen"
 	"lumilio.dev/server/internal/native/ffmpeg"
 	"lumilio.dev/server/internal/native/proc"
+	"lumilio.dev/server/internal/native/proc/proctest"
 	"lumilio.dev/server/internal/people"
 	"lumilio.dev/server/internal/pipeline"
 	"lumilio.dev/server/internal/pipeline/compose"
@@ -356,11 +357,8 @@ func spyFFmpeg(t *testing.T, accel ffmpeg.Accel, showinfo string) (func(*ops.Con
 	if err := os.WriteFile(info, []byte(showinfo), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	body := fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$*\" >> %q\ncase \"$*\" in *showinfo*) cat %q >&2; exit 0;; esac\nexec ffmpeg \"$@\"\n", log, info)
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	progs, err := proc.NewPrograms(proc.Commands{Exiftool: "exiftool", FFmpeg: script, FFprobe: "ffprobe"})
+	body := fmt.Sprintf("printf '%%s\\n' \"$*\" >> %q\ncase \"$*\" in *showinfo*) cat %q >&2; exit 0;; esac\nexec ffmpeg \"$@\"", log, info)
+	progs, err := proc.NewPrograms(proc.Commands{Exiftool: "exiftool", FFmpeg: proctest.Script(t, script, body), FFprobe: "ffprobe"})
 	if err != nil {
 		t.Fatal(err)
 	}

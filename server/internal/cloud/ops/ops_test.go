@@ -3,6 +3,7 @@ package ops_test
 import (
 	"errors"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -237,7 +238,8 @@ func TestImportMaterializesAndSkipsWhatIsSynced(t *testing.T) {
 		t.Fatalf("bound = %d", len(r.knowns))
 	}
 	for _, k := range r.knowns {
-		if k.Stat.FileID == nil || !strings.Contains(*k.Stat.FileID, ":") || k.Stat.CtimeNS == nil || k.Stat.CheckedNS != 0 {
+		identified := k.Stat.FileID != nil && strings.Contains(*k.Stat.FileID, ":") && k.Stat.CtimeNS != nil
+		if identified == (runtime.GOOS == "windows") || k.Stat.CheckedNS != 0 { // Windows records none
 			t.Errorf("stat of %s = %+v", k.Path, k.Stat)
 		}
 	}

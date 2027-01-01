@@ -12,6 +12,7 @@ import (
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 )
 
 func countRows(q db.Query) (int, error) {
@@ -21,10 +22,7 @@ func countRows(q db.Query) (int, error) {
 
 func assertStandalone(t *testing.T, path string) {
 	t.Helper()
-	st, err := os.Stat(path)
-	if err != nil || st.Mode().Perm() != 0o600 {
-		t.Fatalf("snapshot file: %v %v", st, err)
-	}
+	hostfstest.CheckMode(t, path, 0o600)
 	for _, side := range []string{"-wal", "-shm", "-journal"} {
 		if _, err := os.Stat(path + side); err == nil {
 			t.Fatalf("snapshot has a %s sidecar", side)
@@ -40,7 +38,7 @@ func TestSnapshotOfTheLiveCatalogIsStandaloneAndInspectable(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	dest := filepath.Join(t.TempDir(), "copy.sqlite3")
+	dest := filepath.Join(hostfstest.PrivateDir(t), "copy.sqlite3")
 	if err := catalog.Snapshot(e.wdl(), e.cat.Reader, dest); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +88,7 @@ func TestSnapshotFileOfAClosedCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.close()
-	dest := filepath.Join(t.TempDir(), "restore-point.sqlite3")
+	dest := filepath.Join(hostfstest.PrivateDir(t), "restore-point.sqlite3")
 	if err := catalog.SnapshotFile(e.wdl(), e.path, dest); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +140,7 @@ func TestInspectRefusals(t *testing.T) {
 
 func TestInspectReturnsTheErrorOfRead(t *testing.T) {
 	e := newEnv(t)
-	dest := filepath.Join(t.TempDir(), "copy.sqlite3")
+	dest := filepath.Join(hostfstest.PrivateDir(t), "copy.sqlite3")
 	if err := catalog.Snapshot(e.wdl(), e.cat.Reader, dest); err != nil {
 		t.Fatal(err)
 	}

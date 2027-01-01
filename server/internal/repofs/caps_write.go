@@ -403,7 +403,7 @@ func (tr TrashFS) MoveBack(repo Repo, from, to Path, moved FileIdentity) error {
 		if err != nil {
 			return err
 		}
-		if !identityOf(info).Same(moved) {
+		if !t.identityOf(a, info).Same(moved) {
 			return ErrIdentityChanged
 		}
 		_, err = t.moveNoReplace(a, b, moveOptsTo(to))
@@ -561,6 +561,7 @@ func (tr TrashFS) StatTrashed(repo Repo, trash id.ID, name string) (Entry, error
 			return err
 		}
 		e = entryOf(name, info)
+		e.Identity = t.identityOf(n, info)
 		return nil
 	})
 	return e, err

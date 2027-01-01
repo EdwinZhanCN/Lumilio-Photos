@@ -186,6 +186,50 @@ jobs:
             - name: Run the server gate
               run: task server:test:ci
 
+    server-windows:
+        name: server (Windows)
+        needs: changes
+        if: needs.changes.outputs.server == 'true'
+        runs-on: windows-2025
+        timeout-minutes: 40
+        defaults:
+            run:
+                shell: msys2 {0}
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: server/go.mod
+                  cache-dependency-path: server/go.sum
+
+            # The C compiler cgo needs, the libraries it links and ffmpeg. The
+            # shell above puts their DLLs, and the sh the tests call, on PATH.
+            - uses: msys2/setup-msys2@v2
+              with:
+                  msystem: UCRT64
+                  path-type: inherit
+                  install: >-
+                      mingw-w64-ucrt-x86_64-gcc
+                      mingw-w64-ucrt-x86_64-pkgconf
+                      mingw-w64-ucrt-x86_64-sqlite3
+                      mingw-w64-ucrt-x86_64-libvips
+                      mingw-w64-ucrt-x86_64-libheif
+                      mingw-w64-ucrt-x86_64-libraw
+                      mingw-w64-ucrt-x86_64-ffmpeg
+
+            - name: Install ExifTool
+              shell: pwsh
+              run: choco install exiftool -y --no-progress
+
+            - name: Run the server gate
+              run: task server:test:ci
+
     # golangci-lint type-checks with cgo, so it needs the same headers; it
     # runs beside the tests rather than before them.
     server-lint:
@@ -228,7 +272,8 @@ jobs:
         env:
             NSH_VERSION: v0.10.1
             NSH_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
-            SCCACHE_GHA_ENABLED: 'true'
+            SCCACHE_DIR: ${{ github.workspace }}/.sccache
+            SCCACHE_CACHE_SIZE: 2G
             RUSTC_WRAPPER: sccache
             CARGO_INCREMENTAL: '0'
         steps:
@@ -269,22 +314,25 @@ jobs:
               run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
             - name: Install Rust for wasm32, clippy, the C toolchain and a software GPU
+              id: rust
               run: |
                   rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
                   rustup default stable
+                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm mesa-vulkan-drivers
 
-            # Crate sources; the compiled objects are sccache's.
-            - name: Cache the cargo registry
-              uses: actions/cache@v4
+            - name: Restore crate sources and compiled objects
+              id: objects
+              uses: actions/cache/restore@v4
               with:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
-                  key: cargo-registry-${{ runner.os }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                      .sccache
+                  key: client-objects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
                   restore-keys: |
-                      cargo-registry-${{ runner.os }}-
+                      client-objects-${{ runner.os }}-
 
             - name: Install dependencies
               run: task client:install:ci
@@ -298,6 +346,16 @@ jobs:
             - name: Compilation cache statistics
               if: always()
               run: sccache --show-stats
+
+            - name: Save crate sources and compiled objects
+              if: github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: ${{ steps.objects.outputs.cache-primary-key }}
 
     # The Rust that only a desktop app has (ext/) compiles for its own system,
     # and the app opens in that system's window.
@@ -324,8 +382,6 @@ jobs:
                 shell: bash
         env:
             NSH_VERSION: v0.10.1
-            # One directory, kept whole below. Sent to GitHub's cache object by
-            # object, as the Linux job does it, two more runners meet its limits.
             SCCACHE_DIR: ${{ github.workspace }}/.sccache
             SCCACHE_CACHE_SIZE: 2G
             RUSTC_WRAPPER: sccache
@@ -366,20 +422,23 @@ jobs:
                   fi >> "$GITHUB_PATH"
 
             - name: Install Rust and clippy
+              id: rust
               run: |
                   rustup toolchain install stable --profile minimal --component clippy
                   rustup default stable
+                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
 
-            - name: Cache crate sources and compiled objects
-              uses: actions/cache@v4
+            - name: Restore crate sources and compiled objects
+              id: objects
+              uses: actions/cache/restore@v4
               with:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
                       .sccache
-                  key: client-desktop-${{ runner.os }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                  key: client-objects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
                   restore-keys: |
-                      client-desktop-${{ runner.os }}-
+                      client-objects-${{ runner.os }}-
 
             - name: Install dependencies
               run: task client:install:ci
@@ -391,13 +450,23 @@ jobs:
               if: always()
               run: sccache --show-stats
 
+            - name: Save crate sources and compiled objects
+              if: github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: ${{ steps.objects.outputs.cache-primary-key }}
+
     # The one branch-protection check. It always runs, even when a
     # path-filtered job is skipped, and requires every job that applied to
     # the change to have succeeded.
     ci-required:
         name: CI required
         if: always()
-        needs: [changes, repository, generated, server, server-macos, server-lint, client, client-desktop]
+        needs: [changes, repository, generated, server, server-macos, server-windows, server-lint, client, client-desktop]
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
@@ -409,6 +478,7 @@ jobs:
                   SERVER_CHANGED: ${{ needs.changes.outputs.server }}
                   SERVER_RESULT: ${{ needs.server.result }}
                   SERVER_MACOS_RESULT: ${{ needs.server-macos.result }}
+                  SERVER_WINDOWS_RESULT: ${{ needs.server-windows.result }}
                   SERVER_LINT_RESULT: ${{ needs.server-lint.result }}
                   CLIENT_CHANGED: ${{ needs.changes.outputs.client }}
                   CLIENT_RESULT: ${{ needs.client.result }}
@@ -440,6 +510,7 @@ jobs:
                   check_job "generated files" "$GENERATED_CHANGED" "$GENERATED_RESULT"
                   check_job server "$SERVER_CHANGED" "$SERVER_RESULT"
                   check_job "server (macOS)" "$SERVER_CHANGED" "$SERVER_MACOS_RESULT"
+                  check_job "server (Windows)" "$SERVER_CHANGED" "$SERVER_WINDOWS_RESULT"
                   check_job "server lint" "$SERVER_CHANGED" "$SERVER_LINT_RESULT"
                   check_job client "$CLIENT_CHANGED" "$CLIENT_RESULT"
                   check_job "client (macOS and Windows)" "$CLIENT_CHANGED" "$CLIENT_DESKTOP_RESULT"

@@ -7,6 +7,7 @@ use std::{
     io::{self, Read, Seek, SeekFrom},
     mem,
     net::IpAddr,
+    panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
@@ -163,7 +164,11 @@ impl Upload {
         // connection is shut down.
         thread::spawn({
             let agent = agent.clone();
-            move || answered.send(post(&agent, &form.url, form.headers, body, length, &boundary))
+            move || {
+                let post = || post(&agent, &form.url, form.headers, body, length, &boundary);
+                let answer = catch_unwind(AssertUnwindSafe(post)).unwrap_or_else(|_| Err(Error::Failed("the request panicked".into())));
+                answered.send(answer)
+            }
         });
         let answer = answer.recv().expect("the state can answer");
         {

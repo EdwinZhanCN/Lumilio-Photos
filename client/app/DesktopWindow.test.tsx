@@ -8,6 +8,9 @@ const REMOTE = "http://10.0.0.9:6680";
 const OTHER = "http://10.0.0.10:6680";
 
 test("the app opens on its chosen Server, says it is away, and checks another", async () => {
+  const probe = await open("./Platform.fixture.tsx", { platform: "macos", width: 400, height: 200 });
+  await probe.waitUntil(() => probe.texts().length > 0);
+  if (probe.texts().includes("os=web")) return; // there is no desktop app there
   const app = await open("./App.tsx", {
     platform: "macos",
     width: 1000,
@@ -15,9 +18,7 @@ test("the app opens on its chosen Server, says it is away, and checks another", 
     storage: { "pref:server": JSON.stringify(REMOTE) },
     network: { [`GET ${REMOTE}/api/server`]: { status: 502, body: "" }, ...identity(OTHER, "9.0", "9.0") },
   });
-  const away = () => app.shows("text:The Server does not answer");
-  await app.waitUntil(() => away() || app.shows("label:Username"));
-  if (!away()) return; // a browser (--target web) runs no desktop app
+  await app.waitFor("text:The Server does not answer");
   expect(app.texts()).toContain(REMOTE);
   await app.press("label:Use another Server");
   await app.clear("label:Server address");
@@ -25,5 +26,5 @@ test("the app opens on its chosen Server, says it is away, and checks another", 
   await app.press("label:Connect");
   await app.waitFor("text:The Server is newer and no longer works with this version of the app.");
   await app.press("label:Back");
-  await app.waitUntil(away);
+  await app.waitFor("text:The Server does not answer");
 });

@@ -100,7 +100,7 @@ ffmpeg_software_preset = "veryfast"
 
 func testConfig(t *testing.T, dir string) config.Config {
 	t.Helper()
-	cfg, err := config.Parse(filepath.Join(dir, "server.toml"), []byte(fmt.Sprintf(manifestTemplate, dir, freePort(t))))
+	cfg, err := config.Parse(filepath.Join(dir, "server.toml"), []byte(fmt.Sprintf(manifestTemplate, filepath.ToSlash(dir), freePort(t))))
 	if err != nil {
 		t.Fatal(err)
 	}

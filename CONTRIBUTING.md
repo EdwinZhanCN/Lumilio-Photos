@@ -100,8 +100,8 @@ failure reproduces with the name the workflow uses.
 
 - **Tier 1, `ci.yml`, blocks a merge** (a few minutes): `task ci:repository`,
   `task verify:generated` when a generator's inputs change,
-  golangci-lint and `task server:test:ci` (on Linux and macOS) when the
-  server changes,
+  golangci-lint and `task server:test:ci` (on Linux, macOS and Windows) when
+  the server changes,
   `task client:check` and `task client:test` when the client changes, with
   `task client:test:desktop:ci` on macOS and Windows.
 - **Tier 2, `e2e.yml`, runs after a merge** to `main` or `next`, by hand, or

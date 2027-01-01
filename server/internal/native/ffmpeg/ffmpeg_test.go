@@ -13,6 +13,7 @@ import (
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/native/proc"
+	"lumilio.dev/server/internal/native/proc/proctest"
 )
 
 func dl() wait.Deadline {
@@ -218,12 +219,7 @@ func fakeTools(t *testing.T, ffmpegBody, ffprobeBody string) (*Tools, string) {
 	t.Helper()
 	dir := t.TempDir()
 	write := func(name, body string) string {
-		p := filepath.Join(dir, name)
-		text := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n" + body + "\n"
-		if err := os.WriteFile(p, []byte(text), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		return p
+		return proctest.Script(t, filepath.Join(dir, name), "printf '%s\\n' \"$@\" > \"$0.args\"\n"+body)
 	}
 	ff, fp := write("ffmpeg", ffmpegBody), write("ffprobe", ffprobeBody)
 	progs, err := proc.NewPrograms(proc.Commands{Exiftool: "exiftool", FFmpeg: ff, FFprobe: fp})

@@ -15,6 +15,7 @@ import (
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/hostfs"
 )
 
 const (
@@ -84,7 +85,7 @@ func Open(dl wait.Deadline, cfg Config) (*Catalog, error) {
 	if err := validateIntegrity(ctx, pool); err != nil {
 		return fail("validate", err)
 	}
-	if err := os.Chmod(path, fileMode); err != nil {
+	if err := hostfs.ApplyFileMode(path, fileMode); err != nil {
 		return fail("secure", err)
 	}
 
@@ -127,9 +128,9 @@ func normalizePath(value string) (string, error) {
 	return filepath.Clean(p), nil
 }
 
-// ensurePrivateParent creates the parent directory 0700 when absent and
-// refuses an existing one that group or others can reach (legacy:
-// server/internal/catalog/db.go:597-632, refusal at :628-630).
+// ensurePrivateParent creates the parent directory 0700 when absent and holds
+// an existing one to hostfs.RequirePrivateDirectory (legacy:
+// server/internal/catalog/db.go:597-632).
 func ensurePrivateParent(path string) error {
 	parent := filepath.Dir(path)
 	info, err := os.Stat(parent)
@@ -138,13 +139,13 @@ func ensurePrivateParent(path string) error {
 		if err := os.MkdirAll(parent, directoryMode); err != nil {
 			return fmt.Errorf("catalog: create parent directory %s: %w", parent, err)
 		}
-		return nil
 	case err != nil:
 		return fmt.Errorf("catalog: inspect parent directory %s: %w", parent, err)
 	case !info.IsDir():
 		return fmt.Errorf("catalog: parent path %s is not a directory", parent)
-	case info.Mode().Perm()&0o077 != 0:
-		return fmt.Errorf("catalog: parent directory %s must not be accessible by group or others", parent)
+	}
+	if err := hostfs.RequirePrivateDirectory(parent); err != nil {
+		return fmt.Errorf("catalog: parent directory: %w", err)
 	}
 	return nil
 }

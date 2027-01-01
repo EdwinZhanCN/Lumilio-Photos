@@ -6,6 +6,7 @@ use std::{
     fmt, fs,
     io::{self, Read, Write},
     net::IpAddr,
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
     sync::{
         Mutex, PoisonError,
@@ -148,6 +149,8 @@ impl Download {
     pub fn save(&self, request: &Request, place: &Place) -> Result<PathBuf, Error> {
         let saved = self.receive(request, place);
         self.writing.store(false, Ordering::SeqCst);
+        // Nobody reads the rest of what the Server sends.
+        self.agent.clone().shutdown();
         saved.map_err(|error| if self.is_aborted() { Error::Aborted } else { error })
     }
 
@@ -171,7 +174,8 @@ impl Download {
         thread::spawn({
             let (agent, request) = (self.agent.clone(), request.clone());
             move || {
-                let end = fetch(&agent, &request, &sender);
+                let end = catch_unwind(AssertUnwindSafe(|| fetch(&agent, &request, &sender)));
+                let end = end.unwrap_or_else(|_| Err(Error::Failed("the request panicked".into())));
                 let _ = sender.send(Event::End(end));
             }
         });

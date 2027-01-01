@@ -3,8 +3,11 @@ package ops_test
 import (
 	"bytes"
 	"cmp"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -275,10 +278,19 @@ func (w *world) looseTree(dir string, rid id.ID, name string) {
 	}
 }
 
+// withoutLocks hides the lock files of a tree: they say who runs here, not
+// what the tree is, and Windows lets nobody read one that is held.
+type withoutLocks struct{ fs.FS }
+
+func (f withoutLocks) ReadDir(name string) ([]fs.DirEntry, error) {
+	entries, err := fs.ReadDir(f.FS, name)
+	return slices.DeleteFunc(entries, func(e fs.DirEntry) bool { return strings.HasSuffix(e.Name(), ".lock") }), err
+}
+
 // copyTree copies a tree as a user would copy a Repository folder.
 func (w *world) copyTree(src, dst string) {
 	w.t.Helper()
-	if err := os.CopyFS(dst, os.DirFS(src)); err != nil {
+	if err := os.CopyFS(dst, withoutLocks{os.DirFS(src)}); err != nil {
 		w.t.Fatal(err)
 	}
 }

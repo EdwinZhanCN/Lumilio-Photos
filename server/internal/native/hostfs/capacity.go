@@ -5,8 +5,9 @@ import "strings"
 // Capacity group key kinds. The kind is part of the key so keys of different
 // platforms never compare equal.
 const (
-	capacityKindLinuxStatfs  = "linux-statfs"
-	capacityKindDarwinStatfs = "darwin-statfs"
+	capacityKindLinuxStatfs   = "linux-statfs"
+	capacityKindDarwinStatfs  = "darwin-statfs"
+	capacityKindWindowsVolume = "windows-volume"
 )
 
 // CapacityGroup is one backing capacity pool observed at Repository paths.

@@ -16,6 +16,7 @@ import (
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/wait"
+	"lumilio.dev/server/internal/native/hostfs/hostfstest"
 )
 
 func TestOpenCreatesTheCatalogWithItsIdentity(t *testing.T) {
@@ -29,12 +30,8 @@ func TestOpenCreatesTheCatalogWithItsIdentity(t *testing.T) {
 	if e.cat.Path != e.path {
 		t.Fatalf("Path = %q, want %q", e.cat.Path, e.path)
 	}
-	if st, err := os.Stat(e.path); err != nil || st.Mode().Perm() != 0o600 {
-		t.Fatalf("catalog file: %v %v", st, err)
-	}
-	if st, err := os.Stat(filepath.Dir(e.path)); err != nil || st.Mode().Perm() != 0o700 {
-		t.Fatalf("parent directory: %v %v", st, err)
-	}
+	hostfstest.CheckMode(t, e.path, 0o600)
+	hostfstest.CheckMode(t, filepath.Dir(e.path), 0o700)
 	if e.count("catalog_probe") != 0 {
 		t.Fatal("a new catalog has the schema and no rows")
 	}
@@ -311,28 +308,4 @@ func TestOpenCleansRelativePath(t *testing.T) {
 	if !filepath.IsAbs(cat.Path) || filepath.Base(cat.Path) != "catalog.sqlite3" || strings.Contains(cat.Path, "..") {
 		t.Fatalf("Path = %q", cat.Path)
 	}
-}
-
-func TestOpenRefusesAParentDirectoryOthersCanReach(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "open")
-	if err := os.Mkdir(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(dir, "catalog.sqlite3")
-	e := &env{t: t, clk: clock.NewFake(epoch), ids: &id.Sequence{}, path: path}
-	if cat, err := catalog.Open(e.wdl(), e.cfg()); err == nil {
-		_ = cat.Close(e.wdl())
-		t.Fatal("Open accepted a 0755 parent")
-	}
-	if _, err := os.Stat(path); err == nil {
-		t.Fatal("a refused Open created the file")
-	}
-	if err := os.Chmod(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	e.open()
-	e.close()
 }

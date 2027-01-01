@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -509,7 +510,7 @@ func TestReconnectLocationUndoPendingRowIsRolledBack(t *testing.T) {
 // claim failed: `failed / rollback_required` with `filesystem_applied` kept.
 func (w *world) undoPendingReconnect(lid id.ID, oldPath, newPath string) storage.OperationRow {
 	w.t.Helper()
-	p := []byte(`{"storage_location_id":"` + lid.String() + `","old_path":"` + oldPath + `","new_path":"` + newPath + `"}`)
+	p := []byte(`{"storage_location_id":"` + lid.String() + `","old_path":` + strconv.Quote(oldPath) + `,"new_path":` + strconv.Quote(newPath) + `}`)
 	began, err := w.cat.BeginOperation(ops.Foreground, w.dl(), storagestore.BeginRequest{
 		RequestID: "rl-undo", Kind: storage.KindReconnectStorage, Payload: p, Actor: "web:user:1",
 		TargetType: "storage_location", TargetID: lid.String(),
@@ -715,7 +716,7 @@ func (w *world) crashedAdd(dir string, lid id.ID, adopted bool) {
 	if err := w.fs.Lifecycle.WriteRootMarker(dir, rm); err != nil {
 		w.t.Fatal(err)
 	}
-	p := []byte(`{"storage_location_id":"` + lid.String() + `","name":"Crashed","path":"` + dir + `"}`)
+	p := []byte(`{"storage_location_id":"` + lid.String() + `","name":"Crashed","path":` + strconv.Quote(dir) + `}`)
 	state := []byte(`{"storage_location_id":"` + lid.String() + `","planned":true,"adopted":` + map[bool]string{true: "true", false: "false"}[adopted] + `}`)
 	began, err := w.cat.BeginOperation(ops.Foreground, w.dl(), storagestore.BeginRequest{
 		RequestID: "add-died", Kind: storage.KindCreateStorageLocation, Payload: p, Actor: "desktop_host:d", State: state,
