@@ -159,7 +159,7 @@ test("without the permission for the firewall the Server stays as it is, and say
 });
 
 test("the Server runs as before while Windows asks", async () => {
-  let answer = (_allowed: boolean) => {};
+  let answer: (allowed: boolean) => void = () => {};
   const answered = new Promise<boolean>((resolve) => (answer = resolve));
   let ask = () => {};
   const asked = new Promise<void>((resolve) => (ask = resolve));
