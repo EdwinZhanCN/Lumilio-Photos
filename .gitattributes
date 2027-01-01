@@ -7,6 +7,7 @@
 # language statistics and folds them in pull request diffs. Each has one
 # command (client/ARCHITECTURE.md, CONTRIBUTING.md).
 client/packages/api/src/schema.d.ts                     linguist-generated=true
+client/packages/api/src/contractVersion.ts              linguist-generated=true
 client/packages/api/src/problemRecovery.ts              linguist-generated=true
 client/packages/ui/src/icons.generated.ts               linguist-generated=true
 client/host/host.js                                     linguist-generated=true

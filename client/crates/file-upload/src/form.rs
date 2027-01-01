@@ -9,9 +9,11 @@ use std::{
     net::IpAddr,
     path::PathBuf,
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicU64, Ordering},
+        mpsc::{Sender, channel},
     },
+    thread,
     time::Duration,
     vec,
 };
@@ -108,7 +110,7 @@ fn agent() -> Agent {
 enum State {
     #[default]
     Idle,
-    Sending(Agent),
+    Sending(Agent, Sender<Result<Answer, Error>>),
     Aborted,
 }
 
@@ -116,7 +118,7 @@ enum State {
 #[derive(Default)]
 pub struct Upload {
     state: Mutex<State>,
-    sent: AtomicU64,
+    sent: Arc<AtomicU64>,
     total: AtomicU64,
 }
 
@@ -131,8 +133,9 @@ impl Upload {
     pub fn abort(&self) {
         // Outside the lock: the sending thread takes it when it is woken.
         let was = mem::replace(&mut *lock(&self.state), State::Aborted);
-        if let State::Sending(agent) = was {
+        if let State::Sending(agent, answer) = was {
             agent.shutdown();
+            let _ = answer.send(Err(Error::Aborted));
         }
     }
 
@@ -143,14 +146,26 @@ impl Upload {
     /// Posts `form` and waits for the answer.
     pub fn send(&self, form: Form) -> Result<Answer, Error> {
         let agent = agent();
+        let (answered, answer) = channel();
         {
             let mut state = lock(&self.state);
             if matches!(*state, State::Aborted) {
                 return Err(Error::Aborted);
             }
-            *state = State::Sending(agent.clone());
+            *state = State::Sending(agent.clone(), answered.clone());
         }
-        let answer = self.post(&agent, form);
+        let boundary = boundary();
+        let (body, length) = Body::new(form.fields, form.parts, &boundary, self.sent.clone());
+        self.sent.store(0, Ordering::Relaxed);
+        self.total.store(length, Ordering::Relaxed);
+        // On a thread of its own, which an abort leaves behind: on Windows a
+        // read that waits for the Server goes on for two minutes after its
+        // connection is shut down.
+        thread::spawn({
+            let agent = agent.clone();
+            move || answered.send(post(&agent, &form.url, form.headers, body, length, &boundary))
+        });
+        let answer = answer.recv().expect("the state can answer");
         {
             let mut state = lock(&self.state);
             if matches!(*state, State::Aborted) {
@@ -167,25 +182,21 @@ impl Upload {
         }
         answer
     }
+}
 
-    fn post(&self, agent: &Agent, form: Form) -> Result<Answer, Error> {
-        let boundary = boundary();
-        let (mut body, length) = Body::new(form.fields, form.parts, &boundary, &self.sent);
-        self.sent.store(0, Ordering::Relaxed);
-        self.total.store(length, Ordering::Relaxed);
-        let mut request = agent.post(&form.url).header("Content-Type", format!("multipart/form-data; boundary={boundary}")).header("Content-Length", length.to_string());
-        for (name, value) in form.headers {
-            request = request.header(name, value);
-        }
-        // A proxy from the environment cannot reach this computer.
-        if is_this_computer(&form.url) {
-            request = request.config().proxy(None).build();
-        }
-        let failed = |error: ureq::Error| Error::Failed(error.to_string());
-        let mut response = request.send(SendBody::from_reader(&mut body)).map_err(failed)?;
-        let status = response.status().as_u16();
-        Ok(Answer { status, body: response.body_mut().read_to_string().map_err(failed)? })
+fn post(agent: &Agent, url: &str, headers: Vec<(String, String)>, mut body: Body, length: u64, boundary: &str) -> Result<Answer, Error> {
+    let mut request = agent.post(url).header("Content-Type", format!("multipart/form-data; boundary={boundary}")).header("Content-Length", length.to_string());
+    for (name, value) in headers {
+        request = request.header(name, value);
     }
+    // A proxy from the environment cannot reach this computer.
+    if is_this_computer(url) {
+        request = request.config().proxy(None).build();
+    }
+    let failed = |error: ureq::Error| Error::Failed(error.to_string());
+    let mut response = request.send(SendBody::from_reader(&mut body)).map_err(failed)?;
+    let status = response.status().as_u16();
+    Ok(Answer { status, body: response.body_mut().read_to_string().map_err(failed)? })
 }
 
 fn is_this_computer(url: &str) -> bool {
@@ -212,14 +223,14 @@ enum Piece {
 }
 
 /// The form as it goes over the wire, a file opened when its turn comes.
-struct Body<'a> {
+struct Body {
     pieces: vec::IntoIter<Piece>,
     now: Option<Piece>,
-    sent: &'a AtomicU64,
+    sent: Arc<AtomicU64>,
 }
 
-impl<'a> Body<'a> {
-    fn new(fields: Vec<(String, String)>, parts: Vec<Part>, boundary: &str, sent: &'a AtomicU64) -> (Self, u64) {
+impl Body {
+    fn new(fields: Vec<(String, String)>, parts: Vec<Part>, boundary: &str, sent: Arc<AtomicU64>) -> (Self, u64) {
         let mut length = 0;
         let mut pieces = vec![];
         let mut text = |pieces: &mut Vec<Piece>, text: String| {
@@ -243,7 +254,7 @@ impl<'a> Body<'a> {
     }
 }
 
-impl Read for Body<'_> {
+impl Read for Body {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         if buffer.is_empty() {
             return Ok(0);

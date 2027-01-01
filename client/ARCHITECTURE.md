@@ -310,7 +310,7 @@ the app mounts a second after the first screen. Native release bundles inline
   track (the state badge, the action, a column without a width) in an
   `onLayout` listener, and the group gives every row and the header the
   widest, so a badge in one row never moves another row's cells
-  (`app/DesignGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
+  (`app/GroupGeometry.test.tsx`). A `Row` with `onPress` is a row link: a
   link stretched under the row, its leading slot and action still pressable.
   `Table`'s pressable `TableRow` works the same way and stays a row; a cell
   holding its own control is `interactive`.

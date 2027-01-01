@@ -324,7 +324,10 @@ jobs:
                 shell: bash
         env:
             NSH_VERSION: v0.10.1
-            SCCACHE_GHA_ENABLED: 'true'
+            # One directory, kept whole below. Sent to GitHub's cache object by
+            # object, as the Linux job does it, two more runners meet its limits.
+            SCCACHE_DIR: ${{ github.workspace }}/.sccache
+            SCCACHE_CACHE_SIZE: 2G
             RUSTC_WRAPPER: sccache
             CARGO_INCREMENTAL: '0'
         steps:
@@ -355,22 +358,28 @@ jobs:
                       *) tar -xzf "$ARCHIVE" -C "$HOME/nsh-cli" ;;
                   esac
                   rm "$ARCHIVE"
-                  echo "$HOME/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
+                  # Git bash's own paths mean nothing to what node starts.
+                  if command -v cygpath > /dev/null; then
+                      cygpath -w "$HOME/nsh-cli/nsh/bin"
+                  else
+                      echo "$HOME/nsh-cli/nsh/bin"
+                  fi >> "$GITHUB_PATH"
 
             - name: Install Rust and clippy
               run: |
                   rustup toolchain install stable --profile minimal --component clippy
                   rustup default stable
 
-            - name: Cache the cargo registry
+            - name: Cache crate sources and compiled objects
               uses: actions/cache@v4
               with:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
-                  key: cargo-registry-${{ runner.os }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                      .sccache
+                  key: client-desktop-${{ runner.os }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
                   restore-keys: |
-                      cargo-registry-${{ runner.os }}-
+                      client-desktop-${{ runner.os }}-
 
             - name: Install dependencies
               run: task client:install:ci

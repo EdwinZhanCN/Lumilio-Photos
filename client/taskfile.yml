@@ -140,9 +140,9 @@ tasks:
     vars:
       TARGET: '{{if eq OS "darwin"}}macos{{else}}{{OS}}{{end}}'
     cmds:
-      # The others need a stand-in for a crate or open the web app, which nsh
-      # gives only without --target; they run in client:test.
-      - for m in DesktopWindow DesignGeometry NativeMap; do {{.STRICT}} nsh test "app/$m.test.tsx" --target {{.TARGET}} --headless || exit 1; done
+      # The others need a stand-in for a crate or the web app, which nsh gives
+      # only without --target; they run in client:test.
+      - for m in DesktopWindow GroupGeometry NativeMap; do {{.STRICT}} nsh test "app/$m.test.tsx" --target {{.TARGET}} --headless || exit 1; done
 
   test:desktop:ci:
     desc: Lint and test the client's Rust on this computer's system, then the app in its window (macOS or Windows)
