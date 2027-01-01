@@ -1050,6 +1050,46 @@
           "out": "internal/classifier/store"
         }
       ]
+    },
+    {
+      "engine": "sqlite",
+      "queries": [
+        "internal/meaning/store/queries.sql"
+      ],
+      "schema": [
+        "internal/auth/store/schema.sql",
+        "internal/storage/store/schema.sql",
+        "internal/receipt/store/schema.sql",
+        "internal/asset/store/schema.sql",
+        "internal/cloud/store/schema.sql",
+        "internal/event/store/schema.sql",
+        "internal/music/store/schema.sql",
+        "internal/people/store/schema.sql",
+        "internal/place/store/schema.sql",
+        "internal/search/store/schema.sql",
+        "internal/sidecar/store/schema.sql",
+        "internal/share/store/schema.sql",
+        "internal/pipeline/store/schema.sql",
+        "internal/trash/store/schema.sql",
+        "internal/upload/store/schema.sql",
+        "internal/stack/store/schema.sql",
+        "internal/scan/store/schema.sql",
+        "internal/setup/store/schema.sql",
+        "internal/settings/store/schema.sql",
+        "internal/species/store/schema.sql",
+        "internal/album/store/schema.sql",
+        "internal/agent/store/schema.sql",
+        "internal/duplicate/store/schema.sql",
+        "internal/backup/store/schema.sql",
+        "internal/classifier/store/schema.sql",
+        "internal/meaning/store/schema.sql"
+      ],
+      "codegen": [
+        {
+          "plugin": "lumilio",
+          "out": "internal/meaning/store"
+        }
+      ]
     }
   ]
 }

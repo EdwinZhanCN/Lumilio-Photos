@@ -2,6 +2,7 @@ package ops_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"lumilio.dev/server/internal/catalog"
@@ -41,9 +42,9 @@ func (r *routes) saw(name string, sc owner.Scope, user owner.UserID) {
 	r.calls, r.scopes, r.users = append(r.calls, name), append(r.scopes, sc), append(r.users, user)
 }
 
-func (r *routes) List(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, _ compose.ListQuery) ([]compose.Summary, error) {
+func (r *routes) List(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, _ compose.ListQuery) (compose.Listed, error) {
 	r.saw("list", sc, user)
-	return nil, r.err
+	return compose.Listed{}, r.err
 }
 
 func (r *routes) Detail(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID, _ string) (compose.Detail, error) {
@@ -56,6 +57,12 @@ func (r *routes) Assets(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user
 	r.saw("assets", sc, user)
 	r.raw = ev
 	return compose.AssetsPage{}, r.err
+}
+
+func (r *routes) Route(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) ([]compose.Point, error) {
+	r.saw("route", sc, user)
+	r.ev = ev
+	return nil, r.err
 }
 
 func (r *routes) EventRelations(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, user owner.UserID, ev id.ID) (compose.Relations, error) {
@@ -118,7 +125,7 @@ func (r *routes) PauseRebuilds(_ wait.Deadline, target owner.Scope, targetUser o
 
 func (r *routes) Mint(in shareops.NewShare) (sharestore.NewLink, string, error) {
 	r.minted = in
-	return sharestore.NewLink{TokenHash: []byte("h"), Title: in.Title}, "token", r.mintErr
+	return sharestore.NewLink{TokenHash: []byte("h"), TokenSeed: []byte("seed"), Title: in.Title}, "token", r.mintErr
 }
 
 func newOps(r *routes) (*ops.Reads, *ops.Commands) {
@@ -135,6 +142,7 @@ func TestEverythingIsInTheUsersScope(t *testing.T) {
 	_, _ = reads.List(nil, dl, alice, compose.ListQuery{})
 	_, _ = reads.Detail(nil, dl, alice, "x", "")
 	_, _ = reads.Assets(nil, dl, alice, "x", "", 1)
+	_, _ = reads.Route(nil, dl, alice, "x")
 	_, _ = reads.EventRelations(nil, dl, alice, "x")
 	_, _ = reads.PersonRelations(nil, dl, alice, 1, "appears_in")
 	_, _ = reads.RebuildStatus(nil, dl, alice)
@@ -144,7 +152,7 @@ func TestEverythingIsInTheUsersScope(t *testing.T) {
 	_, _ = cmds.RemoveMember(dl, alice, "", "")
 	_, _ = cmds.Patch(dl, alice, "", event.Patch{})
 	_, _, _ = cmds.Share(dl, alice, "", ops.ShareRequest{})
-	if len(r.calls) != 12 {
+	if len(r.calls) != 13 {
 		t.Fatalf("calls = %v", r.calls)
 	}
 	for i, sc := range r.scopes {
@@ -203,7 +211,7 @@ func TestCorrected(t *testing.T) {
 				}
 				continue
 			}
-			if err != nil || got.Event != sum || !got.Pending {
+			if err != nil || !reflect.DeepEqual(got.Event, sum) || !got.Pending {
 				t.Errorf("%s = %+v, %v", name, got, err)
 			}
 		}

@@ -136,7 +136,7 @@ func loadMembers(q db.Query, gid id.ID) ([]duplicate.Member, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, duplicate.Member{Asset: a, Role: duplicate.Role(r.Role), FileSize: r.FileSize})
+		out = append(out, duplicate.Member{Asset: a, Role: duplicate.Role(r.Role), FileSize: r.FileSize, Path: r.Path})
 	}
 	return out, nil
 }

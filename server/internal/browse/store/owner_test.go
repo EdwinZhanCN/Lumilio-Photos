@@ -118,7 +118,7 @@ func sharedPages(t *testing.T, w *world) {
 			ids = append(ids, m.Asset)
 		}
 		must(w, sharestore.Links{}.Create(owner.Of(w.alice), sharestore.NewLink{
-			TokenHash: hash, Title: "t", SourceKind: share.SourceAssetSnapshot, AssetIDs: ids, ExpiresInDays: 30,
+			TokenHash: hash, TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAssetSnapshot, AssetIDs: ids, ExpiresInDays: 30,
 		}))
 		return view(w, sharestore.Links{}.Resolve(hash, w.clock))
 	}

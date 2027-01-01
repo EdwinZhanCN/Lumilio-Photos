@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/kernel/db"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/pipeline"
 	"lumilio.dev/server/internal/processing"
 )
@@ -130,6 +131,18 @@ func singles(q db.Query, now time.Time) []single {
 			r, err := backupCounts(q)
 			return counted(r.Pending, r.Failed, r.Oldest), err
 		}},
+	}
+}
+
+// Of counts one owner's Assets that are in progress and that failed, and
+// nothing of anyone else's. Total is not read.
+func (Monitor) Of(user owner.UserID) db.Read[processing.MediaFacts] {
+	return func(q db.Query) (processing.MediaFacts, error) {
+		r, err := ownerOverview(q, ownerOverviewParams{OwnerID: int64(user)})
+		if err != nil {
+			return processing.MediaFacts{}, fmt.Errorf("read an owner's media overview: %w", err)
+		}
+		return processing.MediaFacts{InProgress: r.InProgress, Failed: r.Failed}, nil
 	}
 }
 

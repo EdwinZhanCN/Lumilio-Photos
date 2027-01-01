@@ -7,6 +7,7 @@ import (
 
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/kernel/clock"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/pipeline"
 	"lumilio.dev/server/internal/processing"
@@ -23,6 +24,7 @@ type fakeCatalog struct {
 	err        error
 	factsCalls int
 	doneCalls  int
+	of         []owner.UserID
 	itemCalls  []itemCall
 	retryCalls []processing.StageID
 }
@@ -44,6 +46,11 @@ func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time) (
 		out.Stages[k] = v
 	}
 	return out, f.err
+}
+
+func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
+	f.of = append(f.of, user)
+	return f.facts.Media, f.err
 }
 
 func (f *fakeCatalog) Done(*catalog.Reader, wait.Deadline) (map[pipeline.Stage]int64, error) {

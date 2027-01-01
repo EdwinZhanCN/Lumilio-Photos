@@ -8,6 +8,9 @@ package vips
 import (
 	"errors"
 	"fmt"
+	"image"
+	"image/draw"
+	"os"
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
@@ -183,12 +186,12 @@ func load(src []byte, o Options) (*vips.ImageRef, error) {
 		if o.Enlarge {
 			size = vips.SizeBoth
 		}
-		img, err = vips.LoadThumbnailFromBuffer(src, w, h, interest, size, vips.NewImportParams())
+		img, err = vips.LoadThumbnailFromBuffer(readable(src), w, h, interest, size, vips.NewImportParams())
 		if err != nil {
 			return nil, fmt.Errorf("vips: thumbnail load: %w", err)
 		}
 	} else {
-		img, err = vips.NewImageFromBuffer(src)
+		img, err = vips.NewImageFromBuffer(readable(src))
 		if err != nil {
 			return nil, fmt.Errorf("vips: decode: %w", err)
 		}
@@ -284,6 +287,39 @@ func Thumbnail(src []byte, w, h int) ([]byte, error) {
 	})
 }
 
+// Sheet lays pictures out on one WebP in rows of across squares of edge pixels,
+// each cropped to its middle. A nil picture, and one that cannot be read,
+// leaves its square transparent: drawn tells which are there.
+func Sheet(pictures [][]byte, across, edge int) (sheet []byte, drawn []bool, err error) {
+	if len(pictures) == 0 || across <= 0 || edge <= 0 {
+		return nil, nil, fmt.Errorf("%w: a sheet has pictures, columns and an edge", ErrBadOptions)
+	}
+	rows := (len(pictures) + across - 1) / across
+	canvas := image.NewNRGBA(image.Rect(0, 0, min(len(pictures), across)*edge, rows*edge))
+	drawn = make([]bool, len(pictures))
+	for i, src := range pictures {
+		img, err := load(src, Options{Width: edge, Height: edge, Crop: true, Enlarge: true})
+		if err != nil {
+			continue
+		}
+		picture, err := img.ToGoImage()
+		img.Close()
+		if err != nil {
+			continue
+		}
+		at := image.Pt(i%across*edge, i/across*edge)
+		draw.Draw(canvas, image.Rectangle{Min: at, Max: at.Add(image.Pt(edge, edge))}, picture, picture.Bounds().Min, draw.Src)
+		drawn[i] = true
+	}
+	img, err := vips.NewImageFromGoImage(canvas)
+	if err != nil {
+		return nil, nil, fmt.Errorf("vips: sheet: %w", err)
+	}
+	defer img.Close()
+	sheet, err = encode(img, Options{Format: WebP, Quality: MediumQuality, StripMetadata: true, NoProfile: true})
+	return sheet, drawn, err
+}
+
 // Medium is the medium thumbnail: Thumbnail inside 800x800. It is the body
 // sent to the inference node, and the recorded faces depend on its bytes (A6).
 func Medium(src []byte) ([]byte, error) { return Thumbnail(src, MediumBox, MediumBox) }
@@ -334,7 +370,7 @@ func Decode(src []byte) (width, height int, err error) {
 	if len(src) == 0 {
 		return 0, 0, ErrEmpty
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	img, err := vips.NewImageFromBuffer(readable(src))
 	if err != nil {
 		return 0, 0, fmt.Errorf("vips: decode: %w", err)
 	}
@@ -351,7 +387,7 @@ func Dimensions(src []byte) (width, height int, err error) {
 	if len(src) == 0 {
 		return 0, 0, ErrEmpty
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	img, err := vips.NewImageFromBuffer(readable(src))
 	if err != nil {
 		return 0, 0, fmt.Errorf("vips: decode: %w", err)
 	}
@@ -382,7 +418,7 @@ func CropRegion(src []byte, bounds func(width, height int) (Region, error), qual
 	if len(src) == 0 {
 		return nil, ErrEmpty
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	img, err := vips.NewImageFromBuffer(readable(src))
 	if err != nil {
 		return nil, fmt.Errorf("vips: decode: %w", err)
 	}
@@ -405,4 +441,107 @@ func CropRegion(src []byte, bounds func(width, height int) (Region, error), qual
 		return nil, fmt.Errorf("vips: extract: %w", err)
 	}
 	return encode(img, Options{Format: WebP, Quality: quality, StripMetadata: true})
+}
+
+// Colors is the average colour of the image file at path, and of its top and
+// bottom thirds once upright, as sRGB. It reads a tiny thumbnail: a baseline
+// JPEG or a HEIC costs a fraction of its decode, any other format all of it.
+func Colors(path string) (average, top, bottom [3]uint8, err error) {
+	if f, err := os.Stat(path); err != nil {
+		return average, top, bottom, err
+	} else if f.Size() == 0 {
+		return average, top, bottom, ErrEmpty
+	}
+	img, err := vips.LoadThumbnailFromFile(path, colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown, vips.NewImportParams())
+	if err != nil {
+		return average, top, bottom, fmt.Errorf("vips: thumbnail load: %w", err)
+	}
+	return colorsOf(img, vips.Angle0)
+}
+
+// ColorsOf is Colors of an encoded image in memory that rotate, clockwise,
+// brings upright. An orientation in its data is not read: the caller knows
+// it, and it may be the same turn once more (libraw writes one into the
+// preview of a RAW file).
+func ColorsOf(src []byte, rotate int) (average, top, bottom [3]uint8, err error) {
+	rot, err := angle(rotate)
+	if err != nil {
+		return average, top, bottom, err
+	}
+	if len(src) == 0 {
+		return average, top, bottom, ErrEmpty
+	}
+	params := vips.NewImportParams()
+	if vips.DetermineImageType(src) == vips.ImageTypeJPEG {
+		params.JpegShrinkFactor.Set(8)
+	}
+	img, err := vips.LoadImageFromBuffer(src, params)
+	if err != nil {
+		return average, top, bottom, fmt.Errorf("vips: load: %w", err)
+	}
+	if err := img.RemoveOrientation(); err != nil {
+		img.Close()
+		return average, top, bottom, fmt.Errorf("vips: orientation: %w", err)
+	}
+	if err := img.ThumbnailWithSize(colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown); err != nil {
+		img.Close()
+		return average, top, bottom, fmt.Errorf("vips: thumbnail: %w", err)
+	}
+	return colorsOf(img, rot)
+}
+
+// colorsBox bounds the image the colours are averaged over.
+const colorsBox = 32
+
+// ErrTransparent: an image with no visible pixel has no colours.
+var ErrTransparent = errors.New("vips: nothing to see in the image")
+
+func colorsOf(img *vips.ImageRef, rot vips.Angle) (average, top, bottom [3]uint8, err error) {
+	defer img.Close()
+	if rot != vips.Angle0 {
+		if err := img.Rotate(rot); err != nil {
+			return average, top, bottom, fmt.Errorf("vips: rotate: %w", err)
+		}
+	}
+	if err := img.ToColorSpace(vips.InterpretationSRGB); err != nil {
+		return average, top, bottom, fmt.Errorf("vips: to sRGB: %w", err)
+	}
+	pixels, err := img.ToGoImage()
+	if err != nil {
+		return average, top, bottom, fmt.Errorf("vips: decode pixels: %w", err)
+	}
+	b := pixels.Bounds()
+	average, visible := mean(pixels, b)
+	if !visible {
+		return average, top, bottom, ErrTransparent
+	}
+	// A third with nothing in it takes the colour of the whole.
+	third := max(1, b.Dy()/3)
+	if top, visible = mean(pixels, image.Rect(b.Min.X, b.Min.Y, b.Max.X, b.Min.Y+third)); !visible {
+		top = average
+	}
+	if bottom, visible = mean(pixels, image.Rect(b.Min.X, b.Max.Y-third, b.Max.X, b.Max.Y)); !visible {
+		bottom = average
+	}
+	return average, top, bottom, nil
+}
+
+// mean is the average colour of a part of an image, each pixel weighted by its
+// alpha; visible is false for a part with nothing in it.
+func mean(pixels image.Image, part image.Rectangle) (out [3]uint8, visible bool) {
+	var sum [3]uint64
+	var alpha uint64
+	for y := part.Min.Y; y < part.Max.Y; y++ {
+		for x := part.Min.X; x < part.Max.X; x++ {
+			r, g, b, a := pixels.At(x, y).RGBA()
+			sum[0], sum[1], sum[2], alpha = sum[0]+uint64(r), sum[1]+uint64(g), sum[2]+uint64(b), alpha+uint64(a)
+		}
+	}
+	if alpha == 0 {
+		return out, false
+	}
+	for i := range out {
+		out[i] = uint8((sum[i]*255 + alpha/2) / alpha)
+	}
+	return out, true
 }

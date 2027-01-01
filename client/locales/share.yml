@@ -6,8 +6,11 @@ _version: 2
   en: "Could not copy the link."
   zh: "无法复制链接。"
 "share.create.createdHint":
-  en: "Copy this link now. It will not be shown again after you close this dialog."
-  zh: "请现在复制此链接。关闭对话框后将不再显示。"
+  en: "You can copy this link again later from Shared links."
+  zh: "之后可以在“分享链接”中再次复制此链接。"
+"share.create.createdPasswordHint":
+  en: "People with the link also need the password. Lumilio cannot show it to you again."
+  zh: "拿到链接的人还需要密码。Lumilio 无法再次显示这个密码。"
 "share.create.createdTitle":
   en: "Link created"
   zh: "链接已创建"
@@ -38,6 +41,15 @@ _version: 2
 "share.create.fields.includeOriginals.label":
   en: "Include originals"
   zh: "包含原图"
+"share.create.fields.password.hint":
+  en: "Optional. People with the link enter it before they see anything."
+  zh: "可选。拿到链接的人要先输入密码才能看到内容。"
+"share.create.fields.password.label":
+  en: "Password"
+  zh: "密码"
+"share.create.fields.password.tooShort":
+  en: "Use at least 6 characters."
+  zh: "至少 6 个字符。"
 "share.create.fields.title.label":
   en: "Title"
   zh: "标题"
@@ -47,12 +59,21 @@ _version: 2
 "share.create.linkLabel":
   en: "Link"
   zh: "链接"
+"share.create.localNetworkOnly":
+  en: "This Server runs inside the app, so the link opens only on your local network, while the app runs."
+  zh: "当前服务器随应用在本机运行，链接只能在本地网络中、应用运行时打开。"
 "share.create.submit":
   en: "Create link"
   zh: "创建链接"
+"share.create.thisComputerOnly":
+  en: "This Server runs inside the app, so the link opens only on this computer."
+  zh: "当前服务器随应用在本机运行，链接只能在这台电脑上打开。"
 "share.create.title":
   en: "Share"
   zh: "分享"
+"share.manage.actions.copy":
+  en: "Copy link"
+  zh: "复制链接"
 "share.manage.actions.delete":
   en: "Delete"
   zh: "删除"
@@ -62,9 +83,6 @@ _version: 2
 "share.manage.actions.revoke":
   en: "Revoke"
   zh: "撤销"
-"share.manage.addressNote":
-  en: "A link is shown once, when it is created. To share it again, create a new link."
-  zh: "链接只在创建时显示一次。若要再次分享，请创建新链接。"
 "share.manage.columns.assets":
   en: "Assets"
   zh: "资源"
@@ -140,6 +158,9 @@ _version: 2
 "share.manage.pageTitle":
   en: "Shared links"
   zh: "分享链接"
+"share.manage.password":
+  en: "Password"
+  zh: "密码"
 "share.manage.revoke.confirm":
   en: "Revoke link"
   zh: "撤销链接"
@@ -173,6 +194,12 @@ _version: 2
 "share.manage.untitled":
   en: "Untitled link"
   zh: "未命名链接"
+"share.public.expired.sentence":
+  en: "Ask whoever shared it to extend it."
+  zh: "请联系分享者延长有效期。"
+"share.public.expired.title":
+  en: "This link has expired."
+  zh: "此链接已过期。"
 "share.public.footer":
   en: "Shared with Lumilio Photos"
   zh: "由 Lumilio Photos 提供分享"
@@ -197,6 +224,9 @@ _version: 2
 "share.public.header.expires":
   en: "This link expires on %{date}."
   zh: "此链接将于 %{date} 到期。"
+"share.public.header.sharedBy":
+  en: "Shared by %{name}"
+  zh: "由 %{name} 分享"
 "share.public.lightbox.download":
   en: "Download"
   zh: "下载"
@@ -206,9 +236,30 @@ _version: 2
 "share.public.lightbox.label":
   en: "Viewer"
   zh: "查看器"
+"share.public.loadError":
+  en: "The share could not be loaded."
+  zh: "无法加载此分享。"
+"share.public.locked.error":
+  en: "The link could not be opened."
+  zh: "无法打开此链接。"
+"share.public.locked.label":
+  en: "Password"
+  zh: "密码"
+"share.public.locked.sentence":
+  en: "Enter the password you were given with the link."
+  zh: "请输入分享者给你的密码。"
+"share.public.locked.submit":
+  en: "Open"
+  zh: "打开"
+"share.public.locked.title":
+  en: "This link asks for a password."
+  zh: "此链接需要密码。"
+"share.public.revoked.sentence":
+  en: "Ask whoever shared it for a new one."
+  zh: "请联系分享者获取新链接。"
+"share.public.revoked.title":
+  en: "This link was revoked."
+  zh: "此链接已被撤销。"
 "share.public.unavailable.title":
   en: "This link is no longer available."
   zh: "此链接已失效。"
-"share.create.thisComputerOnly":
-  en: "This Server runs inside the app, so the link opens only on this computer."
-  zh: "当前服务器随应用在本机运行，链接只能在这台电脑上打开。"

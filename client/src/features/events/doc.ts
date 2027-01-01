@@ -22,7 +22,8 @@
  *
  * {@link listEvents}, {@link getEvent}, {@link patchEvent}, {@link splitEvent},
  * {@link mergeEvents}, {@link addToEvent}, {@link removeFromEvent} and
- * {@link rebuildEvents}; {@link eventTitle} names an event.
+ * {@link rebuildEvents}; {@link eventTitle} names an event. The Server chooses
+ * the frames of its contact sheet, names its places and draws up its route.
  *
  * @module
  */

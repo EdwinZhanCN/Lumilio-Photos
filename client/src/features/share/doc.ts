@@ -2,7 +2,11 @@
  * # Share
  *
  * Share owns share links: creating one for assets or an event, the Shared links
- * page, and the public share page anyone with the link opens.
+ * page, and the public share page anyone with the link opens. An active link's
+ * address can be copied from Shared links at any time: the Server derives its
+ * token again for the owner. A link may ask for a password, which the public
+ * page exchanges for a token that opens it for a day
+ * ({@link unlockPublicShare}).
  *
  * ## State
  *
@@ -16,6 +20,7 @@
  *   ShareDialog --> createShareLink
  *   SharedLinksPage --> revokeShareLink
  *   PublicSharePage --> loadPublicShare
+ *   PublicSharePage --> unlockPublicShare
  * ```
  *
  * ## Data
@@ -36,7 +41,7 @@ import type { PublicSharePage } from "./PublicSharePage";
 import type { ShareDialog } from "./ShareDialog";
 import type { SharedLinksPage } from "./SharedLinksPage";
 import type { justifiedRows } from "./justifiedRows";
-import type { createShareLink, deleteShareLink, extendShareLink, listShareLinks, loadPublicAssets, loadPublicShare, revokeShareLink, shareEvent, shareLinkState } from "./api";
+import type { createShareLink, deleteShareLink, extendShareLink, listShareLinks, loadPublicAssets, loadPublicShare, revokeShareLink, shareEvent, shareLinkState, unlockPublicShare } from "./api";
 import type { shareDownloads } from "./downloads";
 
 export {};

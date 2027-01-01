@@ -8,7 +8,7 @@ import (
 )
 
 // The media unit (manifest batch 24) registers, through huma (amendment 483),
-// the ten operations that serve an
+// the operations that serve an
 // Asset's bytes: GET and HEAD of the original, the thumbnail, the web video and
 // the web audio, the export, and the archive of originals. It owns no table, so
 // it registers no schema, and no delivery, loop or startup step: every route

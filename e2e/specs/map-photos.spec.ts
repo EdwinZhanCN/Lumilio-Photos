@@ -192,12 +192,12 @@ test("@library located photos show as clustered photo markers that open the phot
 
   // Lumi Intelligence: the foot states a true sentence from the instance's
   // coverage (whether or not a Lumi node is connected; every Repository
-  // counts, so the totals are the stack's), and the map says it is not
-  // available.
+  // counts, so the totals are the stack's). Whether there is a map yet depends
+  // on what has been read of this user's (lumen-map.spec.ts waits for one).
   await page.getByRole("link", { name: t("shell.nav.lumen"), exact: true }).click();
   await expect(page).toHaveURL(/\/lumen$/);
   await expect(page.getByText(/^(No Lumi node is connected\. Everything else works without one\.|Lumi is reading\. \d+ of \d+ assets are understood\.|\d+ of \d+ assets are understood\.|All \d+ assets are understood\.)$/).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("region", { name: t("monitor.lumen.coverage.label") }).getByText(/^\d+ of \d+$/).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole("img", { name: t("monitor.lumen.map.labelUnavailable") })).toBeVisible();
+  await expect(page.getByRole("img", { name: new RegExp(`^(${t("monitor.lumen.map.label")}|${t("monitor.lumen.map.labelUnavailable")})$`) })).toBeVisible();
   await expect(page.getByText(t("monitor.lumen.coverage.error"))).toHaveCount(0);
 });

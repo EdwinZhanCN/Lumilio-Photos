@@ -1,34 +1,4 @@
 _version: 2
-"upload.UnifiedUploadSection.repository_unavailable_for_upload":
-  en: "This Repository is not currently available for uploads."
-  zh: "此资源库当前无法接受上传。"
-"upload.UnifiedUploadSection.upload_target_ready":
-  en: "This Repository can accept uploads."
-  zh: "此资源库可以接收上传。"
-"upload.UploadProcess.noResult":
-  en: "No result returned"
-  zh: "未返回结果"
-"upload.UploadProcess.processFailed":
-  en: "Upload process failed"
-  zh: "上传流程失败"
-"upload.UploadProcess.summaryDuplicates.one":
-  en: "Uploaded %{count} file, skipped %{duplicates} already in the Repository."
-  zh: "已上传 %{count} 个文件，跳过 %{duplicates} 个已在资源库中的重复文件。"
-"upload.UploadProcess.summaryDuplicates.other":
-  en: "Uploaded %{count} files, skipped %{duplicates} already in the Repository."
-  zh: "已上传 %{count} 个文件，跳过 %{duplicates} 个已在资源库中的重复文件。"
-"upload.UploadProcess.summaryPartial":
-  en: "Upload complete: %{succeeded} succeeded, %{failed} failed."
-  zh: "上传完成：成功 %{succeeded} 个，失败 %{failed} 个。"
-"upload.UploadProcess.summarySuccess.one":
-  en: "Successfully uploaded %{count} file."
-  zh: "成功上传 %{count} 个文件。"
-"upload.UploadProcess.summarySuccess.other":
-  en: "Successfully uploaded %{count} files."
-  zh: "成功上传 %{count} 个文件。"
-"upload.UploadProcess.uploadFailed":
-  en: "Upload failed"
-  zh: "上传失败"
 "upload.blocked.lowSpace":
   en: "This Repository is paused because its Storage Location is low on writable space. Free space and wait for the capacity check before uploading."
   zh: "此资源库所在存储位置的可写空间不足，资源库已暂停。请释放空间，并等待容量检查完成后再上传。"
@@ -83,21 +53,6 @@ _version: 2
 "upload.dialog.unreadable":
   en: "These files cannot be read."
   zh: "无法读取这些文件。"
-"upload.drop.here":
-  en: "Drop to upload."
-  zh: "拖放以上传。"
-"upload.drop.leftOut.one":
-  en: "%{count} file was left out because its format is not supported."
-  zh: "%{count} 个文件因格式不受支持而被略过。"
-"upload.drop.leftOut.other":
-  en: "%{count} files were left out because their format is not supported."
-  zh: "%{count} 个文件因格式不受支持而被略过。"
-"upload.drop.offline":
-  en: "You are offline, so nothing was uploaded."
-  zh: "你已离线，没有上传任何文件。"
-"upload.drop.toRepository":
-  en: "Drop to upload to %{repository}."
-  zh: "拖放以上传到%{repository}。"
 "upload.formats.audio":
   en: "Audio"
   zh: "音频"

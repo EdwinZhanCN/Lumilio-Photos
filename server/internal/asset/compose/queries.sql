@@ -25,9 +25,17 @@ SELECT entry_id, repository_id, path FROM repository_entries
 -- param owner_id: *int64
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height,
 		a.duration, a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata,
-		a.rating, a.liked, a.status, a.gps_latitude, a.gps_longitude, c.full_hash, c.file_size
+		a.rating, a.liked, a.status, a.gps_latitude, a.gps_longitude, a.colors, c.full_hash, c.file_size
 	FROM assets a JOIN content_objects c ON c.content_id = a.content_id
 	WHERE a.asset_id = sqlc.arg(asset_id) AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id));
+
+-- name: AssetPlacement :one
+-- Where the user finds the Asset's file: the entry media I/O would open, in
+-- Facts.Places' order, else one that is missing or in the Trash (Detail.Of).
+-- param asset_id: string
+SELECT r.repo_id, r.name, r.role, e.path FROM repository_entries e JOIN repositories r ON r.repo_id = e.repository_id
+	WHERE e.asset_id = sqlc.arg(asset_id) AND e.kind = 'file'
+	ORDER BY e.state <> 'present', e.repository_id, e.path LIMIT 1;
 
 -- name: AssetThumbnails :many
 -- The stored thumbnails of an Asset, small, medium, large; a size of no rank

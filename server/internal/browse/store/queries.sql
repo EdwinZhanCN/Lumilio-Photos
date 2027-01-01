@@ -12,7 +12,7 @@
 -- param owner_id: *int64
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time,
   a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at,
-  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7
+  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.colors
 FROM assets a
 WHERE a.lifecycle_state = 'active' AND a.rating = sqlc.arg(rating) AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
 ORDER BY a.upload_time DESC
@@ -24,7 +24,7 @@ LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
 -- param owner_id: *int64
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time,
   a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at,
-  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7
+  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.colors
 FROM assets a
 WHERE a.lifecycle_state = 'active' AND a.liked = 1 AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
 ORDER BY a.upload_time DESC
@@ -62,34 +62,47 @@ WHERE a.lifecycle_state = 'active'
 
 -- name: MapPoints :many
 -- One page of the located active photos in the viewport, newest first
--- (MapPoints; legacy: assets_07.sql GetPhotoMapPoints).
+-- (MapPoints; legacy: assets_07.sql GetPhotoMapPoints), each with the name of
+-- its place once the place has one, as the list of places names it.
 -- param repository_id: *string
 -- param owner_id: *int64
 -- param south: *float64
 -- param north: *float64
 -- param west: *float64
 -- param east: *float64
-SELECT a.asset_id, a.original_filename, a.upload_time, a.taken_time, a.gps_latitude, a.gps_longitude
-FROM assets a
-WHERE a.lifecycle_state = 'active'
-  AND a.type = 'PHOTO'
-  AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
-    SELECT 1 FROM active_asset_occurrences occurrence
-    WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)
-  ))
-  AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
-  AND a.gps_latitude IS NOT NULL
-  AND a.gps_longitude IS NOT NULL
-  AND (sqlc.arg(south) IS NULL OR sqlc.arg(north) IS NULL OR (a.gps_latitude >= sqlc.arg(south) AND a.gps_latitude <= sqlc.arg(north)))
-  AND (
-    sqlc.arg(west) IS NULL OR sqlc.arg(east) IS NULL
-    OR CASE WHEN sqlc.arg(west) <= sqlc.arg(east)
-      THEN a.gps_longitude >= sqlc.arg(west) AND a.gps_longitude <= sqlc.arg(east)
-      ELSE a.gps_longitude >= sqlc.arg(west) OR a.gps_longitude <= sqlc.arg(east)
-    END
-  )
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+-- column upload_time: db.Time
+-- column taken_time: db.Time
+-- column place_name: *string
+WITH page AS (
+  SELECT a.asset_id, a.original_filename, a.upload_time, a.taken_time, a.gps_latitude, a.gps_longitude
+  FROM assets a
+  WHERE a.lifecycle_state = 'active'
+    AND a.type = 'PHOTO'
+    AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
+      SELECT 1 FROM active_asset_occurrences occurrence
+      WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)
+    ))
+    AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
+    AND a.gps_latitude IS NOT NULL
+    AND a.gps_longitude IS NOT NULL
+    AND (sqlc.arg(south) IS NULL OR sqlc.arg(north) IS NULL OR (a.gps_latitude >= sqlc.arg(south) AND a.gps_latitude <= sqlc.arg(north)))
+    AND (
+      sqlc.arg(west) IS NULL OR sqlc.arg(east) IS NULL
+      OR CASE WHEN sqlc.arg(west) <= sqlc.arg(east)
+        THEN a.gps_longitude >= sqlc.arg(west) AND a.gps_longitude <= sqlc.arg(east)
+        ELSE a.gps_longitude >= sqlc.arg(west) OR a.gps_longitude <= sqlc.arg(east)
+      END
+    )
+  ORDER BY COALESCE(a.taken_time, a.upload_time) DESC
+  LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset)
+)
+SELECT page.asset_id, page.original_filename, page.upload_time, page.taken_time, page.gps_latitude, page.gps_longitude,
+       (SELECT COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), ''))
+        FROM location_cluster_assets lca CROSS JOIN location_clusters lc ON lc.cluster_id = lca.cluster_id
+        WHERE lca.asset_id = page.asset_id AND lc.geocode_status IN ('resolved', 'cached')
+        ORDER BY lc.cluster_id LIMIT 1) AS place_name
+FROM page
+ORDER BY COALESCE(page.taken_time, page.upload_time) DESC;
 
 -- name: TagSummaries :many
 -- The tag vocabulary with usage counts and covers, most used first; the same
@@ -439,12 +452,13 @@ GROUP BY date
 ORDER BY date;
 
 -- name: AvailableYears :many
--- The years that have photos, newest first (Stats.AvailableYears; legacy:
+-- The years that have photos and how many, newest first (Stats.AvailableYears; legacy:
 -- stats_05.sql GetAvailableYears).
 -- param repository_id: *string
 -- param owner_id: *int64
 -- column year: int64
-SELECT DISTINCT CAST(strftime('%Y', COALESCE(a.taken_time, a.upload_time) / 1000000, 'unixepoch') AS INTEGER) AS year
+-- column count: int64
+SELECT CAST(strftime('%Y', COALESCE(a.taken_time, a.upload_time) / 1000000, 'unixepoch') AS INTEGER) AS year, COUNT(*) AS count
 FROM assets a
 WHERE a.lifecycle_state = 'active'
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
@@ -453,4 +467,5 @@ WHERE a.lifecycle_state = 'active'
   ))
   AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
   AND (a.taken_time IS NOT NULL OR a.upload_time IS NOT NULL)
+GROUP BY year
 ORDER BY year DESC;

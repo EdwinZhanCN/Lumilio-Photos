@@ -23,6 +23,8 @@ import (
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/people"
 	peoplestore "lumilio.dev/server/internal/people/store"
+	pipelinestore "lumilio.dev/server/internal/pipeline/store"
+	placestore "lumilio.dev/server/internal/place/store"
 	"lumilio.dev/server/internal/share"
 	sharestore "lumilio.dev/server/internal/share/store"
 	stackstore "lumilio.dev/server/internal/stack/store"
@@ -167,11 +169,11 @@ func TestPageInvariants(t *testing.T) {
 // ---- on a catalog ----
 
 // routeWorld is newWorld with the schemas the route reads join besides the
-// facts': faces, albums and share links.
+// facts': faces, places, thumbnails, albums and share links.
 func routeWorld(t *testing.T) *world {
 	t.Helper()
 	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, assetstore.Schema, store.Schema, stackstore.Schema,
-		peoplestore.Schema, albumstore.Schema, sharestore.Schema)
+		peoplestore.Schema, placestore.Schema, pipelinestore.Schema, albumstore.Schema, sharestore.Schema)
 	d.SetNow(time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC))
 	w := &world{t: t, d: d, repo: map[owner.UserID]id.ID{}}
 	reg := func(name string) owner.UserID {
@@ -277,17 +279,17 @@ func TestReadAndList(t *testing.T) {
 	}
 	// The list is newest first and continues after its cursor.
 	page, err := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 1}))
-	if err != nil || len(page) != 1 || page[0].Event != r.second {
+	if err != nil || len(page.Events) != 1 || page.Total != 2 || page.Events[0].Event != r.second {
 		t.Fatalf("first page = %+v, %v", page, err)
 	}
-	page, err = read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, AfterEvent: page[0].Event.String(), AfterStart: page[0].Start}))
-	if err != nil || len(page) != 1 || page[0].Event != r.first {
+	page, err = read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, AfterEvent: page.Events[0].Event.String(), AfterStart: page.Events[0].Start}))
+	if err != nil || len(page.Events) != 1 || page.Total != 2 || page.Events[0].Event != r.first {
 		t.Fatalf("second page = %+v, %v", page, err)
 	}
-	if page, err := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, Repository: w.repo[w.bob].String()})); err != nil || len(page) != 0 {
+	if page, err := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, Repository: w.repo[w.bob].String()})); err != nil || len(page.Events) != 0 || page.Total != 0 {
 		t.Fatalf("other repository's list = %+v, %v", page, err)
 	}
-	if page, err := read(t, r, compose.List(owner.Of(w.bob), w.bob, compose.ListQuery{Limit: 5})); err != nil || len(page) != 0 {
+	if page, err := read(t, r, compose.List(owner.Of(w.bob), w.bob, compose.ListQuery{Limit: 5})); err != nil || len(page.Events) != 0 || page.Total != 0 {
 		t.Fatalf("bob's list = %+v, %v", page, err)
 	}
 	// A hidden event leaves the default list only.
@@ -295,10 +297,10 @@ func TestReadAndList(t *testing.T) {
 	if _, err := write(t, r, compose.Patch(r.scope, w.alice, r.second.String(), event.Patch{Hidden: &hidden})); err != nil {
 		t.Fatal(err)
 	}
-	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5})); len(page) != 1 || page[0].Event != r.first {
+	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5})); len(page.Events) != 1 || page.Total != 1 || page.Events[0].Event != r.first {
 		t.Fatalf("list without hidden = %+v", page)
 	}
-	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, IncludeHidden: true})); len(page) != 2 {
+	if page, _ := read(t, r, compose.List(r.scope, w.alice, compose.ListQuery{Limit: 5, IncludeHidden: true})); len(page.Events) != 2 || page.Total != 2 {
 		t.Fatalf("list with hidden = %+v", page)
 	}
 }
@@ -392,7 +394,7 @@ func TestCorrectionsAnswerTheEvent(t *testing.T) {
 func TestShareSnapshotsTheResolvedEvent(t *testing.T) {
 	r := newRoutes(t)
 	w := r.p.w
-	nl := sharestore.NewLink{TokenHash: []byte("hash-1"), Title: "Trip", ExpiresInDays: 7}
+	nl := sharestore.NewLink{TokenHash: []byte("hash-1"), TokenSeed: []byte("seed"), Title: "Trip", ExpiresInDays: 7}
 	l, err := write(t, r, compose.Share(w.alice, r.first.String(), nl))
 	if err != nil {
 		t.Fatal(err)
@@ -401,10 +403,10 @@ func TestShareSnapshotsTheResolvedEvent(t *testing.T) {
 		len(l.AssetIDs) != 2 || l.AssetIDs[0] != r.a.Asset || l.AssetIDs[1] != r.b.Asset {
 		t.Fatalf("link = %+v", l)
 	}
-	if _, err := write(t, r, compose.Share(w.alice, "{"+r.first.String()+"}", sharestore.NewLink{TokenHash: []byte("hash-2"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
+	if _, err := write(t, r, compose.Share(w.alice, "{"+r.first.String()+"}", sharestore.NewLink{TokenHash: []byte("hash-2"), TokenSeed: []byte("seed"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
 		t.Fatalf("share of an unknown id = %v", err)
 	}
-	if _, err := write(t, r, compose.Share(w.bob, r.first.String(), sharestore.NewLink{TokenHash: []byte("hash-3"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
+	if _, err := write(t, r, compose.Share(w.bob, r.first.String(), sharestore.NewLink{TokenHash: []byte("hash-3"), TokenSeed: []byte("seed"), Title: "x"})); !errors.Is(err, event.ErrNotFound) {
 		t.Fatalf("bob's share of alice's event = %v", err)
 	}
 }
@@ -523,7 +525,7 @@ func TestShareOfTooManyAssetsWritesNoLink(t *testing.T) {
 	if len(evs) != 1 {
 		t.Fatalf("events = %d", len(evs))
 	}
-	if _, err := catalogtest.Write(t, w.d, compose.Share(w.alice, evs[0].ID.String(), sharestore.NewLink{TokenHash: []byte("h"), Title: "big"})); !errors.Is(err, share.ErrTooLarge) {
+	if _, err := catalogtest.Write(t, w.d, compose.Share(w.alice, evs[0].ID.String(), sharestore.NewLink{TokenHash: []byte("h"), TokenSeed: []byte("seed"), Title: "big"})); !errors.Is(err, share.ErrTooLarge) {
 		t.Fatalf("share = %v", err)
 	}
 	n, err := catalogtest.Read(t, w.d, db.Read[int64](func(q db.Query) (int64, error) {

@@ -79,6 +79,14 @@ function localizeKnownProblem(
       return t("apiErrors.repository.scanFailed");
     case "https://lumilio.org/problems/repository/scan-incomplete":
       return t("apiErrors.repository.scanIncomplete");
+    case "https://lumilio.org/problems/share/link-expired":
+      return t("apiErrors.share.linkExpired");
+    case "https://lumilio.org/problems/share/link-revoked":
+      return t("apiErrors.share.linkRevoked");
+    case "https://lumilio.org/problems/share/password-required":
+      return t("apiErrors.share.passwordRequired");
+    case "https://lumilio.org/problems/share/password-incorrect":
+      return t("apiErrors.share.passwordIncorrect");
     case "https://lumilio.org/problems/storage/confirmation-required":
       return t("apiErrors.storage.confirmationRequired");
     case "https://lumilio.org/problems/storage/assessment-stale":

@@ -39,6 +39,9 @@ vars:
   DEV_PORT: '{{.DEV_PORT | default "6657"}}'
   CLIENT_DEV_PORT: '{{.CLIENT_DEV_PORT | default "8790"}}'
   IMAGE: '{{.IMAGE | default "lumilio-photos:dev"}}'
+  # desktop:sandbox:check: a HEIC, a JPEG XL, an AVIF, a raw file, a video and
+  # a song of Lumilio-Assets.
+  DESKTOP_MEDIA: immich-upload-083 immich-upload-085 immich-upload-082 immich-upload-092 commons-video-chameleon-flowers bandcamp-khoidauminh-remastered-01
 
 env:
   CGO_LDFLAGS_ALLOW: -Xpreprocessor
@@ -211,8 +214,10 @@ tasks:
   # The desktop app: the nsh client with lumilio-server beside its
   # executable. The web client is embedded into that server first, so a
   # browser on this computer gets the same version as the window. On macOS the
-  # app carries the Homebrew libraries the server loads, in Contents/Resources/
-  # lib; exiftool, ffmpeg and ffprobe stay Homebrew's.
+  # app runs without Homebrew: it carries ffmpeg and ffprobe in
+  # Contents/Helpers, exiftool in Contents/Resources/exiftool (the system has
+  # Perl) and the libraries of them and the server in Contents/Resources/lib.
+  # It needs the macOS it is packaged on, or a later one, as those libraries do.
 
   desktop:package:
     desc: Build the desktop app with its server into client/.nsh/desktop, signed ad hoc for this Mac (a Linux build is for tests only)
@@ -248,10 +253,26 @@ tasks:
       # The icon is the desktop app's alone: the web package keeps its own.
       - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}" --name "{{.NAME}}" --id "{{.ID}}" --icon assets/desktop/icon.svg
       - cp server/bin/lumilio-server "{{.BIN}}/lumilio-server"
+      - cmd: mkdir -p "{{.APP}}/Contents/Helpers" && cp "$(command -v ffmpeg)" "$(command -v ffprobe)" "{{.APP}}/Contents/Helpers/" && chmod 755 "{{.APP}}/Contents/Helpers/"*
+        platforms: [darwin]
       - cmd: >-
           go -C tools run ./dylibbundle
           -modules "$(ls -d "$(pkg-config --variable=libdir vips)"/vips-modules-* | head -1)"
-          "{{.BIN}}/lumilio-server" "{{.APP}}/Contents/Resources/lib"
+          "{{.APP}}/Contents/Resources/lib"
+          "{{.BIN}}/lumilio-server" "{{.APP}}/Contents/Helpers/ffmpeg" "{{.APP}}/Contents/Helpers/ffprobe"
+        platforms: [darwin]
+      # exiftool finds its modules in lib beside itself. Homebrew adds compiled
+      # ones for Brotli and XZ, which belong to one Perl. They stay out, so the
+      # app does not read metadata that a JPEG XL holds compressed.
+      - cmd: |
+          from="$(dirname "$(realpath "$(command -v exiftool)")")/../libexec"
+          to="{{.APP}}/Contents/Resources/exiftool"
+          mkdir -p "$to/lib/File"
+          { echo '#!/usr/bin/perl'; tail -n +2 "$from/bin/exiftool"; } > "$to/exiftool"
+          chmod 755 "$to/exiftool"
+          cp -R "$from/lib/perl5/Image" "$to/lib/"
+          cp "$from/lib/perl5/File/RandomAccess.pm" "$to/lib/File/"
+          env -i PATH=/usr/bin:/bin "$to/exiftool" -ver
         platforms: [darwin]
       # Inside out: the server, then the app that holds it.
       - cmd: codesign --force --sign - --identifier photos.lumilio.app.server "{{.BIN}}/lumilio-server"
@@ -283,6 +304,21 @@ tasks:
     platforms: [darwin]
     cmds:
       - node client/scripts/desktop-sandbox.mjs
+
+  desktop:sandbox:media:
+    desc: Fetch the media desktop:sandbox:check uploads (needs git-lfs)
+    cmds:
+      - node e2e/scripts/assets-sync.ts --profile demo {{range splitList " " .DESKTOP_MEDIA}}--asset {{.}} {{end}}
+
+  desktop:sandbox:check:
+    desc: Upload test media to the sandbox app and wait until its own tools have read, drawn and transcoded it (macOS; run desktop:sandbox first)
+    platforms: [darwin]
+    vars:
+      ORIGIN:
+        sh: sed -n 's/^listen = "\(.*\)"$/http:\/\/\1/p' "$HOME/Library/Application Support/photos.lumilio.app.sandbox/server/server.toml"
+    cmds:
+      - task: desktop:sandbox:media
+      - node client/scripts/desktop-media.mjs {{.ORIGIN}} demo {{.DESKTOP_MEDIA}}
 
   # Release smoke: install an image the way the release bundle does, into
   # .local/release-smoke, and keep what it made. SUDO=sudo on runners where

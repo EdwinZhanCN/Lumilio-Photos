@@ -65,6 +65,7 @@
       ]
     },
     "audio": true,
+    "clipboard": true,
     "picker": true,
     "application": true,
     "notifications": true,
@@ -79,11 +80,15 @@
       "NSAppTransportSecurity": {
         "NSAllowsArbitraryLoads": true
       },
-      "NSLocalNetworkUsageDescription": "Lumilio Photos connects to a Lumilio Server on your network."
+      "NSLocalNetworkUsageDescription": "Lumilio Photos finds and connects to Lumilio Servers and Lumi on your network.",
+      "NSBonjourServices": [
+        "_lumilio._tcp",
+        "_homenative._tcp"
+      ]
     },
     "infoPlistStrings": {
       "zh-Hans": {
-        "NSLocalNetworkUsageDescription": "流明集需要连接你网络中的 Lumilio 服务器。"
+        "NSLocalNetworkUsageDescription": "流明集需要查找并连接你网络中的 Lumilio 服务器和 Lumi。"
       }
     }
   },
@@ -104,6 +109,14 @@
     },
     "lumilio-desktop": {
       "path": "ext/lumilio-desktop",
+      "targets": [
+        "macos",
+        "windows",
+        "linux"
+      ]
+    },
+    "lumilio-mdns": {
+      "path": "ext/lumilio-mdns",
       "targets": [
         "macos",
         "windows",

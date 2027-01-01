@@ -155,6 +155,44 @@ func TestAnalyzeStreamsTheOriginalOfEveryKind(t *testing.T) {
 	}
 }
 
+// A photo has its colours when its metadata is read, before any thumbnail; a
+// video and an artwork have theirs with the thumbnail; a file that gives none
+// still succeeds.
+func TestColoursComeWithTheMetadataOfAPhotoAndTheThumbnailOfAVideo(t *testing.T) {
+	w := newWorld(t)
+	i := w.put("a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")
+	if got := w.deliver(pipeline.Analyze, i); got != work.Done() || len(w.cat.analysed) != 1 {
+		t.Fatalf("analyze: %v", got)
+	}
+	early := w.cat.analysed[0].Extracted.Colors
+	if early == nil {
+		t.Fatal("a photo has no colours")
+	}
+	if column := early.Column(); asset.ParseColors(&column) == nil {
+		t.Errorf("a photo's colours do not read back: %+v", early)
+	}
+	w.cat.derivedOut = nil
+	if got := w.deliver(pipeline.Derivatives, i); got != work.Done() || len(w.cat.derivedOut) != 1 || w.cat.derivedOut[0].Colors == nil {
+		t.Errorf("a photo's derivatives: %v %+v", got, w.cat.derivedOut)
+	}
+
+	w = newWorld(t)
+	i = w.put("c.mp4", "clip-a.mp4", asset.Video, "video/mp4")
+	if got := w.deliver(pipeline.Analyze, i); got != work.Done() || w.cat.analysed[0].Extracted.Colors != nil {
+		t.Errorf("a video's metadata: %v %+v", got, w.cat.analysed)
+	}
+	if got := w.deliver(pipeline.Derivatives, i); got != work.Done() || len(w.cat.derivedOut) != 1 || w.cat.derivedOut[0].Colors == nil {
+		t.Errorf("a video's derivatives: %v %+v", got, w.cat.derivedOut)
+	}
+
+	// The name says RAW, the file is none: no preview to read, no failure.
+	w = newWorld(t)
+	i = w.put("a.cr2", "photo-a.jpg", asset.Photo, "image/x-canon-cr2")
+	if got := w.deliver(pipeline.Analyze, i); got != work.Done() || len(w.cat.analysed) != 1 {
+		t.Errorf("a RAW file with no preview: %v, failures %+v", got, w.cat.failed)
+	}
+}
+
 // K4: the original is not the size of its content. The stage is acknowledged
 // without metadata and without the stack apply (legacy: pipeline_runtime.go:272-291).
 func TestAnalyzeOfAChangedFileAcknowledgesWithoutMetadata(t *testing.T) {
@@ -495,7 +533,12 @@ func TestTheStepsOfTheOtherStagesAreTheOldDemands(t *testing.T) {
 	w := newWorld(t)
 	i := w.put("a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")
 	w.deliver(pipeline.Analyze, i)
-	w.wantSteps("analyze", w.demand(states.StepAnalyzeCompute, states.MediaUnknown))
+	w.wantSteps("analyze of a photo", w.demand(states.StepAnalyzeColors, states.MediaPhoto), w.demand(states.StepAnalyzeCompute, states.MediaUnknown))
+
+	w = newWorld(t)
+	i = w.put("c.mp4", "clip-a.mp4", asset.Video, "video/mp4")
+	w.deliver(pipeline.Analyze, i)
+	w.wantSteps("analyze of a video", w.demand(states.StepAnalyzeCompute, states.MediaUnknown))
 
 	w = newWorld(t)
 	i = w.put("a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")

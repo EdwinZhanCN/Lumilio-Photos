@@ -10,6 +10,7 @@
 package media
 
 import (
+	"encoding/base64"
 	"fmt"
 	"net/url"
 	"path"
@@ -78,11 +79,44 @@ const (
 	// ThumbnailCache is the Cache-Control of a thumbnail (200, 206 and 304
 	// alike); DESIGN 9.5 gives it to a person's cover and face crop too.
 	ThumbnailCache = "private, max-age=86400, must-revalidate"
+	// PartialSheetCache is the Cache-Control of a sheet with an empty square,
+	// whose thumbnail may be made soon.
+	PartialSheetCache = "private, max-age=300"
 	// NoStore is the Cache-Control of the redirect to a pinned URL, and of an archive.
 	NoStore = "no-store"
 	// ExportCache is the Cache-Control of an export.
 	ExportCache = "private, max-age=0"
 )
+
+// A sheet of thumbnails (GET /api/v1/assets/thumbnail-sheet): up to SheetAssets
+// squares of SheetEdge pixels, SheetAcross in a row, for a view that draws
+// thousands of small ones.
+const (
+	SheetAssets = 64
+	SheetAcross = 8
+	SheetEdge   = 64
+)
+
+// SheetIDs reads the Assets of a sheet from its address: the 16 bytes of each
+// id after one another, as unpadded base64url, so that they fit in one.
+func SheetIDs(text string) ([]id.ID, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(text)
+	if err != nil {
+		return nil, fmt.Errorf("media: the assets of a sheet: %w", err)
+	}
+	if len(raw) == 0 || len(raw)%16 != 0 || len(raw) > SheetAssets*16 {
+		return nil, fmt.Errorf("media: a sheet has 1 to %d assets of 16 bytes", SheetAssets)
+	}
+	out := make([]id.ID, 0, len(raw)/16)
+	for ; len(raw) > 0; raw = raw[16:] {
+		v, err := id.Parse(fmt.Sprintf("%x-%x-%x-%x-%x", raw[:4], raw[4:6], raw[6:8], raw[8:10], raw[10:16]))
+		if err != nil {
+			return nil, fmt.Errorf("media: the assets of a sheet: %w", err)
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
 
 // Field is one response header.
 type Field struct{ Name, Value string }

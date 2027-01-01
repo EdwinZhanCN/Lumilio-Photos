@@ -134,7 +134,7 @@ func TestTypedBodiesMatchTheContractSchemas(t *testing.T) {
 			}
 		}
 	}
-	if typed != 43 {
+	if typed != 47 {
 		t.Fatalf("%d typed rows", typed)
 	}
 }

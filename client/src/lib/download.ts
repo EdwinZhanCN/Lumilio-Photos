@@ -19,6 +19,7 @@ import { formatBytes } from "./format";
 import { tn } from "./i18n";
 import { session } from "./session";
 import { progressToast, toast } from "./toast";
+import { noteTransfers } from "./transfers";
 
 /** A file of the Server's. */
 export interface ServerFile {
@@ -60,6 +61,8 @@ export async function downloadLinks(files: ServerFile[]): Promise<Downloader> {
 }
 
 const underWay = new Map<AbortController, Promise<void>>();
+const downloading = signal(false);
+noteTransfers(downloading);
 
 /**
  * Ends the downloads under way, and waits until no part of them is on the disk
@@ -77,8 +80,12 @@ async function start(files: ServerFile[]): Promise<Downloader> {
   const control = new AbortController();
   underWay.set(
     control,
-    save(files, destination, control).finally(() => underWay.delete(control)),
+    save(files, destination, control).finally(() => {
+      underWay.delete(control);
+      downloading.set(underWay.size > 0);
+    }),
   );
+  downloading.set(true);
   return "app";
 }
 

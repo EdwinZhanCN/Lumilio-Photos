@@ -438,7 +438,7 @@ func deleteAlbum(tx db.Tx, p deleteAlbumParams) error {
 
 const albumMembersSQL = `SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration,
 	a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status,
-	a.gps_latitude, a.gps_longitude, aa.position, aa.added_time
+	a.gps_latitude, a.gps_longitude, a.colors, aa.position, aa.added_time
 	FROM assets a
 	JOIN album_assets aa ON a.asset_id = aa.asset_id
 	WHERE aa.album_id = ?1
@@ -472,6 +472,7 @@ type albumMembersRow struct {
 	Status               string
 	GPSLatitude          *float64
 	GPSLongitude         *float64
+	Colors               *string
 	Position             int64
 	AddedTime            db.Time
 }
@@ -487,7 +488,7 @@ func albumMembers(q db.Query, p albumMembersParams) ([]albumMembersRow, error) {
 	var out []albumMembersRow
 	for rows.Next() {
 		var r albumMembersRow
-		if err := rows.Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.GPSLatitude, &r.GPSLongitude, &r.Position, &r.AddedTime); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.GPSLatitude, &r.GPSLongitude, &r.Colors, &r.Position, &r.AddedTime); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
