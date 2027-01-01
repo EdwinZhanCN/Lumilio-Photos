@@ -21,6 +21,7 @@ import (
 	"lumilio.dev/server/internal/meaning"
 	"lumilio.dev/server/internal/meaning/ops"
 	"lumilio.dev/server/internal/meaning/store"
+	"lumilio.dev/server/internal/meaning/words"
 )
 
 // Reads is what the read routes ask of the unit.
@@ -74,21 +75,28 @@ type LumenMapAssetsDTO struct {
 	Regions httpapi.List[int]   `json:"regions" doc:"The index in regions of the deepest region the asset is in, -1 for none"`
 }
 
+// LumenRegionTitleDTO is a region's name in the languages of the client.
+type LumenRegionTitleDTO struct {
+	En string `json:"en"`
+	Zh string `json:"zh"`
+}
+
 // LumenRegionDTO is one region of a map.
 type LumenRegionDTO struct {
 	ID       string `json:"id" format:"uuid"`
 	ParentID string `json:"parent_id,omitempty" format:"uuid" doc:"The region around it; absent for a top-level one"`
 	Level    int    `json:"level" minimum:"0" maximum:"2"`
-	// CustomName is the person's.
-	CustomName string `json:"custom_name,omitempty" doc:"The name the user gave it"`
-	Hidden     bool   `json:"hidden" doc:"The user hid its name"`
-	X          int64  `json:"x" doc:"Where its name goes, in millionths"`
-	Y          int64  `json:"y"`
-	MinX       int64  `json:"min_x" doc:"The box around it, its outliers left out, in millionths"`
-	MinY       int64  `json:"min_y"`
-	MaxX       int64  `json:"max_x"`
-	MaxY       int64  `json:"max_y"`
-	Count      int    `json:"count" doc:"Its assets, those of its children included"`
+	// Name is the Server's, and CustomName the person's.
+	Name       *LumenRegionTitleDTO `json:"name,omitempty" doc:"What its assets have in common and the others do not; absent when nothing says it well enough"`
+	CustomName string               `json:"custom_name,omitempty" doc:"The name the user gave it"`
+	Hidden     bool                 `json:"hidden" doc:"The user hid its name"`
+	X          int64                `json:"x" doc:"Where its name goes, in millionths"`
+	Y          int64                `json:"y"`
+	MinX       int64                `json:"min_x" doc:"The box around it, its outliers left out, in millionths"`
+	MinY       int64                `json:"min_y"`
+	MaxX       int64                `json:"max_x"`
+	MaxY       int64                `json:"max_y"`
+	Count      int                  `json:"count" doc:"Its assets, those of its children included"`
 }
 
 // LumenMapDTO is a whole map.
@@ -239,6 +247,26 @@ func getMap(reads Reads, c *httpapi.Call) (*MapOutput, error) {
 	return &MapOutput{Body: mapDTO(m)}, nil
 }
 
+// title is a name as it is read: the person's words and a species read the same
+// in every language. A concept the vocabulary no longer has is no name.
+func title(t meaning.Title) *LumenRegionTitleDTO {
+	out := LumenRegionTitleDTO{En: t.Key, Zh: t.Key}
+	if t.Kind == meaning.KindConcept {
+		c, ok := words.Find(t.Key)
+		if !ok {
+			return nil
+		}
+		out = LumenRegionTitleDTO{En: c.En, Zh: c.Zh}
+	}
+	if t.Kind == meaning.KindNone {
+		return nil
+	}
+	if c, ok := words.Find(t.Second); ok {
+		out.En, out.Zh = out.En+" · "+c.En, out.Zh+" · "+c.Zh
+	}
+	return &out
+}
+
 func mapDTO(m ops.Map) LumenMapDTO {
 	out := LumenMapDTO{}
 	if m.Head != nil {
@@ -249,7 +277,7 @@ func mapDTO(m ops.Map) LumenMapDTO {
 	for i, a := range m.Areas {
 		index[a.ID] = i
 		out.Regions = append(out.Regions, LumenRegionDTO{
-			ID: a.ID.String(), ParentID: textOf(a.Parent), Level: a.Level, CustomName: a.Custom, Hidden: a.Hidden,
+			ID: a.ID.String(), ParentID: textOf(a.Parent), Level: a.Level, Name: title(a.Title), CustomName: a.Custom, Hidden: a.Hidden,
 			X: meaning.Units(a.Centre.X), Y: meaning.Units(a.Centre.Y),
 			MinX: meaning.Units(a.Min.X), MinY: meaning.Units(a.Min.Y), MaxX: meaning.Units(a.Max.X), MaxY: meaning.Units(a.Max.Y),
 		})

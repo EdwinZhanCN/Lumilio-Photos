@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	albumstore "lumilio.dev/server/internal/album/store"
 	"lumilio.dev/server/internal/asset"
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/asset/store/assetstoretest"
@@ -21,6 +22,7 @@ import (
 	"lumilio.dev/server/internal/meaning"
 	"lumilio.dev/server/internal/meaning/store"
 	peoplestore "lumilio.dev/server/internal/people/store"
+	placestore "lumilio.dev/server/internal/place/store"
 	receiptstore "lumilio.dev/server/internal/receipt/store"
 	"lumilio.dev/server/internal/search"
 	searchstore "lumilio.dev/server/internal/search/store"
@@ -92,6 +94,24 @@ func (k *kit) Correct(_ wait.Deadline, user owner.UserID, region id.ID, c store.
 	return catalogtest.Write(k.t, k.d, maps.Correct(user, region, c))
 }
 
+func (k *kit) Unnamed(_ wait.Deadline, space int64, digest string) ([]store.Unnamed, error) {
+	return catalogtest.Read(k.t, k.d, maps.Unnamed(space, digest))
+}
+func (k *kit) Subjects(_ wait.Deadline, user owner.UserID) (store.Subjects, error) {
+	return catalogtest.Read(k.t, k.d, maps.Subjects(user))
+}
+func (k *kit) SaveNames(_ wait.Deadline, user owner.UserID, revision int64, with string, names map[id.ID]meaning.Title) error {
+	_, err := catalogtest.Write(k.t, k.d, maps.SaveNames(user, revision, with, names))
+	return err
+}
+func (k *kit) Words(_ wait.Deadline, space int64) ([]store.Word, error) {
+	return catalogtest.Read(k.t, k.d, maps.Words(space))
+}
+func (k *kit) SaveWords(_ wait.Deadline, space int64, learned []store.Word) error {
+	_, err := catalogtest.Write(k.t, k.d, maps.SaveWords(space, learned))
+	return err
+}
+
 type world struct {
 	*kit
 	clk        *clock.Fake
@@ -104,7 +124,7 @@ type world struct {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{kit: &kit{t: t, d: catalogtest.Open(t, authstore.Schema, storagestore.Schema, assetstore.Schema,
-		receiptstore.Schema, searchstore.Schema, peoplestore.Schema, speciesstore.Schema, store.Schema)}, clk: clock.NewFake(start), vectors: map[id.ID][]float32{}}
+		receiptstore.Schema, searchstore.Schema, peoplestore.Schema, speciesstore.Schema, albumstore.Schema, placestore.Schema, store.Schema)}, clk: clock.NewFake(start), vectors: map[id.ID][]float32{}}
 	w.d.SetNow(start)
 	for i, name := range []string{"alice", "bob"} {
 		r, err := catalogtest.Write(t, w.d, authstore.Users{}.Register(authstore.Registration{Username: name, PasswordHash: "h", UserHandle: []byte("h-" + name)}))

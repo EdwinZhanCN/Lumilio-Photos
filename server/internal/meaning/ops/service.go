@@ -9,6 +9,7 @@ import (
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
+	lumenops "lumilio.dev/server/internal/lumen/ops"
 	"lumilio.dev/server/internal/meaning"
 	"lumilio.dev/server/internal/meaning/store"
 	"lumilio.dev/server/internal/search"
@@ -38,9 +39,11 @@ const (
 // Config is what New needs.
 type Config struct {
 	Catalog Catalog
-	Clock   clock.Clock
-	IDs     id.Source
-	Log     *slog.Logger
+	// Lumen embeds the prompts of the vocabulary.
+	Lumen lumenops.Client
+	Clock clock.Clock
+	IDs   id.Source
+	Log   *slog.Logger
 }
 
 // Service keeps the maps.
@@ -49,17 +52,45 @@ type Service struct {
 	log *slog.Logger
 	// watched is what the loop, and only it, remembers of each owner's map.
 	watched map[owner.UserID]*watch
+	words   learned
 }
 
 // watch is how an owner's map has fared.
 type watch struct {
 	// waiting is how many pictures waited at the last look, and since when that
 	// many did.
-	waiting int
-	since   time.Time
-	// failed counts the steps that failed in a row; none is tried before again.
+	waiting      int
+	since        time.Time
+	step, naming retry
+}
+
+// retry holds back work that failed: failed counts the times in a row, and it is
+// not tried before again.
+type retry struct {
 	failed int
 	again  time.Time
+}
+
+func (r *retry) ready(now time.Time) bool { return !now.Before(r.again) }
+
+// done tells how the work went. A failure waits twice as long as the one before
+// it, at most longest.
+func (r *retry) done(err error, now time.Time, longest time.Duration) {
+	if err == nil {
+		*r = retry{}
+		return
+	}
+	r.again = now.Add(min(longest, Interval<<min(r.failed, 16)))
+	r.failed++
+}
+
+func (s *Service) watch(user owner.UserID) *watch {
+	w := s.watched[user]
+	if w == nil {
+		w = &watch{}
+		s.watched[user] = w
+	}
+	return w
 }
 
 // New returns the service.
@@ -67,6 +98,9 @@ func New(cfg Config) *Service {
 	log := cfg.Log
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
+	}
+	if cfg.Lumen == nil {
+		cfg.Lumen = lumenops.Disabled{Clock: cfg.Clock}
 	}
 	return &Service{cfg: cfg, log: log, watched: map[owner.UserID]*watch{}}
 }
@@ -88,42 +122,36 @@ func (s *Service) Run(stop wait.Deadline) {
 	}
 }
 
-// Look gives each due map its next step. One owner's failure does not hold up
-// the others, and a step that failed waits twice as long each time before it is
-// tried again.
+// Look gives each due map its next step, then names the maps that are not named
+// with all that is known now. One owner's failure does not hold up the
+// others, and work that failed waits twice as long each time before it is tried
+// again.
 func (s *Service) Look(dl wait.Deadline) error {
-	due, err := s.cfg.Catalog.Due(dl)
-	if err != nil || len(due) == 0 {
-		return err
-	}
 	space, err := s.cfg.Catalog.Space(dl)
 	if err != nil || space == nil {
 		return err
 	}
+	due, err := s.cfg.Catalog.Due(dl)
+	if err != nil {
+		return err
+	}
 	var failed error
 	for _, d := range due {
-		now := s.cfg.Clock.Now()
-		w := s.watched[d.Owner]
-		if w == nil {
-			w = &watch{}
-			s.watched[d.Owner] = w
-		}
+		now, w := s.cfg.Clock.Now(), s.watch(d.Owner)
 		if w.waiting != d.Waiting || w.since.IsZero() {
 			w.waiting, w.since = d.Waiting, now
 		}
-		if now.Before(w.again) {
+		if !w.step.ready(now) {
 			continue
 		}
 		err := s.step(dl, d, space.ID, now.Sub(w.since))
-		if err == nil || errors.Is(err, store.ErrStale) {
-			w.failed, w.again = 0, time.Time{}
-			continue
+		if errors.Is(err, store.ErrStale) {
+			err = nil
 		}
 		failed = errors.Join(failed, err)
-		w.again = s.cfg.Clock.Now().Add(min(maxRetry, Interval<<min(w.failed, 16)))
-		w.failed++
+		w.step.done(err, s.cfg.Clock.Now(), maxRetry)
 	}
-	return failed
+	return errors.Join(failed, s.learn(dl, *space), s.name(dl, *space))
 }
 
 func (s *Service) step(dl wait.Deadline, d store.Due, space int64, rested time.Duration) error {
@@ -163,7 +191,7 @@ func (s *Service) compute(dl wait.Deadline, user owner.UserID, space int64) erro
 	if err != nil {
 		return err
 	}
-	kept, vectors, err := s.reduce(dl, space, assets)
+	kept, vectors, basis, err := s.reduce(dl, space, assets)
 	if err != nil {
 		return err
 	}
@@ -189,6 +217,10 @@ func (s *Service) compute(dl wait.Deadline, user owner.UserID, space int64) erro
 	if err != nil {
 		return err
 	}
+	if s.words.space == space {
+		regions = meaning.Merge(regions, basis, vectors, s.words.all)
+	}
+	centres := basis.Centres(regions, vectors)
 	deepest := meaning.Deepest(regions, len(kept))
 	places, err := meaning.Layout(vectors, meaning.Order(deepest), old, dl.Err)
 	if err != nil {
@@ -196,8 +228,8 @@ func (s *Service) compute(dl wait.Deadline, user owner.UserID, space int64) erro
 	}
 	meaning.Match(regions, before(points, areas, at), len(kept), s.cfg.IDs.New)
 	m := store.Computed{Space: space, Seen: seen, Before: areas, Points: make([]meaning.Placed, len(kept))}
-	for _, r := range regions {
-		a := meaning.Area{ID: r.ID, Level: r.Level, Shape: meaning.ShapeOf(r.Members, places)}
+	for i, r := range regions {
+		a := meaning.Area{ID: r.ID, Level: r.Level, Shape: meaning.ShapeOf(r.Members, places), Centroid: centres[i], Size: len(r.Members)}
 		if r.Parent >= 0 {
 			a.Parent = regions[r.Parent].ID
 		}
@@ -246,7 +278,7 @@ func before(points []meaning.Placed, areas []meaning.Area, at map[id.ID]int) []m
 // reduce reads the Assets' vectors twice, a page at a time: an even sample of
 // them to fit the reduction, then all of them to apply it. An Asset whose vector
 // went meanwhile, or has another length, is left out.
-func (s *Service) reduce(dl wait.Deadline, space int64, assets []id.ID) ([]id.ID, [][]float32, error) {
+func (s *Service) reduce(dl wait.Deadline, space int64, assets []id.ID) ([]id.ID, [][]float32, meaning.Basis, error) {
 	sample := assets
 	if len(assets) > meaning.MaxSample {
 		sample = make([]id.ID, meaning.MaxSample)
@@ -261,7 +293,7 @@ func (s *Service) reduce(dl wait.Deadline, space int64, assets []id.ID) ([]id.ID
 		}
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, meaning.Basis{}, err
 	}
 	basis := meaning.FitBasis(fitted)
 	kept := make([]id.ID, 0, len(assets))
@@ -271,7 +303,7 @@ func (s *Service) reduce(dl wait.Deadline, space int64, assets []id.ID) ([]id.ID
 			kept, vectors = append(kept, a), append(vectors, basis.Reduce(v))
 		}
 	})
-	return kept, vectors, err
+	return kept, vectors, basis, err
 }
 
 // pages gives each Asset's one vector, a video's being the mean of its frames.

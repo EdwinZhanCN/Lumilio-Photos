@@ -1,6 +1,8 @@
 package ops
 
 import (
+	"strings"
+
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/lumen"
 
@@ -19,14 +21,16 @@ func modelRef(m *pb.ModelRef) lumen.ModelRef {
 	return lumen.ModelRef{ID: m.GetId(), Revision: m.GetRevision()}
 }
 
-// EmbedText embeds text; the call ends with dl.
+// EmbedText embeds text; the call ends with dl. The text is embedded in lower
+// case: the SigLIP 2 models were trained on lower-cased captions, and neither the
+// node nor its tokenizer lower-cases what it is given.
 func (d *Discovery) EmbedText(dl wait.Deadline, text, space string) (lumen.Embedding, error) {
 	if d.client == nil {
 		return lumen.Embedding{}, lumen.ErrDisabled
 	}
 	ctx, cancel := dl.Context()
 	defer cancel()
-	e, err := d.client.EmbedText(ctx, text, spaceSelector(space))
+	e, err := d.client.EmbedText(ctx, strings.ToLower(text), spaceSelector(space))
 	if err != nil {
 		return lumen.Embedding{}, err
 	}

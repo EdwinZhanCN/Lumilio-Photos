@@ -40,12 +40,12 @@ WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active';
 
 -- name: OwnerRegions :many
 -- The regions of an owner's map, parents first (Regions).
-SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, custom_name, hidden
+SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, size, name_kind, name_key, name_second, custom_name, hidden
 FROM meaning_regions WHERE owner_id = ?1 ORDER BY level, region_id;
 
 -- name: OwnedRegion :one
 -- One region of the owner (Correct).
-SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, custom_name, hidden
+SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, size, name_kind, name_key, name_second, custom_name, hidden
 FROM meaning_regions WHERE owner_id = ?1 AND region_id = ?2;
 
 -- name: SaveMap :exec
@@ -54,15 +54,17 @@ INSERT INTO meaning_maps (owner_id, space_id, revision, computed_count, last_seq
 VALUES (?1, ?2, 1, ?3, 0, ?4)
 ON CONFLICT (owner_id) DO UPDATE SET
     space_id = excluded.space_id, revision = meaning_maps.revision + 1,
-    computed_count = excluded.computed_count, last_seq = 0, computed_at = excluded.computed_at;
+    computed_count = excluded.computed_count, last_seq = 0, computed_at = excluded.computed_at, named_with = NULL;
 
 -- name: SaveRegion :exec
--- One region of a computed map (Publish). The person's corrections stay.
-INSERT INTO meaning_regions (region_id, owner_id, parent_id, level, x, y, min_x, min_y, max_x, max_y)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+-- One region of a computed map (Publish). Its name and the person's corrections
+-- stay.
+INSERT INTO meaning_regions (region_id, owner_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, centroid, size)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
 ON CONFLICT (region_id) DO UPDATE SET
     parent_id = excluded.parent_id, level = excluded.level, x = excluded.x, y = excluded.y,
-    min_x = excluded.min_x, min_y = excluded.min_y, max_x = excluded.max_x, max_y = excluded.max_y;
+    min_x = excluded.min_x, min_y = excluded.min_y, max_x = excluded.max_x, max_y = excluded.max_y,
+    centroid = excluded.centroid, size = excluded.size;
 
 -- name: ClearPoints :exec
 -- The points of the map before (Publish).
@@ -125,3 +127,88 @@ ORDER BY COALESCE(area_pixels, 0) DESC, id LIMIT 12;
 -- name: SpeciesIn :many
 -- The species recognized in an Asset, the surest first (Found).
 SELECT label FROM species_predictions WHERE asset_id = ?1 AND score >= 0.5 ORDER BY score DESC, label LIMIT 3;
+
+-- name: UnnamedMaps :many
+-- The maps of a space whose regions are not named with the vocabulary (Unnamed).
+SELECT m.owner_id, m.named_with FROM meaning_maps m
+WHERE m.space_id = ?1 AND (m.named_with IS NULL OR m.named_with <> ?2)
+    AND EXISTS (SELECT 1 FROM meaning_regions r WHERE r.owner_id = m.owner_id)
+ORDER BY m.owner_id;
+
+-- name: OwnerCentroids :many
+-- The mean vector of each region of an owner's map (Subjects).
+SELECT region_id, centroid FROM meaning_regions WHERE owner_id = ?1;
+
+-- name: ShownByRegion :many
+-- How many Assets of each deepest region can be seen (Subjects).
+SELECT p.region_id, count(*) AS shown FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id;
+
+-- name: TagsByRegion :many
+-- On how many Assets of each deepest region the person put each tag (Subjects).
+SELECT p.region_id, t.tag_name AS term, count(*) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN asset_tags l ON l.asset_id = p.asset_id AND l.source = 'user' JOIN tags t ON t.tag_id = l.tag_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, t.tag_name;
+
+-- name: AlbumsByRegion :many
+-- How many Assets of each deepest region are in albums of a name (Subjects).
+SELECT p.region_id, b.album_name AS term, count(DISTINCT p.asset_id) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN album_assets l ON l.asset_id = p.asset_id JOIN albums b ON b.album_id = l.album_id AND b.user_id = p.owner_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, b.album_name;
+
+-- name: PeopleByRegion :many
+-- In how many Assets of each deepest region a person with a name is (Subjects).
+SELECT p.region_id, c.cluster_name AS term, count(DISTINCT p.asset_id) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN face_items f ON f.asset_id = p.asset_id JOIN face_cluster_members l ON l.face_id = f.id
+JOIN face_clusters c ON c.cluster_id = l.cluster_id AND c.owner_id = p.owner_id AND c.is_hidden = 0
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active' AND c.cluster_name IS NOT NULL
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, c.cluster_name;
+
+-- name: PlacesByRegion :many
+-- How many Assets of each deepest region were taken in a place: its city, else
+-- its region or country (Subjects).
+-- column term: *string
+SELECT p.region_id, COALESCE(NULLIF(trim(c.city), ''), NULLIF(trim(c.region), ''), NULLIF(trim(c.country), '')) AS term,
+    count(DISTINCT p.asset_id) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN location_cluster_assets l ON l.asset_id = p.asset_id
+JOIN location_clusters c ON c.cluster_id = l.cluster_id AND c.owner_id = p.owner_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, term;
+
+-- name: SpeciesByRegion :many
+-- In how many Assets of each deepest region a species was recognized (Subjects).
+SELECT p.region_id, s.label AS term, count(*) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN species_predictions s ON s.asset_id = p.asset_id AND s.score >= 0.5
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, s.label;
+
+-- name: NameRegion :exec
+-- The name the Server gives a region (SaveNames).
+UPDATE meaning_regions SET name_kind = ?3, name_key = ?4, name_second = ?5 WHERE owner_id = ?1 AND region_id = ?2;
+
+-- name: NamedMap :exec
+-- What a map was named with; new names are a new revision (SaveNames).
+UPDATE meaning_maps SET named_with = ?2, revision = revision + ?3 WHERE owner_id = ?1;
+
+-- name: LearnedWords :many
+-- The concepts learned in a space (Words).
+SELECT slug, digest, vector FROM meaning_words WHERE space_id = ?1;
+
+-- name: SaveWord :exec
+-- A concept learned in a space (SaveWords).
+INSERT INTO meaning_words (space_id, slug, digest, vector) VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (space_id, slug) DO UPDATE SET digest = excluded.digest, vector = excluded.vector;

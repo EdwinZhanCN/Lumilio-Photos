@@ -7666,6 +7666,10 @@
                         "format": "int64",
                         "type": "integer"
                     },
+                    "name": {
+                        "$ref": "#/components/schemas/LumenRegionTitleDTO",
+                        "description": "What its assets have in common and the others do not; absent when nothing says it well enough"
+                    },
                     "parent_id": {
                         "description": "The region around it; absent for a top-level one",
                         "format": "uuid",
@@ -7712,6 +7716,22 @@
                 "required": [
                     "id",
                     "hidden"
+                ],
+                "type": "object"
+            },
+            "LumenRegionTitleDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "en": {
+                        "type": "string"
+                    },
+                    "zh": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "en",
+                    "zh"
                 ],
                 "type": "object"
             },
@@ -18395,7 +18415,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.7"
+        "version": "1.8"
     },
     "openapi": "3.1.0",
     "paths": {

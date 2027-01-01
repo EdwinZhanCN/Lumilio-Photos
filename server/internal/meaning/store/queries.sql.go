@@ -186,7 +186,7 @@ func rereadPoints(q db.Query, p rereadPointsParams) (rereadPointsRow, error) {
 	return r, err
 }
 
-const ownerRegionsSQL = `SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, custom_name, hidden
+const ownerRegionsSQL = `SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, size, name_kind, name_key, name_second, custom_name, hidden
 FROM meaning_regions WHERE owner_id = ?1 ORDER BY level, region_id`
 
 type ownerRegionsParams struct {
@@ -203,6 +203,10 @@ type ownerRegionsRow struct {
 	MinY       int64
 	MaxX       int64
 	MaxY       int64
+	Size       int64
+	NameKind   string
+	NameKey    string
+	NameSecond string
 	CustomName *string
 	Hidden     int64
 }
@@ -216,7 +220,7 @@ func ownerRegions(q db.Query, p ownerRegionsParams) ([]ownerRegionsRow, error) {
 	var out []ownerRegionsRow
 	for rows.Next() {
 		var r ownerRegionsRow
-		if err := rows.Scan(&r.RegionID, &r.ParentID, &r.Level, &r.X, &r.Y, &r.MinX, &r.MinY, &r.MaxX, &r.MaxY, &r.CustomName, &r.Hidden); err != nil {
+		if err := rows.Scan(&r.RegionID, &r.ParentID, &r.Level, &r.X, &r.Y, &r.MinX, &r.MinY, &r.MaxX, &r.MaxY, &r.Size, &r.NameKind, &r.NameKey, &r.NameSecond, &r.CustomName, &r.Hidden); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -227,7 +231,7 @@ func ownerRegions(q db.Query, p ownerRegionsParams) ([]ownerRegionsRow, error) {
 	return out, nil
 }
 
-const ownedRegionSQL = `SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, custom_name, hidden
+const ownedRegionSQL = `SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, size, name_kind, name_key, name_second, custom_name, hidden
 FROM meaning_regions WHERE owner_id = ?1 AND region_id = ?2`
 
 type ownedRegionParams struct {
@@ -245,6 +249,10 @@ type ownedRegionRow struct {
 	MinY       int64
 	MaxX       int64
 	MaxY       int64
+	Size       int64
+	NameKind   string
+	NameKey    string
+	NameSecond string
 	CustomName *string
 	Hidden     int64
 }
@@ -254,7 +262,7 @@ type ownedRegionRow struct {
 // One region of the owner (Correct).
 func ownedRegion(q db.Query, p ownedRegionParams) (ownedRegionRow, error) {
 	var r ownedRegionRow
-	err := q.Row(ownedRegionSQL, p.OwnerID, p.RegionID).Scan(&r.RegionID, &r.ParentID, &r.Level, &r.X, &r.Y, &r.MinX, &r.MinY, &r.MaxX, &r.MaxY, &r.CustomName, &r.Hidden)
+	err := q.Row(ownedRegionSQL, p.OwnerID, p.RegionID).Scan(&r.RegionID, &r.ParentID, &r.Level, &r.X, &r.Y, &r.MinX, &r.MinY, &r.MaxX, &r.MaxY, &r.Size, &r.NameKind, &r.NameKey, &r.NameSecond, &r.CustomName, &r.Hidden)
 	return r, err
 }
 
@@ -262,7 +270,7 @@ const saveMapSQL = `INSERT INTO meaning_maps (owner_id, space_id, revision, comp
 VALUES (?1, ?2, 1, ?3, 0, ?4)
 ON CONFLICT (owner_id) DO UPDATE SET
     space_id = excluded.space_id, revision = meaning_maps.revision + 1,
-    computed_count = excluded.computed_count, last_seq = 0, computed_at = excluded.computed_at`
+    computed_count = excluded.computed_count, last_seq = 0, computed_at = excluded.computed_at, named_with = NULL`
 
 type saveMapParams struct {
 	OwnerID       int64
@@ -279,11 +287,12 @@ func saveMap(tx db.Tx, p saveMapParams) error {
 	return err
 }
 
-const saveRegionSQL = `INSERT INTO meaning_regions (region_id, owner_id, parent_id, level, x, y, min_x, min_y, max_x, max_y)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+const saveRegionSQL = `INSERT INTO meaning_regions (region_id, owner_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, centroid, size)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
 ON CONFLICT (region_id) DO UPDATE SET
     parent_id = excluded.parent_id, level = excluded.level, x = excluded.x, y = excluded.y,
-    min_x = excluded.min_x, min_y = excluded.min_y, max_x = excluded.max_x, max_y = excluded.max_y`
+    min_x = excluded.min_x, min_y = excluded.min_y, max_x = excluded.max_x, max_y = excluded.max_y,
+    centroid = excluded.centroid, size = excluded.size`
 
 type saveRegionParams struct {
 	RegionID string
@@ -296,13 +305,16 @@ type saveRegionParams struct {
 	MinY     int64
 	MaxX     int64
 	MaxY     int64
+	Centroid db.Vector
+	Size     int64
 }
 
 // saveRegion runs SaveRegion of queries.sql.
 //
-// One region of a computed map (Publish). The person's corrections stay.
+// One region of a computed map (Publish). Its name and the person's corrections
+// stay.
 func saveRegion(tx db.Tx, p saveRegionParams) error {
-	_, err := tx.Exec(saveRegionSQL, p.RegionID, p.OwnerID, p.ParentID, p.Level, p.X, p.Y, p.MinX, p.MinY, p.MaxX, p.MaxY)
+	_, err := tx.Exec(saveRegionSQL, p.RegionID, p.OwnerID, p.ParentID, p.Level, p.X, p.Y, p.MinX, p.MinY, p.MaxX, p.MaxY, p.Centroid, p.Size)
 	return err
 }
 
@@ -566,4 +578,377 @@ func speciesIn(q db.Query, p speciesInParams) ([]speciesInRow, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+const unnamedMapsSQL = `SELECT m.owner_id, m.named_with FROM meaning_maps m
+WHERE m.space_id = ?1 AND (m.named_with IS NULL OR m.named_with <> ?2)
+    AND EXISTS (SELECT 1 FROM meaning_regions r WHERE r.owner_id = m.owner_id)
+ORDER BY m.owner_id`
+
+type unnamedMapsParams struct {
+	SpaceID   int64
+	NamedWith *string
+}
+
+type unnamedMapsRow struct {
+	OwnerID   int64
+	NamedWith *string
+}
+
+// unnamedMaps runs UnnamedMaps of queries.sql.
+//
+// The maps of a space whose regions are not named with the vocabulary (Unnamed).
+func unnamedMaps(q db.Query, p unnamedMapsParams) ([]unnamedMapsRow, error) {
+	rows := q.Rows(unnamedMapsSQL, p.SpaceID, p.NamedWith)
+	defer func() { _ = rows.Close() }()
+	var out []unnamedMapsRow
+	for rows.Next() {
+		var r unnamedMapsRow
+		if err := rows.Scan(&r.OwnerID, &r.NamedWith); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const ownerCentroidsSQL = `SELECT region_id, centroid FROM meaning_regions WHERE owner_id = ?1`
+
+type ownerCentroidsParams struct {
+	OwnerID int64
+}
+
+type ownerCentroidsRow struct {
+	RegionID string
+	Centroid db.Vector
+}
+
+// ownerCentroids runs OwnerCentroids of queries.sql.
+//
+// The mean vector of each region of an owner's map (Subjects).
+func ownerCentroids(q db.Query, p ownerCentroidsParams) ([]ownerCentroidsRow, error) {
+	rows := q.Rows(ownerCentroidsSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []ownerCentroidsRow
+	for rows.Next() {
+		var r ownerCentroidsRow
+		if err := rows.Scan(&r.RegionID, &r.Centroid); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const shownByRegionSQL = `SELECT p.region_id, count(*) AS shown FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id`
+
+type shownByRegionParams struct {
+	OwnerID int64
+}
+
+type shownByRegionRow struct {
+	RegionID *string
+	Shown    int64
+}
+
+// shownByRegion runs ShownByRegion of queries.sql.
+//
+// How many Assets of each deepest region can be seen (Subjects).
+func shownByRegion(q db.Query, p shownByRegionParams) ([]shownByRegionRow, error) {
+	rows := q.Rows(shownByRegionSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []shownByRegionRow
+	for rows.Next() {
+		var r shownByRegionRow
+		if err := rows.Scan(&r.RegionID, &r.Shown); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const tagsByRegionSQL = `SELECT p.region_id, t.tag_name AS term, count(*) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN asset_tags l ON l.asset_id = p.asset_id AND l.source = 'user' JOIN tags t ON t.tag_id = l.tag_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, t.tag_name`
+
+type tagsByRegionParams struct {
+	OwnerID int64
+}
+
+type tagsByRegionRow struct {
+	RegionID *string
+	Term     string
+	Assets   int64
+}
+
+// tagsByRegion runs TagsByRegion of queries.sql.
+//
+// On how many Assets of each deepest region the person put each tag (Subjects).
+func tagsByRegion(q db.Query, p tagsByRegionParams) ([]tagsByRegionRow, error) {
+	rows := q.Rows(tagsByRegionSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []tagsByRegionRow
+	for rows.Next() {
+		var r tagsByRegionRow
+		if err := rows.Scan(&r.RegionID, &r.Term, &r.Assets); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const albumsByRegionSQL = `SELECT p.region_id, b.album_name AS term, count(DISTINCT p.asset_id) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN album_assets l ON l.asset_id = p.asset_id JOIN albums b ON b.album_id = l.album_id AND b.user_id = p.owner_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, b.album_name`
+
+type albumsByRegionParams struct {
+	OwnerID int64
+}
+
+type albumsByRegionRow struct {
+	RegionID *string
+	Term     string
+	Assets   int64
+}
+
+// albumsByRegion runs AlbumsByRegion of queries.sql.
+//
+// How many Assets of each deepest region are in albums of a name (Subjects).
+func albumsByRegion(q db.Query, p albumsByRegionParams) ([]albumsByRegionRow, error) {
+	rows := q.Rows(albumsByRegionSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []albumsByRegionRow
+	for rows.Next() {
+		var r albumsByRegionRow
+		if err := rows.Scan(&r.RegionID, &r.Term, &r.Assets); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const peopleByRegionSQL = `SELECT p.region_id, c.cluster_name AS term, count(DISTINCT p.asset_id) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN face_items f ON f.asset_id = p.asset_id JOIN face_cluster_members l ON l.face_id = f.id
+JOIN face_clusters c ON c.cluster_id = l.cluster_id AND c.owner_id = p.owner_id AND c.is_hidden = 0
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active' AND c.cluster_name IS NOT NULL
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, c.cluster_name`
+
+type peopleByRegionParams struct {
+	OwnerID int64
+}
+
+type peopleByRegionRow struct {
+	RegionID *string
+	Term     *string
+	Assets   int64
+}
+
+// peopleByRegion runs PeopleByRegion of queries.sql.
+//
+// In how many Assets of each deepest region a person with a name is (Subjects).
+func peopleByRegion(q db.Query, p peopleByRegionParams) ([]peopleByRegionRow, error) {
+	rows := q.Rows(peopleByRegionSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []peopleByRegionRow
+	for rows.Next() {
+		var r peopleByRegionRow
+		if err := rows.Scan(&r.RegionID, &r.Term, &r.Assets); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const placesByRegionSQL = `SELECT p.region_id, COALESCE(NULLIF(trim(c.city), ''), NULLIF(trim(c.region), ''), NULLIF(trim(c.country), '')) AS term,
+    count(DISTINCT p.asset_id) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN location_cluster_assets l ON l.asset_id = p.asset_id
+JOIN location_clusters c ON c.cluster_id = l.cluster_id AND c.owner_id = p.owner_id
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, term`
+
+type placesByRegionParams struct {
+	OwnerID int64
+}
+
+type placesByRegionRow struct {
+	RegionID *string
+	Term     *string
+	Assets   int64
+}
+
+// placesByRegion runs PlacesByRegion of queries.sql.
+//
+// How many Assets of each deepest region were taken in a place: its city, else
+// its region or country (Subjects).
+func placesByRegion(q db.Query, p placesByRegionParams) ([]placesByRegionRow, error) {
+	rows := q.Rows(placesByRegionSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []placesByRegionRow
+	for rows.Next() {
+		var r placesByRegionRow
+		if err := rows.Scan(&r.RegionID, &r.Term, &r.Assets); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const speciesByRegionSQL = `SELECT p.region_id, s.label AS term, count(*) AS assets
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+JOIN species_predictions s ON s.asset_id = p.asset_id AND s.score >= 0.5
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+GROUP BY p.region_id, s.label`
+
+type speciesByRegionParams struct {
+	OwnerID int64
+}
+
+type speciesByRegionRow struct {
+	RegionID *string
+	Term     string
+	Assets   int64
+}
+
+// speciesByRegion runs SpeciesByRegion of queries.sql.
+//
+// In how many Assets of each deepest region a species was recognized (Subjects).
+func speciesByRegion(q db.Query, p speciesByRegionParams) ([]speciesByRegionRow, error) {
+	rows := q.Rows(speciesByRegionSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []speciesByRegionRow
+	for rows.Next() {
+		var r speciesByRegionRow
+		if err := rows.Scan(&r.RegionID, &r.Term, &r.Assets); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const nameRegionSQL = `UPDATE meaning_regions SET name_kind = ?3, name_key = ?4, name_second = ?5 WHERE owner_id = ?1 AND region_id = ?2`
+
+type nameRegionParams struct {
+	OwnerID    int64
+	RegionID   string
+	NameKind   string
+	NameKey    string
+	NameSecond string
+}
+
+// nameRegion runs NameRegion of queries.sql.
+//
+// The name the Server gives a region (SaveNames).
+func nameRegion(tx db.Tx, p nameRegionParams) error {
+	_, err := tx.Exec(nameRegionSQL, p.OwnerID, p.RegionID, p.NameKind, p.NameKey, p.NameSecond)
+	return err
+}
+
+const namedMapSQL = `UPDATE meaning_maps SET named_with = ?2, revision = revision + ?3 WHERE owner_id = ?1`
+
+type namedMapParams struct {
+	OwnerID   int64
+	NamedWith *string
+	Revision  int64
+}
+
+// namedMap runs NamedMap of queries.sql.
+//
+// What a map was named with; new names are a new revision (SaveNames).
+func namedMap(tx db.Tx, p namedMapParams) error {
+	_, err := tx.Exec(namedMapSQL, p.OwnerID, p.NamedWith, p.Revision)
+	return err
+}
+
+const learnedWordsSQL = `SELECT slug, digest, vector FROM meaning_words WHERE space_id = ?1`
+
+type learnedWordsParams struct {
+	SpaceID int64
+}
+
+type learnedWordsRow struct {
+	Slug   string
+	Digest string
+	Vector db.Vector
+}
+
+// learnedWords runs LearnedWords of queries.sql.
+//
+// The concepts learned in a space (Words).
+func learnedWords(q db.Query, p learnedWordsParams) ([]learnedWordsRow, error) {
+	rows := q.Rows(learnedWordsSQL, p.SpaceID)
+	defer func() { _ = rows.Close() }()
+	var out []learnedWordsRow
+	for rows.Next() {
+		var r learnedWordsRow
+		if err := rows.Scan(&r.Slug, &r.Digest, &r.Vector); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const saveWordSQL = `INSERT INTO meaning_words (space_id, slug, digest, vector) VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (space_id, slug) DO UPDATE SET digest = excluded.digest, vector = excluded.vector`
+
+type saveWordParams struct {
+	SpaceID int64
+	Slug    string
+	Digest  string
+	Vector  db.Vector
+}
+
+// saveWord runs SaveWord of queries.sql.
+//
+// A concept learned in a space (SaveWords).
+func saveWord(tx db.Tx, p saveWordParams) error {
+	_, err := tx.Exec(saveWordSQL, p.SpaceID, p.Slug, p.Digest, p.Vector)
+	return err
 }

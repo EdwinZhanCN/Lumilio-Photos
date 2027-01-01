@@ -220,6 +220,7 @@ func area(r ownerRegionsRow) (meaning.Area, error) {
 	}
 	a := meaning.Area{
 		ID: region, Parent: parent, Level: int(r.Level), Hidden: r.Hidden != 0,
+		Size: int(r.Size), Title: meaning.Title{Kind: meaning.Kind(r.NameKind), Key: r.NameKey, Second: r.NameSecond},
 		Shape: meaning.Shape{Centre: place(r.X, r.Y), Min: place(r.MinX, r.MinY), Max: place(r.MaxX, r.MaxY)},
 	}
 	if r.CustomName != nil {
@@ -285,8 +286,9 @@ func dropArrivals(tx db.Tx, assets []id.ID) error {
 // Computed is a whole map, as a computation made it.
 type Computed struct {
 	Space int64
-	// Areas are its regions, parents first. Their Custom and Hidden are not
-	// written: they are the person's.
+	// Areas are its regions, parents first. Their Title is not written, since
+	// naming them is a step of its own, nor are Custom and Hidden, which are
+	// the person's.
 	Areas  []meaning.Area
 	Points []meaning.Placed
 	// Seen are the arrivals the computation took in, those it gave no place
@@ -325,6 +327,7 @@ func (Maps) Publish(user owner.UserID, c Computed) db.Write[struct{}] {
 				RegionID: a.ID.String(), OwnerID: int64(user), ParentID: reference(a.Parent), Level: int64(a.Level),
 				X: meaning.Units(a.Centre.X), Y: meaning.Units(a.Centre.Y),
 				MinX: meaning.Units(a.Min.X), MinY: meaning.Units(a.Min.Y), MaxX: meaning.Units(a.Max.X), MaxY: meaning.Units(a.Max.Y),
+				Centroid: a.Centroid, Size: int64(a.Size),
 			}); err != nil {
 				return none, fmt.Errorf("save region: %w", err)
 			}

@@ -72,3 +72,12 @@ deleted; its history is in git.
   served a request, so a request counts only for the one node that could have
   served it; with two nodes of the same model Lumi Intelligence shows a dash
   for both. It needs the node in the SDK's response.
+- **The map of meaning is not tuned on a real collection.** Owners:
+  `server/internal/meaning/regions.go` (`topGain`, `childGain`) and
+  `names.go` (`mostInside`, `rareOutside`, `minScore`, `minMargin`,
+  `changeScore`, `changeShare`). They were set on synthetic vectors. Each
+  naming logs at debug level what every region's name won by: score, lead on
+  the best concept of another family, and z-score over its siblings. Tuning
+  needs real vectors from a Lumi node: drop or join concepts of
+  `words/vocabulary.txt` that never win or win narrowly, then set the
+  thresholds.

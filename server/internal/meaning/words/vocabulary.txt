@@ -1,0 +1,507 @@
+# The vocabulary that names the regions of the map of meaning.
+#
+# A line is one concept: its English name, its Chinese name and, where the name
+# alone would not tell a picture, the phrases it is looked for by, parted by
+# semicolons. A line at the margin is a broad concept, which may name a top-level
+# region; the indented lines under it are its children. Synonyms are phrases of
+# one concept, never concepts of their own.
+#
+# It holds things, places, scenes and occasions. It leaves out species (the
+# species recognition names them), brands, abstractions, and anything a person is
+# rather than does: age, gender, origin, body, mood.
+
+Mountains | 山 | mountains; a mountain landscape; mountain peaks
+  Snowy peaks | 雪山 | snow-covered mountain peaks; a snowy mountain
+  Mountain trails | 山路 | a mountain trail; a hiking path in the mountains
+  Cliffs | 悬崖 | a cliff; a rock face
+  Canyons | 峡谷 | a canyon; a deep gorge
+  Volcanoes | 火山 | a volcano; a volcanic crater
+  Glaciers | 冰川 | a glacier; glacier ice
+  Hills | 丘陵 | green hills; rolling hills
+  Summit views | 山顶远眺 | a view from a mountain summit; a panorama from the top of a mountain
+  Rock formations | 奇石 | a rock formation; strange rocks
+Seaside | 海边 | the seaside; the sea and the shore; a coast
+  Beaches | 沙滩 | a sandy beach; people on a beach
+  Waves | 海浪 | ocean waves; waves breaking on the shore
+  Rocky coasts | 礁石海岸 | a rocky coast; sea cliffs
+  Harbours | 港口 | a harbour with boats; a port
+  Lighthouses | 灯塔 | a lighthouse
+  Islands | 海岛 | an island in the sea; a tropical island
+  Piers | 栈桥 | a pier over the water; a jetty
+  Seashells | 贝壳 | seashells; shells on the sand
+  Tide pools | 潮池 | a tide pool; rocks at low tide
+Lakes and rivers | 湖泊河流 | a landscape with a lake or a river; inland water
+  Lakes | 湖 | a lake; a lake with reflections
+  Rivers | 河 | a river; a river landscape
+  Waterfalls | 瀑布 | a waterfall
+  Streams | 溪流 | a stream in the woods; a brook
+  Ponds | 池塘 | a pond; water lilies on a pond
+  Wetlands | 湿地 | a wetland; a marsh with reeds
+  Riverbanks | 河岸 | a riverside walk; a riverbank
+Forests | 森林 | a forest; woods; trees in a forest
+  Forest paths | 林间小路 | a path through a forest
+  Bamboo groves | 竹林 | a bamboo grove
+  Autumn leaves | 秋叶 | autumn leaves; red and yellow foliage
+  Tall trees | 大树 | a tall tree; looking up at a big tree
+  Fallen logs | 枯木 | a fallen log; a tree stump
+  Mushrooms and moss | 蘑菇苔藓 | mushrooms on the forest floor; green moss
+Deserts | 沙漠 | a desert; a desert landscape
+  Sand dunes | 沙丘 | sand dunes
+  Dry plains | 戈壁 | a dry rocky plain; barren land
+Countryside | 乡村 | the countryside; rural landscape; farmland
+  Fields | 田野 | a field of crops; farm fields
+  Rice terraces | 梯田 | rice terraces; paddy fields
+  Meadows | 草地 | a meadow; grassland
+  Farms | 农场 | a farm; a barn
+  Villages | 村庄 | a small village; village houses
+  Vineyards | 葡萄园 | a vineyard; rows of vines
+  Orchards | 果园 | an orchard; fruit trees
+  Country roads | 乡间小路 | a country road; a dirt road through fields
+  Haystacks | 草垛 | hay bales in a field
+Sky | 天空 | the sky; clouds in the sky
+  Sunsets | 日落 | a sunset; the sun setting; an orange evening sky
+  Sunrises | 日出 | a sunrise; dawn light
+  Clouds | 云 | clouds; white clouds in a blue sky
+  Rainbows | 彩虹 | a rainbow in the sky
+  Storms | 暴风雨 | storm clouds; lightning
+  Starry sky | 星空 | a starry night sky; the milky way
+  The moon | 月亮 | the moon in the sky; a full moon
+  Northern lights | 极光 | the northern lights; an aurora
+  Sea of clouds | 云海 | a sea of clouds seen from above
+Snow | 雪景 | a snowy landscape; snow on the ground; winter scenery
+  Snowy streets | 雪中街道 | a street covered in snow
+  Snowy trees | 雾凇雪树 | trees covered in snow; frost on branches
+  Snowmen | 雪人 | a snowman
+  Ice | 冰 | ice; a frozen lake; icicles
+Fog and rain | 雨雾 | a foggy landscape; a rainy day
+  Fog | 雾 | fog; a misty morning
+  Rain | 雨 | rain; raindrops on a window; umbrellas in the rain
+  Puddles | 水洼倒影 | a reflection in a puddle
+Gardens | 花园 | a garden; a flower garden; a park with plants
+  Flower beds | 花坛 | a flower bed; a field of flowers
+  Traditional gardens | 园林 | a traditional chinese garden; a japanese garden
+  Greenhouses | 温室 | a greenhouse; plants in a glasshouse
+  Vegetable gardens | 菜园 | a vegetable garden; growing vegetables
+  Hedges and mazes | 树篱 | a trimmed hedge; a hedge maze
+Flowers | 花 | flowers; a close-up of a flower; blooming flowers
+  Blossom | 花树 | a tree in blossom; spring blossom
+  Bouquets | 花束 | a bouquet of flowers
+  Wildflowers | 野花 | wildflowers in the grass
+  Potted plants | 盆栽 | a potted plant; house plants on a shelf
+  Succulents | 多肉植物 | succulents; small cactus plants in pots
+  Leaves | 叶子 | a close-up of leaves; green leaves
+Parks | 公园 | a city park; people in a park; lawns and benches
+  Lawns | 草坪 | people sitting on a lawn
+  Fountains | 喷泉 | a fountain
+  Benches | 长椅 | a park bench
+Animals | 动物 | an animal; animals
+  Birds | 鸟 | a bird; birds
+  Birds in flight | 飞鸟 | birds flying; a flock of birds in the sky
+  Water birds | 水鸟 | water birds on a lake; ducks and swans
+  Butterflies and insects | 蝴蝶昆虫 | a butterfly; an insect; a close-up of a bug
+  Fish | 鱼 | fish; fish swimming
+  Reptiles | 爬行动物 | a reptile; a lizard; a turtle
+  Farm animals | 家畜 | farm animals; sheep and cows in a field
+  Large wild animals | 野生动物 | wild animals in the savanna; a large wild animal
+  Animals at the zoo | 动物园的动物 | an animal in a zoo enclosure
+Pets | 宠物 | a pet; a cat; a dog; a pet at home
+  Sleeping pets | 睡着的宠物 | a sleeping pet; a cat asleep; a dog asleep
+  Pet walks | 遛宠物 | a pet on a walk; a dog on a leash
+  Pets at play | 玩耍的宠物 | a pet playing with a toy; a dog playing with a ball; a cat playing
+  Small pets | 小宠物 | a hamster; a pet rabbit; a small pet in a cage
+  Aquariums at home | 鱼缸 | a fish tank at home
+Underwater | 水下 | an underwater scene; under the sea
+  Coral reefs | 珊瑚礁 | a coral reef
+  Diving | 潜水 | a scuba diver underwater
+  Snorkelling | 浮潜 | a person snorkelling
+Cities | 城市 | a city; city buildings; an urban landscape
+  Skylines | 天际线 | a city skyline
+  Skyscrapers | 摩天楼 | skyscrapers; tall modern buildings
+  City from above | 俯瞰城市 | a city seen from above; rooftops
+  City squares | 广场 | a city square; a plaza
+  Construction sites | 工地 | a construction site; cranes and scaffolding
+  Apartment buildings | 居民楼 | an apartment building; residential blocks
+Streets | 街道 | a street; a street scene with people and shops
+  Shopping streets | 商业街 | a busy shopping street
+  Alleys | 小巷 | a narrow alley; an old lane
+  Crossings | 路口 | a street crossing; a crosswalk
+  Street stalls | 街边小摊 | a street stall; a street vendor
+  Shop fronts | 店面 | a shop front; a shop window
+  Signs | 招牌 | a street sign; a shop sign
+  Graffiti and murals | 涂鸦壁画 | graffiti on a wall; a street mural
+  Traffic | 车流 | traffic on a road; cars in a traffic jam
+City at night | 城市夜景 | a city at night; city lights
+  Neon lights | 霓虹灯 | neon signs at night
+  Night streets | 夜晚的街道 | a street at night
+  Light trails | 光轨 | light trails of cars; a long exposure at night
+  Lit-up buildings | 灯光建筑 | a building lit up at night
+Architecture | 建筑 | architecture; the facade of a building
+  Modern buildings | 现代建筑 | a modern building; glass and steel architecture
+  Old towns | 古城 | an old town; historic houses
+  Castles and palaces | 城堡宫殿 | a castle; a palace
+  Ruins | 遗迹 | ancient ruins; an archaeological site
+  Towers | 塔 | a tower; an old tower
+  Bridges | 桥 | a bridge; a bridge over a river
+  City walls and gates | 城墙城门 | an old city wall; a city gate
+  Courtyards | 庭院 | a courtyard
+  Doors and windows | 门窗 | an old door; a window on a facade
+  Staircases | 楼梯 | a staircase; a spiral staircase
+  Roofs | 屋顶 | a tiled roof; roof details
+  Houses | 房屋 | a house; a family house from outside
+Monuments | 纪念碑雕像 | a monument; a landmark
+  Statues | 雕像 | a statue; a sculpture outdoors
+  Memorials | 纪念场所 | a memorial; a war memorial
+  Cemeteries | 墓园 | a cemetery; gravestones
+Places of worship | 宗教场所 | a place of worship; a religious building
+  Churches | 教堂 | a church; the inside of a church
+  Temples | 寺庙 | a buddhist temple; a temple building
+  Shrines | 神社 | a japanese shrine; a torii gate
+  Mosques | 清真寺 | a mosque; a minaret
+  Stained glass | 彩色玻璃 | a stained glass window
+  Incense and candles | 香火烛光 | incense burning in a temple; candles in a church
+Museums | 博物馆 | a museum; an exhibition; objects in a display case
+  Paintings | 画作 | a painting on a wall; an artwork in a gallery
+  Sculptures | 雕塑 | a sculpture in a museum
+  Artefacts | 文物 | an ancient artefact in a display case; old pottery
+  Skeletons and fossils | 化石骨架 | a dinosaur skeleton; fossils in a museum
+  Installations | 装置艺术 | an art installation; a room of light and mirrors
+  Science exhibits | 科技展品 | a science museum exhibit; people trying an exhibit
+Food | 食物 | food; a dish on a table; a meal
+  Noodles | 面条 | a bowl of noodles; noodle soup
+  Rice dishes | 米饭 | a rice dish; a bowl of rice with toppings
+  Hot pot | 火锅 | a hot pot; people eating hot pot
+  Barbecue | 烧烤 | a barbecue; grilled meat; skewers
+  Dumplings and buns | 饺子包子 | dumplings; steamed buns
+  Sushi and sashimi | 寿司刺身 | sushi; sashimi on a plate
+  Seafood | 海鲜 | a seafood dish; crab and shrimp on a plate
+  Pizza and pasta | 披萨意面 | a pizza; a plate of pasta
+  Burgers and fries | 汉堡薯条 | a burger and fries
+  Salads | 沙拉 | a salad in a bowl
+  Soups | 汤 | a bowl of soup
+  Meat dishes | 肉菜 | a steak; a plate of meat
+  Breakfast | 早餐 | a breakfast table; eggs and toast
+  Sandwiches | 三明治 | a sandwich
+  Shared tables | 一桌菜 | a table full of dishes; many dishes on a round table
+  Street food | 街头小吃 | street food; a snack in a hand
+  Lunch boxes | 便当 | a lunch box; a bento
+Desserts | 甜点 | a dessert; sweets on a plate
+  Cakes | 蛋糕 | a cake; a slice of cake
+  Ice cream | 冰淇淋 | an ice cream; ice cream in a cone
+  Bread and pastries | 面包糕点 | bread; pastries in a bakery
+  Chocolate and sweets | 巧克力糖果 | chocolates; candy
+  Cookies | 饼干 | cookies on a tray
+Drinks | 饮品 | a drink; a glass with a drink
+  Coffee | 咖啡 | a cup of coffee; latte art
+  Tea | 茶 | a cup of tea; a tea set
+  Cocktails | 鸡尾酒 | a cocktail in a glass
+  Wine | 葡萄酒 | a glass of wine; a wine bottle
+  Beer | 啤酒 | a glass of beer; beer mugs
+  Milk tea and juice | 奶茶果汁 | bubble tea; a glass of juice
+Ingredients | 食材 | raw ingredients; fresh produce
+  Fruit | 水果 | fruit; a bowl of fruit
+  Vegetables | 蔬菜 | vegetables; fresh vegetables
+  Food markets | 菜市场 | a food market; a market stall with fruit and vegetables
+  Cooking | 做饭 | a person cooking; food in a frying pan
+  Baking | 烘焙 | baking; dough on a kitchen table
+Restaurants | 餐厅 | the inside of a restaurant; people eating in a restaurant
+  Cafés | 咖啡馆 | the inside of a coffee shop; a café table
+  Bars | 酒吧 | a bar; bottles behind a bar counter
+  Canteens | 食堂 | a canteen; a food court
+  Menus | 菜单 | a restaurant menu
+  Outdoor dining | 露天用餐 | tables outside a restaurant; people eating outdoors
+Home | 家 | the inside of a home; a room in a house
+  Living rooms | 客厅 | a living room; a sofa in a room
+  Bedrooms | 卧室 | a bedroom; a bed
+  Kitchens | 厨房 | a kitchen
+  Bathrooms | 浴室 | a bathroom
+  Desks | 书桌 | a desk with a computer; a workspace at home
+  Balconies | 阳台 | a balcony; plants on a balcony
+  Shelves | 架子 | a shelf with things on it
+  Furniture | 家具 | a piece of furniture; a chair; a cabinet
+  Lamps | 灯 | a lamp; a ceiling light
+  Moving house | 搬家 | cardboard boxes in an empty room
+  Renovation | 装修 | a room being renovated; walls being painted
+  Window views | 窗外 | a view through a window
+Hotels | 酒店 | a hotel room; a hotel
+  Hotel rooms | 酒店房间 | a hotel room with a bed
+  Lobbies | 大堂 | a hotel lobby
+  Swimming pools | 泳池 | a swimming pool; a hotel pool
+  Hot springs | 温泉 | a hot spring bath
+Offices | 办公室 | an office; people working in an office
+  Meetings | 会议 | a meeting; people around a conference table
+  Workstations | 工位 | an office desk with monitors
+  Conferences | 大会 | a conference; an audience in front of a stage
+  Talks | 演讲 | a person giving a talk; a speaker with slides
+  Trade fairs | 展会 | a trade fair; exhibition booths
+School | 学校 | a school; a school building
+  Classrooms | 教室 | a classroom; students in a classroom
+  Campuses | 校园 | a university campus
+  Libraries | 图书馆 | a library; rows of bookshelves
+  Laboratories | 实验室 | a laboratory; lab equipment
+  Lectures | 讲座 | a lecture hall; a lecture with slides
+  Homework | 作业 | homework; an exercise book
+  School sports days | 运动会 | a school sports day
+Shops | 商店 | the inside of a shop; shelves with goods
+  Supermarkets | 超市 | a supermarket aisle
+  Shopping malls | 商场 | a shopping mall
+  Bookshops | 书店 | a bookshop
+  Clothes shops | 服装店 | a clothes shop; clothes on racks
+  Flea markets | 跳蚤市场 | a flea market; second-hand goods on a table
+  Souvenirs | 纪念品 | souvenirs; a souvenir shop
+Hospitals | 医院 | a hospital; a hospital room
+Cars | 汽车 | a car; a parked car
+  Car interiors | 车内 | the inside of a car; a dashboard
+  Classic cars | 老爷车 | a classic car
+  Sports cars | 跑车 | a sports car
+  Motor shows | 车展 | a motor show; cars on display
+  Car repairs | 修车 | a car being repaired; an engine bay
+  Parking | 停车场 | a car park
+Road trips | 自驾游 | a road trip; a road seen through a windscreen
+  Highways | 公路 | a highway; an empty road into the distance
+  Petrol stations | 加油站 | a petrol station
+  Camper vans | 房车 | a camper van
+Bicycles | 自行车 | a bicycle
+  Cycling | 骑行 | a person riding a bicycle; cyclists on a road
+  Motorcycles | 摩托车 | a motorcycle; a scooter
+Trains | 火车 | a train; a railway
+  Stations | 车站 | a train station; a platform
+  Underground trains | 地铁 | an underground train; a metro station
+  Trams | 有轨电车 | a tram in a city
+  View from a train | 列车窗外 | a landscape seen from a train window
+  Railway tracks | 铁轨 | railway tracks
+Buses | 公交车 | a bus; the inside of a bus
+Aircraft | 飞机 | an aeroplane; an aircraft
+  Airports | 机场 | an airport terminal; a departure gate
+  View from a plane | 飞机窗外 | a view from a plane window; the wing of a plane
+  In-flight meals | 飞机餐 | an in-flight meal on a tray table
+  Hot-air balloons | 热气球 | a hot-air balloon
+  Drones | 无人机 | a drone
+  Helicopters | 直升机 | a helicopter
+Boats | 船 | a boat; a ship
+  Sailing boats | 帆船 | a sailing boat
+  Ferries | 渡轮 | a ferry; on the deck of a ship
+  Cruise ships | 邮轮 | a cruise ship
+  Small boats | 小船 | a rowing boat; small wooden boats
+Seen from above | 航拍 | an aerial view; a landscape seen from a drone
+  Coasts from above | 俯瞰海岸 | an aerial view of a coast
+  Fields from above | 俯瞰田野 | an aerial view of fields
+Trips | 旅行 | tourists sightseeing; a person posing in front of a landmark
+  Luggage | 行李 | a suitcase; packed bags
+  Maps and guides | 地图指南 | a tourist map; a map on an information board
+  Tickets | 票 | a ticket; a boarding pass
+  Sightseeing crowds | 游客人群 | a crowd of tourists at a sight
+  Cable cars | 缆车 | a cable car; a chairlift
+Hiking | 徒步 | a person hiking; hikers with backpacks
+  Climbing | 攀岩 | a person rock climbing; a climbing wall
+  Backpacks | 背包 | hikers with big backpacks resting
+Camping | 露营 | a tent; camping outdoors
+  Campfires | 篝火 | a campfire at night
+  Camp kitchens | 露营炊具 | cooking on a camping stove
+  Picnics | 野餐 | a picnic on the grass
+Family at home | 家庭时光 | a family together at home; people on a sofa
+Group photos | 合影 | a group photo; people posing together
+  Big groups | 大合照 | a large group of people posing in rows
+  Friends together | 朋友聚会 | a few friends together smiling at the camera
+Portraits | 人像 | a portrait of a person; a person posing for a photo
+  Studio portraits | 影棚人像 | a studio portrait with a plain background
+  Outdoor portraits | 户外人像 | a portrait of a person outdoors
+  ID photos | 证件照 | an id photo with a plain background
+  Silhouettes | 剪影 | the silhouette of a person against the light
+  People from behind | 背影 | a person seen from behind looking at a view
+Selfies | 自拍 | a selfie; a person holding the camera at arm's length
+  Mirror selfies | 镜前自拍 | a mirror selfie; a person with a phone in front of a mirror
+  Group selfies | 自拍合影 | a group selfie
+Playtime | 玩耍 | people playing outdoors; a playground
+  Prams | 婴儿车 | a pram; a stroller
+  Playgrounds | 游乐场地 | a playground with a slide and swings
+  Playing in water | 玩水 | people splashing in water
+  Playing in snow | 玩雪 | people playing in the snow; a snowball fight
+  Sandcastles | 沙堡 | building a sandcastle on the beach
+  Ball games in the park | 公园球类 | people playing with a ball in a park
+  Kites | 风筝 | a kite in the sky
+  Bubbles | 泡泡 | soap bubbles
+Toys | 玩具 | toys; toys on the floor
+  Building bricks | 积木 | toy building bricks; a brick model
+  Dolls and soft toys | 玩偶 | a soft toy; a teddy bear; dolls
+  Figurines | 手办 | a figurine; an action figure on a shelf
+  Model kits | 模型 | a scale model; a model train
+  Claw machines | 抓娃娃机 | a claw machine in an arcade
+Games | 游戏 | people playing a game
+  Board games | 桌游 | a board game on a table
+  Card games | 纸牌 | people playing cards
+  Mahjong | 麻将 | a mahjong table
+  Chess and go | 棋类 | a chess board; a go board
+  Video games | 电子游戏 | a video game; a person holding a game controller
+  Jigsaw puzzles | 拼图 | a jigsaw puzzle
+Parties | 聚会 | a party; people celebrating
+  Birthdays | 生日 | a birthday party; a birthday cake with candles
+  Dinner parties | 聚餐 | people having dinner together around a table
+  Toasts | 干杯 | people raising their glasses
+  Balloons | 气球 | balloons; party decorations
+  Gifts | 礼物 | a wrapped gift; opening presents
+  Karaoke | 卡拉OK | people singing karaoke
+Weddings | 婚礼 | a wedding; a wedding ceremony
+  Wedding ceremonies | 婚礼仪式 | a couple at a wedding ceremony
+  Wedding banquets | 婚宴 | a wedding banquet; decorated tables
+  Wedding outfits | 婚纱礼服 | a wedding dress
+  Wedding rings | 婚戒 | wedding rings
+Graduations | 毕业 | a graduation; people in graduation gowns
+Ceremonies | 典礼 | a ceremony; an award ceremony on a stage
+  Awards | 颁奖 | a person receiving an award; a trophy
+  Military parades | 阅兵 | a military parade
+Festivals | 节日 | a festival; festive decorations
+  Christmas | 圣诞节 | a christmas tree; christmas decorations
+  Lunar New Year | 春节 | lunar new year decorations; red lanterns
+  Halloween | 万圣节 | a halloween costume; a carved pumpkin
+  Lanterns | 灯笼 | lanterns; a lantern festival
+  Fireworks | 烟花 | fireworks in the night sky
+  Parades | 游行 | a street parade; a carnival float
+  Dragon boats | 龙舟 | a dragon boat race
+  Christmas markets | 圣诞集市 | a christmas market
+Concerts | 音乐会 | a concert; a band on a stage
+  Stage lights | 舞台灯光 | stage lights; a light show
+  Concert crowds | 观众 | a crowd at a concert
+  Orchestras | 交响乐 | an orchestra
+  Street musicians | 街头艺人 | a street musician
+Shows | 演出 | a theatre show; performers on a stage
+  Dance | 舞蹈 | dancers on a stage; people dancing
+  Opera and costume plays | 戏曲 | an opera performer in costume; traditional chinese opera
+  Circus | 马戏 | a circus act
+  School shows | 校园演出 | a school performance on a stage
+Dressing up | 装扮 | a person in costume; a costume party
+  Cosplay | 角色扮演 | a person in cosplay
+  Traditional dress | 传统服饰 | people in traditional costume; a kimono; hanfu
+Amusement parks | 游乐园 | an amusement park
+  Roller coasters | 过山车 | a roller coaster
+  Ferris wheels | 摩天轮 | a ferris wheel
+  Carousels | 旋转木马 | a carousel
+Zoos and aquariums | 动物园水族馆 | a zoo; an aquarium
+  Aquarium tunnels | 海底隧道 | people in front of a large aquarium tank
+  Jellyfish tanks | 水母展缸 | glowing jellyfish in a tank
+Ball sports | 球类运动 | people playing a ball sport; a sports match
+  Football | 足球 | a football match; people playing soccer
+  Basketball | 篮球 | a basketball game; a basketball court
+  Tennis and badminton | 网球羽毛球 | people playing tennis; people playing badminton
+  Volleyball | 排球 | people playing volleyball
+  Baseball | 棒球 | a baseball game
+  Golf | 高尔夫 | a golf course; a person playing golf
+  Table tennis | 乒乓球 | people playing table tennis
+  Billiards and bowling | 台球保龄球 | a billiard table; a bowling alley
+Sports events | 体育赛事 | a sports event; a stadium full of people
+  Stadiums | 体育场 | a stadium
+  Races | 赛跑 | runners in a race; a marathon
+  Motor racing | 赛车 | a racing car on a track
+  Medals | 奖牌 | a medal; a finisher medal
+Winter sports | 冰雪运动 | people skiing; winter sports
+  Skiing | 滑雪 | a person skiing; a ski slope
+  Snowboarding | 单板滑雪 | a person snowboarding
+  Ice skating | 滑冰 | people ice skating; an ice rink
+  Sledging | 雪橇 | people sledging in the snow
+Water sports | 水上运动 | water sports; a person on the water
+  Swimming | 游泳 | a person swimming
+  Surfing | 冲浪 | a person surfing
+  Kayaking | 皮划艇 | a person in a kayak; a canoe
+  Fishing | 钓鱼 | a person fishing; a fishing rod
+  Water parks | 水上乐园 | a water park with slides
+Exercise | 健身 | a person exercising; a gym
+  Gyms | 健身房 | the inside of a gym; weights
+  Running | 跑步 | a person running
+  Yoga | 瑜伽 | a person doing yoga
+  Martial arts | 武术 | people practising martial arts
+  Skateboarding | 滑板 | a person skateboarding
+Crafts | 手工 | handicraft; a person making something by hand
+  Knitting and sewing | 编织缝纫 | knitting; a sewing machine; fabric
+  Pottery | 陶艺 | pottery; a person shaping clay
+  Woodwork | 木工 | woodworking; wooden parts on a workbench
+  Paper craft | 纸艺 | origami; paper cutting
+  Jewellery | 首饰 | jewellery; a necklace; a ring
+Drawings | 绘画 | a drawing; a sketch on paper
+  Children's drawings | 儿童画 | a child's drawing with crayons
+  Sketches | 素描 | a pencil sketch
+  Watercolours | 水彩 | a watercolour painting
+  Calligraphy | 书法 | calligraphy; brush writing
+  Digital art | 数字绘画 | a digital illustration; an anime drawing
+Music | 乐器 | a musical instrument
+  Pianos | 钢琴 | a piano; a person playing the piano
+  Guitars | 吉他 | a guitar; a person playing the guitar
+  Strings | 弦乐 | a violin; a cello
+  Drums | 鼓 | a drum kit
+  Records | 唱片 | vinyl records; a record player
+Books | 书 | a book; an open book
+  Book pages | 书页 | a page of a printed book
+  Comics | 漫画 | a comic book page; a manga page
+  Magazines and newspapers | 报刊 | a newspaper; a magazine cover
+Clothes | 衣物 | clothes; an outfit laid out
+  Shoes | 鞋 | a pair of shoes; sneakers
+  Bags | 包 | a handbag; a backpack
+  Hats and glasses | 帽子眼镜 | a hat; a pair of glasses
+  Watches | 手表 | a wristwatch
+  Outfits | 穿搭 | a full-length photo of an outfit
+  Hair and nails | 美发美甲 | a hairstyle from behind; painted nails
+  Cosmetics | 化妆品 | cosmetics; lipsticks
+Electronics | 电子产品 | an electronic device; gadgets
+  Computers | 电脑 | a laptop; a computer
+  Phones | 手机 | a smartphone in a hand
+  Cameras | 相机 | a camera; a camera lens
+  Keyboards | 键盘 | a computer keyboard
+  Circuit boards | 电路板 | a circuit board; electronic components
+  Computer building | 装机 | the inside of a computer case
+  Headphones and speakers | 耳机音箱 | headphones; a loudspeaker
+  Cables and sockets | 线缆插座 | cables; a wall socket
+  Screens | 屏幕照片 | a photo of a computer screen; a photo of a television
+Tools and machines | 工具机械 | tools; a machine
+  Hand tools | 手动工具 | hand tools; a screwdriver; a wrench
+  Factories | 工厂 | a factory; industrial machines
+  Farm machines | 农机 | a tractor
+  Pipes and meters | 管道仪表 | pipes; an electricity meter; a water meter
+  Robots | 机器人 | a robot
+  Printers and 3D prints | 3D打印 | a 3d printer; a 3d printed object
+Packages | 包裹 | a parcel; a cardboard box
+  Product labels | 产品标签 | a product label; the back of a package
+  Unboxing | 开箱 | a new product in its box
+  Bottles and jars | 瓶罐 | bottles; jars
+  Medicine | 药品 | a box of medicine; pills
+Collections | 收藏 | a collection of small objects
+  Coins and banknotes | 钱币 | coins; banknotes
+  Stamps and cards | 邮票卡片 | postage stamps; trading cards
+  Postcards | 明信片 | a postcard
+  Old photographs | 老照片 | an old black and white photograph; a faded photo print
+Documents | 文件 | a document; a page of text
+  Receipts | 小票收据 | a receipt; an invoice
+  Forms | 表格 | a filled-in form
+  Handwritten notes | 手写笔记 | handwritten notes
+  Whiteboards | 白板 | a whiteboard with writing
+  Slides | 幻灯片 | a presentation slide
+  Certificates | 证书 | a certificate
+  Cards and IDs | 卡证 | an identity card; a bank card
+  Posters | 海报 | a poster; an event poster
+  Notices | 告示 | a notice on a wall; an information board
+  Manuals | 说明书 | an instruction manual; a diagram with labels
+  Floor plans | 平面图 | a floor plan; a technical drawing
+  Charts | 图表 | a chart; a graph
+  Sheet music | 乐谱 | sheet music
+  Barcodes | 二维码条码 | a qr code; a barcode
+Screenshots | 截图 | a screenshot; a screenshot of a phone app
+  Chat screenshots | 聊天截图 | a screenshot of a chat conversation
+  Web pages | 网页截图 | a screenshot of a web page
+  Map screenshots | 地图截图 | a screenshot of a map with a route
+  Code | 代码截图 | a screenshot of program code
+  Game screenshots | 游戏截图 | a screenshot of a video game
+  Video stills | 视频截图 | a still from a film with subtitles
+  Shopping screenshots | 购物截图 | a screenshot of an online shop
+  Social posts | 社交截图 | a screenshot of a social media post
+Memes | 表情包 | a meme with a caption; a funny picture with text
+  Cartoons | 卡通 | a cartoon character; a cartoon picture
+  Stickers | 贴纸 | a sticker; a cute sticker design
+Wallpapers | 壁纸 | an abstract wallpaper; a colourful gradient
+Textures | 纹理 | a texture; a close-up of a surface
+  Brick and stone | 砖石 | a brick wall; a stone wall
+  Wood | 木纹 | wood grain
+  Fabric | 布料 | a fabric pattern
+  Patterns | 图案 | a geometric pattern; tiles
+Close-ups | 微距 | a macro photo; an extreme close-up
+  Water drops | 水滴 | water drops on a leaf
+Light and shadow | 光影 | light and shadow on a wall; sunlight through a window
+  Reflections | 倒影 | a reflection in glass or water
+  Blurred lights | 光斑 | blurred lights in the background
+Black and white | 黑白 | a black and white photo

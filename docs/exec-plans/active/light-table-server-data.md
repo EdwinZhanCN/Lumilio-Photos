@@ -157,13 +157,13 @@ was written.
 
 ### Phase 5 — The map of meaning
 
-The Server computes the map and serves positions, regions, neighbours, the
-not-yet-read list, arrivals, region corrections and the nodes' rate
-(`server/internal/meaning`, `/api/v1/lumen/map`). Left, each a pull request:
+The Server computes the map and serves positions, regions and their names,
+neighbours, the not-yet-read list, arrivals, region corrections and the nodes'
+rate (`server/internal/meaning`, `/api/v1/lumen/map`). Left, each a pull
+request:
 
-1. The names of regions, as frozen above.
-2. The client's map, drawn on a canvas.
-3. Thumbnail atlases, and the map's pictures drawn from them.
+1. The client's map, drawn on a canvas.
+2. Thumbnail atlases, and the map's pictures drawn from them.
 
 ## Validation boundaries
 

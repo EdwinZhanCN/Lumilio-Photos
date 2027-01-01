@@ -20288,6 +20288,8 @@ export interface components {
             min_x: number;
             /** Format: int64 */
             min_y: number;
+            /** @description What its assets have in common and the others do not; absent when nothing says it well enough */
+            name?: components["schemas"]["LumenRegionTitleDTO"];
             /**
              * Format: uuid
              * @description The region around it; absent for a top-level one
@@ -20306,6 +20308,10 @@ export interface components {
             hidden: boolean;
             /** Format: uuid */
             id: string;
+        };
+        LumenRegionTitleDTO: {
+            en: string;
+            zh: string;
         };
         LumenRuntimeCountsDTO: {
             /** Format: int64 */

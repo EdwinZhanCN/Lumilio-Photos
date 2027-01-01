@@ -4,6 +4,9 @@
 // falls into. Its input is the stored Image Semantic Analysis vectors, and
 // everything here is a pure function of its arguments: equal input gives an
 // equal map (of one processor architecture, whose rounding it shares).
+// A region is named (Name) by what sets its pictures apart from the others: the
+// person's own words, a recognized species, or a concept of the vocabulary
+// (package words).
 //
 // A map is computed in four steps: the vectors are reduced to a few dimensions
 // (Basis), the reduced vectors are divided into nested regions by bisecting
@@ -164,6 +167,11 @@ type Area struct {
 	ID, Parent id.ID
 	Level      int
 	Shape
+	// Centroid is the mean of its pictures' vectors, Size how many pictures the
+	// computation gave it, and Title the name the Server gives it.
+	Centroid []float32
+	Size     int
+	Title    Title
 	// Custom is the name a person gave it, and Hidden whether they hid its name.
 	Custom string
 	Hidden bool

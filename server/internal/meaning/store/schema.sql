@@ -17,10 +17,15 @@ CREATE TABLE meaning_maps (
     revision INTEGER NOT NULL CHECK (revision > 0),
     computed_count INTEGER NOT NULL CHECK (computed_count >= 0),
     last_seq INTEGER NOT NULL DEFAULT 0 CHECK (last_seq >= 0),
-    computed_at INTEGER NOT NULL -- go:db.Time
+    computed_at INTEGER NOT NULL, -- go:db.Time
+    -- What the regions were named with: the vocabulary's digest, 'terms' while
+    -- its vectors are not known, NULL for not named yet.
+    named_with TEXT
 ) STRICT;
 
--- custom_name and hidden are the person's corrections. A computation that finds
+-- centroid is the mean of its pictures' vectors and size how many there were.
+-- name_kind, name_key and name_second are the name the Server gives it
+-- (meaning.Title). custom_name and hidden are the person's corrections. A computation that finds
 -- the region again updates its row, so they stay.
 CREATE TABLE meaning_regions (
     region_id TEXT PRIMARY KEY CHECK (region_id = lower(region_id) AND length(region_id) = 36),
@@ -33,6 +38,11 @@ CREATE TABLE meaning_regions (
     min_y INTEGER NOT NULL,
     max_x INTEGER NOT NULL,
     max_y INTEGER NOT NULL,
+    centroid BLOB NOT NULL, -- go:db.Vector
+    size INTEGER NOT NULL CHECK (size > 0),
+    name_kind TEXT NOT NULL DEFAULT '' CHECK (name_kind IN ('', 'own', 'species', 'concept')),
+    name_key TEXT NOT NULL DEFAULT '',
+    name_second TEXT NOT NULL DEFAULT '',
     custom_name TEXT CHECK (custom_name IS NULL OR length(custom_name) BETWEEN 1 AND 60),
     hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
     CHECK ((level = 0) = (parent_id IS NULL))
@@ -83,3 +93,14 @@ WHEN new.primary_asset_id IS NOT NULL BEGIN
     SELECT e.asset_id FROM search_embeddings e WHERE e.asset_id = new.primary_asset_id LIMIT 1
     ON CONFLICT (asset_id) DO NOTHING;
 END;
+
+-- The vector of each concept of the vocabulary in a vector space: the mean of its
+-- prompts' vectors. digest is the prompts' (words.Concept.Digest): a concept that
+-- is looked for by other phrases is learned again.
+CREATE TABLE meaning_words (
+    space_id INTEGER NOT NULL REFERENCES embedding_spaces(id) ON DELETE CASCADE,
+    slug TEXT NOT NULL,
+    digest TEXT NOT NULL,
+    vector BLOB NOT NULL, -- go:db.Vector
+    PRIMARY KEY (space_id, slug)
+) STRICT;

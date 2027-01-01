@@ -181,3 +181,17 @@ func TestPlanApplyCells(t *testing.T) {
 		}
 	}
 }
+
+func TestDisplayName(t *testing.T) {
+	for label, want := range map[string]string{
+		"Animalia / Chordata / Mammalia / Artiodactyla / Cervidae / Rucervus / duvaucelii / Barasingha": "Barasingha",
+		"Animalia/Chordata/Aves/Passeriformes/Corvidae/Pica/pica/*":                                     "Pica pica",
+		"Animalia/Chordata/Aves/Passeriformes/Corvidae/*/*/*":                                           "Corvidae",
+		"Magpie": "Magpie",
+		"":       "",
+	} {
+		if got := DisplayName(label); got != want {
+			t.Errorf("DisplayName(%q) = %q, want %q", label, got, want)
+		}
+	}
+}

@@ -154,6 +154,28 @@ func TestMap(t *testing.T) {
 	}
 }
 
+func TestTitle(t *testing.T) {
+	for _, c := range []struct {
+		title  meaning.Title
+		en, zh string
+	}{
+		{meaning.Title{}, "", ""},
+		{meaning.Title{Kind: meaning.KindOwn, Key: "Our summer"}, "Our summer", "Our summer"},
+		{meaning.Title{Kind: meaning.KindConcept, Key: "beaches"}, "Beaches", "沙滩"},
+		{meaning.Title{Kind: meaning.KindConcept, Key: "beaches", Second: "sunsets"}, "Beaches · Sunsets", "沙滩 · 日落"},
+		{meaning.Title{Kind: meaning.KindConcept, Key: "no longer there"}, "", ""},
+	} {
+		got := title(c.title)
+		if c.en == "" {
+			if got != nil {
+				t.Errorf("%+v reads %+v", c.title, got)
+			}
+		} else if got == nil || got.En != c.en || got.Zh != c.zh {
+			t.Errorf("%+v reads %+v, want %s, %s", c.title, got, c.en, c.zh)
+		}
+	}
+}
+
 func TestArrivalsWaitingAndDetail(t *testing.T) {
 	f := &fake{shown: store.Shown{Head: &meaning.Head{Revision: 3, LastSeq: 9}, Points: []meaning.Placed{{Asset: one, At: meaning.Point{X: 0.1}, Region: top, Seq: 9}}}}
 	h := handler(t, f)

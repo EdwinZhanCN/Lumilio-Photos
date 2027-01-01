@@ -7,6 +7,7 @@ import (
 
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/kernel/clock"
+	lumenops "lumilio.dev/server/internal/lumen/ops"
 )
 
 func TestMeaningSchemaRegisteredAtItsBatch(t *testing.T) {
@@ -16,6 +17,9 @@ func TestMeaningSchemaRegisteredAtItsBatch(t *testing.T) {
 // The map of meaning is kept by a loop in every generation, and served.
 func TestMeaningWiringAddsItsParts(t *testing.T) {
 	g := &Gen{Catalog: &catalog.Catalog{}, Clock: clock.NewFake(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))}
+	if err := Provide[lumenops.Client](g, lumenops.Disabled{Clock: g.Clock}); err != nil {
+		t.Fatal(err)
+	}
 	if err := wireMeaning(g); err != nil {
 		t.Fatal(err)
 	}
