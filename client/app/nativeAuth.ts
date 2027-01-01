@@ -21,6 +21,8 @@ export function nativeAuth(routes: Routes, calls: string[] = []) {
         server = origin;
         calls.push(`open ${origin} as ${account}`);
       },
+      "Auth.unlock": async (): Promise<string | null> => null,
+      "Auth.storing": () => false,
       "Auth.send": async (method: string, path: string, headers: Record<string, string>, body?: string) => {
         calls.push(`${method} ${path}`);
         const route = routes[`${method} ${server}${path}`];

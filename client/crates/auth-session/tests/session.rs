@@ -5,6 +5,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU32, Ordering},
+        mpsc,
     },
     thread,
 };
@@ -228,4 +229,43 @@ fn an_answer_cut_short_still_replaces_the_cookie() {
     disk.write(&origin, Some("7")).unwrap();
     assert!(matches!(post(&open(&origin, &disk), REFRESH), Err(Error::Failed(_))));
     assert_eq!(disk.read(&origin).unwrap(), Some("8".into()));
+}
+
+/// Asks the user before each read: a message allows or refuses it.
+struct Asking {
+    asked: mpsc::Sender<()>,
+    allowed: Mutex<mpsc::Receiver<bool>>,
+}
+
+impl Store for Asking {
+    fn read(&self, _: &str) -> Result<Option<String>, String> {
+        self.asked.send(()).unwrap();
+        if self.allowed.lock().unwrap().recv().unwrap() { Ok(Some("7".into())) } else { Err("refused".into()) }
+    }
+
+    fn write(&self, _: &str, _: Option<&str>) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[test]
+fn unlocking_waits_for_the_user_and_can_be_tried_again() {
+    let server = Server::start();
+    let ((asked, asking), (allow, allowed)) = (mpsc::channel(), mpsc::channel());
+    let session = AuthSession::new(&server.origin, "a", Box::new(Asking { asked, allowed: Mutex::new(allowed) }));
+    for answer in [false, true] {
+        thread::scope(|scope| {
+            let unlocked = scope.spawn(|| session.unlock());
+            asking.recv().unwrap();
+            assert!(session.storing());
+            allow.send(answer).unwrap();
+            assert_eq!(unlocked.join().unwrap().is_ok(), answer);
+        });
+        assert!(!session.storing());
+    }
+    // Nothing was sent, and a request after it does not ask again.
+    assert!(server.cookies().is_empty());
+    post(&session, "/api/v1/auth/me").unwrap();
+    assert_eq!(server.cookies(), [Some("lumilio_refresh=7".into())]);
+    assert!(asking.try_recv().is_err());
 }

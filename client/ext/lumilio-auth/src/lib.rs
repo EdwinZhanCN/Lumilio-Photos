@@ -31,6 +31,23 @@ impl Auth {
         *SESSION.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(session));
     }
 
+    /// Reads the sign-in from the system, which may ask the user first and wait
+    /// for them; resolves with why it did not let the app, if it did not.
+    pub async fn unlock() -> Result<Option<String>, String> {
+        let session = session()?;
+        match blocking(move || session.unlock()).await.map_err(text)? {
+            Ok(()) => Ok(None),
+            Err(Error::Store(why)) => Ok(Some(why)),
+            Err(error) => Err(text(error)),
+        }
+    }
+
+    /// Whether the system is reading or keeping the sign-in now, perhaps
+    /// waiting for the user.
+    pub fn storing() -> bool {
+        session().is_ok_and(|session| session.storing())
+    }
+
     /// Sends a request to `path`. It runs to its end, and what it signs in is
     /// kept, whether or not anyone still waits for the answer.
     pub async fn send(method: String, path: String, headers: BTreeMap<String, String>, body: Option<String>) -> Result<AuthAnswer, String> {

@@ -11,6 +11,11 @@ export class CredentialError extends Error {}
 export interface Auth {
   /** `fetch`, but for requests under /api/v1/auth/. */
   fetch: typeof fetch;
+  /**
+   * Reads the sign-in, before any request. The system may ask the user first,
+   * so this waits as long as they take; rejects with a {@link CredentialError}.
+   */
+  unlock: () => Promise<void>;
   /** Drops the sign-in on this computer. */
   forget: () => Promise<void>;
 }
@@ -26,7 +31,8 @@ export async function openAuth(origin: string, account: string): Promise<Auth> {
       const request = new Request(input, init);
       const body = ["GET", "HEAD"].includes(request.method) ? undefined : await request.text();
       // A request once sent runs to its end: it may replace the cookie.
-      const answer = await unlessAborted(request.signal, () =>
+      // Time the system takes, perhaps to ask the user, is not the Server's.
+      const answer = await unlessAborted(request.signal, Auth.storing, () =>
         Auth.send(request.method, pathname + search, Object.fromEntries(request.headers), body).catch((error: unknown) => {
           throw new TypeError(`Network request failed: ${error instanceof Error ? error.message : String(error)}`);
         }),
@@ -34,13 +40,20 @@ export async function openAuth(origin: string, account: string): Promise<Auth> {
       if (answer.unkept != null) throw new CredentialError(answer.unkept);
       return new Response(BODILESS.includes(answer.status) ? null : answer.body, { status: answer.status, headers: answer.headers });
     },
+    async unlock() {
+      const refused = await Auth.unlock();
+      if (refused != null) throw new CredentialError(refused);
+    },
     forget: () => Auth.forget(),
   };
 }
 
-function unlessAborted<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
+/** Settles as `start` does, or when `signal` aborts; one that times out while `excused` does not count. */
+export function unlessAborted<T>(signal: AbortSignal, excused: () => boolean, start: () => Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const abort = () => reject(signal.reason);
+    const abort = () => {
+      if (signal.reason?.name !== "TimeoutError" || !excused()) reject(signal.reason);
+    };
     if (signal.aborted) return abort();
     signal.addEventListener("abort", abort, { once: true });
     start()

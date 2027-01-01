@@ -27,7 +27,7 @@ const signedIn = (origin: string): Routes => ({
 
 // Null in a browser (--target web): it runs no desktop app, so there is nothing
 // to check there. The headless run checks every test here.
-async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[] } = {}) {
+async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[]; auth?: object } = {}) {
   const auth = nativeAuth(served, options.calls);
   try {
     return await open("./App.tsx", {
@@ -36,7 +36,7 @@ async function openDesktop(start: () => Promise<number>, served: Routes, options
       height: 800,
       network: auth.network,
       storage: options.server ? { "pref:server": JSON.stringify(options.server) } : {},
-      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true }, "lumilio-auth": auth.module },
+      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true }, "lumilio-auth": { ...auth.module, ...options.auth } },
     });
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
@@ -206,6 +206,32 @@ test("a Server replaced by one that does not fit covers the app until it is sett
   expect(app.count(SIGN_IN)).toBe(0);
 });
 
+test("a sign-in the system does not let the app read can be tried again, for as long as the user takes", async () => {
+  let allow: ((refused: null) => void) | undefined;
+  let refused = false;
+  const calls: string[] = [];
+  const unlock = async () => {
+    if (refused) return new Promise<null>((resolve) => (allow = resolve));
+    refused = true;
+    return "User canceled the operation.";
+  };
+  const app = await openDesktop(async () => 6680, signedIn(LOCAL), { calls, auth: { "Auth.unlock": unlock } });
+  if (!app) return;
+  await app.waitFor("text:Your sign-in is locked");
+  expect(app.count(SIGN_IN)).toBe(0);
+  // A step ends, and the next begins, once nothing is pending: not before the
+  // user answers. Only what is on screen can be read meanwhile.
+  const pressed = app.press("label:Retry");
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  expect(app.texts()).toContain("Waiting for your system to let the app read your sign-in. If it asks, allow it.");
+  // No request, so nothing with a time limit, has started.
+  expect(calls).toEqual(Array(2).fill(`open ${LOCAL} as This computer`));
+  allow!(null);
+  await pressed;
+  await app.waitFor("text:No assets yet");
+  expect(calls).not.toContain("forget");
+});
+
 test("a sign-in the system does not let the app keep says so", async () => {
   const calls: string[] = [];
   const served = routes(LOCAL);
@@ -225,6 +251,8 @@ test("a sign-in the system does not let the app keep says so", async () => {
     throw error;
   }
   await app.waitFor(SIGN_IN);
+  // Also at the start, before anything is typed.
+  expect(app.texts()).toContain("Your system did not let the app keep the sign-in. Allow it in the system's prompt, then try again.");
   await app.type("label:Username", "ana");
   await app.press("label:Continue");
   await app.waitFor("text:Your system did not let the app keep the sign-in. Allow it in the system's prompt, then try again.");

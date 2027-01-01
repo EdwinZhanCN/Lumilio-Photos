@@ -10,7 +10,7 @@ import { loadPreferences } from "../../lib/preferences";
 import { EntryShell } from "../auth/EntryShell";
 import { user } from "../auth/state";
 import { identify, type Mismatch } from "./identity";
-import { chooseServer, chosen, connection, openConnection, originOf, trouble, type Trouble } from "./server";
+import { asking, chooseServer, chosen, connection, openConnection, originOf, trouble, type Trouble } from "./server";
 
 /** `restart` ends the app, its Server first, and starts it again. */
 export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JSX.Element }) => JSX.Element; restart: () => Promise<void> }) {
@@ -59,11 +59,11 @@ export function ConnectionGate(props: { app: (props: { signedOutFooter: () => JS
 }
 
 function Starting() {
-  const doing = () => (chosen() === null ? t("connection.starting") : t("connection.connecting"));
+  const doing = () => (asking() ? t("connection.asking") : chosen() === null ? t("connection.starting") : t("connection.connecting"));
   return (
-    <View class="flex-1 items-center justify-center gap-3">
+    <View class="flex-1 items-center justify-center gap-3 px-4">
       <Spinner label={doing()} />
-      <Text class="text-sm text-fg-muted">{doing()}</Text>
+      <Text class="text-center text-sm text-fg-muted">{doing()}</Text>
     </View>
   );
 }
@@ -79,6 +79,8 @@ function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; 
     switch (props.trouble.kind) {
       case "startFailed":
         return [t("connection.failed.title"), t("connection.failed.description")];
+      case "signInLocked":
+        return [t("connection.signInLocked.title"), t("connection.signInLocked.description")];
       case "unreachable":
         return [t("connection.unreachable.title"), t("connection.unreachable.description")];
       case "notServer":
@@ -90,7 +92,7 @@ function TroubleScreen(props: { trouble: Trouble; onRetry: () => Promise<void>; 
     }
   };
   return (
-    <EntryShell title={words()[0]} description={words()[1]} detail={props.trouble.kind === "startFailed" ? undefined : props.trouble.origin}>
+    <EntryShell title={words()[0]} description={words()[1]} detail={"origin" in props.trouble ? props.trouble.origin : undefined}>
       <If when={props.trouble.kind === "startFailed" ? props.trouble.detail : null}>{(detail) => <Alert tone="danger">{detail()}</Alert>}</If>
       <View class="gap-2">
         <Button variant="primary" size="lg" fullWidth disabled={busy()} label={t("common.retry")} onPress={() => void retry()} />

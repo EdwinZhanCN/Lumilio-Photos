@@ -10,7 +10,10 @@ pub use store::{Memory, Store};
 
 use std::{
     fmt,
-    sync::{Mutex, PoisonError},
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 use ureq::{
@@ -76,6 +79,8 @@ pub struct AuthSession {
     /// takes one shown after its replacement for a stolen one and signs the
     /// user out everywhere.
     cookie: Mutex<Cookie>,
+    /// Whether the store is at work, which may be the user's to end.
+    storing: AtomicBool,
 }
 
 impl AuthSession {
@@ -90,7 +95,20 @@ impl AuthSession {
             .timeout_global(Some(TIMEOUT))
             .build()
             .into();
-        Self { origin: origin.into(), account: account.into(), store, agent, cookie: Mutex::new(Cookie::Unread) }
+        Self { origin: origin.into(), account: account.into(), store, agent, cookie: Mutex::new(Cookie::Unread), storing: AtomicBool::new(false) }
+    }
+
+    /// Reads the cookie from the store, unless it is known. The system may ask
+    /// the user first, for as long as they take, so a caller does this before
+    /// any request it bounds.
+    pub fn unlock(&self) -> Result<(), Error> {
+        self.current(&mut self.cookie.lock().unwrap_or_else(PoisonError::into_inner)).map(drop)
+    }
+
+    /// Whether the store is reading or keeping the cookie now. It may wait for
+    /// the user, so this time is no fault of the Server's.
+    pub fn storing(&self) -> bool {
+        self.storing.load(Ordering::Relaxed)
     }
 
     /// Sends a request to `path`, under [`PATH`], and waits for the answer. A
@@ -140,7 +158,7 @@ impl AuthSession {
         match cookie {
             Cookie::Kept(value) => Ok(value.clone()),
             Cookie::Unread => {
-                let value = self.store.read(&self.account).map_err(Error::Store)?;
+                let value = self.stored(|store| store.read(&self.account))?;
                 *cookie = Cookie::Kept(value.clone());
                 Ok(value)
             }
@@ -153,9 +171,16 @@ impl AuthSession {
     }
 
     fn keep(&self, cookie: &mut Cookie, value: Option<String>) -> Result<(), Error> {
-        let kept = self.store.write(&self.account, value.as_deref());
+        let kept = self.stored(|store| store.write(&self.account, value.as_deref()));
         *cookie = if kept.is_ok() { Cookie::Kept(value) } else { Cookie::Unkept(value) };
-        kept.map_err(Error::Store)
+        kept
+    }
+
+    fn stored<T>(&self, work: impl FnOnce(&dyn Store) -> Result<T, String>) -> Result<T, Error> {
+        self.storing.store(true, Ordering::Relaxed);
+        let done = work(&*self.store);
+        self.storing.store(false, Ordering::Relaxed);
+        done.map_err(Error::Store)
     }
 }
 

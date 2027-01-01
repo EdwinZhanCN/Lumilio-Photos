@@ -2,7 +2,7 @@
 // one the user gave an address. Kept on the device, read once per start.
 import { signal } from "nsh";
 import { connect } from "../../lib/session";
-import { openAuth } from "../../platform/auth";
+import { CredentialError, openAuth } from "../../platform/auth";
 import { startLocalServer } from "../../platform/desktop";
 import { readPreference, writePreference } from "../../platform/storage";
 import { identify, type Mismatch } from "./identity";
@@ -10,6 +10,8 @@ import { identify, type Mismatch } from "./identity";
 const PREFERENCE = "server";
 /** What this computer's own Server is called in the keychain: its port can change. */
 const LOCAL_ACCOUNT = "This computer";
+/** The system reads a sign-in at once unless it asks the user. */
+const ASKING_AFTER_MS = 500;
 
 export interface Connection {
   origin: string;
@@ -19,8 +21,8 @@ export interface Connection {
   older: boolean;
 }
 
-/** Why the app cannot use its Server now. */
-export type Trouble = Mismatch | { kind: "startFailed"; detail: string };
+/** Why the app cannot use its Server now; `signInLocked`: the system did not let it read the sign-in. */
+export type Trouble = Mismatch | { kind: "startFailed"; detail: string } | { kind: "signInLocked" };
 
 /** The Server the app uses since this start; `null` until it is decided. */
 export const connection = signal<Connection | null>(null);
@@ -28,6 +30,8 @@ export const connection = signal<Connection | null>(null);
 export const chosen = signal<string | null>(null);
 /** At the start, or when the Server changed under the app; `null` when all is well. */
 export const trouble = signal<Trouble | null>(null);
+/** At the start: the system seems to be asking the user for the sign-in. */
+export const asking = signal(false);
 
 /**
  * Decides the Server, starting this computer's own if it is that one, or
@@ -46,9 +50,16 @@ export async function openConnection(): Promise<void> {
     const found = await identify(remote ?? (await startLocalServer()));
     if ("kind" in found) return trouble.set(found);
     const { origin, older } = found;
-    connect(origin, { ...(await openAuth(origin, remote === null ? LOCAL_ACCOUNT : origin)), ready: () => ready(origin) });
+    const auth = await openAuth(origin, remote === null ? LOCAL_ACCOUNT : origin);
+    const slow = setTimeout(() => asking.set(true), ASKING_AFTER_MS);
+    await auth.unlock().finally(() => {
+      clearTimeout(slow);
+      asking.set(false);
+    });
+    connect(origin, { fetch: auth.fetch, forget: auth.forget, ready: () => ready(origin) });
     connection.set({ origin, local: remote === null, older });
   } catch (error) {
+    if (error instanceof CredentialError) return trouble.set({ kind: "signInLocked" });
     trouble.set({ kind: "startFailed", detail: error instanceof Error ? error.message : String(error) });
   }
 }

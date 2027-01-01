@@ -11,7 +11,8 @@ such choice and never loads this feature's native part.
 the device ([chooseServer](./server.ts)) and takes effect at the next start, so the
 session in `lib/session` belongs to one Server for the life of the process.
 [trouble](./server.ts) is why that Server cannot be used now; it covers the app
-until it is settled.
+until it is settled. [asking](./server.ts) is set while the system seems to ask the
+user whether the app may read the kept sign-in.
 
 ## Flows
 
@@ -30,9 +31,11 @@ flowchart LR
 
 [openConnection](./server.ts) starts this computer's Server through
 [startLocalServer](../../platform/desktop.ts), asks what answers ([identify](./identity.ts)) and only then
-opens the kept sign-in ([openAuth](../../platform/auth.ts)) and points the session at the
-Server with [connect](../../lib/session.ts). The session asks again before each refresh. A
-typed address, read by [originOf](./server.ts), is asked the same before it is kept.
+opens the kept sign-in ([openAuth](../../platform/auth.ts)), waiting for the user as long as
+the system asks them, and points the session at the Server with
+[connect](../../lib/session.ts). A system that refuses is a trouble to try again. The
+session asks what answers again before each refresh. A typed address, read by
+[originOf](./server.ts), is asked the same before it is kept.
 
 [judge](./identity.ts) compares contract versions: a Server that no longer serves
 this client's, or whose major is older, is refused with the side to update;

@@ -20,6 +20,9 @@ _version: 2
 "connection.address.unreachable":
   en: "No Lumilio Server answered at %{origin}."
   zh: "%{origin} 没有 Lumilio 服务器响应。"
+"connection.asking":
+  en: "Waiting for your system to let the app read your sign-in. If it asks, allow it."
+  zh: "正在等待系统允许应用读取登录信息。如果系统弹出提示，请选择允许。"
 "connection.connecting":
   en: "Connecting to the Server…"
   zh: "正在连接服务器…"
@@ -50,6 +53,12 @@ _version: 2
 "connection.older.title":
   en: "The Server is older than this app"
   zh: "服务器版本比此应用旧"
+"connection.signInLocked.description":
+  en: "You are still signed in. Try again, and allow the app to read it in the system's prompt."
+  zh: "系统未允许应用读取登录信息。请重试，并在系统提示中选择允许；你的登录仍然保留。"
+"connection.signInLocked.title":
+  en: "Your sign-in is locked"
+  zh: "登录信息未解锁"
 "connection.starting":
   en: "Starting the Server on this computer…"
   zh: "正在启动本机服务器…"
