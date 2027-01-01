@@ -99,8 +99,11 @@ export async function completePasswordChange(token: string, newPassword: string)
   return { status: "failed", problem: error };
 }
 
+/** The system did not let the app remove the sign-in when the user signed out. */
+export const leftBehind = signal(false);
+
 /** Ends the session, then the caller opens /login (web/'s useSignOut order). */
 export async function signOut(): Promise<void> {
-  await session.logout();
+  leftBehind.set(!(await session.logout()).forgotten);
   user.set(null);
 }

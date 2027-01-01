@@ -189,7 +189,7 @@ tasks:
       - task: generate
       - >-
         git diff --exit-code --
-        client/packages/api/src/schema.d.ts client/packages/api/src/problemRecovery.ts
+        client/packages/api/src/schema.d.ts client/packages/api/src/contractVersion.ts client/packages/api/src/problemRecovery.ts
         client/packages/ui/src/icons.generated.ts client/host/host.js client/assets/map
         client/src/features/studio/developWgsl.ts client/src/features/studio/logoAssets.generated.ts
         client/src/features client/packages/ui/src
@@ -218,8 +218,10 @@ tasks:
     vars:
       TARGET: '{{if eq OS "darwin"}}macos{{else}}linux{{end}}'
       DIST: server/internal/webui/dist
-      OUT: '{{.ROOT_DIR}}/client/.nsh/desktop'
-      APP: '{{.OUT}}/Lumilio Photos{{if eq OS "darwin"}}.app{{end}}'
+      OUT: '{{default (printf "%s/client/.nsh/desktop" .ROOT_DIR) .OUT}}'
+      NAME: '{{default "Lumilio Photos" .NAME}}'
+      ID: '{{default "photos.lumilio.app" .ID}}'
+      APP: '{{.OUT}}/{{.NAME}}{{if eq OS "darwin"}}.app{{end}}'
       BIN: '{{.APP}}{{if eq OS "darwin"}}/Contents/MacOS{{end}}'
       NSH_VERSION:
         sh: sed -n 's/^ARG NSH_VERSION=v//p' Dockerfile
@@ -241,9 +243,9 @@ tasks:
       - cp -R "client/.nsh/out/Lumilio Photos/." {{.DIST}}/
       # With the Go the image is built with, not this machine's.
       - GOTOOLCHAIN=go{{.GO_VERSION}} task server:build
-      - rm -rf client/.nsh/desktop
+      - rm -rf "{{.OUT}}"
       # The icon is the desktop app's alone: the web package keeps its own.
-      - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}" --icon assets/desktop/icon.svg
+      - cd client && nsh package --target {{.TARGET}} -o "{{.OUT}}" --name "{{.NAME}}" --id "{{.ID}}" --icon assets/desktop/icon.svg
       - cp server/bin/lumilio-server "{{.BIN}}/lumilio-server"
       - cmd: >-
           go -C tools run ./dylibbundle
@@ -260,6 +262,26 @@ tasks:
       # The packaged server starts: every library it needs loads.
       - '{ "{{.BIN}}/lumilio-server" config 2>&1 || true; } | grep -F "usage: lumilio-server config"'
       - echo "{{.APP}}"
+
+  # The same app under another id: its data, originals and keychain items are
+  # its own, so checking it by hand never touches the user's library.
+
+  desktop:sandbox:
+    desc: Package the desktop app under its own id, then open it with an empty library and a test administrator (macOS)
+    platforms: [darwin]
+    cmds:
+      - task: desktop:package
+        vars:
+          NAME: Lumilio Photos Sandbox
+          ID: photos.lumilio.app.sandbox
+          OUT: '{{.ROOT_DIR}}/client/.nsh/desktop-sandbox'
+      - task: desktop:sandbox:reset
+
+  desktop:sandbox:reset:
+    desc: Empty the packaged sandbox app, seed its administrator and Primary Repository again and open it (macOS)
+    platforms: [darwin]
+    cmds:
+      - node client/scripts/desktop-sandbox.mjs
 
   # Release smoke: install an image the way the release bundle does, into
   # .local/release-smoke, and keep what it made. SUDO=sudo on runners where
