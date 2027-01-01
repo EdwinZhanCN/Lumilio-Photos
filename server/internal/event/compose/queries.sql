@@ -153,7 +153,8 @@ ORDER BY emi.position, emi.media_item_id;
 
 -- name: OrderedEventAssetsInRepository :many
 -- OrderedEventAssets of the members with an active occurrence in the
--- Repository (legacy: orderedAssetsScopedWith, resolver.go:264-300).
+-- Repository (legacy: orderedAssetsScopedWith, resolver.go:264-300). The CROSS
+-- JOIN is that of ListEventIDs.
 -- column asset_id: *string
 WITH resolved AS (
   SELECT CASE WHEN e.status = 'redirected' THEN er.new_event_id ELSE e.event_id END AS event_id
@@ -174,46 +175,63 @@ LEFT JOIN assets primary_asset ON primary_asset.asset_id = mi.primary_asset_id A
 WHERE emi.event_id = (SELECT r.event_id FROM resolved r) AND emi.owner_id = sqlc.arg(owner_id)
   AND mi.media_kind IN ('photo', 'video', 'live_photo')
   AND EXISTS (SELECT 1 FROM media_item_assets scoped_membership
-              JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+              CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
               WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = sqlc.arg(repository_id))
 ORDER BY emi.position, emi.media_item_id;
 
 -- name: EventFrames :many
--- What the contact sheet of an event is chosen from (Frames): the members of
--- kind photo, video or live_photo whose primary Asset is active and has a
--- thumbnail (with an active occurrence in the Repository when one is named),
--- in position order.
+-- What the contact sheet of an event is chosen from (Frames): its span of time
+-- is cut into 24 equal parts, and each gives its four best members of kind
+-- photo, video or live_photo whose primary Asset is active and has a thumbnail
+-- (with an active occurrence in the Repository when one is named): the cover,
+-- then the liked, then the highest rated.
 -- param repository_id: string
--- column taken: db.Time
+-- param cover_asset_id: string
+-- param start_at: int64
+-- param end_at: int64
+-- column taken: int64
 -- column liked: int64
 -- column rating: int64
-SELECT a.asset_id, COALESCE(a.taken_time, a.upload_time) AS taken, COALESCE(a.liked, 0) AS liked, COALESCE(a.rating, 0) AS rating
-FROM event_media_items emi
-CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
-CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
-WHERE emi.event_id = sqlc.arg(event_id) AND emi.owner_id = sqlc.arg(owner_id)
-  AND mi.media_kind IN ('photo', 'video', 'live_photo')
-  AND EXISTS (SELECT 1 FROM thumbnails th WHERE th.asset_id = a.asset_id AND th.size = 'small')
-  AND (sqlc.arg(repository_id) = '' OR EXISTS (
-    SELECT 1 FROM media_item_assets scoped_membership
-    CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
-    WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY emi.position, emi.media_item_id;
+WITH member AS (
+  SELECT a.asset_id, COALESCE(a.taken_time, a.upload_time) AS taken, COALESCE(a.liked, 0) AS liked, COALESCE(a.rating, 0) AS rating,
+    CAST(a.asset_id = sqlc.arg(cover_asset_id) AS INTEGER) AS cover,
+    (MIN(MAX(COALESCE(a.taken_time, a.upload_time), sqlc.arg(start_at)), sqlc.arg(end_at)) - sqlc.arg(start_at)) * 24 / (sqlc.arg(end_at) - sqlc.arg(start_at) + 1) AS part
+  FROM event_media_items emi
+  CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+  CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
+  WHERE emi.event_id = sqlc.arg(event_id) AND emi.owner_id = sqlc.arg(owner_id)
+    AND mi.media_kind IN ('photo', 'video', 'live_photo')
+    AND EXISTS (SELECT 1 FROM thumbnails th WHERE th.asset_id = a.asset_id AND th.size = 'small')
+    AND (sqlc.arg(repository_id) = '' OR EXISTS (
+      SELECT 1 FROM media_item_assets scoped_membership
+      CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+      WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = sqlc.arg(repository_id)))
+),
+ranked AS (
+  SELECT asset_id, taken, liked, rating,
+    ROW_NUMBER() OVER (PARTITION BY part ORDER BY cover DESC, liked DESC, rating DESC, taken, asset_id) AS rn
+  FROM member
+)
+SELECT asset_id, taken, liked, rating FROM ranked
+WHERE rn <= 4
+ORDER BY taken, asset_id;
 
 -- name: EventPlaces :many
 -- The named places the members of an event were taken at, the one with the
 -- most members first (in the Repository when one is named). A place is named as
--- the list of places names it: its city, else its region, country or label.
+-- the list of places names it: its city, else its region, country or label,
+-- in any case.
 -- param repository_id: string
 -- param max_places: int64
 -- column name: string
 -- column members: int64
-SELECT CAST(named.name AS TEXT) AS name, COUNT(DISTINCT named.media_item_id) AS members
+SELECT CAST(MIN(named.name) AS TEXT) AS name, COUNT(DISTINCT named.media_item_id) AS members
 FROM (
   SELECT emi.media_item_id, COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), '')) AS name
   FROM event_media_items emi
   CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
-  CROSS JOIN location_cluster_assets lca ON lca.asset_id = mi.primary_asset_id
+  CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
+  CROSS JOIN location_cluster_assets lca ON lca.asset_id = a.asset_id
   CROSS JOIN location_clusters lc ON lc.cluster_id = lca.cluster_id AND lc.owner_id = emi.owner_id
   WHERE emi.event_id = sqlc.arg(event_id) AND emi.owner_id = sqlc.arg(owner_id)
     AND mi.media_kind IN ('photo', 'video', 'live_photo')
@@ -221,7 +239,7 @@ FROM (
     AND (sqlc.arg(repository_id) = '' OR lc.repository_id = sqlc.arg(repository_id))
 ) named
 WHERE named.name IS NOT NULL
-GROUP BY named.name ORDER BY members DESC, name LIMIT sqlc.arg(max_places);
+GROUP BY lower(named.name) ORDER BY members DESC, name LIMIT sqlc.arg(max_places);
 
 -- name: EventRoute :many
 -- Where the members held under the id as sent, or under its redirect's target,

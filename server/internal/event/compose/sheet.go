@@ -4,6 +4,7 @@ package compose
 // sheet, the names of its places and its route (docs/DESIGN.md, Contact sheets).
 
 import (
+	"slices"
 	"time"
 
 	"lumilio.dev/server/internal/kernel/db"
@@ -26,48 +27,65 @@ type Frame struct {
 	Rating int64
 }
 
-// Frames chooses the contact sheet of an Event from its members in capture
-// order: the cover, then up to three more from different moments. The members
-// without the cover are cut into as many stretches as there are frames to fill,
-// and each stretch gives its best: one the person likes, else the highest
-// rated, else the one farthest in time from the frames already chosen. It is
-// empty only for an Event with no cover.
+// Frames chooses the contact sheet of an Event: the cover, then up to three
+// more from different moments, in capture order. Each is the best of the members
+// that are well apart in time from the frames already chosen: one the person
+// likes, else the highest rated, else the one farthest from them. When none is
+// well apart it is the farthest. It is empty only for an Event with no cover.
 func Frames(cover string, members []Frame) []string {
 	if cover == "" {
 		return []string{}
 	}
-	out := []string{cover}
 	var chosen []time.Time
 	rest := make([]Frame, 0, len(members))
-	for _, m := range members {
+	var first, last time.Time
+	for i, m := range members {
+		if i == 0 || m.Taken.Before(first) {
+			first = m.Taken
+		}
+		if i == 0 || m.Taken.After(last) {
+			last = m.Taken
+		}
 		if m.Asset == cover {
 			chosen = append(chosen, m.Taken)
 			continue
 		}
 		rest = append(rest, m)
 	}
-	n := min(smallFrames, len(rest))
-	for i := range n {
-		stretch := rest[i*len(rest)/n : (i+1)*len(rest)/n]
-		best := stretch[0]
-		for _, m := range stretch[1:] {
-			if better(m, best, chosen) {
-				best = m
+	wellApart := last.Sub(first) / (2 * (smallFrames + 1))
+	var small []Frame
+	for len(small) < smallFrames && len(rest) > 0 {
+		best := 0
+		for i := range rest {
+			if better(rest[i], rest[best], chosen, wellApart) {
+				best = i
 			}
 		}
-		out, chosen = append(out, best.Asset), append(chosen, best.Taken)
+		small, chosen = append(small, rest[best]), append(chosen, rest[best].Taken)
+		rest = slices.Delete(rest, best, best+1)
+	}
+	slices.SortStableFunc(small, func(a, b Frame) int { return a.Taken.Compare(b.Taken) })
+	out := []string{cover}
+	for _, f := range small {
+		out = append(out, f.Asset)
 	}
 	return out
 }
 
-func better(a, b Frame, chosen []time.Time) bool {
-	if a.Liked != b.Liked {
-		return a.Liked
+func better(a, b Frame, chosen []time.Time, wellApart time.Duration) bool {
+	da, db := apart(a.Taken, chosen), apart(b.Taken, chosen)
+	if (da >= wellApart) != (db >= wellApart) {
+		return da >= wellApart
 	}
-	if a.Rating != b.Rating {
-		return a.Rating > b.Rating
+	if da >= wellApart {
+		if a.Liked != b.Liked {
+			return a.Liked
+		}
+		if a.Rating != b.Rating {
+			return a.Rating > b.Rating
+		}
 	}
-	return apart(a.Taken, chosen) > apart(b.Taken, chosen)
+	return da > db
 }
 
 // apart is the time between t and the nearest of the others; 0 for none.
@@ -84,13 +102,16 @@ func apart(t time.Time, others []time.Time) time.Duration {
 // sheet fills in the frames and the places of a summary, of its members in the
 // Repository when one is named.
 func sheet(q db.Query, user owner.UserID, s *Summary, repository string) error {
-	rows, err := eventFrames(q, eventFramesParams{EventID: s.Event.String(), OwnerID: int64(user), RepositoryID: repository})
+	rows, err := eventFrames(q, eventFramesParams{
+		EventID: s.Event.String(), OwnerID: int64(user), RepositoryID: repository, CoverAssetID: s.CoverAsset,
+		StartAt: s.Start, EndAt: s.End,
+	})
 	if err != nil {
 		return err
 	}
 	members := make([]Frame, 0, len(rows))
 	for _, r := range rows {
-		members = append(members, Frame{Asset: r.AssetID, Taken: r.Taken.Time, Liked: r.Liked != 0, Rating: r.Rating})
+		members = append(members, Frame{Asset: r.AssetID, Taken: time.UnixMicro(r.Taken), Liked: r.Liked != 0, Rating: r.Rating})
 	}
 	s.Frames = Frames(s.CoverAsset, members)
 	places, err := eventPlaces(q, eventPlacesParams{EventID: s.Event.String(), OwnerID: int64(user), RepositoryID: repository, MaxPlaces: maxPlaces})

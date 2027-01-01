@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/asset"
+	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/asset/store/assetstoretest"
 	"lumilio.dev/server/internal/event/compose"
 	"lumilio.dev/server/internal/kernel/db"
@@ -15,7 +16,7 @@ import (
 	"lumilio.dev/server/internal/kernel/owner"
 )
 
-// A sheet is the cover and the best of three stretches of the rest.
+// A sheet is the cover and the best three that are well apart from it and from each other.
 func TestFrames(t *testing.T) {
 	at := func(name string, minute int) compose.Frame {
 		return compose.Frame{Asset: name, Taken: day.Add(time.Duration(minute) * time.Minute)}
@@ -33,9 +34,13 @@ func TestFrames(t *testing.T) {
 		{"only the cover", "a", []compose.Frame{at("a", 0)}, "a"},
 		{"a cover with no thumbnail", "z", []compose.Frame{at("a", 0)}, "z a"},
 		{"fewer than a sheet", "b", []compose.Frame{at("a", 0), at("b", 1), at("c", 2)}, "b a c"},
-		// The cover is in the first burst: each stretch gives what is farthest from it and from the one before.
-		{"bursts", "a", []compose.Frame{at("a", 0), at("b", 1), at("c", 2), at("d", 600), at("e", 601), at("f", 1200), at("g", 1201)}, "a c e g"},
-		{"rated and liked", "a", []compose.Frame{at("a", 0), with(at("b", 1), false, 3), at("c", 2), with(at("d", 3), true, 0), with(at("e", 4), false, 5), at("f", 5), at("g", 6)}, "a b d g"},
+		// One of each burst before a second of any.
+		{"bursts", "a", []compose.Frame{at("a", 0), at("b", 1), at("c", 2), at("d", 600), at("e", 601), at("f", 1200), at("g", 1201)}, "a c d g"},
+		{"a long burst at the end", "breakfast", []compose.Frame{at("breakfast", 0), at("hike", 120), at("lunch", 240), at("x", 480), at("y", 481), at("z", 482)}, "breakfast hike lunch z"},
+		{"out of order", "b", []compose.Frame{at("d", 90), at("b", 30), at("a", 0), at("c", 60)}, "b a c d"},
+		{"two liked at once", "a", []compose.Frame{at("a", 0), with(at("b", 30), true, 0), with(at("c", 31), true, 0), at("d", 60), at("e", 90)}, "a c d e"},
+		{"all at once", "b", []compose.Frame{at("a", 0), at("b", 0), at("c", 0), at("d", 0), at("e", 0)}, "b a c d"},
+		{"rated and liked", "a", []compose.Frame{at("a", 0), with(at("b", 1), false, 3), at("c", 2), with(at("d", 3), true, 0), with(at("e", 4), false, 5), at("f", 5), at("g", 6)}, "a b d e"},
 	} {
 		if got := strings.Join(compose.Frames(c.cover, c.members), " "); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
@@ -127,7 +132,69 @@ func TestSheetAndRoute(t *testing.T) {
 	if want := []compose.Point{{Latitude: 35, Longitude: 135}, {Latitude: 35.001, Longitude: 135.001}, {Latitude: 35, Longitude: 135}}; err != nil || !slices.Equal(route, want) {
 		t.Errorf("route = %v, %v", route, err)
 	}
+	// A trashed member leaves the frames, the places and the route.
+	if _, err := write(t, r, db.Write[assetstore.TrashOutcome](func(tx db.Tx) (assetstore.TrashOutcome, error) { return assetstoretest.Trash(tx, in[3]) })); err != nil {
+		t.Fatal(err)
+	}
+	if d := detail(); !slices.Equal(d.Places, []string{"Kyoto", "Japan"}) {
+		t.Errorf("places without the trashed = %v", d.Places)
+	}
+	if route, err := read(t, r, compose.Route(r.scope, w.alice, ev)); err != nil || len(route) != 1 {
+		t.Errorf("route without the trashed = %v, %v", route, err)
+	}
 	if route, err := read(t, r, compose.Route(owner.Of(w.bob), w.bob, ev)); err != nil || route == nil || len(route) != 0 {
 		t.Errorf("bob's route of her event = %v, %v", route, err)
+	}
+}
+
+// Narrowed to a Repository, an Event shows the frames and places of its members
+// there, however the id is written; a merged Event's id has its survivor's route.
+func TestSheetInARepositoryAndRouteOfAMergedEvent(t *testing.T) {
+	r := newRoutes(t)
+	w := r.p.w
+	other := w.repo[w.bob] // a Repository belongs to nobody
+	elsewhere, err := write(t, r, db.Write[assetstoretest.Inserted](func(tx db.Tx) (assetstoretest.Inserted, error) {
+		return assetstoretest.Insert(tx, assetstoretest.Fixture{Owner: w.alice, Repository: other, Name: "d.jpg", Type: asset.Photo, Taken: day.Add(2 * time.Minute)})
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.locate(r.a, 35, 135)
+	w.locate(r.c, 35.001, 135.001)
+	r.p.changed()
+	r.p.mustRun()
+	for _, a := range []assetstoretest.Inserted{r.a, r.b, r.c, elsewhere} {
+		r.thumbnail(t, a)
+	}
+	r.place(t, 9001, w.alice, "Kyoto", "resolved", r.a)
+	r.place(t, 9002, w.alice, "KYOTO", "resolved", r.b)
+	r.exec(t, `INSERT INTO location_clusters (cluster_id, owner_id, repository_id, geohash, centroid_latitude, centroid_longitude, city, geocode_status, created_at, updated_at)
+		VALUES (?1, ?2, ?3, 'x', 0, 0, 'Nara', 'resolved', 1, 1)`, id.Nth(9003).String(), int64(w.alice), other.String())
+	r.exec(t, `INSERT INTO location_cluster_assets (cluster_id, asset_id, created_at) VALUES (?1, ?2, 1)`, id.Nth(9003).String(), elsewhere.Asset.String())
+	at := func(repository string) compose.Detail {
+		t.Helper()
+		d, err := read(t, r, compose.Read(r.scope, w.alice, r.first, repository))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	a, b, d := r.a.Asset.String(), r.b.Asset.String(), elsewhere.Asset.String()
+	for repository, want := range map[string][2][]string{
+		"":                       {{a, b, d}, {"KYOTO", "Nara"}},
+		w.repo[w.alice].String(): {{a, b}, {"KYOTO"}},
+		other.String():           {{d}, {"Nara"}},
+		" " + strings.ToUpper(other.String()) + " ": {{d}, {"Nara"}},
+	} {
+		if got := at(repository); !slices.Equal(got.Frames, want[0]) || !slices.Equal(got.Places, want[1]) {
+			t.Errorf("in %q: %v at %v, want %v", repository, got.Frames, got.Places, want)
+		}
+	}
+	if _, err := write(t, r, compose.Merge(r.scope, w.alice, []string{r.first.String(), r.second.String()}, r.first.String())); err != nil {
+		t.Fatal(err)
+	}
+	route, err := read(t, r, compose.Route(r.scope, w.alice, r.second))
+	if want := []compose.Point{{Latitude: 35, Longitude: 135}, {Latitude: 35.001, Longitude: 135.001}}; err != nil || !slices.Equal(route, want) {
+		t.Errorf("route of the merged = %v, %v", route, err)
 	}
 }

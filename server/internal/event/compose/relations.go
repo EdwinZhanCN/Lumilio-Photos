@@ -279,15 +279,17 @@ func Read(scope owner.Scope, user owner.UserID, ev id.ID, repository string) db.
 		if !ok {
 			return Detail{}, fmt.Errorf("%w: event %s resolved with no summary", event.ErrNotFound, res.Event)
 		}
+		inside := ""
 		if !res.Repository.IsZero() {
-			if s, ok, err = project(q, user, s, res.Repository.String()); err != nil {
+			inside = res.Repository.String()
+			if s, ok, err = project(q, user, s, inside); err != nil {
 				return Detail{}, err
 			}
 			if !ok {
 				return Detail{}, fmt.Errorf("%w: event %s in repository %s", event.ErrNotFound, res.Event, res.Repository)
 			}
 		}
-		if err := sheet(q, user, &s, repository); err != nil {
+		if err := sheet(q, user, &s, inside); err != nil {
 			return Detail{}, err
 		}
 		return Detail{Summary: s, Pending: pending(q, scope, user)}, nil

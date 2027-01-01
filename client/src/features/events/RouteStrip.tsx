@@ -16,12 +16,13 @@ const drawn = new Set<string>();
 
 /** Equirectangular, with longitude shortened by latitude so the shape is true (web/'s project). */
 export function project(points: RoutePoint[], width: number): [number, number][] {
-  const lats = points.map((p) => p.lat);
-  const lngs = points.map((p) => p.lng);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
+  let [minLat, maxLat, minLng, maxLng] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const { lat, lng } of points) {
+    minLat = Math.min(minLat, lat);
+    maxLat = Math.max(maxLat, lat);
+    minLng = Math.min(minLng, lng);
+    maxLng = Math.max(maxLng, lng);
+  }
   const k = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
   const spanX = Math.max((maxLng - minLng) * k, 1e-9);
   const spanY = Math.max(maxLat - minLat, 1e-9);

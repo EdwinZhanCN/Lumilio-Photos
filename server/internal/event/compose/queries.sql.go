@@ -394,7 +394,7 @@ LEFT JOIN assets primary_asset ON primary_asset.asset_id = mi.primary_asset_id A
 WHERE emi.event_id = (SELECT r.event_id FROM resolved r) AND emi.owner_id = ?1
   AND mi.media_kind IN ('photo', 'video', 'live_photo')
   AND EXISTS (SELECT 1 FROM media_item_assets scoped_membership
-              JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+              CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
               WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = ?2)
 ORDER BY emi.position, emi.media_item_id`
 
@@ -413,7 +413,8 @@ type orderedEventAssetsInRepositoryRow struct {
 // orderedEventAssetsInRepository runs OrderedEventAssetsInRepository of queries.sql.
 //
 // OrderedEventAssets of the members with an active occurrence in the
-// Repository (legacy: orderedAssetsScopedWith, resolver.go:264-300).
+// Repository (legacy: orderedAssetsScopedWith, resolver.go:264-300). The CROSS
+// JOIN is that of ListEventIDs.
 func orderedEventAssetsInRepository(q db.Query, p orderedEventAssetsInRepositoryParams) ([]orderedEventAssetsInRepositoryRow, error) {
 	rows := q.Rows(orderedEventAssetsInRepositorySQL, p.OwnerID, p.RepositoryID, p.EventID)
 	defer func() { _ = rows.Close() }()
@@ -431,20 +432,34 @@ func orderedEventAssetsInRepository(q db.Query, p orderedEventAssetsInRepository
 	return out, nil
 }
 
-const eventFramesSQL = `SELECT a.asset_id, COALESCE(a.taken_time, a.upload_time) AS taken, COALESCE(a.liked, 0) AS liked, COALESCE(a.rating, 0) AS rating
-FROM event_media_items emi
-CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
-CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
-WHERE emi.event_id = ?1 AND emi.owner_id = ?2
-  AND mi.media_kind IN ('photo', 'video', 'live_photo')
-  AND EXISTS (SELECT 1 FROM thumbnails th WHERE th.asset_id = a.asset_id AND th.size = 'small')
-  AND (?3 = '' OR EXISTS (
-    SELECT 1 FROM media_item_assets scoped_membership
-    CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
-    WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = ?3))
-ORDER BY emi.position, emi.media_item_id`
+const eventFramesSQL = `WITH member AS (
+  SELECT a.asset_id, COALESCE(a.taken_time, a.upload_time) AS taken, COALESCE(a.liked, 0) AS liked, COALESCE(a.rating, 0) AS rating,
+    CAST(a.asset_id = ?1 AS INTEGER) AS cover,
+    (MIN(MAX(COALESCE(a.taken_time, a.upload_time), ?2), ?3) - ?2) * 24 / (?3 - ?2 + 1) AS part
+  FROM event_media_items emi
+  CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
+  CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
+  WHERE emi.event_id = ?4 AND emi.owner_id = ?5
+    AND mi.media_kind IN ('photo', 'video', 'live_photo')
+    AND EXISTS (SELECT 1 FROM thumbnails th WHERE th.asset_id = a.asset_id AND th.size = 'small')
+    AND (?6 = '' OR EXISTS (
+      SELECT 1 FROM media_item_assets scoped_membership
+      CROSS JOIN active_asset_occurrences occurrence ON occurrence.asset_id = scoped_membership.asset_id
+      WHERE scoped_membership.media_item_id = mi.media_item_id AND occurrence.repository_id = ?6))
+),
+ranked AS (
+  SELECT asset_id, taken, liked, rating,
+    ROW_NUMBER() OVER (PARTITION BY part ORDER BY cover DESC, liked DESC, rating DESC, taken, asset_id) AS rn
+  FROM member
+)
+SELECT asset_id, taken, liked, rating FROM ranked
+WHERE rn <= 4
+ORDER BY taken, asset_id`
 
 type eventFramesParams struct {
+	CoverAssetID string
+	StartAt      int64
+	EndAt        int64
 	EventID      string
 	OwnerID      int64
 	RepositoryID string
@@ -452,19 +467,20 @@ type eventFramesParams struct {
 
 type eventFramesRow struct {
 	AssetID string
-	Taken   db.Time
+	Taken   int64
 	Liked   int64
 	Rating  int64
 }
 
 // eventFrames runs EventFrames of queries.sql.
 //
-// What the contact sheet of an event is chosen from (Frames): the members of
-// kind photo, video or live_photo whose primary Asset is active and has a
-// thumbnail (with an active occurrence in the Repository when one is named),
-// in position order.
+// What the contact sheet of an event is chosen from (Frames): its span of time
+// is cut into 24 equal parts, and each gives its four best members of kind
+// photo, video or live_photo whose primary Asset is active and has a thumbnail
+// (with an active occurrence in the Repository when one is named): the cover,
+// then the liked, then the highest rated.
 func eventFrames(q db.Query, p eventFramesParams) ([]eventFramesRow, error) {
-	rows := q.Rows(eventFramesSQL, p.EventID, p.OwnerID, p.RepositoryID)
+	rows := q.Rows(eventFramesSQL, p.CoverAssetID, p.StartAt, p.EndAt, p.EventID, p.OwnerID, p.RepositoryID)
 	defer func() { _ = rows.Close() }()
 	var out []eventFramesRow
 	for rows.Next() {
@@ -480,12 +496,13 @@ func eventFrames(q db.Query, p eventFramesParams) ([]eventFramesRow, error) {
 	return out, nil
 }
 
-const eventPlacesSQL = `SELECT CAST(named.name AS TEXT) AS name, COUNT(DISTINCT named.media_item_id) AS members
+const eventPlacesSQL = `SELECT CAST(MIN(named.name) AS TEXT) AS name, COUNT(DISTINCT named.media_item_id) AS members
 FROM (
   SELECT emi.media_item_id, COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), '')) AS name
   FROM event_media_items emi
   CROSS JOIN media_items mi ON mi.media_item_id = emi.media_item_id AND mi.owner_id = emi.owner_id
-  CROSS JOIN location_cluster_assets lca ON lca.asset_id = mi.primary_asset_id
+  CROSS JOIN assets a ON a.asset_id = mi.primary_asset_id AND a.lifecycle_state = 'active'
+  CROSS JOIN location_cluster_assets lca ON lca.asset_id = a.asset_id
   CROSS JOIN location_clusters lc ON lc.cluster_id = lca.cluster_id AND lc.owner_id = emi.owner_id
   WHERE emi.event_id = ?1 AND emi.owner_id = ?2
     AND mi.media_kind IN ('photo', 'video', 'live_photo')
@@ -493,7 +510,7 @@ FROM (
     AND (?3 = '' OR lc.repository_id = ?3)
 ) named
 WHERE named.name IS NOT NULL
-GROUP BY named.name ORDER BY members DESC, name LIMIT ?4`
+GROUP BY lower(named.name) ORDER BY members DESC, name LIMIT ?4`
 
 type eventPlacesParams struct {
 	EventID      string
@@ -511,7 +528,8 @@ type eventPlacesRow struct {
 //
 // The named places the members of an event were taken at, the one with the
 // most members first (in the Repository when one is named). A place is named as
-// the list of places names it: its city, else its region, country or label.
+// the list of places names it: its city, else its region, country or label,
+// in any case.
 func eventPlaces(q db.Query, p eventPlacesParams) ([]eventPlacesRow, error) {
 	rows := q.Rows(eventPlacesSQL, p.EventID, p.OwnerID, p.RepositoryID, p.MaxPlaces)
 	defer func() { _ = rows.Close() }()

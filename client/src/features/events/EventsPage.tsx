@@ -113,7 +113,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
             <CoverTile
               aspect="4/3"
               onPress={() => props.navigate(`/collections/events/${event().event_id}`)}
-              cover={<ContactSheet frames={event().frame_asset_ids ?? []} />}
+              cover={() => <ContactSheet frames={event().frame_asset_ids ?? []} />}
               title={eventTitle(event(), effectiveLanguage(), undated())}
               caption={event().is_hidden ? t("events.hiddenBadge") : eventPlaces(event()) || undefined}
               countLabel={tn("events.assetCount", event().displayable_count ?? event().media_count ?? 0)}

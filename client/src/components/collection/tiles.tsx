@@ -13,8 +13,8 @@ import { LoadMoreFooter, type LoadMoreProps } from "./states";
 export interface CoverTileProps {
   /** Opens the collection (the tile is its link). */
   onPress: () => void;
-  /** The person's own photograph or artwork: a URL, or a node (a contact sheet). */
-  cover?: string | JSX.Element | null;
+  /** The person's own photograph or artwork: a URL, or what draws it (a contact sheet). A function: a node is built again each time it is read. */
+  cover?: string | (() => JSX.Element) | null;
   title: string;
   /** The line beneath the title (a place, an artist). */
   caption?: string;
@@ -39,7 +39,7 @@ export function CoverTile(props: CoverTileProps) {
           <If when={typeof props.cover === "string" && props.cover}>
             <Image src={props.cover as string} accessibilityElementsHidden style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </If>
-          <If when={props.cover && typeof props.cover !== "string"}>{props.cover as JSX.Element}</If>
+          <If when={typeof props.cover === "function"}>{(props.cover as () => JSX.Element)()}</If>
         </View>
         <View class="min-w-0">
           <Text class="truncate text-sm font-medium text-fg">{props.title}</Text>
