@@ -61,6 +61,10 @@ type Summary struct {
 	// Canonical is the owner-wide MediaCount; Projected the MediaCount the
 	// summary answers (legacy: resolver.go:213-214, :118).
 	Canonical, Projected int
+	// Frames are the Assets of the contact sheet, the cover first (Frames);
+	// Places the names of up to three places the members were taken at, the
+	// most photographed first.
+	Frames, Places []string
 }
 
 // Member is one member of kind photo, video or live_photo with its
@@ -275,13 +279,18 @@ func Read(scope owner.Scope, user owner.UserID, ev id.ID, repository string) db.
 		if !ok {
 			return Detail{}, fmt.Errorf("%w: event %s resolved with no summary", event.ErrNotFound, res.Event)
 		}
+		inside := ""
 		if !res.Repository.IsZero() {
-			if s, ok, err = project(q, user, s, res.Repository.String()); err != nil {
+			inside = res.Repository.String()
+			if s, ok, err = project(q, user, s, inside); err != nil {
 				return Detail{}, err
 			}
 			if !ok {
 				return Detail{}, fmt.Errorf("%w: event %s in repository %s", event.ErrNotFound, res.Event, res.Repository)
 			}
+		}
+		if err := sheet(q, user, &s, inside); err != nil {
+			return Detail{}, err
 		}
 		return Detail{Summary: s, Pending: pending(q, scope, user)}, nil
 	}
@@ -300,45 +309,66 @@ type ListQuery struct {
 	Limit int
 }
 
+// Listed is a page of events and how many the whole list has.
+type Listed struct {
+	Events []Summary
+	Total  int64
+}
+
 // List is GET /events (legacy: ListIDs and the resolution of each id,
 // events.go:158-191, commands.go:34-69): the owner's active events with a
 // displayable member, newest first, each summarised (narrowed to the
 // Repository when one is named). The list steps no cell (sweep event-svc).
-func List(scope owner.Scope, user owner.UserID, lq ListQuery) db.Read[[]Summary] {
-	return func(q db.Query) ([]Summary, error) {
+func List(scope owner.Scope, user owner.UserID, lq ListQuery) db.Read[Listed] {
+	return func(q db.Query) (Listed, error) {
 		if err := check(scope, user); err != nil {
-			return nil, err
+			return Listed{}, err
 		}
-		rows, err := listEventIDs(q, listEventIDsParams{
-			OwnerID: int64(user), IncludeHidden: flag(lq.IncludeHidden), RepositoryID: lq.Repository,
-			AfterEventID: lq.AfterEvent, AfterStartAt: lq.AfterStart, PageLimit: int64(lq.Limit),
-		})
+		events, err := page(q, user, lq)
+		if err != nil {
+			return Listed{}, err
+		}
+		n, err := countEvents(q, countEventsParams{OwnerID: int64(user), IncludeHidden: flag(lq.IncludeHidden), RepositoryID: lq.Repository})
+		if err != nil {
+			return Listed{}, err
+		}
+		return Listed{Events: events, Total: n.Total}, nil
+	}
+}
+
+func page(q db.Query, user owner.UserID, lq ListQuery) ([]Summary, error) {
+	rows, err := listEventIDs(q, listEventIDsParams{
+		OwnerID: int64(user), IncludeHidden: flag(lq.IncludeHidden), RepositoryID: lq.Repository,
+		AfterEventID: lq.AfterEvent, AfterStartAt: lq.AfterStart, PageLimit: int64(lq.Limit),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Summary, 0, len(rows))
+	for _, r := range rows {
+		ev, err := id.Parse(r.EventID)
 		if err != nil {
 			return nil, err
 		}
-		out := make([]Summary, 0, len(rows))
-		for _, r := range rows {
-			ev, err := id.Parse(r.EventID)
-			if err != nil {
-				return nil, err
-			}
-			s, ok, err := summary(q, user, ev, id.ID{})
-			if err != nil {
-				return nil, err
-			}
-			if ok && lq.Repository != "" {
-				if s, ok, err = project(q, user, s, lq.Repository); err != nil {
-					return nil, err
-				}
-			}
-			if !ok {
-				// The old list answered the resolution's raw error (500).
-				return nil, fmt.Errorf("event %s of the list: %w", ev, errListed)
-			}
-			out = append(out, s)
+		s, ok, err := summary(q, user, ev, id.ID{})
+		if err != nil {
+			return nil, err
 		}
-		return out, nil
+		if ok && lq.Repository != "" {
+			if s, ok, err = project(q, user, s, lq.Repository); err != nil {
+				return nil, err
+			}
+		}
+		if !ok {
+			// The old list answered the resolution's raw error (500).
+			return nil, fmt.Errorf("event %s of the list: %w", ev, errListed)
+		}
+		if err := sheet(q, user, &s, lq.Repository); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
 	}
+	return out, nil
 }
 
 // errListed is a listed event that does not resolve in the list's snapshot,
@@ -555,6 +585,11 @@ func readBack(tx db.Tx, scope owner.Scope, user owner.UserID, ev id.ID) (Mutatio
 	default:
 		if m.Event, m.Found, err = summary(tx, user, res.Event, res.From); err != nil {
 			return Mutation{}, err
+		}
+		if m.Found {
+			if err := sheet(tx, user, &m.Event, ""); err != nil {
+				return Mutation{}, err
+			}
 		}
 	}
 	return m, nil

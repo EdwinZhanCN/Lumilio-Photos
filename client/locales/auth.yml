@@ -344,6 +344,9 @@ _version: 2
 "auth.primaryRepository.storageLocationHint":
   en: "Set by the server configuration. The Primary Repository is created in its primary/ folder."
   zh: "由服务器配置决定；主资源库会创建在其 primary/ 文件夹中。"
+"auth.primaryRepository.storageLocationHintHere":
+  en: "The Primary Repository is created in its primary/ folder."
+  zh: "主资源库会创建在其 primary/ 文件夹中。"
 "auth.primaryRepository.submit":
   en: "Create Primary Repository"
   zh: "创建主资源库"
@@ -410,6 +413,9 @@ _version: 2
 "auth.primarySetup.blocked.unavailable":
   en: "primary/ cannot be inspected right now. Check its access and mount, then check again."
   zh: "目前无法检查 primary/。请检查其访问权限和挂载状态，然后重新检查。"
+"auth.primarySetup.chooseFolder":
+  en: "Choose Another Folder…"
+  zh: "选择其他文件夹…"
 "auth.primarySetup.defaultStorage.identityMismatch":
   en: "The folder carries a different Storage Location identity than the one registered here."
   zh: "该文件夹的存储位置身份与此处登记的不同。"
@@ -441,8 +447,11 @@ _version: 2
   en: "The folder could not be registered when the server started. Check the server log, fix the folder, then restart."
   zh: "服务器启动时无法登记该文件夹。请查看服务器日志，修复文件夹后重启。"
 "auth.primarySetup.freshElsewhere.desktop":
-  en: "In Desktop, open Settings → Storage and choose another folder. The current folder is left as it is; the new Primary Repository is created in the new one."
-  zh: "在 Desktop 中打开“设置 → 存储”，选择另一个文件夹。当前文件夹保持不变，新的主资源库会创建在新文件夹中。"
+  en: "Choose another folder in the desktop app on the computer that runs the Server. The current folder is left as it is."
+  zh: "在运行服务器的电脑上，用桌面应用选择另一个文件夹。当前文件夹保持不变。"
+"auth.primarySetup.freshElsewhere.here":
+  en: "Choose another folder. This one is left as it is, and the new Primary Repository is created in the other."
+  zh: "选择另一个文件夹。当前文件夹保持不变，新的主资源库会创建在新文件夹中。"
 "auth.primarySetup.freshElsewhere.server":
   en: "Point storage.path in server.toml (Docker: the media volume) at another folder and restart. The current folder is left as it is."
   zh: "把 server.toml 中的 storage.path（Docker：媒体卷）指向另一个文件夹并重启。当前文件夹保持不变。"

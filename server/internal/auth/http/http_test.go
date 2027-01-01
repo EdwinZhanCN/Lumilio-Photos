@@ -207,8 +207,20 @@ func TestRefreshInstallsTheSessionCookie(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.CSRFToken != "v1.proof-new-token" || body.AccessToken != "jwt" || body.User == nil || body.User.Role != "user" || body.RequiresMFA {
 		t.Fatalf("body = %+v, %v", body, err)
 	}
-	if len(api.replaced) != 1 || api.replaced[0] != [2]string{"old-token", "new-token"} {
+	// The rotation revoked the old cookie already.
+	if len(api.replaced) != 1 || api.replaced[0] != [2]string{"", "new-token"} {
 		t.Fatalf("replaced = %v", api.replaced)
+	}
+}
+
+// Only the 503 says that the cookie can be presented again.
+func TestRefreshSaysWhetherTheCookieIsStillGood(t *testing.T) {
+	for err, status := range map[error]int{wait.ErrTimeout: 503, errors.New("read failed"): 500} {
+		h := newHandler(t, &fakeAPI{err: err})
+		rec := do(h, "POST", "/api/v1/auth/refresh", "", "", "Cookie", "tok", "X-CSRF-Token", "v1.proof-tok")
+		if rec.Code != status || len(cookies(rec)) != 0 {
+			t.Fatalf("%v: %d %s %v", err, rec.Code, rec.Body, cookies(rec))
+		}
 	}
 }
 

@@ -74,7 +74,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
     expect(status.last_success_run_id).toBe(rebuild.run_id);
     expect(status.pending).toBe(false);
   }).toPass({ timeout: 60_000 });
-  let eventList: EventList = { events: [] };
+  let eventList: EventList = { events: [], total: 0 };
   await expect(async () => {
     eventList = await api<EventList>("/api/v1/events?limit=100", {
       token: workspace.token,

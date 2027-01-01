@@ -15,6 +15,14 @@ deleted; its history is in git.
 
 ## Client
 
+- **Utilities' Edited lists only this device's Studio edits.** Owner:
+  `client/src/features/collections/utilities/EditedPage.tsx`. A Studio record
+  lives in the Repository and the catalog does not index it, so an edit made
+  on another device is not in the list.
+- **Keeping one of a duplicate set has no Undo.** Owner:
+  `client/src/features/collections/duplicates`. The others can be restored
+  from the Trash, but the merge also gives the keeper their albums, tags and
+  rating, and nothing records what it had before.
 - **A desktop Studio export cannot open AVIF or HEIC originals.** Owner:
   `client/crates/studio-export/src/photo.rs`, which decodes JPEG, PNG, WebP,
   GIF and BMP; a browser also decodes AVIF, and Safari HEIC. Cost: such an
@@ -59,3 +67,24 @@ deleted; its history is in git.
   (`lumid`), run by the `ml` profile of `deploy/compose/compose.yml`. SigLIP,
   faces and OCR keep about 2.5 GB resident with no tasks queued, which is why
   the bundled node is opt-in.
+- **A node's rate is unknown when several nodes offer one model.** Owner:
+  `server/internal/lumen/meter.go`. The Lumi SDK does not say which node
+  served a request, so a request counts only for the one node that could have
+  served it; with two nodes of the same model Lumi Intelligence shows a dash
+  for both. It needs the node in the SDK's response.
+- **On the web the map of meaning keeps every sheet it drew.** Owner: nsh's
+  web canvas (`canvasImage` in `nsh.js`), drawn by
+  `client/src/features/monitor/lumen/map/MeaningMap.tsx`. It holds each image a
+  canvas drew until the page is closed, so panning all over a map of 100,000
+  assets leaves about 1,500 sheets of some 60 KB, and their decoded pixels for
+  as long as the browser keeps them. It needs images let go once a drawing no
+  longer names them, as the native canvases do.
+- **The map of meaning is not tuned on a real collection.** Owners:
+  `server/internal/meaning/regions.go` (`topGain`, `childGain`) and
+  `names.go` (`mostInside`, `rareOutside`, `minScore`, `minMargin`,
+  `changeScore`, `changeShare`). They were set on synthetic vectors. Each
+  naming logs at debug level what every region's name won by: score, lead on
+  the best concept of another family, and z-score over its siblings. Tuning
+  needs real vectors from a Lumi node: drop or join concepts of
+  `words/vocabulary.txt` that never win or win narrowly, then set the
+  thresholds.

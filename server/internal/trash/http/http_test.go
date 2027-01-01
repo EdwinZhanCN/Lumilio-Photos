@@ -62,6 +62,8 @@ func (f *fakeReads) Availability(r *catalog.Reader, _ wait.Deadline, _ trash.Cal
 	return f.availability, f.err
 }
 
+func (f *fakeReads) RetentionDays() int { return 30 }
+
 func (f *fakeReads) Held(r *catalog.Reader, _ wait.Deadline, sc owner.Scope, repository id.ID) ([]id.ID, error) {
 	f.call("held", r)
 	f.scope, f.repository = sc, repository
@@ -417,7 +419,7 @@ func TestTrashHoldsReadsTheCallersScope(t *testing.T) {
 		t.Fatalf("%d %s: repository %v scope %v", rec.Code, rec.Body, r.repository, r.scope)
 	}
 	var got AssetTrashHoldsDTO
-	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.Count != 1 || len(got.AssetIDs) != 1 || got.AssetIDs[0] != a1.String() {
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.RetentionDays != 30 || got.Count != 1 || len(got.AssetIDs) != 1 || got.AssetIDs[0] != a1.String() {
 		t.Errorf("body %s %v", rec.Body, err)
 	}
 	rec = do(h, "GET", base+"/trash-holds", "admin", "")

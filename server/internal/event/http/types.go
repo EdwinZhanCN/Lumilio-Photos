@@ -23,6 +23,12 @@ type EventSummaryDTO struct {
 	DisplayableCount int     `json:"displayable_count"`
 	CanonicalCount   int     `json:"canonical_media_count"`
 	ProjectedCount   int     `json:"projected_media_count"`
+	// FrameAssetIDs are the assets of the Event's contact sheet: the cover,
+	// then up to three of different moments of it, in capture order.
+	FrameAssetIDs httpapi.List[string] `json:"frame_asset_ids"`
+	// PlaceNames are up to three places the Event was photographed at, the
+	// most photographed first; empty while no place of it has a name.
+	PlaceNames httpapi.List[string] `json:"place_names"`
 }
 
 // EventDetailDTO is GET /events/{id}.
@@ -36,6 +42,8 @@ type EventDetailDTO struct {
 type EventListPageDTO struct {
 	Events     httpapi.List[EventSummaryDTO] `json:"events"`
 	NextCursor string                        `json:"next_cursor,omitempty"`
+	// Total is how many Events the whole list has, over all its pages.
+	Total int64 `json:"total" example:"84"`
 }
 
 // EventAssetDTO is one entry of GET /events/{id}/assets.
@@ -51,6 +59,18 @@ type EventAssetsPageDTO struct {
 	Assets         httpapi.List[EventAssetDTO] `json:"assets"`
 	OmittedMembers int                         `json:"omitted_members"`
 	NextCursor     string                      `json:"next_cursor,omitempty"`
+}
+
+// EventRoutePointDTO is a position on an Event's route.
+type EventRoutePointDTO struct {
+	Latitude  float64 `json:"latitude" example:"46.6242"`
+	Longitude float64 `json:"longitude" example:"8.0414"`
+}
+
+// EventRouteDTO is GET /events/{id}/route: where the Event was photographed, in
+// capture order, a stay in one spot counted once.
+type EventRouteDTO struct {
+	Points httpapi.List[EventRoutePointDTO] `json:"points"`
 }
 
 // EventPatchRequestDTO changes an Event's presentation state; every field
@@ -113,6 +133,7 @@ type EventShareRequestDTO struct {
 	ExpiresInDays    int     `json:"expires_in_days,omitempty"`
 	AllowDownload    bool    `json:"allow_download,omitempty"`
 	IncludeOriginals bool    `json:"include_originals,omitempty"`
+	Password         string  `json:"password,omitempty" minLength:"6" maxLength:"72" doc:"Asked of whoever opens the link; omitted for none"`
 }
 
 // ResourceRef is one end of a relation.
@@ -217,6 +238,14 @@ type ShareInput struct {
 type ShareOutput struct {
 	Body dto.CreateShareLinkResponseDTO
 }
+
+// RouteInput is GET /events/{id}/route.
+type RouteInput struct {
+	ID string `path:"id" doc:"Event UUID"`
+}
+
+// RouteOutput is an Event's route.
+type RouteOutput struct{ Body EventRouteDTO }
 
 // RelationsInput is GET /events/{id}/relations.
 type RelationsInput struct {

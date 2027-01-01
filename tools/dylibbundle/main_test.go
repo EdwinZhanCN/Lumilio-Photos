@@ -42,7 +42,7 @@ func reader(images map[string]image) func(string) (image, error) {
 }
 
 func TestPlanCollectsTheClosure(t *testing.T) {
-	root := tree(t, "app/server", "cellar/vips/libvips.42.dylib", "cellar/glib/libglib.0.dylib", "cellar/webp/libwebp.7.dylib", "cellar/webp/libsharpyuv.0.dylib", "modules/vips-heif.dylib")
+	root := tree(t, "app/server", "cellar/vips/libvips.42.dylib", "cellar/glib/libglib.0.dylib", "cellar/webp/libwebp.7.dylib", "cellar/webp/libsharpyuv.0.dylib", "modules/vips-heif.dylib", "app/ffmpeg", "cellar/av/libav.62.dylib")
 	if err := os.MkdirAll(filepath.Join(root, "opt"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -62,10 +62,14 @@ func TestPlanCollectsTheClosure(t *testing.T) {
 		at("cellar/webp/libwebp.7.dylib"):     {loads: []string{"@rpath/libsharpyuv.0.dylib"}, rpaths: []string{"@loader_path"}},
 		at("cellar/webp/libsharpyuv.0.dylib"): {},
 		at("modules/vips-heif.dylib"):         {loads: []string{at("opt/vips/libvips.dylib")}},
+		// Another executable shares the copies, and has rpaths of its own.
+		at("app/ffmpeg"):               {loads: []string{"@rpath/libav.62.dylib", at("cellar/webp/libwebp.7.dylib")}, rpaths: []string{"@executable_path/../cellar/av"}},
+		at("cellar/av/libav.62.dylib"): {},
 	})
 	files, err := plan(read, []file{
 		{source: at("app/server"), target: at("app/server")},
-		{source: at("modules/vips-heif.dylib"), target: at("out/lib/vips-modules-8.17/vips-heif.dylib")},
+		{source: at("app/ffmpeg"), target: at("app/ffmpeg")},
+		{source: at("modules/vips-heif.dylib"), target: at("out/lib/vips-modules-8.17/vips-heif.dylib"), executable: at("app/server")},
 	}, at("out/lib"))
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +81,11 @@ func TestPlanCollectsTheClosure(t *testing.T) {
 	}
 	want := map[string][][2]string{
 		"app/server": {{at("opt/vips/libvips.42.dylib"), "@loader_path/../out/lib/libvips.42.dylib"}},
+		"app/ffmpeg": {
+			{"@rpath/libav.62.dylib", "@loader_path/../out/lib/libav.62.dylib"},
+			{at("cellar/webp/libwebp.7.dylib"), "@loader_path/../out/lib/libwebp.7.dylib"},
+		},
+		"out/lib/libav.62.dylib":                    nil,
 		"out/lib/vips-modules-8.17/vips-heif.dylib": {{at("opt/vips/libvips.dylib"), "@loader_path/../libvips.42.dylib"}},
 		"out/lib/libvips.42.dylib": {
 			{at("cellar/glib/libglib.0.dylib"), "@loader_path/libglib.0.dylib"},

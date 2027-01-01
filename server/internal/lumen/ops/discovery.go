@@ -15,6 +15,7 @@ import (
 	pb "github.com/edwinzhancn/lumen-sdk/proto/home_native/v2"
 
 	"lumilio.dev/server/internal/config"
+	"lumilio.dev/server/internal/kernel/cell"
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/lumen"
@@ -39,6 +40,8 @@ type Discovery struct {
 	external bool // the broker source is an External
 	clock    clock.Clock
 	log      *slog.Logger
+	// meter counts what the nodes finish, for their rates.
+	meter *cell.Cell[*lumen.Meter]
 }
 
 var _ Client = (*Discovery)(nil)
@@ -53,7 +56,10 @@ func New(cfg Config) (*Discovery, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	d := &Discovery{disabled: Disabled{Clock: cfg.Clock}, external: cfg.ExternalURL != "", clock: cfg.Clock, log: log}
+	d := &Discovery{
+		disabled: Disabled{Clock: cfg.Clock}, external: cfg.ExternalURL != "", clock: cfg.Clock, log: log,
+		meter: cell.New(lumen.NewMeter(cfg.Clock.Now())),
+	}
 	if !cfg.Lumen.DiscoveryEnabled {
 		log.Info("lumen ML integration disabled by config; media management runs without external ML")
 		return d, nil
@@ -141,12 +147,28 @@ func (d *Discovery) Snapshot() lumen.Snapshot {
 	snap.Nodes = make([]lumen.Node, 0, len(nodes))
 	for _, n := range nodes {
 		out := node(n)
+		out.RatePerMinute = cell.Do(d.meter, func(m **lumen.Meter) *float64 { return (*m).Rate(out.ID, snap.CapturedAt) })
 		for i, s := range out.Sources {
 			out.Sources[i] = d.source(s)
 		}
 		snap.Nodes = append(snap.Nodes, out)
 	}
 	return snap
+}
+
+// finished counts one finished request on an image for the rate of the node that
+// served it.
+func (d *Discovery) finished(task string, model lumen.ModelRef) {
+	nodes := d.client.Nodes()
+	described := make([]lumen.Node, len(nodes))
+	for i, n := range nodes {
+		described[i] = node(n)
+	}
+	servers, now := lumen.Servers(described, task, model), d.clock.Now()
+	cell.Do(d.meter, func(m **lumen.Meter) struct{} {
+		(*m).Finished(servers, task, now)
+		return struct{}{}
+	})
 }
 
 // source is the name a source is shown by: nodes that came through an External

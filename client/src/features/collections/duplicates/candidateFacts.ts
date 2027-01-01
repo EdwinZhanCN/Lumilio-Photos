@@ -3,7 +3,7 @@
 // differ. A fact the API did not provide is `null`.
 import { formatBytes } from "../../../lib/format";
 
-export type CandidateFactKey = "resolution" | "size" | "format" | "date" | "repository";
+export type CandidateFactKey = "resolution" | "size" | "format" | "date" | "repository" | "path";
 
 export interface DuplicateMember {
   asset?: {
@@ -18,6 +18,7 @@ export interface DuplicateMember {
   };
   file_size?: number;
   role?: "keeper" | "duplicate" | "candidate";
+  path?: string;
 }
 
 export interface CandidateFacts {
@@ -27,6 +28,8 @@ export interface CandidateFacts {
   format: string | null;
   date: Date | null;
   repository: string | null;
+  /** Where the file is, from the Repository's root. */
+  path: string | null;
 }
 
 /** A readable format name from a MIME type: `image/jpeg` is JPEG, `image/x-canon-cr2` is CR2. */
@@ -50,6 +53,7 @@ export function candidateFacts(member: DuplicateMember, repositoryName: string |
     format: formatFromMime(asset?.mime_type),
     date: date && !Number.isNaN(date.getTime()) ? date : null,
     repository: repositoryName,
+    path: member.path || null,
   };
 }
 
@@ -57,7 +61,7 @@ const comparable = (facts: CandidateFacts, key: CandidateFactKey): string => (ke
 
 /** The facts whose value is not the same on every candidate of a set. */
 export function differingFacts(all: CandidateFacts[]): Set<CandidateFactKey> {
-  const keys: CandidateFactKey[] = ["resolution", "size", "format", "date", "repository"];
+  const keys: CandidateFactKey[] = ["resolution", "size", "format", "date", "repository", "path"];
   const differing = new Set<CandidateFactKey>();
   for (const key of keys) {
     const values = new Set(all.map((facts) => comparable(facts, key)));

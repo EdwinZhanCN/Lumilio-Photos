@@ -4,7 +4,7 @@
 // photographs; each move updates the URL and asks for the photographs there.
 // A marker selects its photographs (the panel lists them, Zoom to fits the
 // map to them); a press on the bare map clears the selection.
-import { computed, Image, linkedSignal, resource, Text, untracked, View } from "nsh";
+import { computed, Image, linkedSignal, resource, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { DefinitionList } from "../../components/ledger";
 import { SidePanel, WorkbenchPage } from "../../components/page";
@@ -33,7 +33,7 @@ const number = (value: string | null, min: number, max: number) => {
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
 
-type Cluster = { label?: string; geocode_status?: string; photo_count?: number; cluster_id: string; centroid_latitude: number; centroid_longitude: number; city?: string };
+type Cluster = { photo_count?: number; centroid_latitude: number; centroid_longitude: number };
 
 export function MapPage(props: { narrow: boolean; path: string; navigate: (path: string, replace?: boolean) => void }) {
   const query = untracked(() => new URLSearchParams(props.path.split("?")[1] ?? ""));
@@ -55,6 +55,7 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
   const photos = perScope<MapPhoto[]>([]);
   const total = perScope(0);
   const selection = perScope<MapSelection | null>(null);
+  const selectionName = signal("");
   const pending = perScope(true);
   const problem = perScope("");
   const ready = perScope(false);
@@ -87,6 +88,7 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
         lng: p.gps_longitude,
         title: p.original_filename ?? "",
         thumb: assetUrls.thumbnail(p.asset_id, "small"),
+        place: p.place_name,
       }));
       const next = offset ? photos().concat(page) : page;
       photos.set(next);
@@ -98,8 +100,8 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
     }
   }
 
-  // Every page of the scope's named places: the first is where the map
-  // starts, and they name a selection.
+  // Every page of the scope's places: the first is where the map starts, and
+  // together they say how many photographs have a position.
   const clusters = resource(
     () => browseRepositoryId() ?? "all",
     async (scope) => {
@@ -127,18 +129,20 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
   };
 
   const loadMore = () => viewport && void showPhotos(viewport, photos().length);
-  const placeName = (area: MapSelection) => {
-    const matches = (clusters() ?? []).filter(
-      (p) =>
-        p.geocode_status === "resolved" &&
-        (p.city || p.label) &&
-        p.centroid_latitude >= area.south - 0.02 &&
-        p.centroid_latitude <= area.north + 0.02 &&
-        p.centroid_longitude >= area.west - 0.02 &&
-        p.centroid_longitude <= area.east + 0.02,
-    );
-    return (matches.length === 1 && (matches[0].city || matches[0].label)) || t("collections.places.panel.selectionChip");
-  };
+  // A selection is named when it is made, by the places of its photographs, the
+  // most photographed first: moving the map takes them off it, not its name.
+  function select(area: MapSelection | null) {
+    const ids = new Set(area?.ids);
+    const places = new Map<string, { name: string; count: number }>();
+    for (const { id, place } of photos()) {
+      if (!place || !ids.has(id)) continue;
+      const key = place.toLowerCase();
+      places.set(key, { name: place, count: (places.get(key)?.count ?? 0) + 1 });
+    }
+    const names = [...places.values()].sort((a, b) => b.count - a.count).map(({ name }) => name);
+    selectionName.set(names.slice(0, 3).join(", "));
+    selection.set(area);
+  }
   function zoomSelection() {
     const area = selection();
     if (area) map?.fitBounds(area);
@@ -150,7 +154,11 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
       actions={selection() ? <Button size="sm" variant="ghost" leadingIcon="lucide/zoom-in" label={t("collections.places.panel.zoomTo")} onPress={zoomSelection} /> : null}
     >
       <If when={selection()}>
-        {(area) => <FilterChips chips={[{ key: "selection", label: placeName(area()), onRemove: () => selection.set(null), removeLabel: t("collections.places.panel.clearSelection") }]} />}
+        <FilterChips
+          chips={[
+            { key: "selection", label: selectionName() || t("collections.places.panel.selectionChip"), onRemove: () => selection.set(null), removeLabel: t("collections.places.panel.clearSelection") },
+          ]}
+        />
       </If>
       <DefinitionList
         items={[
@@ -244,7 +252,7 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
           selection={selection()}
           onReady={() => ready.set(true)}
           onViewport={(next) => void showPhotos(next)}
-          onSelect={(next) => selection.set(next)}
+          onSelect={select}
           onOpen={(id) => props.navigate(`/assets/${id}`)}
           onError={(message) => problem.set(message)}
         />

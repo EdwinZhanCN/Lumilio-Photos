@@ -274,6 +274,27 @@ func TestSessionsExpire(t *testing.T) {
 	}
 }
 
+func TestSessionsUsedSince(t *testing.T) {
+	s := ops.NewSessions()
+	if s.UsedSince(t0.Add(-time.Hour)) {
+		t.Fatal("no session, and one is in use")
+	}
+	mustResume(t, s, fresh("a", 1))
+	if !s.UsedSince(t0.Add(-time.Minute)) || s.UsedSince(t0) {
+		t.Fatal("a session counts up to its last use")
+	}
+	if _, _, err := s.Claim("a", 0, meta(1), t0); err != nil {
+		t.Fatal(err)
+	}
+	if !s.UsedSince(t0.Add(time.Hour)) {
+		t.Fatal("a part on the way counts for as long as it takes")
+	}
+	s.Release("a", 0)
+	if s.UsedSince(t0.Add(time.Hour)) {
+		t.Fatal("a part that came to nothing still counts")
+	}
+}
+
 // The sweep claims what it may remove, a create for a claimed id is busy, and
 // the claim goes with a second step that records the ids it removed as ended.
 func TestSessionsSweepClaims(t *testing.T) {

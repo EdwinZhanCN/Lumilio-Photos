@@ -59,9 +59,9 @@ func TestMediaWiringNeedsTheAuthService(t *testing.T) {
 	}
 }
 
-// Amendment 483: the wiring registers the ten operations through huma, and
+// Amendment 483: the wiring registers its operations through huma, and
 // adds no loop, step or source.
-func TestMediaWiringRegistersTheTenOperations(t *testing.T) {
+func TestMediaWiringRegistersItsOperations(t *testing.T) {
 	g := &Gen{Coordinator: access.New(clock.NewFake(time.Time{}))}
 	if err := Provide(g, &authops.Service{}); err != nil {
 		t.Fatal(err)
@@ -80,7 +80,7 @@ func TestMediaWiringRegistersTheTenOperations(t *testing.T) {
 	slices.Sort(got)
 	const base = "/api/v1/assets"
 	want := []string{
-		"GET " + base + "/{id}/audio/web", "GET " + base + "/{id}/export", "GET " + base + "/{id}/original",
+		"GET " + base + "/thumbnail-sheet", "GET " + base + "/{id}/audio/web", "GET " + base + "/{id}/export", "GET " + base + "/{id}/original",
 		"GET " + base + "/{id}/thumbnail", "GET " + base + "/{id}/video/web",
 		"HEAD " + base + "/{id}/audio/web", "HEAD " + base + "/{id}/original", "HEAD " + base + "/{id}/thumbnail", "HEAD " + base + "/{id}/video/web",
 		"POST " + base + "/download",

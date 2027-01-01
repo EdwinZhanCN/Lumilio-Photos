@@ -169,6 +169,7 @@ type LumenNodeRuntimeDTO struct {
 	Version        string                         `json:"version,omitempty"`
 	ErrorCode      string                         `json:"error_code,omitempty"`
 	Tasks          httpapi.List[LumenNodeTaskDTO] `json:"tasks"`
+	RatePerMinute  *float64                       `json:"rate_per_minute,omitempty" doc:"Pictures finished a minute over the last five minutes, by the node's busiest task, a video counting for each frame read of it; absent when several nodes could have done the work"`
 }
 
 // LumenNodeTaskDTO is the contract's LumenNodeTaskDTO.
@@ -268,7 +269,7 @@ func runtimeDTO(s lumen.Snapshot) LumenRuntimeDTO {
 		node := LumenNodeRuntimeDTO{
 			ID: n.ID, Endpoint: n.Address, Sources: append(httpapi.List[string](nil), n.Sources...),
 			LastObservedAt: optionalTime(n.LastObserved), Transport: st.Transport, Compatibility: st.Compatibility,
-			Version: n.Version, ErrorCode: st.ErrorCode, Tasks: httpapi.List[LumenNodeTaskDTO]{},
+			Version: n.Version, ErrorCode: st.ErrorCode, Tasks: httpapi.List[LumenNodeTaskDTO]{}, RatePerMinute: n.RatePerMinute,
 		}
 		for _, t := range lumen.NodeTasks(n) {
 			node.Tasks = append(node.Tasks, LumenNodeTaskDTO{Task: t.Task, Model: t.Model})

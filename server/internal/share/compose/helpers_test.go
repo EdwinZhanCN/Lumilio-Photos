@@ -121,7 +121,7 @@ func (w *world) grantOf(assets ...id.ID) sharestore.Grant {
 	w.n++
 	hash := []byte(fmt.Sprintf("hash-%d", w.n))
 	must(w, sharestore.Links{}.Create(owner.Of(w.alice), sharestore.NewLink{
-		TokenHash: hash, Title: "t", SourceKind: share.SourceAssetSnapshot, AssetIDs: assets,
+		TokenHash: hash, TokenSeed: []byte("seed"), Title: "t", SourceKind: share.SourceAssetSnapshot, AssetIDs: assets,
 	}))
 	return view(w, sharestore.Links{}.Resolve(hash, w.now))
 }

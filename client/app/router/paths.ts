@@ -23,6 +23,7 @@ export const paths = [
   "/settings/cloud-import",
   "/settings/users",
   "/settings/server",
+  "/settings/desktop",
   "/settings/about",
   "/collections/utilities/insights",
   "/collections/utilities/edited",

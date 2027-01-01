@@ -68,7 +68,7 @@ func wireTrash(g *Gen) error {
 		return err
 	}
 	g.Quiescer("trash", svc.Quiesce)
-	reads := ops.NewReads(ops.ReadsConfig{Catalog: ops.NewReadCatalog()})
+	reads := ops.NewReads(ops.ReadsConfig{Catalog: ops.NewReadCatalog(), RetentionDays: days})
 	g.Register(func(api *httpapi.API) { trashhttp.Register(api, reads, svc) })
 	return nil
 }

@@ -38,7 +38,7 @@ func TestProcessingIsWiredAtItsBatchAndRegistersNoSchema(t *testing.T) {
 	}
 }
 
-func TestProcessingWiringRegistersTheFourRoutes(t *testing.T) {
+func TestProcessingWiringRegistersTheRoutes(t *testing.T) {
 	g := &Gen{}
 	if err := wireProcessing(g); err != nil {
 		t.Fatal(err)
@@ -54,7 +54,7 @@ func TestProcessingWiringRegistersTheFourRoutes(t *testing.T) {
 	slices.Sort(got)
 	want := []string{
 		"GET /api/v1/admin/processing", "GET /api/v1/admin/processing/diagnostics",
-		"GET /api/v1/admin/processing/stages/{stage}/items", "POST /api/v1/admin/processing/stages/{stage}/retry",
+		"GET /api/v1/admin/processing/stages/{stage}/items", "GET /api/v1/processing", "POST /api/v1/admin/processing/stages/{stage}/retry",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("routes = %v, want %v", got, want)

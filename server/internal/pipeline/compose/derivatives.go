@@ -3,6 +3,8 @@ package compose
 import (
 	"fmt"
 
+	"lumilio.dev/server/internal/asset"
+	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/pipeline"
@@ -23,6 +25,9 @@ type Artifact struct {
 type Derivatives struct {
 	Identity
 	Artifacts []Artifact
+	// Colors are the colours of the picture the thumbnails show, nil when
+	// there is none.
+	Colors *asset.Colors
 }
 
 // ApplyDerivatives records the artifacts a derivatives delivery published, one
@@ -58,6 +63,11 @@ func ApplyDerivatives(in Derivatives) db.Write[pipeline.Outcome] {
 				if err := (pipelinestore.Thumbnails{}).Put(tx, row); err != nil {
 					return 0, err
 				}
+			}
+		}
+		if out == pipeline.Applied && in.Colors != nil {
+			if err := (assetstore.Assets{}).SetColors(tx, in.Asset, *in.Colors); err != nil {
+				return 0, err
 			}
 		}
 		return out, settle(tx, in.Identity, out)

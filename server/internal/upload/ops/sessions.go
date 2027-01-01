@@ -603,6 +603,19 @@ func (s *Sessions) LiveIDs() []string {
 	})
 }
 
+// UsedSince is whether a live session had a part, or was made, after t, or has
+// one on the way or is merged now.
+func (s *Sessions) UsedSince(t time.Time) bool {
+	return cell.Do(s.cell, func(st *sessionsState) bool {
+		for _, e := range st.live {
+			if e.last.After(t) || len(e.receiving) > 0 || e.state == upload.SessionMerging {
+				return true
+			}
+		}
+		return false
+	})
+}
+
 // ProgressOf is the read of the progress route: the sessions of user that are
 // named by ids (all of the user's when ids is empty), in session-id order, and
 // the number of live sessions of everyone (legacy: GetActiveSessionCount). It

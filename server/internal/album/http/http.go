@@ -793,6 +793,7 @@ func albumAssetDTO(m store.Member) AlbumAssetDTO {
 		OriginalFilename: a.OriginalFilename, MimeType: a.MimeType, Duration: a.Duration,
 		UploadTime: a.UploadTime.UTC(), GPSLatitude: a.GPSLatitude, GPSLongitude: a.GPSLongitude,
 		LifecycleState: string(a.Lifecycle), Status: dto.AssetStatusDTO{State: statusState(a.Status)},
+		Colors: dto.ColorsOf(a.Colors),
 	}
 	d.Width, d.Height = narrow32(a.Width), narrow32(a.Height)
 	if a.TakenTime != nil {

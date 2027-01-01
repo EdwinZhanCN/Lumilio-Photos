@@ -27,7 +27,7 @@ const signedIn = (origin: string): Routes => ({
 
 // Null in a browser (--target web): it runs no desktop app, so there is nothing
 // to check there. The headless run checks every test here.
-async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[]; auth?: object } = {}) {
+async function openDesktop(start: () => Promise<number>, served: Routes, options: { server?: string; calls?: string[]; auth?: object; nearby?: object } = {}) {
   const auth = nativeAuth(served, options.calls);
   try {
     return await open("./App.tsx", {
@@ -36,7 +36,11 @@ async function openDesktop(start: () => Promise<number>, served: Routes, options
       height: 800,
       network: auth.network,
       storage: options.server ? { "pref:server": JSON.stringify(options.server) } : {},
-      modules: { "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => true, "Folders.waiting": async () => null }, "lumilio-auth": { ...auth.module, ...options.auth } },
+      modules: {
+        "lumilio-desktop": { "LocalServer.start": start, "LocalServer.stop": async () => Boolean(options.calls?.push("stop this computer's Server") ?? true), "Folders.waiting": async () => null },
+        "lumilio-auth": { ...auth.module, ...options.auth },
+        "lumilio-mdns": { "Nearby.start": async () => null, ...options.nearby },
+      },
     });
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
@@ -130,6 +134,45 @@ test("another Server is checked before it is used", async () => {
   expect(found).toHaveLength(0);
   await app.press("label:Back");
   await app.waitFor(SIGN_IN);
+});
+
+test("Servers in the local network are offered by name once they have answered", async () => {
+  const NAS = "http://192.168.1.5:6680";
+  const OLD = "http://192.168.1.6:6680";
+  const calls: string[] = [];
+  let search = 0;
+  let found = { version: 1, servers: [{ name: "nas", address: "192.168.1.5:6680" }] };
+  const nearby = {
+    "Nearby.start": async () => ++search,
+    "Nearby.servers": async (asked: number) => (calls.includes(`end search ${asked}`) ? null : found),
+    "Nearby.stop": async (ended: number) => void calls.push(`end search ${ended}`),
+  };
+  const served = { ...routes(LOCAL), ...identity(NAS), ...identity(OLD, "0.9", "0.1"), "GET http://192.168.1.7:80/api/server": { status: 404, body: "" } };
+  const app = await openDesktop(async () => 6680, served, { calls, nearby });
+  if (!app) return;
+  await app.waitFor(SIGN_IN);
+  await app.press("label:Change Server");
+  await app.waitFor(`label:nas (${NAS})`);
+  // Another comes, and something that is no Server.
+  found = {
+    version: 2,
+    servers: [
+      { name: "attic", address: "192.168.1.6:6680" },
+      { name: "nas", address: "192.168.1.5:6680" },
+      { name: "printer", address: "192.168.1.7:80" },
+    ],
+  };
+  await app.waitFor(`label:attic (${OLD})`);
+  expect(app.count("role:group >> role:button")).toBe(2);
+  await app.press(`label:attic (${OLD})`);
+  await app.waitFor("text:The Server is too old for this version of the app.");
+  await app.press("label:Back");
+  await app.waitUntil(() => calls.includes("end search 1"));
+  await app.press("label:Change Server");
+  await app.waitFor(`label:nas (${NAS})`);
+  await app.press(`label:nas (${NAS})`);
+  // The choice takes effect at the next start.
+  await app.waitUntil(() => calls.includes("stop this computer's Server"));
 });
 
 test("a kept sign-in opens the library, and signing out drops it", async () => {
