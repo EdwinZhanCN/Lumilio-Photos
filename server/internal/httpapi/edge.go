@@ -41,6 +41,9 @@ type Config struct {
 	// Web is the single-page-app bundle served for any GET or HEAD no route
 	// claims, rooted at its index.html; nil serves none (API only).
 	Web fs.FS
+	// Host is the interface of the process that started the server; the zero
+	// value has none.
+	Host HostInterface
 }
 
 // edge is the HTTP edge of one generation: the old router's gin engine with
@@ -96,6 +99,7 @@ func Bind(cfg Config) (http.Handler, error) {
 		}
 		e.mountNotImplemented(op)
 	}
+	e.mountHost(cfg.Host)
 	problems = append(problems, e.problems...)
 	if len(problems) > 0 {
 		return nil, fmt.Errorf("httpapi: %w", errors.Join(problems...))

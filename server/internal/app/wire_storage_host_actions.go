@@ -20,34 +20,28 @@ import (
 //	6       host-actions: a task left running goes back to pending, then the
 //	        stale ones expire
 //
-// This build has no native host in process (QUESTIONS C4; setup's
-// TODO(port)): the capability answers false and a task cannot be created over
-// HTTP. The control plane (BindVersion, Execute, Pending) is exported methods
-// of storageops.Hosts that only tests call. The read value of the Read routes
-// is built from read-only sources (DESIGN 9.3, amendment 468).
+// The Desktop is the process that started the server, when it gave a token
+// (Gen.HasHost): then tasks can be created, and the Desktop runs them over the
+// host interface. The read value of the Read routes is built from read-only
+// sources (DESIGN 9.3, amendment 468).
 func init() {
 	Register(Wiring{Unit: "storage-host-actions", Batch: 25, Wire: wireStorageHostActions})
 }
-
-// hasNativeHost is whether a Desktop host runs in this process.
-//
-// TODO(port): no in-process Desktop exists in this build, so the native tasks
-// are never creatable (QUESTIONS C4).
-const hasNativeHost = false
 
 func wireStorageHostActions(g *Gen) error {
 	svc, err := Provided[*storageops.Service](g)
 	if err != nil {
 		return err
 	}
-	hosts := storageops.NewHosts(svc, storageops.NewHostCatalog(g.Catalog.Reader, g.Foreground, g.Background), hasNativeHost)
+	hosts := storageops.NewHosts(svc, storageops.NewHostCatalog(g.Catalog.Reader, g.Foreground, g.Background), g.HasHost())
 	reads := storageops.NewHostReads(storageops.HostReadsConfig{
-		Catalog: storageops.NewHostReadCatalog(), Clock: g.Clock, Native: hasNativeHost,
+		Catalog: storageops.NewHostReadCatalog(), Clock: g.Clock, Native: g.HasHost(),
 	})
 	svc.RegisterRecoverer(storage.KindReconnectStorage, hosts.RecoverLocationReconnect)
 	if err := g.Step(StepSettle, "host-actions", hosts.Recover); err != nil {
 		return err
 	}
+	g.RegisterHost(storagehttp.HostRoutes(hosts)...)
 	g.Register(func(api *httpapi.API) { storagehttp.RegisterHostActions(api, reads, hosts) })
 	return nil
 }

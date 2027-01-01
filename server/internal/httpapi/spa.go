@@ -10,15 +10,15 @@ import (
 	"lumilio.dev/server/internal/kernel/problem"
 )
 
-// serveSPA answers a request no route claims. A path under /api never falls
-// back to the single-page app: it is about/not-found, as is any method other
+// serveSPA answers a request no route claims. A path under /api or HostPrefix
+// never falls back to the single-page app: it is about/not-found, as is any method other
 // than GET and HEAD. With no bundle a GET or HEAD is gin's plain-text 404;
 // with one, a file of the bundle or its index.html is served so client-side
 // routes resolve. A directory of the bundle is never listed: it answers
 // index.html like any other client-side route.
 func serveSPA(web fs.FS, w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
-	if p == "/api" || strings.HasPrefix(p, "/api/") {
+	if p == "/api" || strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, HostPrefix+"/") {
 		WriteProblem(w, r, problem.Refuse(problem.AboutNotFound, os.ErrNotExist))
 		return
 	}
