@@ -180,7 +180,8 @@ never around another acquisition.
   `--host-token-stdin` also gets routes under `/internal/v1`
   (`httpapi/host.go`): loopback callers with its token only, not in the
   contract, absent without a token. The folder picked for a storage task crosses
-  HTTP only there.
+  HTTP only there. With `--mdns=external` the process also does the server's
+  mDNS and reports the Lumi nodes there (`lumen/ops/external.go`).
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in

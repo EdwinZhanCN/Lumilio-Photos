@@ -58,7 +58,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		ctx, cancel = untilClosed(ctx, in)
 		defer cancel()
 	}
-	if err := app.Run(ctx, cfg, app.Options{Console: stdout, HostToken: hostToken}); err != nil {
+	if err := app.Run(ctx, cfg, app.Options{Console: stdout, HostToken: hostToken, ExternalMDNS: opts.externalMDNS}); err != nil {
 		// The server owns the classification and the operator guidance; this
 		// host only prints it.
 		_, _ = fmt.Fprint(stderr, app.DescribeStartupFailure(err))
@@ -113,6 +113,7 @@ type cliOptions struct {
 	configPath       string
 	exitOnStdinClose bool
 	hostTokenStdin   bool
+	externalMDNS     bool
 }
 
 // parseCLI reads the server's flags. The old server's operator flags
@@ -125,8 +126,9 @@ func parseCLI(args []string, stderr io.Writer) (cliOptions, error) {
 	configPath := flags.String("config", "", "path to the complete runtime TOML manifest (required)")
 	exitOnStdinClose := flags.Bool("exit-on-stdin-close", false, "shut down when stdin closes, so the server never outlives the process that started it")
 	hostTokenStdin := flags.Bool("host-token-stdin", false, "read a token from the first line of stdin and serve the host interface (/internal/v1, this computer only) to whoever presents it")
+	mdns := flags.String("mdns", "internal", "who does mDNS: internal (the server) or external (the process that gave the token, which reports what it finds on the host interface)")
 	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "usage: lumilio-server --config <path> [--exit-on-stdin-close] [--host-token-stdin]")
+		_, _ = fmt.Fprintln(stderr, "usage: lumilio-server --config <path> [--exit-on-stdin-close] [--host-token-stdin [--mdns=external]]")
 	}
 	if err := flags.Parse(args); err != nil {
 		return cliOptions{}, err
@@ -139,5 +141,14 @@ func parseCLI(args []string, stderr io.Writer) (cliOptions, error) {
 		flags.Usage()
 		return cliOptions{}, errors.New("unexpected positional arguments")
 	}
-	return cliOptions{configPath: strings.TrimSpace(*configPath), exitOnStdinClose: *exitOnStdinClose, hostTokenStdin: *hostTokenStdin}, nil
+	switch {
+	case *mdns != "internal" && *mdns != "external":
+		return cliOptions{}, fmt.Errorf("--mdns is %q; it must be internal or external", *mdns)
+	case *mdns == "external" && !*hostTokenStdin:
+		return cliOptions{}, errors.New("--mdns=external needs --host-token-stdin: nobody else could report what it finds")
+	}
+	return cliOptions{
+		configPath: strings.TrimSpace(*configPath), exitOnStdinClose: *exitOnStdinClose,
+		hostTokenStdin: *hostTokenStdin, externalMDNS: *mdns == "external",
+	}, nil
 }

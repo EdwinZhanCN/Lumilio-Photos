@@ -62,6 +62,11 @@ computer with that token (`Authorization: Bearer`). It is how the desktop app, w
 runs the storage tasks that need a folder picked on this computer. Without the flag those routes do not exist and no
 such task can be created.
 
+With `--mdns=external` as well, that process does the mDNS and the server does none: it reports the Lumi nodes it finds
+with `PUT /internal/v1/lumi/nodes`, the whole set each time (`{"nodes":[{"name","address","txt"}]}`), and now and then again, because a server that
+restarts itself after a restore begins with none. Whether the
+server looks for nodes at all is still the manifest's (`lumen.discovery_enabled`, `lumen.discovery_mdns_enabled`).
+
 A written manifest starts with a `#:schema` line naming the manifest's JSON Schema, so a TOML editor (Taplo, Even Better
 TOML) completes and checks its keys. The schema is `config.JSONSchema` (`internal/config/schema.go`, which also holds
 each key's description); `task server:config:schema` writes it to `site/docs/public/schema/`, from which the site
