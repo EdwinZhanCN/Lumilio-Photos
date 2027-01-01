@@ -62,11 +62,14 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
   // The colours lie under the picture until it has faded in, and no longer:
   // a picture with holes in it stands on the neutral field.
   const arrived = signal<string | undefined>(undefined);
+  let arrival: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(arrival));
   const loaded = () => {
     const current = missed();
     if (current) lastMissed.set({ ...current, phase: "ready" });
     const id = assetId();
-    setTimeout(() => assetId() === id && arrived.set(id), tileFadeDuration());
+    clearTimeout(arrival);
+    arrival = setTimeout(() => assetId() === id && arrived.set(id), tileFadeDuration());
   };
   const colors = () => (phase() === "failed" || arrived() === assetId() ? undefined : asset()?.colors);
   effect(() => {

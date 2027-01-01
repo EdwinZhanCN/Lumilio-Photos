@@ -9,6 +9,7 @@ const (
 	StepIngestCompute
 	StepIngestPublish
 	StepAnalyzeLoad
+	StepAnalyzeColors
 	StepAnalyzeCompute
 	StepAnalyzePublish
 	StepDerivativesLoad
@@ -82,6 +83,10 @@ func (c DemandCatalog) demand(step Step, mediaType MediaType) Resources {
 
 	case StepDerivativesLoad:
 		return Resources{CPU: 1, DiskIO: 1, MemoryBytes: 64 << 20}
+
+	case StepAnalyzeColors:
+		// The codec reads the original from disk.
+		return Resources{CPU: 1, DiskIO: 1, ImageCodec: 1, MemoryBytes: 128 << 20}
 
 	case StepDerivativesComputeThumb, StepDerivativesComputeScale:
 		// Photo thumbnail generation requires ImageCodec, zero VideoCodec.
@@ -164,7 +169,7 @@ func (c DemandCatalog) demand(step Step, mediaType MediaType) Resources {
 func validDemandKey(step Step, media MediaType) bool {
 	//nolint:exhaustive // the catalogue is keyed by groups of steps; a step with no case has no demand and Demand refuses it
 	switch step {
-	case StepDerivativesComputeThumb:
+	case StepAnalyzeColors, StepDerivativesComputeThumb:
 		return media == MediaPhoto
 	case StepDerivativesComputeVideoFrame:
 		return media == MediaVideo || media == MediaAudio

@@ -18,7 +18,8 @@ import (
 	"lumilio.dev/server/internal/work/states"
 )
 
-// analyze is the analyze_asset delivery: read the metadata of the original,
+// analyze is the analyze_asset delivery: read the colours of a photo, then
+// read the metadata of the original,
 // then commit it with the stack detection and the acknowledgement of the stage,
 // the read and the commit in the one compute step as the old server ran them
 // (legacy: pipeline_runtime.go analyze, processors/metadata_task.go). An
@@ -30,6 +31,7 @@ func (s *Service) analyze(dl wait.Deadline, r run) error {
 		return err
 	}
 	src := located.Value
+	colors := s.colors(dl, r, src, located.Cutover)
 	return s.step(dl, r, states.StepAnalyzeCompute, states.MediaUnknown, func() error {
 		x, err := s.extract(dl, src, located.Cutover)
 		if sourceChanged(err) {
@@ -39,6 +41,7 @@ func (s *Service) analyze(dl wait.Deadline, r run) error {
 		if err != nil {
 			return err
 		}
+		x.Colors = colors
 		_, err = s.cfg.Catalog.Analyzed(dl, compose.Analysis{Metadata: compose.Metadata{Identity: r.Identity, Extracted: x}})
 		return committed(err)
 	})
@@ -97,27 +100,34 @@ func (s *Service) extract(dl wait.Deadline, src compose.Located, cutover repofs.
 	if err != nil {
 		return assetstore.Extracted{}, fmt.Errorf("extract metadata: %w", err)
 	}
-	x, err := extractedOf(src, res, probe, now)
-	if err != nil {
-		return assetstore.Extracted{}, err
-	}
-	x.Colors = s.colors(src, repo, path)
-	return x, nil
+	return extractedOf(src, res, probe, now)
 }
+
+// maxColorsSource is the largest photo whose colours are read before its
+// thumbnail is made. The codec may hold all of a file, which has to fit the
+// memory of the step.
+const maxColorsSource = 64 << 20
 
 // colors are the colours a photo is drawn in from now until its thumbnail is
 // there. They are a courtesy: a picture that gives none here (a RAW file with
 // no embedded preview, a file that does not decode) fails nothing, and gets
-// them with its thumbnail. A video or an audio has no picture before that.
-func (s *Service) colors(src compose.Located, repo repofs.Repo, path repofs.Path) *asset.Colors {
-	if src.Type != asset.Photo || s.cfg.Imaging == nil {
+// them with its thumbnail. So does a very large one. A video or an audio has no
+// picture before that. They are a step of their own, which holds an image
+// codec; reading the metadata holds none.
+func (s *Service) colors(dl wait.Deadline, r run, src compose.Located, cutover repofs.Cutover) *asset.Colors {
+	if src.Type != asset.Photo || s.cfg.Imaging == nil || src.Size > maxColorsSource {
 		return nil
 	}
 	var c asset.Colors
-	if err := s.cfg.Reads.WithPinned(repo, path, func(abs string) error {
-		var err error
-		c, err = s.cfg.Imaging.Colors(abs, src.OriginalFilename)
-		return err
+	if err := s.step(dl, r, states.StepAnalyzeColors, states.MediaPhoto, func() error {
+		repo, path, err := s.source(src, cutover)
+		if err != nil {
+			return err
+		}
+		return s.cfg.Reads.WithPinned(repo, path, func(abs string) error {
+			c, err = s.cfg.Imaging.Colors(abs, src.OriginalFilename)
+			return err
+		})
 	}); err != nil {
 		return nil
 	}

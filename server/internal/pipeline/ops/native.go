@@ -67,7 +67,7 @@ func (Vips) Colors(path, filename string) (asset.Colors, error) {
 		}
 		return colors(vips.ColorsOf(preview, rotate))
 	}
-	return colors(vips.Colors(path, 0))
+	return colors(vips.Colors(path))
 }
 
 // ColorsOf is vips.ColorsOf of an upright image.

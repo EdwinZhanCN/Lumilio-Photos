@@ -535,7 +535,12 @@ func TestTheStepsOfTheOtherStagesAreTheOldDemands(t *testing.T) {
 	w := newWorld(t)
 	i := w.put("a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")
 	w.deliver(pipeline.Analyze, i)
-	w.wantSteps("analyze", w.demand(states.StepAnalyzeCompute, states.MediaUnknown))
+	w.wantSteps("analyze of a photo", w.demand(states.StepAnalyzeColors, states.MediaPhoto), w.demand(states.StepAnalyzeCompute, states.MediaUnknown))
+
+	w = newWorld(t)
+	i = w.put("c.mp4", "clip-a.mp4", asset.Video, "video/mp4")
+	w.deliver(pipeline.Analyze, i)
+	w.wantSteps("analyze of a video", w.demand(states.StepAnalyzeCompute, states.MediaUnknown))
 
 	w = newWorld(t)
 	i = w.put("a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")

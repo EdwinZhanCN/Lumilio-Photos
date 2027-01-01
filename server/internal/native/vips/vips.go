@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"os"
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
@@ -409,22 +410,25 @@ func CropRegion(src []byte, bounds func(width, height int) (Region, error), qual
 }
 
 // Colors is the average colour of the image file at path, and of its top and
-// bottom thirds once upright, as sRGB. rotate is the clockwise rotation of a
-// source whose orientation is not in its data. It reads a tiny thumbnail, so a
-// JPEG or a HEIC costs a fraction of its decode.
-func Colors(path string, rotate int) (average, top, bottom [3]uint8, err error) {
-	rot, err := angle(rotate)
-	if err != nil {
+// bottom thirds once upright, as sRGB. It reads a tiny thumbnail: a baseline
+// JPEG or a HEIC costs a fraction of its decode, any other format all of it.
+func Colors(path string) (average, top, bottom [3]uint8, err error) {
+	if f, err := os.Stat(path); err != nil {
 		return average, top, bottom, err
+	} else if f.Size() == 0 {
+		return average, top, bottom, ErrEmpty
 	}
 	img, err := vips.LoadThumbnailFromFile(path, colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown, vips.NewImportParams())
 	if err != nil {
 		return average, top, bottom, fmt.Errorf("vips: thumbnail load: %w", err)
 	}
-	return colorsOf(img, rot)
+	return colorsOf(img, vips.Angle0)
 }
 
-// ColorsOf is Colors of an encoded image in memory.
+// ColorsOf is Colors of an encoded image in memory that rotate, clockwise,
+// brings upright. An orientation in its data is not read: the caller knows
+// it, and it may be the same turn once more (libraw writes one into the
+// preview of a RAW file).
 func ColorsOf(src []byte, rotate int) (average, top, bottom [3]uint8, err error) {
 	rot, err := angle(rotate)
 	if err != nil {
@@ -433,15 +437,30 @@ func ColorsOf(src []byte, rotate int) (average, top, bottom [3]uint8, err error)
 	if len(src) == 0 {
 		return average, top, bottom, ErrEmpty
 	}
-	img, err := vips.LoadThumbnailFromBuffer(src, colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown, vips.NewImportParams())
+	params := vips.NewImportParams()
+	if vips.DetermineImageType(src) == vips.ImageTypeJPEG {
+		params.JpegShrinkFactor.Set(8)
+	}
+	img, err := vips.LoadImageFromBuffer(src, params)
 	if err != nil {
-		return average, top, bottom, fmt.Errorf("vips: thumbnail load: %w", err)
+		return average, top, bottom, fmt.Errorf("vips: load: %w", err)
+	}
+	if err := img.RemoveOrientation(); err != nil {
+		img.Close()
+		return average, top, bottom, fmt.Errorf("vips: orientation: %w", err)
+	}
+	if err := img.ThumbnailWithSize(colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown); err != nil {
+		img.Close()
+		return average, top, bottom, fmt.Errorf("vips: thumbnail: %w", err)
 	}
 	return colorsOf(img, rot)
 }
 
 // colorsBox bounds the image the colours are averaged over.
 const colorsBox = 32
+
+// ErrTransparent: an image with no visible pixel has no colours.
+var ErrTransparent = errors.New("vips: nothing to see in the image")
 
 func colorsOf(img *vips.ImageRef, rot vips.Angle) (average, top, bottom [3]uint8, err error) {
 	defer img.Close()
@@ -458,14 +477,24 @@ func colorsOf(img *vips.ImageRef, rot vips.Angle) (average, top, bottom [3]uint8
 		return average, top, bottom, fmt.Errorf("vips: decode pixels: %w", err)
 	}
 	b := pixels.Bounds()
+	average, visible := mean(pixels, b)
+	if !visible {
+		return average, top, bottom, ErrTransparent
+	}
+	// A third with nothing in it takes the colour of the whole.
 	third := max(1, b.Dy()/3)
-	return mean(pixels, b), mean(pixels, image.Rect(b.Min.X, b.Min.Y, b.Max.X, b.Min.Y+third)),
-		mean(pixels, image.Rect(b.Min.X, b.Max.Y-third, b.Max.X, b.Max.Y)), nil
+	if top, visible = mean(pixels, image.Rect(b.Min.X, b.Min.Y, b.Max.X, b.Min.Y+third)); !visible {
+		top = average
+	}
+	if bottom, visible = mean(pixels, image.Rect(b.Min.X, b.Max.Y-third, b.Max.X, b.Max.Y)); !visible {
+		bottom = average
+	}
+	return average, top, bottom, nil
 }
 
 // mean is the average colour of a part of an image, each pixel weighted by its
-// alpha; an area with nothing in it is black.
-func mean(pixels image.Image, part image.Rectangle) [3]uint8 {
+// alpha; visible is false for a part with nothing in it.
+func mean(pixels image.Image, part image.Rectangle) (out [3]uint8, visible bool) {
 	var sum [3]uint64
 	var alpha uint64
 	for y := part.Min.Y; y < part.Max.Y; y++ {
@@ -474,12 +503,11 @@ func mean(pixels image.Image, part image.Rectangle) [3]uint8 {
 			sum[0], sum[1], sum[2], alpha = sum[0]+uint64(r), sum[1]+uint64(g), sum[2]+uint64(b), alpha+uint64(a)
 		}
 	}
-	var out [3]uint8
 	if alpha == 0 {
-		return out
+		return out, false
 	}
 	for i := range out {
 		out[i] = uint8((sum[i]*255 + alpha/2) / alpha)
 	}
-	return out
+	return out, true
 }
