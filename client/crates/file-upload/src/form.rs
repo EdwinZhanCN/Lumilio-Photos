@@ -6,6 +6,7 @@ use std::{
     fmt, fs,
     io::{self, Read, Seek, SeekFrom},
     mem,
+    net::IpAddr,
     path::PathBuf,
     sync::{
         Mutex, MutexGuard, PoisonError,
@@ -16,6 +17,7 @@ use std::{
 };
 use ureq::{
     Agent, SendBody,
+    http::Uri,
     tls::{RootCerts, TlsConfig},
 };
 
@@ -175,11 +177,20 @@ impl Upload {
         for (name, value) in form.headers {
             request = request.header(name, value);
         }
+        // A proxy from the environment cannot reach this computer.
+        if is_this_computer(&form.url) {
+            request = request.config().proxy(None).build();
+        }
         let failed = |error: ureq::Error| Error::Failed(error.to_string());
         let mut response = request.send(SendBody::from_reader(&mut body)).map_err(failed)?;
         let status = response.status().as_u16();
         Ok(Answer { status, body: response.body_mut().read_to_string().map_err(failed)? })
     }
+}
+
+fn is_this_computer(url: &str) -> bool {
+    let host = url.parse::<Uri>().ok().and_then(|url| url.host().map(str::to_owned)).unwrap_or_default();
+    host == "localhost" || host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Unlike anything in the files: 128 random bits, which the standard library

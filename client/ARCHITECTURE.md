@@ -211,8 +211,10 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   Windows and Linux a sign-in lasts as long as the app runs.
 - **macOS may ask the user before it gives the cookie**, as it does after an
   ad hoc signed app is updated. The app reads the cookie before its first
-  request and says what it waits for; time the keychain takes never counts
-  against a request's timeout. A refusal gets a screen to try again, not the
+  request, writes it back to learn whether it may, and says what it waits for;
+  a request that times out while the keychain is at work goes on. A cookie the
+  keychain refuses later is taken out of it, so the next start never shows the
+  Server a replaced one. A refusal gets a screen to try again, not the
   sign-in form: the sign-in is still there.
 - **The app checks its Server before it signs in** and before each refresh
   (`GET /api/server`): it must be a Lumilio Server that still serves the

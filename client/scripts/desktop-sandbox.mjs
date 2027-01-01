@@ -37,11 +37,13 @@ async function until(what, check) {
   throw new Error(`timed out: ${what}`);
 }
 
-const running = () => succeeds("pgrep", "-f", `${app}/Contents/MacOS/`);
+// Whichever checkout packaged it: they share the id, and so the data.
+const processes = "Lumilio Photos Sandbox[.]app/Contents/MacOS/";
+const running = () => succeeds("pgrep", "-f", processes);
 
 /** Ends the app; its server ends with it. */
 async function quit() {
-  succeeds("pkill", "-f", `${app}/Contents/MacOS/Lumilio`);
+  succeeds("pkill", "-f", `${processes}Lumilio`);
   await until("the sandbox app did not end", () => !running());
 }
 
