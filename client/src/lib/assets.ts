@@ -52,6 +52,19 @@ const withMediaToken = (url: string): string => {
   return `${url}${url.includes("?") ? "&" : "?"}mt=${encodeURIComponent(token)}`;
 };
 
+/** The bytes of UUIDs after one another, as unpadded base64url. */
+function packed(ids: string[]): string {
+  const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const hex = ids.join("").replaceAll("-", "");
+  let out = "";
+  for (let at = 0; at < hex.length; at += 6) {
+    const three = hex.slice(at, at + 6);
+    const bits = parseInt(three.padEnd(6, "0"), 16);
+    for (let n = 0; n <= three.length / 2; n++) out += digits[(bits >> (18 - 6 * n)) & 63];
+  }
+  return out;
+}
+
 /** web/'s assetUrls, on the session origin. */
 export const assetUrls = {
   original: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/original`),
@@ -68,6 +81,8 @@ export const assetUrls = {
   /** `retry` makes an address of its own for each time a missing thumbnail is asked for again, so no image cache answers with the miss. */
   thumbnail: (id: string, size: "small" | "medium" | "large" | "waveform" = "small", retry = 0) =>
     withMediaToken(`${session.origin}/api/v1/assets/${id}/thumbnail?size=${size}${retry > 0 ? `&retry=${retry}` : ""}`),
+  /** The small thumbnails of up to 64 assets on one image, 64 pixels each and eight in a row. */
+  thumbnailSheet: (ids: string[]) => withMediaToken(`${session.origin}/api/v1/assets/thumbnail-sheet?assets=${packed(ids)}`),
   webVideo: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/video/web`),
   webAudio: (id: string) => withMediaToken(`${session.origin}/api/v1/assets/${id}/audio/web`),
   personCover: (personId: number) => withMediaToken(`${session.origin}/api/v1/people/${personId}/cover`),

@@ -3,6 +3,8 @@ package http
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"io"
 	nethttp "net/http"
@@ -51,6 +53,8 @@ type fake struct {
 	raws    []string
 	readers []*catalog.Reader
 	wrote   int
+	sheet   []id.ID
+	whole   bool
 
 	// The archive's per-id checks: the clock the handler's deadlines are made
 	// on, how far each check moves it, and what each check was handed.
@@ -74,6 +78,12 @@ func (f *fake) Thumbnail(r *catalog.Reader, _ wait.Deadline, req ops.Request, ai
 	f.note("thumbnail", r, req, aid)
 	f.size, f.inm = size, inm
 	return ops.Stream{}, f.err
+}
+
+func (f *fake) Sheet(r *catalog.Reader, _ ops.Streams, deadline func() wait.Deadline, req ops.Request, assets []id.ID) ([]byte, bool, error) {
+	f.note("sheet", r, req, assets[0])
+	f.sheet, f.deadlines = assets, append(f.deadlines, deadline().At())
+	return []byte("sheet"), f.whole, f.err
 }
 
 func (f *fake) Web(r *catalog.Reader, _ ops.Streams, _ wait.Deadline, req ops.Request, aid id.ID, kind ops.WebKind, v media.Variant) (ops.Web, error) {
@@ -170,16 +180,16 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fake{}) })
 }
 
-// The ten operations of the manifest row, in the old registration order
+// The operations of the manifest row, in the old registration order
 // (legacy: assetmedia.go:60-70).
-func TestRegistersTheTenOperationsInTheOldOrder(t *testing.T) {
+func TestRegistersItsOperationsInTheOldOrder(t *testing.T) {
 	api := httpapi.NewSpecAPI()
 	Register(api, &fake{})
 	if err := api.Err(); err != nil {
 		t.Fatal(err)
 	}
 	const base = "/api/v1/assets"
-	want := []string{"POST " + base + "/download"}
+	want := []string{"POST " + base + "/download", "GET " + base + "/thumbnail-sheet"}
 	for _, m := range []string{"GET", "HEAD"} {
 		want = append(want, m+" "+base+"/{id}/thumbnail", m+" "+base+"/{id}/original", m+" "+base+"/{id}/video/web", m+" "+base+"/{id}/audio/web")
 	}
@@ -214,7 +224,7 @@ func TestEveryOperationIsRead(t *testing.T) {
 			}
 		}
 	}
-	if n != 10 {
+	if n != 11 {
 		t.Errorf("%d operations", n)
 	}
 }
@@ -291,6 +301,39 @@ func TestMalformedIdentifiersAreBadRequests(t *testing.T) {
 	}
 	if len(f.calls) != 0 {
 		t.Errorf("operations called: %v", f.calls)
+	}
+}
+
+// A sheet is asked for by the bytes of its Assets' ids; one with an empty square
+// is kept for a short while only, because the picture may come.
+func TestASheetNamesItsAssetsInItsAddress(t *testing.T) {
+	want := []id.ID{id.Nth(11), id.Nth(12), id.Nth(13)}
+	var raw []byte
+	for _, v := range want {
+		b, err := hex.DecodeString(strings.ReplaceAll(v.String(), "-", ""))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw = append(raw, b...)
+	}
+	address := func(raw []byte) string {
+		return "/api/v1/assets/thumbnail-sheet?mt=tok&assets=" + base64.RawURLEncoding.EncodeToString(raw)
+	}
+	for whole, kept := range map[bool]string{true: "private, max-age=86400", false: "private, max-age=300"} {
+		f := &fake{whole: whole}
+		rec := do(newHandler(t, f), "GET", address(raw), "", "")
+		if rec.Code != 200 || rec.Body.String() != "sheet" || rec.Header().Get("Content-Type") != "image/webp" || rec.Header().Get("Cache-Control") != kept {
+			t.Errorf("whole %v: %d %v", whole, rec.Code, rec.Header())
+		}
+		if !slices.Equal(f.sheet, want) || f.req.Token != "tok" {
+			t.Errorf("asked for %v with %+v", f.sheet, f.req)
+		}
+	}
+	for _, bad := range []string{address(nil), address(raw[:20]), address(bytes.Repeat(raw[:16], 65)), "/api/v1/assets/thumbnail-sheet?assets=***", "/api/v1/assets/thumbnail-sheet"} {
+		f := &fake{}
+		if rec := do(newHandler(t, f), "GET", bad, "alice", ""); rec.Code != 400 || len(f.calls) != 0 {
+			t.Errorf("%s: %d, calls %v", bad, rec.Code, f.calls)
+		}
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/draw"
 	"os"
 	"strings"
 
@@ -284,6 +285,39 @@ func Thumbnail(src []byte, w, h int) ([]byte, error) {
 		Width: w, Height: h, Format: WebP, Quality: MediumQuality,
 		StripMetadata: true, NoProfile: true,
 	})
+}
+
+// Sheet lays pictures out on one WebP in rows of across squares of edge pixels,
+// each cropped to its middle. A nil picture, and one that cannot be read,
+// leaves its square transparent: drawn tells which are there.
+func Sheet(pictures [][]byte, across, edge int) (sheet []byte, drawn []bool, err error) {
+	if len(pictures) == 0 || across <= 0 || edge <= 0 {
+		return nil, nil, fmt.Errorf("%w: a sheet has pictures, columns and an edge", ErrBadOptions)
+	}
+	rows := (len(pictures) + across - 1) / across
+	canvas := image.NewNRGBA(image.Rect(0, 0, min(len(pictures), across)*edge, rows*edge))
+	drawn = make([]bool, len(pictures))
+	for i, src := range pictures {
+		img, err := load(src, Options{Width: edge, Height: edge, Crop: true, Enlarge: true})
+		if err != nil {
+			continue
+		}
+		picture, err := img.ToGoImage()
+		img.Close()
+		if err != nil {
+			continue
+		}
+		at := image.Pt(i%across*edge, i/across*edge)
+		draw.Draw(canvas, image.Rectangle{Min: at, Max: at.Add(image.Pt(edge, edge))}, picture, picture.Bounds().Min, draw.Src)
+		drawn[i] = true
+	}
+	img, err := vips.NewImageFromGoImage(canvas)
+	if err != nil {
+		return nil, nil, fmt.Errorf("vips: sheet: %w", err)
+	}
+	defer img.Close()
+	sheet, err = encode(img, Options{Format: WebP, Quality: MediumQuality, StripMetadata: true, NoProfile: true})
+	return sheet, drawn, err
 }
 
 // Medium is the medium thumbnail: Thumbnail inside 800x800. It is the body

@@ -1,4 +1,4 @@
-// Package http is the HTTP edge of the media unit: the ten operations that
+// Package http is the HTTP edge of the media unit: the operations that
 // serve an Asset's bytes, GET and HEAD of the original, the thumbnail, the web
 // video and the web audio, the export, and the archive of originals,
 // registered through huma as the old server registered them (DESIGN 9.1,
@@ -40,6 +40,7 @@ import (
 type Reads interface {
 	Original(r *catalog.Reader, dl wait.Deadline, req ops.Request, aid id.ID) (ops.Stream, error)
 	Thumbnail(r *catalog.Reader, dl wait.Deadline, req ops.Request, aid id.ID, size pipeline.ThumbnailSize, ifNoneMatch string) (ops.Stream, error)
+	Sheet(r *catalog.Reader, streams ops.Streams, deadline func() wait.Deadline, req ops.Request, assets []id.ID) (sheet []byte, whole bool, err error)
 	Web(r *catalog.Reader, streams ops.Streams, dl wait.Deadline, req ops.Request, aid id.ID, kind ops.WebKind, variant media.Variant) (ops.Web, error)
 	Export(r *catalog.Reader, streams ops.Streams, dl wait.Deadline, req ops.Request, aid id.ID, x media.ExportRequest) (ops.Exported, error)
 	ArchiveEntry(r *catalog.Reader, dl wait.Deadline, req ops.Request, raw string) (ops.Entry, error)
@@ -64,11 +65,12 @@ var (
 	internal     = documented(nethttp.StatusInternalServerError, "Internal server error")
 )
 
-// Register adds the ten operations to api, in the old registration order: the
-// archive, then GET and then HEAD of the thumbnail, the original, the web video
+// Register adds the operations to api, in the old registration order: the
+// archive, the sheet of thumbnails, then GET and then HEAD of the thumbnail, the original, the web video
 // and the web audio, then the export (legacy: assetmedia.go:60-70).
 func Register(api *httpapi.API, reads Reads) {
 	registerDownload(api, reads)
+	registerSheet(api, reads)
 	for _, method := range []string{nethttp.MethodGet, nethttp.MethodHead} {
 		registerThumbnail(api, reads, method)
 		registerOriginal(api, reads, method)
@@ -194,6 +196,46 @@ func thumbnail(reads Reads, c *httpapi.Call, in *ThumbnailInput) error {
 		return err
 	}
 	return ops.Serve(c.Read.Reads, c.W, c.R, st)
+}
+
+// SheetInput names the Assets of a sheet.
+type SheetInput struct {
+	Assets string `query:"assets" required:"true" maxLength:"1366" doc:"The ids of 1 to 64 assets, each as its 16 bytes, after one another in unpadded base64url"`
+	MediaToken
+}
+
+func registerSheet(api *httpapi.API, reads Reads) {
+	httpapi.Register(api, httpapi.Operation{
+		Method:      nethttp.MethodGet,
+		Path:        "/api/v1/assets/thumbnail-sheet",
+		Summary:     "Get many small thumbnails as one image",
+		Description: "The thumbnails of up to 64 of the signed-in user's assets on one image, for a view that draws thousands of them: squares of 64 pixels, cropped to the middle, eight in a row in the order asked. The square of an asset that is not the user's, is not there or has no thumbnail is transparent.",
+		Tags:        assetsTags,
+		Access:      httpapi.Read,
+		Success:     "The image",
+		Stream:      []string{"image/webp"},
+		Problems:    []httpapi.Problem{documented(nethttp.StatusBadRequest, "Invalid asset IDs"), unauthorized, internal},
+	}, read(reads, sheet))
+}
+
+func sheet(reads Reads, c *httpapi.Call, in *SheetInput) error {
+	assets, err := media.SheetIDs(in.Assets)
+	if err != nil {
+		return httpapi.BadRequest(err)
+	}
+	data, whole, err := reads.Sheet(c.Read.Reader, c.Read.Reads, func() wait.Deadline { return c.Deadline(wait.ReadSnapshot) }, requestOf(c, in.MediaToken), assets)
+	if err != nil {
+		return err
+	}
+	h := c.W.Header()
+	h.Set("Content-Type", "image/webp")
+	h.Set("Content-Length", strconv.Itoa(len(data)))
+	h.Set("Cache-Control", media.PartialSheetCache)
+	if whole {
+		h.Set("Cache-Control", media.MediaCache)
+	}
+	_, _ = c.W.Write(data)
+	return nil
 }
 
 func registerOriginal(api *httpapi.API, reads Reads, method string) {

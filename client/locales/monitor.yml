@@ -146,6 +146,9 @@ _version: 2
 "monitor.lumen.asset.faces":
   en: "People"
   zh: "人物"
+"monitor.lumen.asset.failed":
+  en: "What Lumi found in this asset could not be read."
+  zh: "无法读取 Lumi 在此资源中的发现。"
 "monitor.lumen.asset.noDetail":
   en: "Lumi has no findings for this asset yet."
   zh: "Lumi 尚未识别出此资源的任何内容。"
@@ -188,6 +191,9 @@ _version: 2
 "monitor.lumen.coverage.reindexNamed":
   en: "Reindex %{capability}"
   zh: "重建%{capability}索引"
+"monitor.lumen.map.fit":
+  en: "Show the whole map"
+  zh: "显示整张地图"
 "monitor.lumen.map.label":
   en: "Map of meaning. Assets that mean the same sit together."
   zh: "语义地图。含义相近的资源彼此靠近。"
@@ -275,9 +281,12 @@ _version: 2
 "monitor.lumen.status.loading":
   en: "Checking what Lumi has read."
   zh: "正在确认 Lumi 的处理进度。"
+"monitor.lumen.status.mapError":
+  en: "The map could not be read."
+  zh: "无法读取地图。"
 "monitor.lumen.status.mapUnavailable":
-  en: "The map itself needs positions the Server does not provide yet."
-  zh: "地图所需的位置数据，服务器暂未提供。"
+  en: "The map appears once Lumi has read enough assets."
+  zh: "Lumi 理解足够多的资源后，地图就会出现。"
 "monitor.lumen.status.noNode":
   en: "No Lumi node is connected. Everything else works without one."
   zh: "没有已连接的 Lumi 节点。其他功能无需节点也能使用。"
@@ -299,6 +308,9 @@ _version: 2
 "monitor.lumen.subject.choose":
   en: "Choose a subject to rename it or hide its name."
   zh: "选择一个主题，即可重命名或隐藏其名称。"
+"monitor.lumen.subject.failed":
+  en: "The subject could not be changed."
+  zh: "无法更改此主题。"
 "monitor.lumen.subject.hide":
   en: "Hide name"
   zh: "隐藏名称"
@@ -318,8 +330,11 @@ _version: 2
   en: "Show name"
   zh: "显示名称"
 "monitor.lumen.subject.unavailable":
-  en: "Subjects can be renamed or hidden once the Server provides the map."
-  zh: "服务器提供地图后，即可重命名或隐藏主题。"
+  en: "Subjects can be renamed or hidden once there is a map."
+  zh: "有了地图后，即可重命名或隐藏主题。"
+"monitor.lumen.subject.unnamed":
+  en: "Name this subject"
+  zh: "为此主题命名"
 "monitor.processing.attention.description":
   en: "Files that did not finish, and what you can do about them."
   zh: "未能完成的文件，以及你可以采取的操作。"
