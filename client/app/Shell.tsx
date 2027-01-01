@@ -20,9 +20,11 @@ import { MapPage, PlacePage, PlacesPage } from "../src/features/places";
 import { ChangePasswordPage, MFAPage, user } from "../src/features/auth";
 import { SettingsArea, settingsRedirect, type SettingsSection } from "./shell/SettingsArea";
 import type { Route } from "./router/router";
+import { attachDesktop } from "./shell/desktop";
 import { labels, SideBar } from "./shell/SideBar";
 import { TopBar } from "./shell/TopBar";
 import { Toaster } from "../src/lib/toast";
+import { desktop } from "../src/platform/desktop";
 import { dropTarget, listenForDrops, UploadDialog, UploadTray } from "../src/features/upload";
 import { LumenPage } from "../src/features/monitor";
 
@@ -297,6 +299,7 @@ export function Shell(props: { path: string; route: Route | undefined; navigate:
   cleanup(listenForDrops());
   // The Agent opens pages (a saved playlist) through the Shell's navigation.
   setAgentNavigator(props.navigate);
+  if (desktop) attachDesktop(props.navigate);
   cleanup(resetAgentSession);
   // A direct visit to /settings must choose the phone index before layout.
   const narrow = computed(() => windowSize().width < 768);

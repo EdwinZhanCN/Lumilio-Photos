@@ -6,7 +6,7 @@
 // The location section is web/'s LocationSection: the box's four edges, and
 // Pick on map (a centre and a radius in km, Generate BBox: centerToBBox).
 // Dates take YYYY-MM-DD as web/'s date inputs send.
-import { currentPosition, locationAvailability } from "../../../platform/location";
+import { currentPosition, locationAvailability, offersLocation } from "../../../platform/location";
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
@@ -287,14 +287,16 @@ export function FilterTool(props: { initial: AssetUserFilter; lockedFields?: rea
                   ))}
                 </View>
                 <Button size="sm" variant="ghost" label={t("assets.filterTool.locationSection.pick_on_map")} disabled={isLocked("location")} onPress={() => picking.set(!picking())} />
-                <Button
-                  size="sm"
-                  label={locating() ? t("assets.filterTool.locationSection.locating") : t("assets.filterTool.locationSection.use_current_location")}
-                  pending={locating()}
-                  disabled={isLocked("location") || availability() !== "available"}
-                  onPress={() => void locate()}
-                />
-                <If when={availability() === "insecure" || availability() === "unsupported"}>
+                <If when={offersLocation}>
+                  <Button
+                    size="sm"
+                    label={locating() ? t("assets.filterTool.locationSection.locating") : t("assets.filterTool.locationSection.use_current_location")}
+                    pending={locating()}
+                    disabled={isLocked("location") || availability() !== "available"}
+                    onPress={() => void locate()}
+                  />
+                </If>
+                <If when={offersLocation && (availability() === "insecure" || availability() === "unsupported")}>
                   <Text class="text-xs text-fg-muted">
                     {availability() === "insecure" ? t("assets.filterTool.locationSection.secure_context_required") : t("assets.filterTool.locationSection.current_location_unsupported")}
                   </Text>

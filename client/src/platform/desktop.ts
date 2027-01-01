@@ -3,7 +3,7 @@
 // so it loads behind `desktop`.
 import { platform } from "nsh";
 import type { FolderTask } from "lumilio-desktop";
-import { isAvailable } from "nsh/desktop";
+import { Application, isAvailable } from "nsh/desktop";
 
 /** Whether this is the desktop app, which chooses its Server. */
 export const desktop = isAvailable && platform.os !== "web";
@@ -66,3 +66,23 @@ const own = new Set<string>();
 export const noteOwnRequest = (id: string) => void own.add(id);
 /** Whether this window made the request `id`; once. */
 export const takeOwnRequest = (id: string) => own.delete(id);
+
+let finish: () => Promise<void> = async () => {};
+/** Has `work` done before the app quits or restarts, while its Server still runs. */
+export function beforeLeaving(work: () => Promise<void>): void {
+  finish = work;
+}
+
+/** Finishes what is under way and stops the Server, then ends the app with `end`; only the first call counts. */
+let leaving = false;
+async function leave(end: () => void) {
+  if (leaving) return;
+  leaving = true;
+  await finish().catch((error: unknown) => console.warn(String(error)));
+  // A Server that cannot be stopped ends with this process: its lifeline closes.
+  await stopLocalServer().catch((error: unknown) => console.warn(String(error)));
+  end();
+}
+export const quitApp = () => leave(() => Application.quit());
+/** Starts the app anew, as a browser reloads its page. */
+export const restartApp = () => leave(() => Application.restart());

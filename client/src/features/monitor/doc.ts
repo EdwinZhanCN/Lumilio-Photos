@@ -9,7 +9,8 @@
  * {@link processingState} is polled every 5 s for an administrator
  * ({@link pollProcessing}). While open, the page, each failing stage's files
  * and the Diagnostics dialog read again every 5 s ({@link poll}, web/'s
- * `refetchInterval`), and Refresh reads at once.
+ * `refetchInterval`), and Refresh reads at once. So do all of them when the
+ * computer wakes or its network comes back.
  *
  * ## Flows
  *

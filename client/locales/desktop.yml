@@ -1,4 +1,22 @@
 _version: 2
+"desktop.menu.file":
+  en: "File"
+  zh: "文件"
+"desktop.menu.go":
+  en: "Go"
+  zh: "前往"
+"desktop.menu.help":
+  en: "Help"
+  zh: "帮助"
+"desktop.menu.projectPage":
+  en: "Lumilio Photos on GitHub"
+  zh: "在 GitHub 上查看流明集"
+"desktop.menu.settings":
+  en: "Settings…"
+  zh: "设置…"
+"desktop.menu.upload":
+  en: "Upload…"
+  zh: "上传…"
 "desktop.tray.open":
   en: "Open Lumilio Photos"
   zh: "打开流明集"
