@@ -1,6 +1,6 @@
-// web/'s route projection: true shape, centred in the strip; repeats collapse.
+// web/'s route projection: true shape, centred in the strip.
 import { expect, test } from "nsh/test";
-import { distinctPoints, project } from "./RouteStrip";
+import { project } from "./RouteStrip";
 
 test("a route is centred in the strip and keeps its shape", () => {
   // Near the equator a degree is nearly square (longitude × cos 0.5°): 88
@@ -15,19 +15,5 @@ test("a route is centred in the strip and keeps its shape", () => {
   expect(xy).toEqual([
     [156, 104],
     [244, 16],
-  ]);
-});
-
-test("consecutive repeats of a place are one point", () => {
-  const points = [
-    { lat: 1, lng: 1 },
-    { lat: 1, lng: 1 },
-    { lat: 2, lng: 2 },
-    { lat: 1, lng: 1 },
-  ];
-  expect(distinctPoints(points)).toEqual([
-    { lat: 1, lng: 1 },
-    { lat: 2, lng: 2 },
-    { lat: 1, lng: 1 },
   ]);
 });

@@ -101,9 +101,20 @@ func humaCode(status int) problem.Code {
 	return problem.AboutInternalServerError
 }
 
+// humaCause is the cause the request log records. A huma.ErrorDetail prints the
+// value it refused, which may be a password or a whole body holding one, so the
+// cause says only what was wrong and where.
 func humaCause(message string, errs []error) error {
 	cause := errors.New(message)
-	if joined := errors.Join(errs...); joined != nil {
+	said := make([]error, 0, len(errs))
+	for _, err := range errs {
+		var d *huma.ErrorDetail
+		if errors.As(err, &d) {
+			err = fmt.Errorf("%s (%s)", d.Message, d.Location)
+		}
+		said = append(said, err)
+	}
+	if joined := errors.Join(said...); joined != nil {
 		cause = fmt.Errorf("%s: %w", message, joined)
 	}
 	return cause

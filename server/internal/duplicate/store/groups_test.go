@@ -30,8 +30,8 @@ func TestDetectStoresTheGroup(t *testing.T) {
 		t.Fatalf("group %+v", grp)
 	}
 	d := view(w, groups.Get(every, grp.ID))
-	if len(d.Members) != 2 || d.Members[0] != (duplicate.Member{Asset: big.Asset, Role: duplicate.RoleKeeper, FileSize: 3000}) ||
-		d.Members[1] != (duplicate.Member{Asset: small.Asset, Role: duplicate.RoleCandidate, FileSize: 1000}) {
+	if len(d.Members) != 2 || d.Members[0] != (duplicate.Member{Asset: big.Asset, Role: duplicate.RoleKeeper, FileSize: 3000, Path: "a.jpg"}) ||
+		d.Members[1] != (duplicate.Member{Asset: small.Asset, Role: duplicate.RoleCandidate, FileSize: 1000, Path: "b.jpg"}) {
 		t.Fatalf("members %+v", d.Members)
 	}
 	if len(d.Edges) != 1 || d.Edges[0].Distance != 1 || d.Edges[0].Method != duplicate.MethodPHash || d.Edges[0].A.String() >= d.Edges[0].B.String() {

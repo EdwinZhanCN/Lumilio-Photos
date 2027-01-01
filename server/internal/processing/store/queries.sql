@@ -140,6 +140,22 @@ SELECT (SELECT COUNT(*) FROM assets WHERE lifecycle_state = 'active') AS total,
   COALESCE(SUM(asset_work.failed = 1), 0) AS failed
 FROM asset_work;
 
+-- name: OwnerOverview :one
+-- MediaOverview for one owner's Assets (Of). Every client asks every few
+-- seconds, so it reads only the rows with work left, statistics or not.
+-- column in_progress: int64
+-- column failed: int64
+WITH asset_work AS (
+  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
+  FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
+  CROSS JOIN assets a ON a.asset_id = s.asset_id
+  WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active' AND a.owner_id = sqlc.arg(owner_id)
+  GROUP BY s.asset_id
+)
+SELECT COALESCE(SUM(asset_work.failed = 0), 0) AS in_progress,
+  COALESCE(SUM(asset_work.failed = 1), 0) AS failed
+FROM asset_work;
+
 -- name: DoneCounts :many
 -- Per asset stage, the rows of active Assets applied at their desired
 -- generation (Done; legacy: summary.go doneCounts).

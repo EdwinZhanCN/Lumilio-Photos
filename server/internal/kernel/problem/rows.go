@@ -1,6 +1,6 @@
 package problem
 
-// The typed rows: the 43 Problem types of the contract (legacy: server/internal/api/problem/problem.go).
+// The typed rows: the 47 Problem types of the contract (legacy: server/internal/api/problem/problem.go).
 const (
 	AssetMissing                 Code = "asset/missing"
 	AssetOffline                 Code = "asset/offline"
@@ -13,6 +13,10 @@ const (
 	AuthPermissionDenied         Code = "auth/permission-denied"
 	AuthUntrustedOrigin          Code = "auth/untrusted-origin"
 	AuthRateLimited              Code = "auth/rate-limited"
+	ShareExpired                 Code = "share/link-expired"
+	ShareRevoked                 Code = "share/link-revoked"
+	SharePasswordRequired        Code = "share/password-required"
+	SharePasswordIncorrect       Code = "share/password-incorrect"
 	BootstrapAppNotInitialized   Code = "bootstrap/app-not-initialized"
 	RepositoryUnavailable        Code = "repository/unavailable"
 	RepositoryBusy               Code = "repository/busy"
@@ -163,6 +167,10 @@ func signIn() RecoveryEntry {
 	return RecoveryEntry{Actor: ActorUser, Phase: PhaseAny, Kind: RecoverySignIn, Route: RouteLogin}
 }
 
+func none(actor RecoveryActor) RecoveryEntry {
+	return RecoveryEntry{Actor: actor, Phase: PhaseAny, Kind: RecoveryNone}
+}
+
 func operator() RecoveryEntry {
 	return RecoveryEntry{Actor: ActorOperator, Phase: PhaseAny, Kind: RecoveryOperator}
 }
@@ -217,7 +225,7 @@ func allRows() []Row {
 			"Passkey unavailable", "Passkey authentication is unavailable for this request."),
 		typed(AuthMFAInvalid, s401, retry(ActorUser),
 			"Invalid multi-factor authentication", "The supplied multi-factor authentication proof was not accepted."),
-		typed(AuthPermissionDenied, 403, RecoveryEntry{Actor: ActorAdmin, Phase: PhaseAny, Kind: RecoveryNone},
+		typed(AuthPermissionDenied, 403, none(ActorAdmin),
 			"Permission denied", "The authenticated user cannot perform this operation."),
 		typed(AuthUntrustedOrigin, 403, operator(),
 			"Untrusted request origin", "The browser request origin is not trusted for a session-changing operation."),
@@ -229,6 +237,18 @@ func allRows() []Row {
 			r.RetryAfter = RetryAfter{Kind: RetryMember, Member: "retry_after_seconds"}
 			return r
 		}(),
+		withRecovery(typed(ShareExpired, 410, none(ActorUser),
+			"Share link expired", "The link's owner set how long it is open, and that time has passed."),
+			"Ask whoever shared the link to extend it."),
+		withRecovery(typed(ShareRevoked, 410, none(ActorUser),
+			"Share link revoked", "The link's owner has closed it."),
+			"Ask whoever shared the link for a new one."),
+		withRecovery(typed(SharePasswordRequired, s401, retry(ActorUser),
+			"Share password required", "The share link asks for the password its owner set."),
+			"Send the password to the link's unlock operation, then retry with the token it answers."),
+		withRecovery(typed(SharePasswordIncorrect, s401, retry(ActorUser),
+			"Share password incorrect", "The password is not the one the link's owner set."),
+			"Check the password with whoever shared the link, then retry."),
 		typed(BootstrapAppNotInitialized, s409, route(ActorAdmin, PhaseSetup, RouteBootstrap),
 			"Application not initialized", "First-run setup must finish before this operation is available."),
 		typed(RepositoryUnavailable, s503, route(ActorAdmin, PhaseRunning, RouteStorage),
@@ -302,7 +322,7 @@ func allRows() []Row {
 			"Send the request again from the Storage page when Desktop is ready to approve it; the request form is kept."),
 		typed(ServiceUnavailable, s503, retry(ActorUser),
 			"Service unavailable", "A required optional service is currently unavailable."),
-		typed(MediaInvalidRequest, 422, RecoveryEntry{Actor: ActorUser, Phase: PhaseAny, Kind: RecoveryNone},
+		typed(MediaInvalidRequest, 422, none(ActorUser),
 			"Invalid media request", "The requested media operation cannot process the supplied media."),
 		typed(MediaImageEmbeddingMissing, s409, route(ActorAdmin, PhaseRunning, RouteSettings),
 			"Image embedding missing", "The selected asset does not have an Image Semantic Analysis embedding."),

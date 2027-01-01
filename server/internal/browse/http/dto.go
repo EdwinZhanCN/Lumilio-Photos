@@ -83,6 +83,8 @@ type AssetMapPointDTO struct {
 	TakenTime        *time.Time `json:"taken_time,omitempty" example:"2026-02-09T08:30:00Z"`
 	GPSLatitude      float64    `json:"gps_latitude" example:"37.7749"`
 	GPSLongitude     float64    `json:"gps_longitude" example:"-122.4194"`
+	// PlaceName is where it was taken; absent until the place has a name.
+	PlaceName *string `json:"place_name,omitempty" example:"San Francisco"`
 }
 
 // AssetMapPointListResponseDTO is one page of the located photos, newest
@@ -195,4 +197,12 @@ type HeatmapResponse struct {
 // server/internal/api/assets/types.go:401-404).
 type AvailableYearsResponse struct {
 	Years httpapi.List[int] `json:"years"`
+	// Counts is how many photos each of the years has, in the same order.
+	Counts httpapi.List[YearCountDTO] `json:"counts"`
+}
+
+// YearCountDTO is how many photos one year has.
+type YearCountDTO struct {
+	Year  int   `json:"year" example:"2025"`
+	Count int64 `json:"count" example:"1240"`
 }

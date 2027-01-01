@@ -1,7 +1,7 @@
 // Share links (web/'s useShareLinks and shareUrls): the owner's links through
 // the session, and the public share through plain unauthenticated requests:
 // the token in the path is the recipient's only capability.
-import type { components } from "lumilio-api";
+import { isKnownType, normalizeProblem, type components, type KnownProblemType } from "lumilio-api";
 import { api, session } from "../../lib/session";
 
 type Schemas = components["schemas"];
@@ -20,7 +20,7 @@ export async function createShareLink(body: CreateShareLinkRequest): Promise<Cre
 /** An Event's frozen snapshot (web/'s useEvent share): later corrections do not change it. */
 export async function shareEvent(
   eventId: string,
-  body: { title: string; description?: string; expires_in_days?: number; allow_download?: boolean; include_originals?: boolean },
+  body: { title: string; description?: string; expires_in_days?: number; allow_download?: boolean; include_originals?: boolean; password?: string },
 ): Promise<CreatedShareLink> {
   const { data, error } = await api.POST("/api/v1/events/{id}/share", { params: { path: { id: eventId } }, body });
   if (!data) throw error ?? new Error("event share failed");
@@ -65,12 +65,43 @@ export const shareUrls = {
   download: (token: string) => `${session.origin}/api/v1/public/shares/${token}/download`,
 };
 
-/** The public share's facts; null once the token is unknown, expired or revoked (all 404). */
-export async function loadPublicShare(token: string): Promise<PublicShare | null> {
+/** What a public link answers: its facts, or why it shows none. */
+export type PublicShareAnswer = { state: "open"; share: PublicShare } | { state: "locked" | "expired" | "revoked" | "unknown" };
+
+const REFUSALS: Partial<Record<KnownProblemType, "locked" | "expired" | "revoked">> = {
+  "https://lumilio.org/problems/share/password-required": "locked",
+  "https://lumilio.org/problems/share/link-expired": "expired",
+  "https://lumilio.org/problems/share/link-revoked": "revoked",
+};
+
+/** The body of a refusal, or the status of one that has none. */
+const refusal = (response: Response): Promise<unknown> => response.json().catch(() => new Error(`share: ${response.status}`));
+
+/** What a refused request says became of the link; undefined when it says nothing about it. */
+export function closedBy(error: unknown): "locked" | "expired" | "revoked" | undefined {
+  const problem = normalizeProblem(error);
+  return problem.kind === "problem" && isKnownType(problem.type) ? REFUSALS[problem.type] : undefined;
+}
+
+export async function loadPublicShare(token: string): Promise<PublicShareAnswer> {
   const response = await fetch(`${session.origin}/api/v1/public/shares/${encodeURIComponent(token)}`);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`share: ${response.status}`);
-  return (await response.json()) as PublicShare;
+  if (response.ok) return { state: "open", share: (await response.json()) as PublicShare };
+  if (response.status === 404) return { state: "unknown" };
+  const problem = await refusal(response);
+  const state = closedBy(problem);
+  if (!state) throw problem;
+  return { state };
+}
+
+/** The token that opens a link with a password in place of its own, for a day. */
+export async function unlockPublicShare(token: string, password: string): Promise<string> {
+  const response = await fetch(`${session.origin}/api/v1/public/shares/${encodeURIComponent(token)}/unlock`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (!response.ok) throw await refusal(response);
+  return ((await response.json()) as Schemas["UnlockPublicShareResponseDTO"]).token;
 }
 
 export async function loadPublicAssets(token: string, offset: number, limit = 60): Promise<{ items: PublicAsset[]; total: number }> {
@@ -79,7 +110,7 @@ export async function loadPublicAssets(token: string, offset: number, limit = 60
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ limit, offset }),
   });
-  if (!response.ok) throw new Error(`share assets: ${response.status}`);
+  if (!response.ok) throw await refusal(response);
   const body = (await response.json()) as { items?: PublicAsset[]; total?: number };
   return { items: body.items ?? [], total: body.total ?? 0 };
 }

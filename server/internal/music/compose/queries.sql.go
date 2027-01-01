@@ -35,6 +35,7 @@ func automaticCover(q db.Query, p automaticCoverParams) (automaticCoverRow, erro
 
 const playlistPageSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision,
        p.created_at, p.updated_at, COUNT(pe.entry_id) AS entry_count,
+       CASE WHEN SUM(a.asset_id IS NOT NULL AND a.duration IS NULL) > 0 THEN NULL ELSE COALESCE(SUM(a.duration), 0.0) END AS duration,
        CAST(COALESCE((SELECT ce.track_id FROM music_playlist_entries ce
          JOIN music_tracks ct ON ct.track_id = ce.track_id AND ct.owner_id = p.owner_id
          JOIN assets ca ON ca.asset_id = ct.track_id AND ca.lifecycle_state = 'active'
@@ -44,6 +45,7 @@ const playlistPageSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.descriptio
          ) ORDER BY ce.position, ce.entry_id LIMIT 1), '') AS TEXT) AS cover_asset_id
 FROM music_playlists p
 LEFT JOIN music_playlist_entries pe ON pe.playlist_id = p.playlist_id
+LEFT JOIN assets a ON a.asset_id = pe.track_id AND a.owner_id = p.owner_id AND a.lifecycle_state = 'active'
 WHERE p.owner_id = ?1
 GROUP BY p.playlist_id
 ORDER BY p.updated_at DESC, p.playlist_id
@@ -64,6 +66,7 @@ type playlistPageRow struct {
 	CreatedAt    db.Time
 	UpdatedAt    db.Time
 	EntryCount   int64
+	Duration     *float64
 	CoverAssetID string
 }
 
@@ -72,14 +75,16 @@ type playlistPageRow struct {
 // A page of the owner's playlists, newest change first, each with the number
 // of its entries and its cover: the first entry by position and entry id whose
 // track is an active AUDIO Asset of the owner with a medium thumbnail, the
-// empty text for none (legacy: ListMusicPlaylists, music.sql:392-407).
+// empty text for none (legacy: ListMusicPlaylists, music.sql:392-407). The
+// duration adds up the tracks that are there to play; NULL while one of them
+// has none recorded.
 func playlistPage(q db.Query, p playlistPageParams) ([]playlistPageRow, error) {
 	rows := q.Rows(playlistPageSQL, p.OwnerID, p.Offset, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []playlistPageRow
 	for rows.Next() {
 		var r playlistPageRow
-		if err := rows.Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.CreatedAt, &r.UpdatedAt, &r.EntryCount, &r.CoverAssetID); err != nil {
+		if err := rows.Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.CreatedAt, &r.UpdatedAt, &r.EntryCount, &r.Duration, &r.CoverAssetID); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -112,6 +117,7 @@ func countPlaylists(q db.Query, p countPlaylistsParams) (countPlaylistsRow, erro
 
 const selectPlaylistSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.description, p.revision,
        p.created_at, p.updated_at, COUNT(pe.entry_id) AS entry_count,
+       CASE WHEN SUM(a.asset_id IS NOT NULL AND a.duration IS NULL) > 0 THEN NULL ELSE COALESCE(SUM(a.duration), 0.0) END AS duration,
        CAST(COALESCE((SELECT ce.track_id FROM music_playlist_entries ce
          JOIN music_tracks ct ON ct.track_id = ce.track_id AND ct.owner_id = p.owner_id
          JOIN assets ca ON ca.asset_id = ct.track_id AND ca.lifecycle_state = 'active'
@@ -121,6 +127,7 @@ const selectPlaylistSQL = `SELECT p.playlist_id, p.owner_id, p.title, p.descript
          ) ORDER BY ce.position, ce.entry_id LIMIT 1), '') AS TEXT) AS cover_asset_id
 FROM music_playlists p
 LEFT JOIN music_playlist_entries pe ON pe.playlist_id = p.playlist_id
+LEFT JOIN assets a ON a.asset_id = pe.track_id AND a.owner_id = p.owner_id AND a.lifecycle_state = 'active'
 WHERE p.playlist_id = ?1 AND p.owner_id = ?2
 GROUP BY p.playlist_id`
 
@@ -138,15 +145,17 @@ type selectPlaylistRow struct {
 	CreatedAt    db.Time
 	UpdatedAt    db.Time
 	EntryCount   int64
+	Duration     *float64
 	CoverAssetID string
 }
 
 // selectPlaylist runs SelectPlaylist of queries.sql.
 //
 // One playlist of the owner with the number of its entries and its cover, as
-// PlaylistPage derives it (legacy: GetMusicPlaylist, music.sql:412-426).
+// PlaylistPage derives it (legacy: GetMusicPlaylist, music.sql:412-426), and
+// its duration.
 func selectPlaylist(q db.Query, p selectPlaylistParams) (selectPlaylistRow, error) {
 	var r selectPlaylistRow
-	err := q.Row(selectPlaylistSQL, p.PlaylistID, p.OwnerID).Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.CreatedAt, &r.UpdatedAt, &r.EntryCount, &r.CoverAssetID)
+	err := q.Row(selectPlaylistSQL, p.PlaylistID, p.OwnerID).Scan(&r.PlaylistID, &r.OwnerID, &r.Title, &r.Description, &r.Revision, &r.CreatedAt, &r.UpdatedAt, &r.EntryCount, &r.Duration, &r.CoverAssetID)
 	return r, err
 }

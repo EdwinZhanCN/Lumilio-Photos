@@ -79,6 +79,7 @@ function Candidate(props: { member: DuplicateMember; facts: CandidateFacts; diff
           },
           { label: t("duplicates.fact.date"), value: fact("date", date()) },
           { label: t("duplicates.fact.repository"), value: fact("repository", props.facts.repository) },
+          { label: t("duplicates.fact.path"), value: fact("path", props.facts.path) },
         ]}
       />
       <If when={props.status === "pending"}>

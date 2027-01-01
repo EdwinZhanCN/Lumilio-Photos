@@ -30,6 +30,9 @@ type fakeAPI struct {
 	retry      processing.RetryResult
 	err        error
 
+	own      processing.MediaFacts
+	gotOwner owner.UserID
+
 	gotErrorSamples int
 	gotItems        struct {
 		id     processing.StageID
@@ -40,6 +43,13 @@ type fakeAPI struct {
 	retries []processing.StageID
 	reads   int
 	readers []*catalog.Reader
+}
+
+func (f *fakeAPI) Of(r *catalog.Reader, _ wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
+	f.reads++
+	f.readers = append(f.readers, r)
+	f.gotOwner = user
+	return f.own, f.err
 }
 
 func (f *fakeAPI) Summary(r *catalog.Reader, _ wait.Deadline) (processing.Summary, error) {
@@ -126,6 +136,27 @@ func problemOf(t *testing.T, rec *httptest.ResponseRecorder) (status int, typ st
 }
 
 func at(sec int64) *time.Time { v := time.Unix(sec, 0).UTC(); return &v }
+
+// Everyone signed in reads how their own files stand; nobody else's.
+func TestOwnState(t *testing.T) {
+	for _, c := range []struct {
+		own  processing.MediaFacts
+		want string
+	}{
+		{processing.MediaFacts{}, `{"state":"idle","waiting":0,"failed":0}`},
+		{processing.MediaFacts{InProgress: 3}, `{"state":"busy","waiting":3,"failed":0}`},
+		{processing.MediaFacts{InProgress: 3, Failed: 1}, `{"state":"attention","waiting":3,"failed":1}`},
+	} {
+		api := &fakeAPI{own: c.own}
+		rec := do(newHandler(t, api), "GET", "/api/v1/processing", "bob")
+		if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != c.want || api.gotOwner != bob {
+			t.Errorf("%+v: %d %s for %v", c.own, rec.Code, rec.Body, api.gotOwner)
+		}
+	}
+	if rec := do(newHandler(t, &fakeAPI{}), "GET", "/api/v1/processing", ""); rec.Code != nethttp.StatusUnauthorized {
+		t.Errorf("nobody: %d", rec.Code)
+	}
+}
 
 // The recorded scenario processing-refusals: the gates of the four operations,
 // the router's own refusals of the state, and the stage refusals.
@@ -324,14 +355,14 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fakeAPI{}, &fakeAPI{}) })
 }
 
-func TestRegistersTheFourOperationsInTheOldOrder(t *testing.T) {
+func TestRegistersTheOperationsInTheOldOrder(t *testing.T) {
 	api := httpapi.NewSpecAPI()
 	Register(api, &fakeAPI{}, &fakeAPI{})
 	if err := api.Err(); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
-		"GET /api/v1/admin/processing", "GET /api/v1/admin/processing/diagnostics",
+		"GET /api/v1/processing", "GET /api/v1/admin/processing", "GET /api/v1/admin/processing/diagnostics",
 		"GET /api/v1/admin/processing/stages/{stage}/items", "POST /api/v1/admin/processing/stages/{stage}/retry",
 	}
 	if got := api.Operations(); strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -350,6 +381,7 @@ func TestTheRetryIsTheOneWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]httpapi.Access{
+		"GET /api/v1/processing":       httpapi.Read,
 		"GET /api/v1/admin/processing": httpapi.Read, "GET /api/v1/admin/processing/diagnostics": httpapi.Read,
 		"GET /api/v1/admin/processing/stages/{stage}/items":  httpapi.Read,
 		"POST /api/v1/admin/processing/stages/{stage}/retry": httpapi.Write,

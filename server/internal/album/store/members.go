@@ -50,6 +50,7 @@ func (Albums) Members(sc owner.Scope, aid album.ID, repository id.ID) db.Read[[]
 			a.Width, a.Height, a.Duration = r.Width, r.Height, r.Duration
 			a.CaptureOffsetMinutes, a.Rating, a.Status = r.CaptureOffsetMinutes, r.Rating, r.Status
 			a.GPSLatitude, a.GPSLongitude = r.GPSLatitude, r.GPSLongitude
+			a.Colors = asset.ParseColors(r.Colors)
 			if r.SpecificMetadata != nil {
 				a.SpecificMetadata = *r.SpecificMetadata
 			}

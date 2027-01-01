@@ -1,18 +1,19 @@
-// web/'s PublicShareFlow: the share's title with its asset count, the
-// owner's note and the expiry on a line each, Download when the owner allowed
+// web/'s PublicShareFlow: the share's title with its asset count, who shared
+// it, the owner's note and the expiry on a line each, Download when the owner allowed
 // it, and the shared assets in justified rows of square-cornered tiles (the
 // Assets wall's tile language, 2 px apart), then the product's mark at the
 // foot. Everything goes through plain requests without a session: the token
-// in the path is the recipient's only capability. A revoked, expired or
-// unknown token answers 404, and the page says the link is no longer
-// available. The viewer is web/'s PublicShareLightbox: a black Workbench
+// in the path is the recipient's only capability. A link with a password
+// shows its form first, and the token the Server gives for the password
+// takes the place of the link's own. An expired, a revoked and an unknown
+// link each say what they are. The viewer is web/'s PublicShareLightbox: a black Workbench
 // with Close, Download and previous/next at the edges. Downloads follow the
 // link's switches (shareDownloads): the originals when it includes them,
 // else the web versions the Server made, never an original in their place.
 import { computed, Image, keymap, signal, Text, Video, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Lightbox as MediaOverlay } from "lumilio-ui/overlays";
-import { Button, Icon, IconButton, isLumi, lumiArt, partClass, Pressable, Skeleton } from "lumilio-ui";
+import { Button, Field, Icon, IconButton, isLumi, lumiArt, partClass, Pressable, Skeleton } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
 import logo from "../../components/logo.png";
 import { PageHeader, TablePage, WorkbenchPage } from "../../components/page";
@@ -21,7 +22,7 @@ import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
 import { downloadFile, downloadLinks } from "../../lib/download";
 import { toast, Toaster } from "../../lib/toast";
-import { loadPublicAssets, loadPublicShare, shareUrls, type PublicAsset, type PublicShare } from "./api";
+import { closedBy, loadPublicAssets, loadPublicShare, shareUrls, unlockPublicShare, type PublicAsset, type PublicShare, type PublicShareAnswer } from "./api";
 import { archiveVersion, shareDownloads, type ShareDownloads } from "./downloads";
 import { formatMediaDuration, justifiedRows } from "./justifiedRows";
 
@@ -176,6 +177,9 @@ interface ShareHeaderProps {
 
 const expiryOf = (share: PublicShare) => (share.expires_at ? t("share.public.header.expires", { date: new Intl.DateTimeFormat(effectiveLanguage()).format(new Date(share.expires_at)) }) : "");
 
+/** Who shared it, their note and the expiry, a line each. */
+const factsOf = (share: PublicShare) => [share.owner_name ? t("share.public.header.sharedBy", { name: share.owner_name }) : "", share.description ?? "", expiryOf(share)].filter(Boolean);
+
 function ShareHeader(props: ShareHeaderProps) {
   return (
     <If when={isLumi()} else={<LightTableShareHeader {...props} />}>
@@ -192,14 +196,9 @@ function LightTableShareHeader(props: ShareHeaderProps) {
       title={props.share.title}
       count={props.count}
       facts={
-        props.share.description || props.share.expires_at ? (
+        factsOf(props.share).length > 0 ? (
           <View>
-            <If when={props.share.description}>
-              <Text class="text-sm text-fg-muted">{props.share.description!}</Text>
-            </If>
-            <If when={props.share.expires_at}>
-              <Text class="text-sm text-fg-muted">{expiryOf(props.share)}</Text>
-            </If>
+            <Each of={factsOf(props.share)}>{(line) => <Text class="text-sm text-fg-muted">{line()}</Text>}</Each>
           </View>
         ) : undefined
       }
@@ -233,12 +232,7 @@ function LumiShareHeader(props: ShareHeaderProps) {
           </Text>
           <Text class={`shrink-0 tabular-nums text-sm ${partClass.assets.ink}`}>{props.count.toLocaleString()}</Text>
         </View>
-        <If when={props.share.description}>
-          <Text class={`text-sm ${partClass.assets.ink}`}>{props.share.description!}</Text>
-        </If>
-        <If when={props.share.expires_at}>
-          <Text class={`text-sm ${partClass.assets.ink}`}>{expiryOf(props.share)}</Text>
-        </If>
+        <Each of={factsOf(props.share)}>{(line) => <Text class={`text-sm ${partClass.assets.ink}`}>{line()}</Text>}</Each>
       </View>
       <If when={downloads() !== "none"}>
         <Button
@@ -257,8 +251,84 @@ function LumiShareHeader(props: ShareHeaderProps) {
   );
 }
 
+type ClosedState = Exclude<PublicShareAnswer["state"], "open"> | "failed";
+
+const CLOSED = {
+  expired: () => ({ title: t("share.public.expired.title"), sentence: t("share.public.expired.sentence") }),
+  revoked: () => ({ title: t("share.public.revoked.title"), sentence: t("share.public.revoked.sentence") }),
+  unknown: () => ({ title: t("share.public.unavailable.title"), sentence: undefined }),
+  failed: () => ({ title: t("share.public.loadError"), sentence: undefined }),
+  locked: () => ({ title: t("share.public.locked.title"), sentence: t("share.public.locked.sentence") }),
+} satisfies Record<ClosedState, () => { title: string; sentence: string | undefined }>;
+
+/** The password form of a locked link. */
+function UnlockForm(props: { token: string; onUnlock: (token: string) => void }) {
+  const password = signal("");
+  const failure = signal("");
+  const busy = signal(false);
+  async function submit() {
+    if (!password() || busy()) return;
+    busy.set(true);
+    failure.set("");
+    try {
+      props.onUnlock(await unlockPublicShare(props.token, password()));
+    } catch (error) {
+      failure.set(localizeAPIProblem(error, t("share.public.locked.error")));
+      password.set("");
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <View class="gap-4">
+      <Field
+        label={t("share.public.locked.label")}
+        masked
+        autoFocus
+        autoComplete="off"
+        value={password()}
+        onChange={(value) => {
+          password.set(value);
+          failure.set("");
+        }}
+        onSubmit={() => void submit()}
+        error={failure() || undefined}
+      />
+      <View class="flex-row">
+        <Button variant="primary" label={t("share.public.locked.submit")} pending={busy()} disabled={!password()} onPress={() => void submit()} />
+      </View>
+    </View>
+  );
+}
+
+/** A link that shows nothing yet, or any more: what it is, and what can be done. */
+function ClosedShare(props: { state: ClosedState; token: string; onUnlock: (token: string) => void; onRetry: () => void }) {
+  return (
+    <View class="w-full flex-1 gap-6 px-6 py-16" style={{ maxWidth: 408 }}>
+      <View class="gap-1">
+        <Text role="header" accessibilityLevel={1} class="text-base font-semibold text-fg">
+          {CLOSED[props.state]().title}
+        </Text>
+        <If when={CLOSED[props.state]().sentence}>{(sentence) => <Text class="text-sm text-fg-muted">{sentence()}</Text>}</If>
+      </View>
+      <If when={props.state === "locked"}>
+        <UnlockForm token={props.token} onUnlock={props.onUnlock} />
+      </If>
+      <If when={props.state === "failed"}>
+        <View class="flex-row">
+          <Button label={t("common.retry")} onPress={props.onRetry} />
+        </View>
+      </If>
+      <ShareFooter />
+    </View>
+  );
+}
+
 export function PublicSharePage(props: { token: string }) {
-  const share = signal<PublicShare | null | undefined>(undefined);
+  // The link's own token, or the one its password was exchanged for.
+  const token = signal(props.token);
+  const share = signal<PublicShare | null>(null);
+  const closed = signal<ClosedState | null>(null);
   const assets = signal<PublicAsset[]>([]);
   const selected = signal<number | null>(null);
   const total = signal(0);
@@ -267,16 +337,28 @@ export function PublicSharePage(props: { token: string }) {
   const loadingMore = signal(false);
   const loaded = signal(false);
   const downloading = signal(false);
+  /**
+   * Closes an open page: the link expired, was revoked, or the day its
+   * password opened it for is over. It starts again from the link's own token.
+   */
+  function close(state: ClosedState) {
+    token.set(props.token);
+    assets.set([]);
+    selected.set(null);
+    closed.set(state);
+  }
   async function more() {
     const offset = assets().length;
     loadingMore.set(true);
     try {
-      const page = await loadPublicAssets(props.token, offset, PAGE);
+      const page = await loadPublicAssets(token(), offset, PAGE);
       assets.set([...assets(), ...page.items]);
       total.set(page.total);
       assetsFailed.set(false);
       moreFailed.set(false);
-    } catch {
+    } catch (error) {
+      const state = closedBy(error);
+      if (state) return close(state);
       if (offset === 0) assetsFailed.set(true);
       else moreFailed.set(true);
     } finally {
@@ -284,20 +366,28 @@ export function PublicSharePage(props: { token: string }) {
       loaded.set(true);
     }
   }
-  void loadPublicShare(props.token).then(
-    (value) => {
-      share.set(value);
-      if (value) void more();
-    },
-    () => share.set(null),
-  );
+  const load = () =>
+    void loadPublicShare(token()).then(
+      (answer) => {
+        closed.set(answer.state === "open" ? null : answer.state);
+        if (answer.state !== "open") return;
+        share.set(answer.share);
+        loaded.set(false);
+        void more();
+      },
+      () => closed.set("failed"),
+    );
+  load();
   /** Download: the Server answers a POST with one archive of the share's originals, or of its web versions. */
   async function downloadAll(downloads: Exclude<ShareDownloads, "none">) {
     downloading.set(true);
     try {
-      await downloadFile({ name: "lumilio-share.zip", request: () => ({ url: shareUrls.download(props.token), body: { version: archiveVersion(downloads) } }) });
+      await downloadFile({ name: "lumilio-share.zip", request: () => ({ url: shareUrls.download(token()), body: { version: archiveVersion(downloads) } }) });
     } catch (error) {
-      toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" });
+      // A failed download says only its status: the link itself says whether it is closed.
+      const now = await loadPublicShare(token()).catch(() => null);
+      if (now && now.state !== "open") close(now.state);
+      else toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" });
     } finally {
       downloading.set(false);
     }
@@ -307,12 +397,17 @@ export function PublicSharePage(props: { token: string }) {
   return (
     <View class="flex-1 bg-bg">
       <If
-        when={share() !== null}
+        when={closed() === null}
         else={
-          <View class="flex-1 px-6 py-16">
-            <Text class="text-base font-semibold text-fg">{t("share.public.unavailable.title")}</Text>
-            <ShareFooter />
-          </View>
+          <ClosedShare
+            state={closed() ?? "unknown"}
+            token={props.token}
+            onRetry={load}
+            onUnlock={(unlocked) => {
+              token.set(unlocked);
+              load();
+            }}
+          />
         }
       >
         <TablePage
@@ -329,7 +424,7 @@ export function PublicSharePage(props: { token: string }) {
             error={{ message: t("share.public.grid.error"), onRetry: () => void more() }}
           >
             <PublicShareGrid
-              token={props.token}
+              token={token()}
               assets={assets()}
               onOpen={(index) => selected.set(index)}
               hasMore={assets().length < total()}
@@ -340,7 +435,7 @@ export function PublicSharePage(props: { token: string }) {
           <ShareFooter />
         </TablePage>
         <If when={selected() !== null && share()}>
-          <Lightbox token={props.token} assets={assets()} start={selected()!} downloads={share() ? shareDownloads(share()!) : "none"} close={() => selected.set(null)} />
+          <Lightbox token={token()} assets={assets()} start={selected()!} downloads={share() ? shareDownloads(share()!) : "none"} close={() => selected.set(null)} />
         </If>
       </If>
       {/* The public page is outside the Shell, which mounts the app's toaster. */}

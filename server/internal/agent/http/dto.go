@@ -268,6 +268,7 @@ func assetDTO(a assetstore.Asset) dto.AssetDTO {
 		OriginalFilename: a.OriginalFilename, MimeType: a.MimeType, Width: narrow32(a.Width), Height: narrow32(a.Height), Duration: a.Duration,
 		UploadTime: a.UploadTime.UTC(), GPSLatitude: a.GPSLatitude, GPSLongitude: a.GPSLongitude, Rating: narrow32(a.Rating),
 		LifecycleState: string(a.Lifecycle), Status: dto.AssetStatusDTO{State: statusState(a.Status)},
+		Colors: dto.ColorsOf(a.Colors),
 	}
 	if a.TakenTime != nil {
 		t := a.TakenTime.UTC()

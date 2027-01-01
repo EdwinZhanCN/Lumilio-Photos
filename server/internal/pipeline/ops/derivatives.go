@@ -98,7 +98,14 @@ func (s *Service) derivatives(dl wait.Deadline, r run) error {
 			}
 			artifacts = append(artifacts, compose.Artifact{Size: size, Name: size.FileName(), MimeType: size.MimeType(), Repository: repo.ID})
 		}
-		_, err := s.cfg.Catalog.Derived(dl, compose.Derivatives{Identity: r.Identity, Artifacts: artifacts})
+		in := compose.Derivatives{Identity: r.Identity, Artifacts: artifacts}
+		if small := outputs[pipeline.Small]; len(small) > 0 {
+			// As in analyze, a picture that gives no colours fails nothing.
+			if c, err := s.cfg.Imaging.ColorsOf(small); err == nil {
+				in.Colors = &c
+			}
+		}
+		_, err := s.cfg.Catalog.Derived(dl, in)
 		return committed(err)
 	})
 }

@@ -13,6 +13,11 @@ export function eventName(event: Pick<EventSummary, "title_override">): string |
   return override ? override : undefined;
 }
 
+/** Where the Event was photographed, as its line of facts: "Kyoto, Nara"; empty while no place has a name. */
+export function eventPlaces(event: Partial<Pick<EventSummary, "place_names">>): string {
+  return (event.place_names ?? []).join(", ");
+}
+
 const dateOptions = { day: "numeric", month: "long", year: "numeric" } as const;
 
 function dateFormatter(locale: string | undefined, timeZone: string | undefined) {

@@ -52,7 +52,7 @@ type Catalog interface {
 	Hourly(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]store.TimeBucket, error)
 	Monthly(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]store.TimeBucket, error)
 	DailyActivity(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, start, end time.Time) ([]store.DayActivity, error)
-	AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]int, error)
+	AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error)
 }
 
 // NewCatalog is the Catalog over the generation's catalog.
@@ -145,7 +145,7 @@ func (liveCatalog) DailyActivity(r *catalog.Reader, dl wait.Deadline, sc owner.S
 	return read(r, dl, stats.DailyActivity(sc, repository, start, end))
 }
 
-func (liveCatalog) AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]int, error) {
+func (liveCatalog) AvailableYears(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error) {
 	return read(r, dl, stats.AvailableYears(sc, repository))
 }
 

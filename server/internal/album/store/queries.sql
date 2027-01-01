@@ -233,7 +233,7 @@ DELETE FROM albums WHERE album_id = ?1;
 -- param repository_id: *string
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration,
 	a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status,
-	a.gps_latitude, a.gps_longitude, aa.position, aa.added_time
+	a.gps_latitude, a.gps_longitude, a.colors, aa.position, aa.added_time
 	FROM assets a
 	JOIN album_assets aa ON a.asset_id = aa.asset_id
 	WHERE aa.album_id = sqlc.arg(album_id)

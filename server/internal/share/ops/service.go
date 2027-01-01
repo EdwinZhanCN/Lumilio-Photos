@@ -1,5 +1,5 @@
 // Package ops is the operations of the share unit: the owner's six routes on
-// share links and the seven public routes a share token opens (legacy:
+// share links and the eight public routes a share token opens (legacy:
 // server/internal/sharing, server/internal/api/sharing). Every transaction body
 // is a function of share/store and every decision of internal/share; this
 // package decides in which order they run, in which scope, which refusal each
@@ -11,16 +11,15 @@
 package ops
 
 import (
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/netip"
 	"strconv"
 	"strings"
+	"time"
 
 	"lumilio.dev/server/internal/browse"
 	"lumilio.dev/server/internal/catalog"
@@ -34,19 +33,23 @@ import (
 	"lumilio.dev/server/internal/share/store"
 )
 
-// tokenBytes is the size of a token before its encoding.
-const tokenBytes = 32
-
-// HashScope is the scope the token-hashing key is derived under from the root
-// secret, apart from the keys of the tokens of sign-in (legacy: sharing/service.go).
-const HashScope = "share.token.hash.v1"
-
 // Pins resolves a pin's current membership for its owner (legacy:
 // pins.Service.AssetIDs); agent-svc registers it. A pin the owner does not
 // hold is share.ErrNotFound.
 type Pins interface {
 	AssetIDs(r *catalog.Reader, dl wait.Deadline, user owner.UserID, pin id.ID) ([]id.ID, error)
 }
+
+// Limiter refuses an attempt made too soon after too many others, with the
+// sign-in's own policies (auth/ops.RateLimiter).
+type Limiter interface {
+	AllowNetwork(now time.Time, scope string, client netip.Addr) error
+	AllowCredential(now time.Time, scope, value string) error
+	ResetCredential(scope, value string)
+}
+
+// unlockAttempts is the Limiter's scope of Unlock.
+const unlockAttempts = "share_unlock"
 
 // Request is what a write route asks for its deadline (*httpapi.Call is one):
 // the route's reads and its transaction run under its WriteForeground budget.
@@ -67,9 +70,9 @@ type Config struct {
 	// Write route carries no request reader.
 	Reader *catalog.Reader
 	Clock  clock.Clock
-	// HashKey is the key tokens are hashed with: statefs.DeriveScopedSecret of
-	// the root secret under HashScope.
-	HashKey []byte
+	Keys   Keys
+	// Limiter bounds the guesses at a link's password.
+	Limiter Limiter
 	// Rand is the source of tokens; crypto/rand when nil.
 	Rand io.Reader
 	Log  *slog.Logger
@@ -134,22 +137,6 @@ func refuse(err error) error {
 	return err
 }
 
-// hashToken is HMAC-SHA256 of a token under the hashing key.
-func hashToken(key []byte, token string) []byte {
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(token))
-	return mac.Sum(nil)
-}
-
-func (s *Service) newToken() (token string, hash []byte, err error) {
-	raw := make([]byte, tokenBytes)
-	if _, err := io.ReadFull(s.cfg.Rand, raw); err != nil {
-		return "", nil, fmt.Errorf("generate share token: %w", err)
-	}
-	token = base64.RawURLEncoding.EncodeToString(raw)
-	return token, hashToken(s.cfg.HashKey, token), nil
-}
-
 // NewShare is the body of a create as the route read it.
 type NewShare struct {
 	Title            string
@@ -160,12 +147,14 @@ type NewShare struct {
 	ExpiresInDays    int
 	AllowDownload    bool
 	IncludeOriginals bool
+	// Password is asked of whoever opens the link; "" for none.
+	Password string
 }
 
 // Create is POST /share-links: the source is resolved into a snapshot in the
 // caller's scope (an administrator's reaches every owner's Assets, as the old
-// ownerScope did), then one link is written owned by the caller. The token is
-// returned once and never stored (legacy: Create).
+// ownerScope did), then one link is written owned by the caller. It answers the
+// link and its token.
 func (s *Service) Create(rq Request, user owner.UserID, sc owner.Scope, in NewShare) (share.Link, string, error) {
 	dl := rq.Deadline(wait.WriteForeground)
 	explicit := make([]id.ID, 0, len(in.AssetIDs))
@@ -187,15 +176,19 @@ func (s *Service) Create(rq Request, user owner.UserID, sc owner.Scope, in NewSh
 // expiry days, download flags; the source fields of in are ignored), made before
 // the transaction that writes the link: the Event share of event-svc writes it
 // with compose.CreateResolved inside its own transaction (legacy:
-// CreateResolvedSnapshot; amendment 478). The token is returned once and never
-// stored.
+// CreateResolvedSnapshot; amendment 478). The link keeps the token's seed and
+// hash, and the hash of its password.
 func (s *Service) Mint(in NewShare) (nl store.NewLink, token string, err error) {
-	token, hash, err := s.newToken()
+	password, err := s.cfg.Keys.hashPassword(in.Password)
+	if err != nil {
+		return store.NewLink{}, "", err
+	}
+	token, seed, hash, err := s.cfg.Keys.newToken(s.cfg.Rand)
 	if err != nil {
 		return store.NewLink{}, "", err
 	}
 	return store.NewLink{
-		TokenHash: hash, Title: in.Title, Description: in.Description,
+		TokenHash: hash, TokenSeed: seed, PasswordHash: password, Title: in.Title, Description: in.Description,
 		ExpiresInDays: in.ExpiresInDays, AllowDownload: in.AllowDownload, IncludeOriginals: in.IncludeOriginals,
 	}, token, nil
 }
@@ -240,7 +233,7 @@ func (s *Service) Patch(rq Request, user owner.UserID, raw string, e Edit) (shar
 		return share.Link{}, err
 	}
 	l, err := s.cfg.Catalog.Patch(dl, owner.Of(user), link, store.Settings(e))
-	return l, refuse(err)
+	return s.cfg.Keys.addressed(l, s.cfg.Clock.Now()), refuse(err)
 }
 
 // Revoke is POST /share-links/{id}/revoke.
@@ -251,7 +244,7 @@ func (s *Service) Revoke(rq Request, user owner.UserID, raw string) (share.Link,
 		return share.Link{}, err
 	}
 	l, err := s.cfg.Catalog.Revoke(dl, owner.Of(user), link)
-	return l, refuse(err)
+	return s.cfg.Keys.addressed(l, s.cfg.Clock.Now()), refuse(err)
 }
 
 // Delete is DELETE /share-links/{id}.
@@ -264,36 +257,61 @@ func (s *Service) Delete(rq Request, user owner.UserID, raw string) error {
 	return refuse(s.cfg.Catalog.Delete(dl, owner.Of(user), link))
 }
 
+// Shared is a public share as whoever holds its token sees it.
+type Shared struct {
+	share.Link
+	// Sharer is the display name of the link's owner, "" when they set none: a
+	// username is what its owner signs in with, and is never given away.
+	Sharer string
+}
+
 // Metadata is GET /public/shares/{token}: the link a token names while it is
-// active, and one view counted. A view that cannot be counted is logged and the
+// active and open, and one view counted. A view that cannot be counted is logged and the
 // answer is still the metadata, as the old handler did (legacy: public.go:104-106;
 // amendment 443).
-func (s *Service) Metadata(rq Request, token string) (share.Link, error) {
+func (s *Service) Metadata(rq Request, token string) (Shared, error) {
 	dl := rq.Deadline(wait.WriteForeground)
-	g, err := resolveToken(s.cfg.Catalog, s.cfg.Reader, dl, s.cfg.Clock, s.cfg.HashKey, token)
+	g, err := resolveToken(s.cfg.Catalog, s.cfg.Reader, dl, s.cfg.Clock, s.cfg.Keys, token)
 	if err != nil {
-		return share.Link{}, err
+		return Shared{}, err
 	}
 	if err := s.cfg.Catalog.RecordView(dl, g); err != nil {
 		s.log.Warn("share view was not recorded", "share", g.Link().ID.String(), "err", err)
 	}
-	return g.Link(), nil
+	return Shared{Link: g.Link(), Sharer: g.Sharer()}, nil
 }
 
-// resolveToken is the old resolve: a blank token is not found, a token is
-// trimmed, and an unknown, expired, revoked or deleted one is the same answer,
-// as is any other failure of the read.
-func resolveToken(c ReadCatalog, r *catalog.Reader, dl wait.Deadline, clk clock.Clock, key []byte, token string) (store.Grant, error) {
-	token = strings.TrimSpace(token)
-	if token == "" {
-		return store.Grant{}, notFound(errors.New("missing token"))
-	}
-	g, err := c.Resolve(r, dl, hashToken(key, token), clk.Now())
+// Unlock is POST /public/shares/{token}/unlock: the token that opens a link for
+// whoever gave its password, and when it stops. The guesses at one link are
+// limited whoever makes them: someone who holds the link can hold up the others
+// for a few minutes, which costs less than a password found by guessing from
+// many addresses. A link without a password opens with its own token.
+func (s *Service) Unlock(rq Request, client netip.Addr, raw, password string) (string, time.Time, error) {
+	dl := rq.Deadline(wait.WriteForeground)
+	token, _ := split(raw)
+	g, err := find(s.cfg.Catalog, s.cfg.Reader, dl, s.cfg.Clock, s.cfg.Keys, token)
 	if err != nil {
-		// Any failure of the read is not found (legacy: public.go:421-424).
-		return store.Grant{}, notFound(err)
+		return "", time.Time{}, err
 	}
-	return g, nil
+	l, now := g.Link(), s.cfg.Clock.Now()
+	if l.PasswordHash == "" {
+		return token, l.ExpiresAt, nil
+	}
+	if err := s.cfg.Limiter.AllowNetwork(now, unlockAttempts, client); err != nil {
+		return "", time.Time{}, err
+	}
+	if err := s.cfg.Limiter.AllowCredential(now, unlockAttempts, l.ID.String()); err != nil {
+		return "", time.Time{}, err
+	}
+	if !s.cfg.Keys.passwordMatches(l.PasswordHash, password) {
+		return "", time.Time{}, problem.Refuse(problem.SharePasswordIncorrect, errors.New("the share link's password is another"))
+	}
+	s.cfg.Limiter.ResetCredential(unlockAttempts, l.ID.String())
+	until := now.Add(unlockLife).Truncate(time.Second)
+	if l.ExpiresAt.Before(until) {
+		until = l.ExpiresAt.Truncate(time.Second)
+	}
+	return s.cfg.Keys.unlocked(token, until, l), until, nil
 }
 
 // ---------------------------------------------------------------------------

@@ -35,6 +35,13 @@ func boolInt(b bool) int64 {
 	return 0
 }
 
+func textOrNull(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 func parseID(s string) (id.ID, error) {
 	v, err := id.Parse(s)
 	if err != nil {
@@ -53,10 +60,13 @@ func linkOf(r linkRow) (share.Link, error) {
 		return share.Link{}, err
 	}
 	l := share.Link{
-		ID: link, Owner: owner.UserID(r.OwnerID), Title: r.Title, Description: r.Description,
+		ID: link, Owner: owner.UserID(r.OwnerID), TokenSeed: r.TokenSeed, Title: r.Title, Description: r.Description,
 		SourceKind: r.SourceKind, SourceRef: r.SourceRef, AssetIDs: r.AssetIDs, AssetCount: r.AssetCount,
 		AllowDownload: r.AllowDownload != 0, IncludeOriginals: r.IncludeOriginals != 0, Status: r.Status,
 		ExpiresAt: r.ExpiresAt.Time, CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, ViewCount: r.ViewCount,
+	}
+	if r.PasswordHash != nil {
+		l.PasswordHash = *r.PasswordHash
 	}
 	if r.RevokedAt.Valid {
 		l.RevokedAt = r.RevokedAt.Time
