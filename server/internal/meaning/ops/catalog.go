@@ -34,9 +34,10 @@ type Catalog interface {
 	Nearest(dl wait.Deadline, user owner.UserID, nq searchstore.NearestQuery) ([]search.Hit, error)
 	Publish(dl wait.Deadline, user owner.UserID, c store.Computed) error
 	Join(dl wait.Deadline, user owner.UserID, on meaning.Head, points []meaning.Placed, seen []id.ID) error
-	Unnamed(dl wait.Deadline, space int64, digest string) ([]store.Unnamed, error)
+	Divided(dl wait.Deadline, space int64) ([]store.Divided, error)
 	Subjects(dl wait.Deadline, user owner.UserID) (store.Subjects, error)
-	SaveNames(dl wait.Deadline, user owner.UserID, revision int64, with string, names map[id.ID]meaning.Title) error
+	Counted(dl wait.Deadline, user owner.UserID, kind meaning.Kind) ([]meaning.Counted, error)
+	SaveNames(dl wait.Deadline, user owner.UserID, n store.Naming) error
 	Words(dl wait.Deadline, space int64) ([]store.Word, error)
 	SaveWords(dl wait.Deadline, space int64, learned []store.Word) error
 	Correct(dl wait.Deadline, user owner.UserID, region id.ID, c store.Correction) (meaning.Area, error)
@@ -115,16 +116,20 @@ func (c liveCatalog) Correct(dl wait.Deadline, user owner.UserID, region id.ID, 
 	return catalog.Transact(c.fg, dl, maps.Correct(user, region, m))
 }
 
-func (c liveCatalog) Unnamed(dl wait.Deadline, space int64, digest string) ([]store.Unnamed, error) {
-	return read(c, dl, maps.Unnamed(space, digest))
+func (c liveCatalog) Divided(dl wait.Deadline, space int64) ([]store.Divided, error) {
+	return read(c, dl, maps.Divided(space))
 }
 
 func (c liveCatalog) Subjects(dl wait.Deadline, user owner.UserID) (store.Subjects, error) {
 	return read(c, dl, maps.Subjects(user))
 }
 
-func (c liveCatalog) SaveNames(dl wait.Deadline, user owner.UserID, revision int64, with string, names map[id.ID]meaning.Title) error {
-	_, err := catalog.Transact(c.bg, dl.Within(wait.WriteBackground), maps.SaveNames(user, revision, with, names))
+func (c liveCatalog) Counted(dl wait.Deadline, user owner.UserID, kind meaning.Kind) ([]meaning.Counted, error) {
+	return read(c, dl, maps.Counted(user, kind))
+}
+
+func (c liveCatalog) SaveNames(dl wait.Deadline, user owner.UserID, n store.Naming) error {
+	_, err := catalog.Transact(c.bg, dl.Within(wait.WriteBackground), maps.SaveNames(user, n))
 	return err
 }
 

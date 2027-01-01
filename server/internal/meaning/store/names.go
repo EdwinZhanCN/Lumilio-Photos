@@ -11,22 +11,21 @@ import (
 	"lumilio.dev/server/internal/species"
 )
 
-// Unnamed is a map whose regions are not named with the vocabulary on hand.
-type Unnamed struct {
+// Divided is a map that has regions to name.
+type Divided struct {
 	Owner owner.UserID
 	// With is what they were named with, "" for not at all.
 	With string
 }
 
-// Unnamed lists the maps of a space that are not named with the vocabulary of a
-// digest. A map without regions has nothing to name.
-func (Maps) Unnamed(space int64, digest string) db.Read[[]Unnamed] {
-	return func(q db.Query) ([]Unnamed, error) {
-		rows, err := unnamedMaps(q, unnamedMapsParams{SpaceID: space, NamedWith: &digest})
+// Divided lists the maps of a space that have regions.
+func (Maps) Divided(space int64) db.Read[[]Divided] {
+	return func(q db.Query) ([]Divided, error) {
+		rows, err := dividedMaps(q, dividedMapsParams{SpaceID: space})
 		if err != nil {
-			return nil, fmt.Errorf("read maps to name: %w", err)
+			return nil, fmt.Errorf("read maps with regions: %w", err)
 		}
-		out := make([]Unnamed, len(rows))
+		out := make([]Divided, len(rows))
 		for i, r := range rows {
 			out[i].Owner = owner.UserID(r.OwnerID)
 			if r.NamedWith != nil {
@@ -41,13 +40,11 @@ func (Maps) Unnamed(space int64, digest string) db.Read[[]Unnamed] {
 type Subjects struct {
 	Revision int64
 	Areas    []meaning.Area
-	// Shown is how many pictures of each deepest region can be seen and Counted
-	// on how many of them each term is.
-	Shown   map[id.ID]int
-	Counted []meaning.Counted
+	// Shown is how many pictures of each deepest region can be seen.
+	Shown map[id.ID]int
 }
 
-// Subjects reads what the owner's regions are named by.
+// Subjects reads the owner's regions as they are named.
 func (m Maps) Subjects(user owner.UserID) db.Read[Subjects] {
 	return func(q db.Query) (Subjects, error) {
 		h, err := head(q, user)
@@ -81,104 +78,152 @@ func (m Maps) Subjects(user owner.UserID) db.Read[Subjects] {
 			}
 			s.Shown[region] = int(r.Shown)
 		}
-		return s, s.count(q, own)
+		return s, nil
 	}
 }
 
-// count reads on how many pictures each term is. Two kinds of the person's own
-// words that read the same, such as an album and a tag, are two counts of one
-// term, of which the larger holds.
-func (s *Subjects) count(q db.Query, own int64) error {
-	type key struct {
-		region id.ID
-		term   meaning.Term
-	}
-	counts := map[key]int{}
-	var order []key
-	add := func(kind meaning.Kind, region, term *string, assets int64) error {
-		if term == nil || *term == "" {
-			return nil
+// Kinds are the kinds of terms Counted reads.
+var Kinds = []meaning.Kind{meaning.KindTag, meaning.KindAlbum, meaning.KindPerson, meaning.KindPlace, meaning.KindSpecies}
+
+// Counted reads on how many shown pictures of each deepest region the terms of a
+// kind are.
+func (Maps) Counted(user owner.UserID, kind meaning.Kind) db.Read[[]meaning.Counted] {
+	return func(q db.Query) ([]meaning.Counted, error) {
+		own := int64(user)
+		var out []meaning.Counted
+		var failed error
+		add := func(region, term *string, assets int64) {
+			if term == nil || *term == "" {
+				return
+			}
+			r, err := optionalID(region)
+			failed = errors.Join(failed, err)
+			out = append(out, meaning.Counted{Region: r, Term: meaning.Term{Kind: kind, Text: *term}, Assets: int(assets)})
 		}
-		r, err := optionalID(region)
-		if err != nil {
-			return err
+		var err error
+		switch kind {
+		case meaning.KindTag:
+			var rows []tagsByRegionRow
+			rows, err = tagsByRegion(q, tagsByRegionParams{OwnerID: own})
+			for _, r := range rows {
+				add(r.RegionID, &r.Term, r.Assets)
+			}
+		case meaning.KindAlbum:
+			var rows []albumsByRegionRow
+			rows, err = albumsByRegion(q, albumsByRegionParams{OwnerID: own})
+			for _, r := range rows {
+				add(r.RegionID, &r.Term, r.Assets)
+			}
+		case meaning.KindPerson:
+			var rows []peopleByRegionRow
+			rows, err = peopleByRegion(q, peopleByRegionParams{OwnerID: own})
+			for _, r := range rows {
+				add(r.RegionID, r.Term, r.Assets)
+			}
+		case meaning.KindPlace:
+			var rows []placesByRegionRow
+			rows, err = placesByRegion(q, placesByRegionParams{OwnerID: own})
+			for _, r := range rows {
+				add(r.RegionID, r.Term, r.Assets)
+			}
+		case meaning.KindSpecies:
+			var rows []speciesByRegionRow
+			rows, err = speciesByRegion(q, speciesByRegionParams{OwnerID: own})
+			for _, r := range rows {
+				name := species.DisplayName(r.Term)
+				add(r.RegionID, &name, r.Assets)
+			}
+		case meaning.KindNone, meaning.KindConcept:
 		}
-		k := key{r, meaning.Term{Kind: kind, Text: *term}}
-		if _, ok := counts[k]; !ok {
-			order = append(order, k)
+		if err = errors.Join(err, failed); err != nil {
+			return nil, fmt.Errorf("count %s terms: %w", kind, err)
 		}
-		counts[k] = max(counts[k], int(assets))
-		return nil
+		return out, nil
 	}
-	tags, err := tagsByRegion(q, tagsByRegionParams{OwnerID: own})
-	for _, r := range tags {
-		err = errors.Join(err, add(meaning.KindOwn, r.RegionID, &r.Term, r.Assets))
-	}
-	albums, failed := albumsByRegion(q, albumsByRegionParams{OwnerID: own})
-	for _, r := range albums {
-		err = errors.Join(err, add(meaning.KindOwn, r.RegionID, &r.Term, r.Assets))
-	}
-	err = errors.Join(err, failed)
-	people, failed := peopleByRegion(q, peopleByRegionParams{OwnerID: own})
-	for _, r := range people {
-		err = errors.Join(err, add(meaning.KindOwn, r.RegionID, r.Term, r.Assets))
-	}
-	err = errors.Join(err, failed)
-	places, failed := placesByRegion(q, placesByRegionParams{OwnerID: own})
-	for _, r := range places {
-		err = errors.Join(err, add(meaning.KindOwn, r.RegionID, r.Term, r.Assets))
-	}
-	err = errors.Join(err, failed)
-	recognized, failed := speciesByRegion(q, speciesByRegionParams{OwnerID: own})
-	for _, r := range recognized {
-		name := species.DisplayName(r.Term)
-		err = errors.Join(err, add(meaning.KindSpecies, r.RegionID, &name, r.Assets))
-	}
-	if err = errors.Join(err, failed); err != nil {
-		return fmt.Errorf("count terms: %w", err)
-	}
-	s.Counted = make([]meaning.Counted, len(order))
-	for i, k := range order {
-		s.Counted[i] = meaning.Counted{Region: k.region, Term: k.term, Assets: counts[k]}
-	}
-	return nil
 }
 
-// SaveNames gives the regions of a revision their names, and remembers what they
-// were named with. When a name changed the map has a new revision: a client reads
-// it anew. A map that is at another revision is ErrStale, and nothing is written.
-func (Maps) SaveNames(user owner.UserID, revision int64, with string, names map[id.ID]meaning.Title) db.Write[struct{}] {
+// Naming is what the regions of a map came to.
+type Naming struct {
+	// Revision is the one that was named, and Before its regions as they were.
+	Revision int64
+	Before   []meaning.Area
+	// With is what they were named with.
+	With string
+	// Joined are the regions that became part of others, in order, and Left those
+	// that are left, with their new mean vectors and sizes.
+	Joined []meaning.Joined
+	Left   []meaning.Area
+}
+
+// SaveNames gives a map's regions their names, and remembers what they were named
+// with. When something changed the map has a new revision: a client reads it
+// anew. A map that is at another revision, or whose regions were corrected
+// meanwhile, is ErrStale, and nothing is written.
+func (Maps) SaveNames(user owner.UserID, n Naming) db.Write[struct{}] {
 	return func(tx db.Tx) (struct{}, error) {
 		var none struct{}
+		own := int64(user)
 		h, err := head(tx, user)
 		if err != nil {
 			return none, err
 		}
-		if h == nil || h.Revision != revision {
+		if h == nil || h.Revision != n.Revision {
 			return none, ErrStale
 		}
-		rows, err := ownerRegions(tx, ownerRegionsParams{OwnerID: int64(user)})
+		rows, err := ownerRegions(tx, ownerRegionsParams{OwnerID: own})
 		if err != nil {
 			return none, fmt.Errorf("read the map's regions: %w", err)
 		}
+		if changed, err := corrected(rows, n.Before); err != nil {
+			return none, err
+		} else if changed {
+			return none, ErrStale
+		}
 		var changed int64
+		now := make(map[id.ID]meaning.Area, len(rows))
 		for _, r := range rows {
 			a, err := area(r)
 			if err != nil {
 				return none, err
 			}
-			t := names[a.ID]
-			if t == a.Title {
+			now[a.ID] = a
+		}
+		for _, j := range n.Joined {
+			changed = 1
+			a, b := now[j.Into], now[j.Gone]
+			a.Min = meaning.Point{X: min(a.Min.X, b.Min.X), Y: min(a.Min.Y, b.Min.Y)}
+			a.Max = meaning.Point{X: max(a.Max.X, b.Max.X), Y: max(a.Max.Y, b.Max.Y)}
+			now[j.Into] = a
+			into, gone := j.Into.String(), j.Gone.String()
+			if err := moveInside(tx, moveInsideParams{IntoID: &into, OwnerID: own, GoneID: &gone}); err != nil {
+				return none, fmt.Errorf("move the regions inside one: %w", err)
+			}
+			if err := movePoints(tx, movePointsParams{IntoID: &into, OwnerID: own, GoneID: &gone}); err != nil {
+				return none, fmt.Errorf("move a region's points: %w", err)
+			}
+			if err := dropRegion(tx, dropRegionParams{RegionID: gone}); err != nil {
+				return none, fmt.Errorf("drop region: %w", err)
+			}
+		}
+		for _, l := range n.Left {
+			a := now[l.ID]
+			if l.Size != a.Size {
+				a.Centroid, a.Size, a.Parent = l.Centroid, l.Size, l.Parent
+				if err := saveArea(tx, own, a); err != nil {
+					return none, err
+				}
+			}
+			if l.Title == a.Title {
 				continue
 			}
 			changed = 1
 			if err := nameRegion(tx, nameRegionParams{
-				OwnerID: int64(user), RegionID: r.RegionID, NameKind: string(t.Kind), NameKey: t.Key, NameSecond: t.Second,
+				OwnerID: own, RegionID: a.ID.String(), NameKind: string(l.Title.Kind), NameKey: l.Title.Key, NameSecond: l.Title.Second,
 			}); err != nil {
 				return none, fmt.Errorf("name region: %w", err)
 			}
 		}
-		if err := namedMap(tx, namedMapParams{OwnerID: int64(user), NamedWith: &with, Revision: changed}); err != nil {
+		if err := saveNamedWith(tx, saveNamedWithParams{OwnerID: own, NamedWith: &n.With, Revision: changed}); err != nil {
 			return none, fmt.Errorf("save what the map was named with: %w", err)
 		}
 		return none, nil

@@ -229,18 +229,30 @@ func area(r ownerRegionsRow) (meaning.Area, error) {
 	return a, nil
 }
 
-// Regions reads the regions of the owner's map, parents first.
+// Regions reads the regions of the owner's map, parents first. A region named by
+// a word the owner does not use any more has no name.
 func (Maps) Regions(user owner.UserID) db.Read[[]meaning.Area] {
 	return func(q db.Query) ([]meaning.Area, error) {
 		rows, err := ownerRegions(q, ownerRegionsParams{OwnerID: int64(user)})
 		if err != nil {
 			return nil, fmt.Errorf("read the map's regions: %w", err)
 		}
+		lapsed, err := lapsedNames(q, lapsedNamesParams{OwnerID: int64(user)})
+		if err != nil {
+			return nil, fmt.Errorf("read names that lapsed: %w", err)
+		}
+		gone := make(map[string]bool, len(lapsed))
+		for _, r := range lapsed {
+			gone[r.RegionID] = true
+		}
 		out := make([]meaning.Area, 0, len(rows))
 		for _, r := range rows {
 			a, err := area(r)
 			if err != nil {
 				return nil, err
+			}
+			if gone[r.RegionID] {
+				a.Title = meaning.Title{}
 			}
 			out = append(out, a)
 		}
@@ -298,6 +310,18 @@ type Computed struct {
 	Before []meaning.Area
 }
 
+func saveArea(tx db.Tx, own int64, a meaning.Area) error {
+	if err := saveRegion(tx, saveRegionParams{
+		RegionID: a.ID.String(), OwnerID: own, ParentID: reference(a.Parent), Level: int64(a.Level),
+		X: meaning.Units(a.Centre.X), Y: meaning.Units(a.Centre.Y),
+		MinX: meaning.Units(a.Min.X), MinY: meaning.Units(a.Min.Y), MaxX: meaning.Units(a.Max.X), MaxY: meaning.Units(a.Max.Y),
+		Centroid: a.Centroid, Size: int64(a.Size),
+	}); err != nil {
+		return fmt.Errorf("save region: %w", err)
+	}
+	return nil
+}
+
 // Publish replaces the owner's map: its next revision. A region corrected since
 // the computation read it is ErrStale, and nothing is written: the computation
 // did not know to follow that region.
@@ -323,13 +347,8 @@ func (Maps) Publish(user owner.UserID, c Computed) db.Write[struct{}] {
 		kept := make(map[string]bool, len(c.Areas))
 		for _, a := range c.Areas {
 			kept[a.ID.String()] = true
-			if err := saveRegion(tx, saveRegionParams{
-				RegionID: a.ID.String(), OwnerID: int64(user), ParentID: reference(a.Parent), Level: int64(a.Level),
-				X: meaning.Units(a.Centre.X), Y: meaning.Units(a.Centre.Y),
-				MinX: meaning.Units(a.Min.X), MinY: meaning.Units(a.Min.Y), MaxX: meaning.Units(a.Max.X), MaxY: meaning.Units(a.Max.Y),
-				Centroid: a.Centroid, Size: int64(a.Size),
-			}); err != nil {
-				return none, fmt.Errorf("save region: %w", err)
+			if err := saveArea(tx, int64(user), a); err != nil {
+				return none, err
 			}
 		}
 		if err := clearPoints(tx, clearPointsParams{OwnerID: int64(user)}); err != nil {

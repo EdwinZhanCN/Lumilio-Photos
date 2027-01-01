@@ -160,7 +160,7 @@ func TestTitle(t *testing.T) {
 		en, zh string
 	}{
 		{meaning.Title{}, "", ""},
-		{meaning.Title{Kind: meaning.KindOwn, Key: "Our summer"}, "Our summer", "Our summer"},
+		{meaning.Title{Kind: meaning.KindAlbum, Key: "Our summer"}, "Our summer", "Our summer"},
 		{meaning.Title{Kind: meaning.KindConcept, Key: "beaches"}, "Beaches", "沙滩"},
 		{meaning.Title{Kind: meaning.KindConcept, Key: "beaches", Second: "sunsets"}, "Beaches · Sunsets", "沙滩 · 日落"},
 		{meaning.Title{Kind: meaning.KindConcept, Key: "no longer there"}, "", ""},

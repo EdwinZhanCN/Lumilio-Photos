@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	stdmaps "maps"
 	"slices"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"lumilio.dev/server/internal/lumen"
 	lumenops "lumilio.dev/server/internal/lumen/ops"
 	"lumilio.dev/server/internal/meaning"
+	"lumilio.dev/server/internal/meaning/store"
 	"lumilio.dev/server/internal/meaning/words"
 	"lumilio.dev/server/internal/search"
 )
@@ -173,7 +175,7 @@ func TestNamesWithoutANode(t *testing.T) {
 		w.look()
 		w.pass(Interval)
 	}
-	if got := w.top()[0]; got != (meaning.Title{Kind: meaning.KindOwn, Key: "Our summer"}) {
+	if got := w.top()[0]; got != (meaning.Title{Kind: meaning.KindTag, Key: "Our summer"}) {
 		t.Errorf("named %+v", got)
 	}
 	// An hour: at 0, 5, 15, 35, 75, 155 and 315 seconds, then every five minutes.
@@ -196,6 +198,110 @@ func TestNamesOfAnotherModel(t *testing.T) {
 	}
 }
 
+// A vocabulary that is not whole, as after a change of its prompts, leaves the
+// names it gave.
+func TestNamesOutliveAVocabularyChange(t *testing.T) {
+	w, n := named(t)
+	w.learn()
+	before := w.top()
+	w.exec(`UPDATE meaning_words SET digest = 'old' WHERE slug = 'snow'`)
+	n.away = true
+	w.svc = New(Config{Catalog: w.kit, Clock: w.clk, IDs: w.svc.cfg.IDs, Lumen: n})
+	for range 3 {
+		w.look()
+		w.pass(refresh)
+	}
+	if after := w.top(); after[0].Key != "seaside" || !stdmaps.Equal(after, before) {
+		t.Errorf("names %+v, were %+v", after, before)
+	}
+}
+
+// A person who is hidden is off the map at once, and the region gets its next
+// name when it is named again.
+func TestNameOfAHiddenPerson(t *testing.T) {
+	w, _ := named(t)
+	w.exec(`INSERT INTO face_clusters (cluster_id, owner_id, cluster_name, created_at, updated_at) VALUES (1, ` + fmt.Sprint(int64(w.alice)) + `, 'Mia', 1, 1)`)
+	for i, a := range w.shownIDs(t, 0) {
+		w.exec(`INSERT INTO face_results (asset_id, model_id, created_at, updated_at) VALUES (?1, 'f', 1, 1)`, a)
+		w.exec(`INSERT INTO face_items (id, asset_id, bounding_box, confidence, created_at) VALUES (?1, ?2, '[]', 1, 1)`, i+1, a)
+		w.exec(`INSERT INTO face_cluster_members (cluster_id, face_id, similarity_score, confidence, created_at) VALUES (1, ?1, 1, 1, 1)`, i+1)
+	}
+	w.learn()
+	if got := w.top()[0]; got != (meaning.Title{Kind: meaning.KindPerson, Key: "Mia"}) {
+		t.Fatalf("named %+v", got)
+	}
+	w.exec(`UPDATE face_clusters SET is_hidden = 1`)
+	if got := w.top()[0]; got != (meaning.Title{}) {
+		t.Errorf("a hidden person's region is %+v", got)
+	}
+	w.pass(refresh)
+	w.look()
+	if got := w.top()[0]; got.Key != "seaside" {
+		t.Errorf("named again %+v", got)
+	}
+}
+
+// Regions that are one thing become one, with their pictures, unless the person
+// corrected one, also while the names are being written.
+func TestTwinsBecomeOne(t *testing.T) {
+	w, _ := named(t)
+	w.look()
+	dl := wait.WriteBackground.Start(w.clk)
+	m := w.shown(w.alice)
+	var top []meaning.Area
+	for _, a := range m.Areas {
+		if a.Level == 0 {
+			top = append(top, a)
+		}
+	}
+	into, gone := top[0], top[1]
+	naming := func() store.Naming {
+		s, err := w.Subjects(dl, w.alice)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := store.Naming{Revision: s.Revision, Before: s.Areas, With: "test", Joined: []meaning.Joined{{Gone: gone.ID, Into: into.ID}}}
+		for _, a := range s.Areas {
+			if a.ID == gone.ID {
+				continue
+			}
+			if a.ID == into.ID {
+				a.Size += gone.Size
+				a.Title = meaning.Title{Kind: meaning.KindConcept, Key: "seaside"}
+			}
+			n.Left = append(n.Left, a)
+		}
+		return n
+	}
+	name, late := "Honeymoon", naming()
+	if _, err := w.svc.Correct(dl, w.alice, gone.ID, store.Correction{Name: &name}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.SaveNames(dl, w.alice, late); !errors.Is(err, store.ErrStale) {
+		t.Errorf("joined a region that was just corrected: %v", err)
+	}
+	if err := w.SaveNames(dl, w.alice, naming()); err != nil {
+		t.Fatal(err)
+	}
+	after := w.shown(w.alice)
+	if after.Head.Revision != m.Head.Revision+1 || len(after.Areas) != len(m.Areas)-1 || len(after.Points) != len(m.Points) {
+		t.Fatalf("head %+v, %d areas of %d, %d points", after.Head, len(after.Areas), len(m.Areas), len(after.Points))
+	}
+	for _, p := range after.Points {
+		if p.Region.IsZero() || p.Region == gone.ID {
+			t.Fatalf("%v is in %v", p.Asset, p.Region)
+		}
+	}
+	for _, a := range after.Areas {
+		if a.Parent == gone.ID {
+			t.Errorf("%v is still inside the one that is gone", a.ID)
+		}
+		if a.ID == into.ID && (a.Size != into.Size+gone.Size || a.Min.X != min(into.Min.X, gone.Min.X) || a.Max.Y != max(into.Max.Y, gone.Max.Y) || a.Title.Key != "seaside") {
+			t.Errorf("the joined region is %+v", a)
+		}
+	}
+}
+
 func TestTermsOfEveryKind(t *testing.T) {
 	w, _ := named(t)
 	a := w.shownIDs(t, 0)[0]
@@ -214,16 +320,18 @@ func TestTermsOfEveryKind(t *testing.T) {
 	} {
 		w.exec(fmt.Sprintf(statement+" -- %[1]s %[2]d %[3]d", a, w.alice, w.bob))
 	}
-	s, err := w.Subjects(wait.ReadSnapshot.Start(w.clk), w.alice)
-	if err != nil {
-		t.Fatal(err)
-	}
 	got := map[meaning.Term]int{}
-	for _, c := range s.Counted {
-		got[c.Term] += c.Assets
+	for _, kind := range store.Kinds {
+		counted, err := w.Counted(wait.ReadSnapshot.Start(w.clk), w.alice, kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range counted {
+			got[c.Term] += c.Assets
+		}
 	}
 	want := []meaning.Term{
-		{Kind: meaning.KindOwn, Text: "Trip"}, {Kind: meaning.KindOwn, Text: "Mia"}, {Kind: meaning.KindOwn, Text: "Japan"},
+		{Kind: meaning.KindAlbum, Text: "Trip"}, {Kind: meaning.KindPerson, Text: "Mia"}, {Kind: meaning.KindPlace, Text: "Japan"},
 		{Kind: meaning.KindSpecies, Text: "Eurasian magpie"},
 	}
 	for _, term := range want {

@@ -38,6 +38,17 @@ FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
 LEFT JOIN search_embeddings e ON e.asset_id = p.asset_id AND e.space_id = ?2
 WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active';
 
+-- name: LapsedNames :many
+-- The names of regions that are words the owner does not use any more: a tag, an
+-- album or a person that is renamed, gone or hidden (Regions).
+SELECT r.region_id FROM meaning_regions r
+WHERE r.owner_id = ?1 AND CASE r.name_kind
+    WHEN 'tag' THEN NOT EXISTS (SELECT 1 FROM tags t WHERE t.tag_name = r.name_key)
+    WHEN 'album' THEN NOT EXISTS (SELECT 1 FROM albums b WHERE b.user_id = r.owner_id AND b.album_name = r.name_key)
+    WHEN 'person' THEN NOT EXISTS (SELECT 1 FROM face_clusters c
+        WHERE c.owner_id = r.owner_id AND c.cluster_name = r.name_key AND c.is_hidden = 0)
+    ELSE 0 END;
+
 -- name: OwnerRegions :many
 -- The regions of an owner's map, parents first (Regions).
 SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, size, name_kind, name_key, name_second, custom_name, hidden
@@ -128,10 +139,10 @@ ORDER BY COALESCE(area_pixels, 0) DESC, id LIMIT 12;
 -- The species recognized in an Asset, the surest first (Found).
 SELECT label FROM species_predictions WHERE asset_id = ?1 AND score >= 0.5 ORDER BY score DESC, label LIMIT 3;
 
--- name: UnnamedMaps :many
--- The maps of a space whose regions are not named with the vocabulary (Unnamed).
+-- name: DividedMaps :many
+-- The maps of a space that have regions to name (Divided).
 SELECT m.owner_id, m.named_with FROM meaning_maps m
-WHERE m.space_id = ?1 AND (m.named_with IS NULL OR m.named_with <> ?2)
+WHERE m.space_id = ?1
     AND EXISTS (SELECT 1 FROM meaning_regions r WHERE r.owner_id = m.owner_id)
 ORDER BY m.owner_id;
 
@@ -196,11 +207,19 @@ WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'
     AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
 GROUP BY p.region_id, s.label;
 
+-- name: MoveInside :exec
+-- The regions inside one that became part of another (SaveNames).
+UPDATE meaning_regions SET parent_id = sqlc.arg(into_id) WHERE owner_id = sqlc.arg(owner_id) AND parent_id = sqlc.arg(gone_id);
+
+-- name: MovePoints :exec
+-- The points of a region that became part of another (SaveNames).
+UPDATE meaning_points SET region_id = sqlc.arg(into_id) WHERE owner_id = sqlc.arg(owner_id) AND region_id = sqlc.arg(gone_id);
+
 -- name: NameRegion :exec
 -- The name the Server gives a region (SaveNames).
 UPDATE meaning_regions SET name_kind = ?3, name_key = ?4, name_second = ?5 WHERE owner_id = ?1 AND region_id = ?2;
 
--- name: NamedMap :exec
+-- name: SaveNamedWith :exec
 -- What a map was named with; new names are a new revision (SaveNames).
 UPDATE meaning_maps SET named_with = ?2, revision = revision + ?3 WHERE owner_id = ?1;
 

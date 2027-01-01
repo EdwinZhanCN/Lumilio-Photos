@@ -186,6 +186,43 @@ func rereadPoints(q db.Query, p rereadPointsParams) (rereadPointsRow, error) {
 	return r, err
 }
 
+const lapsedNamesSQL = `SELECT r.region_id FROM meaning_regions r
+WHERE r.owner_id = ?1 AND CASE r.name_kind
+    WHEN 'tag' THEN NOT EXISTS (SELECT 1 FROM tags t WHERE t.tag_name = r.name_key)
+    WHEN 'album' THEN NOT EXISTS (SELECT 1 FROM albums b WHERE b.user_id = r.owner_id AND b.album_name = r.name_key)
+    WHEN 'person' THEN NOT EXISTS (SELECT 1 FROM face_clusters c
+        WHERE c.owner_id = r.owner_id AND c.cluster_name = r.name_key AND c.is_hidden = 0)
+    ELSE 0 END`
+
+type lapsedNamesParams struct {
+	OwnerID int64
+}
+
+type lapsedNamesRow struct {
+	RegionID string
+}
+
+// lapsedNames runs LapsedNames of queries.sql.
+//
+// The names of regions that are words the owner does not use any more: a tag, an
+// album or a person that is renamed, gone or hidden (Regions).
+func lapsedNames(q db.Query, p lapsedNamesParams) ([]lapsedNamesRow, error) {
+	rows := q.Rows(lapsedNamesSQL, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []lapsedNamesRow
+	for rows.Next() {
+		var r lapsedNamesRow
+		if err := rows.Scan(&r.RegionID); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 const ownerRegionsSQL = `SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, size, name_kind, name_key, name_second, custom_name, hidden
 FROM meaning_regions WHERE owner_id = ?1 ORDER BY level, region_id`
 
@@ -580,30 +617,29 @@ func speciesIn(q db.Query, p speciesInParams) ([]speciesInRow, error) {
 	return out, nil
 }
 
-const unnamedMapsSQL = `SELECT m.owner_id, m.named_with FROM meaning_maps m
-WHERE m.space_id = ?1 AND (m.named_with IS NULL OR m.named_with <> ?2)
+const dividedMapsSQL = `SELECT m.owner_id, m.named_with FROM meaning_maps m
+WHERE m.space_id = ?1
     AND EXISTS (SELECT 1 FROM meaning_regions r WHERE r.owner_id = m.owner_id)
 ORDER BY m.owner_id`
 
-type unnamedMapsParams struct {
-	SpaceID   int64
-	NamedWith *string
+type dividedMapsParams struct {
+	SpaceID int64
 }
 
-type unnamedMapsRow struct {
+type dividedMapsRow struct {
 	OwnerID   int64
 	NamedWith *string
 }
 
-// unnamedMaps runs UnnamedMaps of queries.sql.
+// dividedMaps runs DividedMaps of queries.sql.
 //
-// The maps of a space whose regions are not named with the vocabulary (Unnamed).
-func unnamedMaps(q db.Query, p unnamedMapsParams) ([]unnamedMapsRow, error) {
-	rows := q.Rows(unnamedMapsSQL, p.SpaceID, p.NamedWith)
+// The maps of a space that have regions to name (Divided).
+func dividedMaps(q db.Query, p dividedMapsParams) ([]dividedMapsRow, error) {
+	rows := q.Rows(dividedMapsSQL, p.SpaceID)
 	defer func() { _ = rows.Close() }()
-	var out []unnamedMapsRow
+	var out []dividedMapsRow
 	for rows.Next() {
-		var r unnamedMapsRow
+		var r dividedMapsRow
 		if err := rows.Scan(&r.OwnerID, &r.NamedWith); err != nil {
 			return nil, err
 		}
@@ -869,6 +905,38 @@ func speciesByRegion(q db.Query, p speciesByRegionParams) ([]speciesByRegionRow,
 	return out, nil
 }
 
+const moveInsideSQL = `UPDATE meaning_regions SET parent_id = ?1 WHERE owner_id = ?2 AND parent_id = ?3`
+
+type moveInsideParams struct {
+	IntoID  *string
+	OwnerID int64
+	GoneID  *string
+}
+
+// moveInside runs MoveInside of queries.sql.
+//
+// The regions inside one that became part of another (SaveNames).
+func moveInside(tx db.Tx, p moveInsideParams) error {
+	_, err := tx.Exec(moveInsideSQL, p.IntoID, p.OwnerID, p.GoneID)
+	return err
+}
+
+const movePointsSQL = `UPDATE meaning_points SET region_id = ?1 WHERE owner_id = ?2 AND region_id = ?3`
+
+type movePointsParams struct {
+	IntoID  *string
+	OwnerID int64
+	GoneID  *string
+}
+
+// movePoints runs MovePoints of queries.sql.
+//
+// The points of a region that became part of another (SaveNames).
+func movePoints(tx db.Tx, p movePointsParams) error {
+	_, err := tx.Exec(movePointsSQL, p.IntoID, p.OwnerID, p.GoneID)
+	return err
+}
+
 const nameRegionSQL = `UPDATE meaning_regions SET name_kind = ?3, name_key = ?4, name_second = ?5 WHERE owner_id = ?1 AND region_id = ?2`
 
 type nameRegionParams struct {
@@ -887,19 +955,19 @@ func nameRegion(tx db.Tx, p nameRegionParams) error {
 	return err
 }
 
-const namedMapSQL = `UPDATE meaning_maps SET named_with = ?2, revision = revision + ?3 WHERE owner_id = ?1`
+const saveNamedWithSQL = `UPDATE meaning_maps SET named_with = ?2, revision = revision + ?3 WHERE owner_id = ?1`
 
-type namedMapParams struct {
+type saveNamedWithParams struct {
 	OwnerID   int64
 	NamedWith *string
 	Revision  int64
 }
 
-// namedMap runs NamedMap of queries.sql.
+// saveNamedWith runs SaveNamedWith of queries.sql.
 //
 // What a map was named with; new names are a new revision (SaveNames).
-func namedMap(tx db.Tx, p namedMapParams) error {
-	_, err := tx.Exec(namedMapSQL, p.OwnerID, p.NamedWith, p.Revision)
+func saveNamedWith(tx db.Tx, p saveNamedWithParams) error {
+	_, err := tx.Exec(saveNamedWithSQL, p.OwnerID, p.NamedWith, p.Revision)
 	return err
 }
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/meaning"
@@ -20,6 +19,9 @@ const (
 	learnBatch = 32
 	// maxLearnRetry is the longest a node that did not answer is left alone.
 	maxLearnRetry = 5 * time.Minute
+	// refresh is how often a map is named again with nothing new to name it with:
+	// the person may have made an album or named someone since.
+	refresh = 6 * time.Hour
 	// withTerms is what a map is named with while the vocabulary is not learned:
 	// the person's own words and the species.
 	withTerms = "terms"
@@ -56,6 +58,8 @@ func (s *Service) learn(dl wait.Deadline, space search.Space) error {
 	}
 	var fresh []store.Word
 	var failed error
+	// A node that does not answer holds the loop up no longer than one search.
+	batch := dl.Within(wait.SearchRequest)
 	for _, c := range words.All() {
 		if l.of[c.Slug] != nil {
 			continue
@@ -63,7 +67,7 @@ func (s *Service) learn(dl wait.Deadline, space search.Space) error {
 		if len(fresh) == learnBatch {
 			break
 		}
-		v, err := s.embed(dl.Within(wait.ClassifierPrototypes), space.Model, c)
+		v, err := s.embed(batch, space.Model, c)
 		if err != nil {
 			failed = err
 			break
@@ -72,8 +76,10 @@ func (s *Service) learn(dl wait.Deadline, space search.Space) error {
 	}
 	if len(fresh) > 0 {
 		if err := s.cfg.Catalog.SaveWords(dl, space.ID, fresh); err != nil {
+			l.done(err, s.cfg.Clock.Now(), maxLearnRetry)
 			return err
 		}
+		l.retry = retry{}
 		for _, w := range fresh {
 			l.of[w.Slug] = w.Vector
 		}
@@ -112,9 +118,10 @@ func (s *Service) embed(dl wait.Deadline, model string, c words.Concept) ([]floa
 	return v, err
 }
 
-// name names the maps that are not named with all that is known.
+// name names the maps that are not named with all that is known, and now and then
+// every map again.
 func (s *Service) name(dl wait.Deadline, space search.Space) error {
-	maps, err := s.cfg.Catalog.Unnamed(dl, space.ID, words.Digest())
+	maps, err := s.cfg.Catalog.Divided(dl, space.ID)
 	if err != nil {
 		return err
 	}
@@ -124,12 +131,17 @@ func (s *Service) name(dl wait.Deadline, space search.Space) error {
 	}
 	var failed error
 	for _, m := range maps {
-		w := s.watch(m.Owner)
-		if m.With == with || !w.naming.ready(s.cfg.Clock.Now()) {
+		w, now := s.watch(m.Owner), s.cfg.Clock.Now()
+		if w.named.IsZero() {
+			w.named = now
+		}
+		if (m.With == with && now.Sub(w.named) < refresh) || !w.naming.ready(now) {
 			continue
 		}
 		err := s.nameMap(dl, m.Owner, with)
-		if errors.Is(err, store.ErrStale) {
+		if err == nil {
+			w.named = now
+		} else if errors.Is(err, store.ErrStale) {
 			err = nil
 		}
 		failed = errors.Join(failed, err)
@@ -143,20 +155,29 @@ func (s *Service) nameMap(dl wait.Deadline, user owner.UserID, with string) erro
 	if err != nil {
 		return err
 	}
-	subjects, all := meaning.SubjectsOf(m.Areas, m.Shown, m.Counted)
+	var counted []meaning.Counted
+	for _, kind := range store.Kinds {
+		c, err := s.cfg.Catalog.Counted(dl, user, kind)
+		if err != nil {
+			return err
+		}
+		counted = append(counted, c...)
+	}
+	subjects, all := meaning.SubjectsOf(m.Areas, m.Shown, counted)
 	var vocabulary []meaning.Learned
 	if with != withTerms {
 		vocabulary = s.words.all
 	}
-	titles := make(map[id.ID]meaning.Title, len(subjects))
-	for i, v := range meaning.Name(subjects, all, vocabulary) {
-		titles[subjects[i].ID] = v.Title
+	left, verdicts, joined := meaning.Name(subjects, all, vocabulary)
+	n := store.Naming{Revision: m.Revision, Before: m.Areas, With: with, Joined: joined, Left: make([]meaning.Area, len(left))}
+	for i, v := range verdicts {
+		n.Left[i] = meaning.Area{ID: left[i].ID, Parent: left[i].Parent, Centroid: left[i].Centre, Size: left[i].Size, Title: v.Title}
 		if v.Best != "" {
 			// What the vocabulary is tuned by. The person's own words are theirs:
 			// that they won is told, not what they are.
-			s.log.Debug("region of the map of meaning", "owner", int64(user), "level", subjects[i].Level, "size", subjects[i].Size,
+			s.log.Debug("region of the map of meaning", "owner", int64(user), "level", left[i].Level, "size", left[i].Size,
 				"named", string(v.Title.Kind), "best", v.Best, "score", v.Score, "margin", v.Margin, "rival", v.Rival, "z", v.Z)
 		}
 	}
-	return s.cfg.Catalog.SaveNames(dl, user, m.Revision, with, titles)
+	return s.cfg.Catalog.SaveNames(dl, user, n)
 }

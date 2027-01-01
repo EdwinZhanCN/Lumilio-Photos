@@ -3,6 +3,7 @@ package meaning
 import (
 	"math"
 	"sort"
+	"strings"
 
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/meaning/words"
@@ -31,13 +32,22 @@ const (
 // Kind is where a name comes from, in the order they are tried.
 type Kind string
 
-// The kinds: the person's own words, a recognized species, the vocabulary.
+// The kinds: the person's own words (a tag, an album, a person they named, a
+// place), a recognized species, the vocabulary.
 const (
 	KindNone    Kind = ""
-	KindOwn     Kind = "own"
+	KindTag     Kind = "tag"
+	KindAlbum   Kind = "album"
+	KindPerson  Kind = "person"
+	KindPlace   Kind = "place"
 	KindSpecies Kind = "species"
 	KindConcept Kind = "concept"
 )
+
+// own reports one of the person's own words.
+func (k Kind) own() bool {
+	return k == KindTag || k == KindAlbum || k == KindPerson || k == KindPlace
+}
 
 // Title is the name the Server gives a region: the text of a term, or the slug of
 // a concept. Second is the concept that tells it from another region of the same
@@ -66,14 +76,27 @@ type Subject struct {
 	// them each term is, those of its children included.
 	Shown int
 	Terms map[Term]int
-	// Old is the name it has.
-	Old Title
+	// Old is the name it has, and Corrected whether the person gave it one or
+	// hid it, so that this one is not read.
+	Old       Title
+	Corrected bool
 }
 
 // Learned is a concept with its vector.
 type Learned struct {
 	words.Concept
 	Vector []float32
+}
+
+// reading is how a name reads, for comparing names: an album "Food" and the
+// concept of food are the same to the person.
+func (t Title) reading(vocabulary []Learned) string {
+	if t.Kind == KindConcept {
+		if i := indexOf(vocabulary, t.Key); i >= 0 {
+			return strings.ToLower(vocabulary[i].En)
+		}
+	}
+	return strings.ToLower(t.Key)
 }
 
 // Verdict is why a region has its name, for the log the vocabulary is tuned by.
@@ -88,28 +111,56 @@ type Verdict struct {
 	Rival         string
 }
 
+// Joined is a region that became part of another.
+type Joined struct{ Gone, Into id.ID }
+
 // Name names regions, parents before their children, as they are compared: a
 // top-level region with the rest of the collection (all is its terms), a child
 // with its siblings. No name is better than a wrong one: a region that nothing
-// tells apart has none.
-func Name(subjects []Subject, all Subject, vocabulary []Learned) []Verdict {
+// tells apart has none. Siblings of one name that lie next to each other in
+// meaning are one thing to the person and become one region: it returns the
+// regions that are left, a verdict for each, and what was joined, in order. A
+// region the person corrected is theirs and joins nothing, and the top level
+// keeps its fewest.
+//
+// Without a vocabulary only the terms are looked at, and a concept's name that is
+// there stays.
+func Name(subjects []Subject, all Subject, vocabulary []Learned) ([]Subject, []Verdict, []Joined) {
+	var joined []Joined
+	for {
+		verdicts, siblings := name(subjects, all, vocabulary)
+		into, gone := twins(subjects, verdicts, siblings, vocabulary)
+		if into < 0 {
+			tellApart(subjects, verdicts, vocabulary)
+			return subjects, verdicts, joined
+		}
+		joined = append(joined, Joined{Gone: subjects[gone].ID, Into: subjects[into].ID})
+		subjects = join(subjects, into, gone)
+	}
+}
+
+// name judges each region by itself, and returns the siblings together.
+func name(subjects []Subject, all Subject, vocabulary []Learned) ([]Verdict, [][]int) {
 	out := make([]Verdict, len(subjects))
 	at := make(map[id.ID]int, len(subjects))
-	groups := make(map[id.ID][]int)
-	var parents []id.ID
+	group := make(map[id.ID]int)
+	var groups [][]int
 	for i, s := range subjects {
 		at[s.ID] = i
-		if _, ok := groups[s.Parent]; !ok {
-			parents = append(parents, s.Parent)
+		g, ok := group[s.Parent]
+		if !ok {
+			g = len(groups)
+			group[s.Parent], groups = g, append(groups, nil)
 		}
-		groups[s.Parent] = append(groups[s.Parent], i)
+		groups[g] = append(groups[g], i)
 	}
-	for _, parent := range parents {
-		siblings := groups[parent]
-		whole := all
+	for _, siblings := range groups {
+		parent, whole := subjects[siblings[0]].Parent, all
 		above := map[string]bool{}
 		for p := parent; !p.IsZero(); p = subjects[at[p]].Parent {
-			above[out[at[p]].Title.Key] = true
+			if t := out[at[p]].Title; t.Kind != KindNone {
+				above[t.reading(vocabulary)] = true
+			}
 			if p == parent {
 				whole = subjects[at[p]]
 			}
@@ -122,7 +173,67 @@ func Name(subjects []Subject, all Subject, vocabulary []Learned) []Verdict {
 			out[s] = judge(subjects[s], whole, scores, i, vocabulary, above)
 		}
 	}
-	tellApart(subjects, out, vocabulary)
+	return out, groups
+}
+
+// twins finds two siblings that are to be one region, the larger first, -1 for
+// none.
+func twins(subjects []Subject, verdicts []Verdict, groups [][]int, vocabulary []Learned) (into, gone int) {
+	for _, group := range groups {
+		if len(group) < 3 || (subjects[group[0]].Level == 0 && len(group) <= minTop) {
+			// Of two siblings what one is the other is not.
+			continue
+		}
+		for _, i := range group {
+			closest, best := float32(math.Inf(1)), -1
+			for _, j := range group {
+				if j == i || len(subjects[i].Centre) != len(subjects[j].Centre) {
+					continue
+				}
+				if d := distance2(subjects[i].Centre, subjects[j].Centre); d < closest {
+					closest, best = d, j
+				}
+			}
+			if best < 0 || subjects[i].Corrected || subjects[best].Corrected || verdicts[i].Title.Kind == KindNone ||
+				verdicts[i].Title.reading(vocabulary) != verdicts[best].Title.reading(vocabulary) {
+				continue
+			}
+			if subjects[best].Size > subjects[i].Size {
+				return best, i
+			}
+			return i, best
+		}
+	}
+	return -1, -1
+}
+
+// join makes a region part of another, with what is inside it.
+func join(subjects []Subject, into, gone int) []Subject {
+	a, b := subjects[into], subjects[gone]
+	terms := make(map[Term]int, len(a.Terms)+len(b.Terms))
+	for _, from := range []map[Term]int{a.Terms, b.Terms} {
+		for t, n := range from {
+			terms[t] += n
+		}
+	}
+	centre := make([]float32, len(a.Centre))
+	share := float32(a.Size) / float32(a.Size+b.Size)
+	for i := range centre {
+		centre[i] = a.Centre[i]*share + b.Centre[i]*(1-share)
+	}
+	a.Terms, a.Centre, a.Size, a.Shown = terms, centre, a.Size+b.Size, a.Shown+b.Shown
+	out := make([]Subject, 0, len(subjects)-1)
+	for i, s := range subjects {
+		switch {
+		case i == gone:
+			continue
+		case i == into:
+			s = a
+		case s.Parent == b.ID:
+			s.Parent = a.ID
+		}
+		out = append(out, s)
+	}
 	return out
 }
 
@@ -167,15 +278,18 @@ func along(direction []float64, vocabulary []Learned) []float64 {
 
 func judge(s, whole Subject, scores [][]float64, self int, vocabulary []Learned, above map[string]bool) Verdict {
 	v := concept(s.Level, scores[self], vocabulary, above)
+	if vocabulary == nil && s.Old.Kind == KindConcept {
+		v.Title = s.Old
+	}
 	if v.Best != "" {
 		v.Z = deviations(scores, self, indexOf(vocabulary, v.Best))
 	}
-	if s.Old.Kind == KindConcept && !above[s.Old.Key] && stays(s.Old.Key, v, s.Level, scores[self], vocabulary) {
+	if s.Old.Kind == KindConcept && !above[s.Old.reading(vocabulary)] && stays(s.Old.Key, v, s.Level, scores[self], vocabulary) {
 		v.Title = Title{Kind: KindConcept, Key: s.Old.Key}
 	}
-	for _, kind := range []Kind{KindSpecies, KindOwn} {
-		if t := term(s, whole, kind, above); t != "" {
-			v.Title = Title{Kind: kind, Key: t}
+	for _, kinds := range []func(Kind) bool{func(k Kind) bool { return k == KindSpecies }, Kind.own} {
+		if t := term(s, whole, kinds, above); t.Kind != KindNone {
+			v.Title = Title{Kind: t.Kind, Key: t.Text}
 		}
 	}
 	return v
@@ -188,35 +302,35 @@ func stays(old string, v Verdict, level int, scores []float64, vocabulary []Lear
 	if i < 0 || scores == nil || !allowed(level, vocabulary[i]) {
 		return false
 	}
-	return scores[i] >= keep*minScore && (v.Title.Kind == KindNone || v.Score-scores[i] < changeScore)
+	return scores[i] >= keep*minScore && v.Score-scores[i] < changeScore
 }
 
-// term is the term of a kind that is on most of the region's pictures and rare
-// outside it, the one that tells the most.
-func term(s, whole Subject, kind Kind, above map[string]bool) string {
+// term is the term of some kinds that is on most of the region's pictures and
+// rare outside it, the one that tells the most; the zero Term for none.
+func term(s, whole Subject, kinds func(Kind) bool, above map[string]bool) Term {
 	outside := whole.Shown - s.Shown
 	if s.Shown == 0 || outside <= 0 {
-		return ""
+		return Term{}
 	}
-	best, lead := "", 0.0
-	had := 0.0
+	var best, old Term
+	var lead, had float64
 	for t, n := range s.Terms {
-		if t.Kind != kind || above[t.Text] {
+		if !kinds(t.Kind) || above[strings.ToLower(t.Text)] {
 			continue
 		}
 		in, out := float64(n)/float64(s.Shown), float64(whole.Terms[t]-n)/float64(outside)
-		old := s.Old.Kind == kind && s.Old.Key == t.Text
-		if old && in >= keep*mostInside && out <= rareOutside/keep {
-			had = in - out
+		if s.Old.Kind == t.Kind && s.Old.Key == t.Text && in >= keep*mostInside && out <= rareOutside/keep {
+			old, had = t, in-out
 		} else if in < mostInside || out > rareOutside {
 			continue
 		}
-		if d := in - out; d > lead || (d == lead && (best == "" || t.Text < best)) {
-			best, lead = t.Text, d
+		d := in - out
+		if d > lead || (d == lead && (t.Text < best.Text || (t.Text == best.Text && t.Kind < best.Kind))) {
+			best, lead = t, d
 		}
 	}
 	if had > 0 && lead-had < changeShare {
-		return s.Old.Key
+		return old
 	}
 	return best
 }
@@ -238,7 +352,7 @@ func indexOf(vocabulary []Learned, slug string) int {
 func concept(level int, scores []float64, vocabulary []Learned, above map[string]bool) Verdict {
 	best, rival, second := -1, -1, -1
 	for i := range scores {
-		if allowed(level, vocabulary[i]) && !above[vocabulary[i].Slug] && (best < 0 || scores[i] > scores[best]) {
+		if allowed(level, vocabulary[i]) && !above[strings.ToLower(vocabulary[i].En)] && (best < 0 || scores[i] > scores[best]) {
 			best = i
 		}
 	}
@@ -247,7 +361,7 @@ func concept(level int, scores []float64, vocabulary []Learned, above map[string
 	}
 	family := vocabulary[best].Family
 	for i := range scores {
-		if i == best || !allowed(level, vocabulary[i]) || above[vocabulary[i].Slug] {
+		if i == best || !allowed(level, vocabulary[i]) || above[strings.ToLower(vocabulary[i].En)] {
 			continue
 		}
 		if vocabulary[i].Family != family {
@@ -258,7 +372,7 @@ func concept(level int, scores []float64, vocabulary []Learned, above map[string
 			second = i
 		}
 	}
-	v := Verdict{Best: vocabulary[best].Slug, Score: scores[best], Margin: math.Inf(1)}
+	v := Verdict{Best: vocabulary[best].Slug, Score: scores[best], Margin: scores[best]}
 	if rival >= 0 {
 		v.Rival, v.Margin = vocabulary[rival].Slug, scores[best]-scores[rival]
 	}
@@ -267,7 +381,7 @@ func concept(level int, scores []float64, vocabulary []Learned, above map[string
 	}
 	if second >= 0 && scores[best]-scores[second] < minMargin {
 		head := indexOf(vocabulary, family)
-		if head < 0 || above[family] || scores[head] < minScore {
+		if head < 0 || above[strings.ToLower(vocabulary[head].En)] || scores[head] < minScore {
 			return v
 		}
 		best = head
@@ -292,21 +406,22 @@ func deviations(scores [][]float64, self, concept int) float64 {
 	return (scores[self][concept] - sum/n) / spread
 }
 
-// tellApart gives regions of one level with the same name a second term each,
-// by what sets them apart from one another. One of them may do without; any
-// other that has none loses its name.
+// tellApart gives regions of one level that read the same a second term each, by
+// what sets them apart from one another. One of them may do without; any other
+// that has none loses its name. What the person named or hid is not read.
 func tellApart(subjects []Subject, out []Verdict, vocabulary []Learned) {
 	type key struct {
-		level int
-		title Title
+		level   int
+		reading string
 	}
 	same := make(map[key][]int)
 	var order []key
 	for i, v := range out {
-		if v.Title.Kind == KindNone {
+		// A name that was kept for want of a vocabulary is told apart already.
+		if v.Title.Kind == KindNone || v.Title.Second != "" || subjects[i].Corrected {
 			continue
 		}
-		k := key{subjects[i].Level, v.Title}
+		k := key{subjects[i].Level, v.Title.reading(vocabulary)}
 		if same[k] == nil {
 			order = append(order, k)
 		}
@@ -322,9 +437,9 @@ func tellApart(subjects []Subject, out []Verdict, vocabulary []Learned) {
 		taken := map[string]bool{}
 		for i, s := range group {
 			scores := score(subjects, group, i, vocabulary)
-			v := concept(1, scores, vocabulary, map[string]bool{k.title.Key: true})
+			v := concept(1, scores, vocabulary, map[string]bool{k.reading: true})
 			second, old := v.Title.Key, subjects[s].Old
-			if old.Second != "" && old.Key == k.title.Key && stays(old.Second, v, 1, scores, vocabulary) {
+			if old.Second != "" && old.Key == out[s].Title.Key && stays(old.Second, v, 1, scores, vocabulary) {
 				second = old.Second
 			}
 			switch {
@@ -355,94 +470,6 @@ func (b Basis) Centres(regions []Region, vectors [][]float32) [][]float32 {
 	return out
 }
 
-// Merge joins sibling regions that the vocabulary has one name for and that lie
-// next to each other in meaning: they are one thing to the person. The top level
-// keeps its fewest.
-func Merge(regions []Region, basis Basis, vectors [][]float32, vocabulary []Learned) []Region {
-	for {
-		a, b := twins(regions, basis.Centres(regions, vectors), vocabulary)
-		if a < 0 {
-			return regions
-		}
-		regions = join(regions, a, b)
-	}
-}
-
-// twins finds two siblings to join, -1 for none.
-func twins(regions []Region, centres [][]float32, vocabulary []Learned) (a, b int) {
-	siblings := make(map[int][]int)
-	for i, r := range regions {
-		siblings[r.Parent] = append(siblings[r.Parent], i)
-	}
-	subjects := make([]Subject, len(regions))
-	for i, r := range regions {
-		subjects[i] = Subject{Level: r.Level, Centre: centres[i], Size: len(r.Members)}
-	}
-	for parent := -1; parent < len(regions); parent++ {
-		group := siblings[parent]
-		if len(group) < 2 || (parent < 0 && len(group) <= minTop) {
-			continue
-		}
-		names := make([]string, len(group))
-		for i := range group {
-			names[i] = concept(regions[group[i]].Level, score(subjects, group, i, vocabulary), vocabulary, nil).Title.Key
-		}
-		closest := func(i int) int {
-			best, at := float32(math.Inf(1)), -1
-			for j := range group {
-				if d := distance2(centres[group[i]], centres[group[j]]); j != i && d < best {
-					best, at = d, j
-				}
-			}
-			return at
-		}
-		for i := range group {
-			if j := closest(i); names[i] != "" && names[j] == names[i] {
-				return min(group[i], group[j]), max(group[i], group[j])
-			}
-		}
-	}
-	return -1, -1
-}
-
-// join makes region b part of its sibling a. Two that were all of their parent
-// leave it to their children.
-func join(regions []Region, a, b int) []Region {
-	parent, others := regions[a].Parent, 0
-	for i, r := range regions {
-		if r.Parent == parent && i != a && i != b {
-			others++
-		}
-	}
-	gone := map[int]bool{b: true}
-	into := a
-	if parent >= 0 && others == 0 {
-		gone[a], into = true, parent
-	} else {
-		members := append(append([]int(nil), regions[a].Members...), regions[b].Members...)
-		sort.Ints(members)
-		regions[a].Members = members
-	}
-	index := make([]int, len(regions))
-	var out []Region
-	for i, r := range regions {
-		if gone[i] {
-			index[i] = into
-			if into < i {
-				index[i] = index[into]
-			}
-			continue
-		}
-		index[i] = len(out)
-		if r.Parent >= 0 {
-			r.Parent = index[r.Parent]
-			r.Level = out[r.Parent].Level + 1
-		}
-		out = append(out, r)
-	}
-	return out
-}
-
 // Counted is on how many shown pictures of a deepest region a term is; the zero
 // region is the pictures in none.
 type Counted struct {
@@ -458,7 +485,8 @@ func SubjectsOf(areas []Area, shown map[id.ID]int, counted []Counted) ([]Subject
 	at := make(map[id.ID]int, len(areas))
 	for i, a := range areas {
 		at[a.ID] = i
-		out[i] = Subject{ID: a.ID, Parent: a.Parent, Level: a.Level, Centre: a.Centroid, Size: a.Size, Old: a.Title, Terms: map[Term]int{}}
+		out[i] = Subject{ID: a.ID, Parent: a.Parent, Level: a.Level, Centre: a.Centroid, Size: a.Size, Old: a.Title,
+			Corrected: a.Custom != "" || a.Hidden, Terms: map[Term]int{}}
 	}
 	each := func(region id.ID, add func(*Subject)) {
 		add(&all)

@@ -25,7 +25,8 @@ CREATE TABLE meaning_maps (
 
 -- centroid is the mean of its pictures' vectors and size how many there were.
 -- name_kind, name_key and name_second are the name the Server gives it
--- (meaning.Title). custom_name and hidden are the person's corrections. A computation that finds
+-- (meaning.Title); a word of the person's own is read only while it is still
+-- theirs. custom_name and hidden are the person's corrections. A computation that finds
 -- the region again updates its row, so they stay.
 CREATE TABLE meaning_regions (
     region_id TEXT PRIMARY KEY CHECK (region_id = lower(region_id) AND length(region_id) = 36),
@@ -40,7 +41,7 @@ CREATE TABLE meaning_regions (
     max_y INTEGER NOT NULL,
     centroid BLOB NOT NULL, -- go:db.Vector
     size INTEGER NOT NULL CHECK (size > 0),
-    name_kind TEXT NOT NULL DEFAULT '' CHECK (name_kind IN ('', 'own', 'species', 'concept')),
+    name_kind TEXT NOT NULL DEFAULT '' CHECK (name_kind IN ('', 'tag', 'album', 'person', 'place', 'species', 'concept')),
     name_key TEXT NOT NULL DEFAULT '',
     name_second TEXT NOT NULL DEFAULT '',
     custom_name TEXT CHECK (custom_name IS NULL OR length(custom_name) BETWEEN 1 AND 60),

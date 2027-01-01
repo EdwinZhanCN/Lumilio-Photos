@@ -1,7 +1,6 @@
 package meaning
 
 import (
-	"fmt"
 	"slices"
 	"testing"
 
@@ -19,7 +18,7 @@ func axes(set map[int]float32) []float32 {
 }
 
 func know(slug, family string, set map[int]float32) Learned {
-	return Learned{Concept: words.Concept{Slug: slug, Family: family}, Vector: axes(set)}
+	return Learned{Concept: words.Concept{Slug: slug, Family: family, En: slug}, Vector: axes(set)}
 }
 
 // The vocabulary of these tests: each concept is a direction of its own; the
@@ -36,6 +35,12 @@ var few = []Learned{
 
 func subject(n uint64, level int, parent id.ID, centre map[int]float32) Subject {
 	return Subject{ID: id.Nth(n), Parent: parent, Level: level, Centre: axes(centre), Size: 100, Shown: 100, Terms: map[Term]int{}}
+}
+
+// told is the verdicts of Name on subjects of which none become one.
+func told(subjects []Subject, all Subject, vocabulary []Learned) []Verdict {
+	_, verdicts, _ := Name(subjects, all, vocabulary)
+	return verdicts
 }
 
 func keys(verdicts []Verdict) []string {
@@ -72,14 +77,14 @@ func TestNameByConcept(t *testing.T) {
 	// A top-level region has a broad name, though "beaches" is nearly as near;
 	// what the whole collection has (9) is nobody's name, and what the vocabulary
 	// does not know (10) gives none.
-	if got, want := keys(Name(all, wholeOf(all...), few)), []string{"seaside", "food", "", "beaches", "waves"}; !slices.Equal(got, want) {
+	if got, want := keys(told(all, wholeOf(all...), few)), []string{"seaside", "food", "", "beaches", "waves"}; !slices.Equal(got, want) {
 		t.Errorf("names %q, want %q", got, want)
 	}
 	// Nothing to compare with, nothing to say.
-	if got := Name(all[:1], wholeOf(all[0]), few); got[0].Title != (Title{}) {
+	if got := told(all[:1], wholeOf(all[0]), few); got[0].Title != (Title{}) {
 		t.Errorf("an only region is %+v", got[0])
 	}
-	if got := keys(Name(all, wholeOf(all...), nil)); !slices.Equal(got, make([]string, 5)) {
+	if got := keys(told(all, wholeOf(all...), nil)); !slices.Equal(got, make([]string, 5)) {
 		t.Errorf("names without a vocabulary: %q", got)
 	}
 }
@@ -90,32 +95,32 @@ func TestNameNeedsALead(t *testing.T) {
 	one := subject(1, 1, id.Nth(9), map[int]float32{0: 0.2})
 	two := subject(2, 1, id.Nth(9), map[int]float32{3: 0.2, 5: 0.2})
 	parent := subject(9, 0, id.ID{}, map[int]float32{})
-	got := Name([]Subject{parent, one, two}, wholeOf(parent), few)
+	got := told([]Subject{parent, one, two}, wholeOf(parent), few)
 	if got[1].Title.Key != "seaside" || got[2].Title.Kind != KindNone || got[2].Margin > minMargin || got[2].Rival == "" {
 		t.Errorf("names %+v", got[1:])
 	}
 }
 
 func TestNameByTerms(t *testing.T) {
-	kyoto, magpie := Term{KindOwn, "Kyoto"}, Term{KindSpecies, "Eurasian magpie"}
+	kyoto, magpie := Term{KindTag, "Kyoto"}, Term{KindSpecies, "Eurasian magpie"}
 	a, b, c := subject(1, 0, id.ID{}, map[int]float32{0: 0.2}), subject(2, 0, id.ID{}, map[int]float32{3: 0.2}), subject(3, 0, id.ID{}, map[int]float32{5: 0.2})
 	a.Terms = map[Term]int{kyoto: 70, magpie: 90}
-	b.Terms = map[Term]int{magpie: 10, {KindOwn, "Favourites"}: 80}
-	c.Terms = map[Term]int{{KindOwn, "Favourites"}: 80, {KindOwn, "Trip"}: 30}
+	b.Terms = map[Term]int{magpie: 10, {KindTag, "Favourites"}: 80}
+	c.Terms = map[Term]int{{KindTag, "Favourites"}: 80, {KindTag, "Trip"}: 30}
 	// The person's word comes before the species, and both before the vocabulary;
 	// a word that is everywhere, or on a few pictures, is no name.
-	if got, want := keys(Name([]Subject{a, b, c}, wholeOf(a, b, c), few)), []string{"Kyoto", "food", "city-at-night"}; !slices.Equal(got, want) {
+	if got, want := keys(told([]Subject{a, b, c}, wholeOf(a, b, c), few)), []string{"Kyoto", "food", "city-at-night"}; !slices.Equal(got, want) {
 		t.Errorf("names %q, want %q", got, want)
 	}
 	delete(a.Terms, kyoto)
-	if got := Name([]Subject{a, b, c}, wholeOf(a, b, c), few); got[0].Title != (Title{Kind: KindSpecies, Key: "Eurasian magpie"}) {
+	if got := told([]Subject{a, b, c}, wholeOf(a, b, c), few); got[0].Title != (Title{Kind: KindSpecies, Key: "Eurasian magpie"}) {
 		t.Errorf("named %+v", got[0].Title)
 	}
 	// What a child shares with its siblings does not tell it from them.
 	child, other := subject(4, 1, a.ID, map[int]float32{0: 0.1}), subject(5, 1, a.ID, map[int]float32{0: 0.1})
-	child.Shown, child.Terms, other.Shown, other.Terms = 50, map[Term]int{magpie: 45, {KindOwn, "Nest"}: 40}, 50, map[Term]int{magpie: 45}
-	a.Terms[Term{KindOwn, "Nest"}] = 40
-	if got := Name([]Subject{a, b, c, child, other}, wholeOf(a, b, c), few); got[3].Title.Key != "Nest" || got[4].Title.Kind != KindNone {
+	child.Shown, child.Terms, other.Shown, other.Terms = 50, map[Term]int{magpie: 45, {KindTag, "Nest"}: 40}, 50, map[Term]int{magpie: 45}
+	a.Terms[Term{KindTag, "Nest"}] = 40
+	if got := told([]Subject{a, b, c, child, other}, wholeOf(a, b, c), few); got[3].Title.Key != "Nest" || got[4].Title.Kind != KindNone {
 		t.Errorf("children %+v, %+v", got[3].Title, got[4].Title)
 	}
 }
@@ -133,24 +138,25 @@ func TestNamesHoldStill(t *testing.T) {
 		{"a close call before any name", map[int]float32{0: 0.1, 5: 0.106}, Title{}, "city-at-night"},
 		{"a clear win", map[int]float32{0: 0.1, 5: 0.15}, Title{Kind: KindConcept, Key: "seaside"}, "city-at-night"},
 		{"a little under the threshold", map[int]float32{0: 0.026}, Title{Kind: KindConcept, Key: "seaside"}, "seaside"},
+		{"two better ones that tie", map[int]float32{0: 0.03, 3: 0.3, 5: 0.3}, Title{Kind: KindConcept, Key: "seaside"}, ""},
 		{"far under it", map[int]float32{0: 0.01}, Title{Kind: KindConcept, Key: "seaside"}, ""},
 		{"a concept that is gone", map[int]float32{0: 0.1}, Title{Kind: KindConcept, Key: "gone"}, "seaside"},
-		{"a word nobody uses any more", map[int]float32{0: 0.1}, Title{Kind: KindOwn, Key: "Trip"}, "seaside"},
+		{"a word nobody uses any more", map[int]float32{0: 0.1}, Title{Kind: KindTag, Key: "Trip"}, "seaside"},
 	} {
 		s := subject(1, 0, id.ID{}, c.at)
 		s.Old = c.old
-		if got := keys(Name([]Subject{s, food}, wholeOf(s, food), few))[0]; got != c.want {
+		if got := keys(told([]Subject{s, food}, wholeOf(s, food), few))[0]; got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
-	trip, album := Term{KindOwn, "Trip"}, Term{KindOwn, "Album"}
+	trip, album := Term{KindTag, "Trip"}, Term{KindTag, "Album"}
 	s := subject(1, 0, id.ID{}, map[int]float32{})
-	s.Terms, s.Old = map[Term]int{trip: 45, album: 55}, Title{Kind: KindOwn, Key: "Trip"}
-	if got := keys(Name([]Subject{s, food}, wholeOf(s, food), nil))[0]; got != "Trip" {
+	s.Terms, s.Old = map[Term]int{trip: 45, album: 55}, Title{Kind: KindTag, Key: "Trip"}
+	if got := keys(told([]Subject{s, food}, wholeOf(s, food), nil))[0]; got != "Trip" {
 		t.Errorf("a term a little under the threshold lost to %q", got)
 	}
 	s.Terms[album] = 90
-	if got := keys(Name([]Subject{s, food}, wholeOf(s, food), nil))[0]; got != "Album" {
+	if got := keys(told([]Subject{s, food}, wholeOf(s, food), nil))[0]; got != "Album" {
 		t.Errorf("a term that wins clearly lost to %q", got)
 	}
 }
@@ -163,7 +169,7 @@ func TestSameNames(t *testing.T) {
 	other := subject(3, 0, id.ID{}, map[int]float32{0: 0.3, 10: 0.1})
 	rest := subject(4, 0, id.ID{}, map[int]float32{3: 0.3})
 	rest.Size, day.Size = 1000, 200
-	got := keys(Name([]Subject{day, night, other, rest}, wholeOf(day, night, other, rest), few))
+	got := keys(told([]Subject{day, night, other, rest}, wholeOf(day, night, other, rest), few))
 	if want := []string{"seaside", "seaside · city-at-night", "", "food"}; !slices.Equal(got, want) {
 		t.Errorf("names %q, want %q", got, want)
 	}
@@ -171,7 +177,7 @@ func TestSameNames(t *testing.T) {
 
 func TestSubjectsOf(t *testing.T) {
 	top, child, deep := id.Nth(1), id.Nth(2), id.Nth(3)
-	tag := Term{KindOwn, "Trip"}
+	tag := Term{KindTag, "Trip"}
 	subjects, all := SubjectsOf(
 		[]Area{{ID: top}, {ID: child, Parent: top, Level: 1}, {ID: deep, Parent: child, Level: 2}},
 		map[id.ID]int{{}: 5, top: 1, deep: 10},
@@ -187,59 +193,72 @@ func TestSubjectsOf(t *testing.T) {
 	}
 }
 
-// Siblings that are one thing to the vocabulary become one region, which keeps
-// what was inside them.
-func TestMerge(t *testing.T) {
-	seq := func(from, to int) (out []int) {
-		for i := from; i < to; i++ {
-			out = append(out, i)
+// Siblings of one name that lie side by side become one region, with what was
+// inside them.
+func TestNameJoinsTwins(t *testing.T) {
+	make7 := func() []Subject {
+		out := []Subject{
+			subject(1, 0, id.ID{}, map[int]float32{0: 0.3, 9: 0.02}), subject(2, 0, id.ID{}, map[int]float32{0: 0.3, 10: 0.02}),
+			subject(3, 0, id.ID{}, map[int]float32{3: 0.3}), subject(4, 0, id.ID{}, map[int]float32{5: 0.3}),
+			subject(5, 0, id.ID{}, map[int]float32{11: 0.3}), subject(6, 0, id.ID{}, map[int]float32{12: 0.3}),
+			subject(7, 1, id.Nth(1), map[int]float32{0: 0.3, 1: 0.3}), subject(8, 1, id.Nth(1), map[int]float32{0: 0.3, 2: 0.3}),
 		}
+		out[1].Size, out[1].Shown = 300, 300
 		return out
 	}
-	// Seven top-level clusters of ten pictures: two of the sea side by side, one
-	// of it farther off than food is.
-	at := []map[int]float32{{0: 0.3, 9: 0.02}, {0: 0.3, 10: 0.02}, {3: 0.3}, {5: 0.3}, {11: 0.3}, {12: 0.3}, {13: 0.3}}
-	var vectors [][]float32
-	for _, c := range at {
-		for range 10 {
-			vectors = append(vectors, axes(c))
+	all := Subject{Shown: 800, Terms: map[Term]int{}}
+	left, verdicts, joined := Name(make7(), all, few)
+	if !slices.Equal(joined, []Joined{{Gone: id.Nth(1), Into: id.Nth(2)}}) || len(left) != 7 {
+		t.Fatalf("joined %v, %d left", joined, len(left))
+	}
+	if sea := left[0]; sea.ID != id.Nth(2) || sea.Size != 400 || sea.Shown != 400 || sea.Centre[10] != 0.015 || verdicts[0].Title.Key != "seaside" {
+		t.Errorf("the sea is %+v, %+v", sea, verdicts[0].Title)
+	}
+	if left[5].Parent != id.Nth(2) || left[6].Parent != id.Nth(2) || verdicts[5].Title.Key != "beaches" {
+		t.Errorf("inside it %+v, %+v", left[5], verdicts[5])
+	}
+
+	for name, change := range map[string]func(s []Subject, all *Subject) []Subject{
+		"one the person corrected": func(s []Subject, _ *Subject) []Subject { s[0].Corrected = true; return s },
+		"two trips": func(s []Subject, all *Subject) []Subject {
+			for i, trip := range []Term{{KindAlbum, "Thailand"}, {KindAlbum, "Hawaii"}} {
+				s[i].Terms[trip] = s[i].Shown
+				all.Terms[trip] = s[i].Shown
+			}
+			return s
+		},
+		"the fewest there are": func(s []Subject, _ *Subject) []Subject { return append(s[:4:4], s[6:]...) },
+	} {
+		all := Subject{Shown: 800, Terms: map[Term]int{}}
+		if _, _, joined := Name(change(make7(), &all), all, few); joined != nil {
+			t.Errorf("%s: joined %v", name, joined)
 		}
 	}
-	basis := Basis{Mean: make([]float32, 16)}
-	for i := range 16 {
-		basis.Axes = append(basis.Axes, axes(map[int]float32{i: 1}))
-	}
-	var regions []Region
-	for i := range at {
-		regions = append(regions, Region{Parent: -1, Members: seq(i*10, i*10+10)})
-	}
-	regions = append(regions, Region{Parent: 1, Level: 1, Members: seq(10, 15)}, Region{Parent: 1, Level: 1, Members: seq(15, 20)},
-		Region{Parent: 2, Level: 1, Members: seq(20, 25)}, Region{Parent: 2, Level: 1, Members: seq(25, 30)})
-	got := Merge(slices.Clone(regions), basis, vectors, few)
-	var shape []string
-	for _, r := range got {
-		shape = append(shape, fmt.Sprintf("%d/%d:%d-%d", r.Parent, r.Level, r.Members[0], r.Members[len(r.Members)-1]))
-	}
-	want := []string{"-1/0:0-19", "-1/0:20-29", "-1/0:30-39", "-1/0:40-49", "-1/0:50-59", "-1/0:60-69", "0/1:10-14", "0/1:15-19", "1/1:20-24", "1/1:25-29"}
-	if !slices.Equal(shape, want) {
-		t.Errorf("regions %q, want %q", shape, want)
-	}
-	// Without a vocabulary nothing is known to be the same.
-	if got := Merge(slices.Clone(regions), basis, vectors, nil); len(got) != len(regions) {
-		t.Errorf("%d regions of %d", len(got), len(regions))
+	if _, _, joined := Name(make7(), all, nil); joined != nil {
+		t.Errorf("joined %v without a vocabulary", joined)
 	}
 }
 
-// Two halves that are the same thing leave their parent undivided, with what was
-// inside them one level up.
-func TestJoinBothHalves(t *testing.T) {
-	regions := []Region{
-		{Parent: -1, Members: []int{0, 1, 2, 3}},
-		{Parent: 0, Level: 1, Members: []int{0, 1}}, {Parent: 0, Level: 1, Members: []int{2, 3}},
-		{Parent: 1, Level: 2, Members: []int{0}}, {Parent: 2, Level: 2, Members: []int{3}},
+// While the vocabulary is not at hand a concept's name stays, unless a word of
+// the person's own takes its place.
+func TestNamesWaitForTheVocabulary(t *testing.T) {
+	a, b := subject(1, 0, id.ID{}, map[int]float32{0: 0.3}), subject(2, 0, id.ID{}, map[int]float32{3: 0.3})
+	a.Old, b.Old = Title{Kind: KindConcept, Key: "seaside", Second: "snow"}, Title{Kind: KindConcept, Key: "food"}
+	b.Terms[Term{KindAlbum, "Dinners"}] = 90
+	got := told([]Subject{a, b}, wholeOf(a, b), nil)
+	if got[0].Title != a.Old || got[1].Title != (Title{Kind: KindAlbum, Key: "Dinners"}) {
+		t.Errorf("names %+v, %+v", got[0].Title, got[1].Title)
 	}
-	got := join(regions, 1, 2)
-	if len(got) != 3 || got[1].Parent != 0 || got[1].Level != 1 || got[2].Parent != 0 || got[2].Level != 1 || got[2].Members[0] != 3 {
-		t.Errorf("regions %+v", got)
+}
+
+// An album that reads as a concept does is the same name.
+func TestNamesAreComparedAsTheyRead(t *testing.T) {
+	album, food, rest := subject(1, 0, id.ID{}, map[int]float32{0: 0.3}), subject(2, 0, id.ID{}, map[int]float32{3: 0.3}), subject(3, 0, id.ID{}, map[int]float32{9: 0.3})
+	child, other := subject(4, 1, album.ID, map[int]float32{3: 0.3}), subject(5, 1, album.ID, map[int]float32{5: 0.3})
+	album.Size = 200
+	album.Terms[Term{KindAlbum, "Food"}] = 90
+	got := keys(told([]Subject{album, food, rest, child, other}, wholeOf(album, food, rest), few))
+	if want := []string{"Food · seaside", "food · noodles", "", "noodles", "city-at-night"}; !slices.Equal(got, want) {
+		t.Errorf("names %q, want %q", got, want)
 	}
 }

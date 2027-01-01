@@ -149,7 +149,7 @@ Architecture | 建筑 | architecture; the facade of a building
   Roofs | 屋顶 | a tiled roof; roof details
   Houses | 房屋 | a house; a family house from outside
 Monuments | 纪念碑雕像 | a monument; a landmark
-  Statues | 雕像 | a statue; a sculpture outdoors
+  Statues | 雕像 | a statue; a sculpture
   Memorials | 纪念场所 | a memorial; a war memorial
   Cemeteries | 墓园 | a cemetery; gravestones
 Places of worship | 宗教场所 | a place of worship; a religious building
@@ -161,7 +161,6 @@ Places of worship | 宗教场所 | a place of worship; a religious building
   Incense and candles | 香火烛光 | incense burning in a temple; candles in a church
 Museums | 博物馆 | a museum; an exhibition; objects in a display case
   Paintings | 画作 | a painting on a wall; an artwork in a gallery
-  Sculptures | 雕塑 | a sculpture in a museum
   Artefacts | 文物 | an ancient artefact in a display case; old pottery
   Skeletons and fossils | 化石骨架 | a dinosaur skeleton; fossils in a museum
   Installations | 装置艺术 | an art installation; a room of light and mirrors
@@ -225,11 +224,10 @@ Home | 家 | the inside of a home; a room in a house
 Hotels | 酒店 | a hotel room; a hotel
   Hotel rooms | 酒店房间 | a hotel room with a bed
   Lobbies | 大堂 | a hotel lobby
-  Swimming pools | 泳池 | a swimming pool; a hotel pool
+  Swimming pools | 泳池 | a swimming pool; people swimming in a pool
   Hot springs | 温泉 | a hot spring bath
 Offices | 办公室 | an office; people working in an office
   Meetings | 会议 | a meeting; people around a conference table
-  Workstations | 工位 | an office desk with monitors
   Conferences | 大会 | a conference; an audience in front of a stage
   Talks | 演讲 | a person giving a talk; a speaker with slides
   Trade fairs | 展会 | a trade fair; exhibition booths
@@ -238,7 +236,6 @@ School | 学校 | a school; a school building
   Campuses | 校园 | a university campus
   Libraries | 图书馆 | a library; rows of bookshelves
   Laboratories | 实验室 | a laboratory; lab equipment
-  Lectures | 讲座 | a lecture hall; a lecture with slides
   Homework | 作业 | homework; an exercise book
   School sports days | 运动会 | a school sports day
 Shops | 商店 | the inside of a shop; shelves with goods
@@ -298,10 +295,10 @@ Camping | 露营 | a tent; camping outdoors
   Campfires | 篝火 | a campfire at night
   Camp kitchens | 露营炊具 | cooking on a camping stove
   Picnics | 野餐 | a picnic on the grass
-Family at home | 家庭时光 | a family together at home; people on a sofa
+Time at home | 居家时光 | people on a sofa at home; people together in a living room
 Group photos | 合影 | a group photo; people posing together
   Big groups | 大合照 | a large group of people posing in rows
-  Friends together | 朋友聚会 | a few friends together smiling at the camera
+  Small groups | 三五合影 | a few people posing side by side
 Portraits | 人像 | a portrait of a person; a person posing for a photo
   Studio portraits | 影棚人像 | a studio portrait with a plain background
   Outdoor portraits | 户外人像 | a portrait of a person outdoors
@@ -376,9 +373,9 @@ Amusement parks | 游乐园 | an amusement park
   Ferris wheels | 摩天轮 | a ferris wheel
   Carousels | 旋转木马 | a carousel
 Zoos and aquariums | 动物园水族馆 | a zoo; an aquarium
-  Aquarium tunnels | 海底隧道 | people in front of a large aquarium tank
+  Aquarium tanks | 水族展缸 | people in front of a large aquarium tank
   Jellyfish tanks | 水母展缸 | glowing jellyfish in a tank
-Ball sports | 球类运动 | people playing a ball sport; a sports match
+Ball sports | 球类运动 | people playing a ball game; a ball court
   Football | 足球 | a football match; people playing soccer
   Basketball | 篮球 | a basketball game; a basketball court
   Tennis and badminton | 网球羽毛球 | people playing tennis; people playing badminton
@@ -387,7 +384,7 @@ Ball sports | 球类运动 | people playing a ball sport; a sports match
   Golf | 高尔夫 | a golf course; a person playing golf
   Table tennis | 乒乓球 | people playing table tennis
   Billiards and bowling | 台球保龄球 | a billiard table; a bowling alley
-Sports events | 体育赛事 | a sports event; a stadium full of people
+Sports events | 体育赛事 | a sports event; a competition with spectators
   Stadiums | 体育场 | a stadium
   Races | 赛跑 | runners in a race; a marathon
   Motor racing | 赛车 | a racing car on a track
@@ -398,7 +395,6 @@ Winter sports | 冰雪运动 | people skiing; winter sports
   Ice skating | 滑冰 | people ice skating; an ice rink
   Sledging | 雪橇 | people sledging in the snow
 Water sports | 水上运动 | water sports; a person on the water
-  Swimming | 游泳 | a person swimming
   Surfing | 冲浪 | a person surfing
   Kayaking | 皮划艇 | a person in a kayak; a canoe
   Fishing | 钓鱼 | a person fishing; a fishing rod
@@ -421,7 +417,7 @@ Drawings | 绘画 | a drawing; a sketch on paper
   Watercolours | 水彩 | a watercolour painting
   Calligraphy | 书法 | calligraphy; brush writing
   Digital art | 数字绘画 | a digital illustration; an anime drawing
-Music | 乐器 | a musical instrument
+Musical instruments | 乐器 | a musical instrument
   Pianos | 钢琴 | a piano; a person playing the piano
   Guitars | 吉他 | a guitar; a person playing the guitar
   Strings | 弦乐 | a violin; a cello
@@ -455,13 +451,13 @@ Tools and machines | 工具机械 | tools; a machine
   Farm machines | 农机 | a tractor
   Pipes and meters | 管道仪表 | pipes; an electricity meter; a water meter
   Robots | 机器人 | a robot
-  Printers and 3D prints | 3D打印 | a 3d printer; a 3d printed object
+  3D printing | 3D打印 | a 3d printer; a 3d printed object
 Packages | 包裹 | a parcel; a cardboard box
   Product labels | 产品标签 | a product label; the back of a package
   Unboxing | 开箱 | a new product in its box
   Bottles and jars | 瓶罐 | bottles; jars
   Medicine | 药品 | a box of medicine; pills
-Collections | 收藏 | a collection of small objects
+Collections | 藏品 | a collection of small objects
   Coins and banknotes | 钱币 | coins; banknotes
   Stamps and cards | 邮票卡片 | postage stamps; trading cards
   Postcards | 明信片 | a postcard
@@ -473,7 +469,7 @@ Documents | 文件 | a document; a page of text
   Whiteboards | 白板 | a whiteboard with writing
   Slides | 幻灯片 | a presentation slide
   Certificates | 证书 | a certificate
-  Cards and IDs | 卡证 | an identity card; a bank card
+  Identity cards | 证件卡片 | an identity card; a bank card
   Posters | 海报 | a poster; an event poster
   Notices | 告示 | a notice on a wall; an information board
   Manuals | 说明书 | an instruction manual; a diagram with labels

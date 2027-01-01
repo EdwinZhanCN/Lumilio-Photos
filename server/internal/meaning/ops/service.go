@@ -62,6 +62,8 @@ type watch struct {
 	waiting      int
 	since        time.Time
 	step, naming retry
+	// named is when its regions were last named.
+	named time.Time
 }
 
 // retry holds back work that failed: failed counts the times in a row, and it is
@@ -216,9 +218,6 @@ func (s *Service) compute(dl wait.Deadline, user owner.UserID, space int64) erro
 	regions, err := meaning.Divide(vectors, dl.Err)
 	if err != nil {
 		return err
-	}
-	if s.words.space == space {
-		regions = meaning.Merge(regions, basis, vectors, s.words.all)
 	}
 	centres := basis.Centres(regions, vectors)
 	deepest := meaning.Deepest(regions, len(kept))

@@ -42,6 +42,8 @@ type kit struct {
 	// beforePublish runs between computing a map and writing it; its error is
 	// Publish's.
 	beforePublish func() error
+	// beforeNames runs between naming a map and writing the names.
+	beforeNames func()
 }
 
 func (k *kit) Due(wait.Deadline) ([]store.Due, error) {
@@ -94,14 +96,20 @@ func (k *kit) Correct(_ wait.Deadline, user owner.UserID, region id.ID, c store.
 	return catalogtest.Write(k.t, k.d, maps.Correct(user, region, c))
 }
 
-func (k *kit) Unnamed(_ wait.Deadline, space int64, digest string) ([]store.Unnamed, error) {
-	return catalogtest.Read(k.t, k.d, maps.Unnamed(space, digest))
+func (k *kit) Divided(_ wait.Deadline, space int64) ([]store.Divided, error) {
+	return catalogtest.Read(k.t, k.d, maps.Divided(space))
 }
 func (k *kit) Subjects(_ wait.Deadline, user owner.UserID) (store.Subjects, error) {
 	return catalogtest.Read(k.t, k.d, maps.Subjects(user))
 }
-func (k *kit) SaveNames(_ wait.Deadline, user owner.UserID, revision int64, with string, names map[id.ID]meaning.Title) error {
-	_, err := catalogtest.Write(k.t, k.d, maps.SaveNames(user, revision, with, names))
+func (k *kit) Counted(_ wait.Deadline, user owner.UserID, kind meaning.Kind) ([]meaning.Counted, error) {
+	return catalogtest.Read(k.t, k.d, maps.Counted(user, kind))
+}
+func (k *kit) SaveNames(_ wait.Deadline, user owner.UserID, n store.Naming) error {
+	if k.beforeNames != nil {
+		k.beforeNames()
+	}
+	_, err := catalogtest.Write(k.t, k.d, maps.SaveNames(user, n))
 	return err
 }
 func (k *kit) Words(_ wait.Deadline, space int64) ([]store.Word, error) {
