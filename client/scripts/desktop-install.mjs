@@ -1,13 +1,15 @@
 // Proves the Windows package (`task desktop:package`) on a computer that has
 // none of the tools that built it: installs it, opens it, puts media into the
-// library of the server it starts, kills it, opens it again and uninstalls it.
+// library of the server it starts, kills it, opens it again, has it find a Lumi
+// node and uninstalls it.
 // Made for a CI runner: it is the released app, so its data and originals are
 // where the user's would be.
 //
 //   node client/scripts/desktop-install.mjs <setup.exe> <arguments of desktop-media.mjs after the origin>...
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { createSocket } from "node:dgram";
+import { homedir, networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { account } from "./desktop-sandbox-account.mjs";
@@ -64,6 +66,52 @@ async function post(url, token, body) {
   return response.json();
 }
 
+/** What a Lumi node that listens on `port` of this computer tells the local network (RFC 6762). */
+function lumiNode(port) {
+  const names = (...labels) => Buffer.concat([...labels.map((label) => Buffer.from([label.length, ...Buffer.from(label)])), Buffer.from([0])]);
+  const service = names("_homenative", "_tcp", "local");
+  const instance = names("smoke", "_homenative", "_tcp", "local");
+  const host = names("smoke-node", "local");
+  const record = (name, type, data) => {
+    const head = Buffer.alloc(10);
+    head.writeUInt16BE(type, 0);
+    head.writeUInt16BE(1, 2);
+    head.writeUInt32BE(120, 4);
+    head.writeUInt16BE(data.length, 8);
+    return Buffer.concat([name, head, data]);
+  };
+  const address = Object.values(networkInterfaces())
+    .flat()
+    .find(({ family, internal }) => family === "IPv4" && !internal).address;
+  return Buffer.concat([
+    // A response with four answers.
+    Buffer.from([0, 0, 0x84, 0, 0, 0, 0, 4, 0, 0, 0, 0]),
+    record(service, 12, instance),
+    record(instance, 33, Buffer.concat([Buffer.from([0, 0, 0, 0, port >> 8, port & 255]), host])),
+    record(instance, 16, names("v=1").subarray(0, -1)),
+    record(host, 1, Buffer.from(address.split(".").map(Number))),
+  ]);
+}
+
+/** Whether the app finds a Lumi node, which it writes down for its next run, and the server learns of it. */
+async function findsLumi(origin) {
+  const port = 50999;
+  const { token } = await post(`${origin}/api/v1/auth/login`, undefined, account);
+  const socket = createSocket({ type: "udp4", reuseAddr: true });
+  await new Promise((resolve) => socket.bind(5353, resolve));
+  try {
+    return await until("the server was told of no Lumi node", 30, async () => {
+      socket.send(lumiNode(port), 5353, "224.0.0.251");
+      const response = await fetch(`${origin}/api/v1/admin/lumen/runtime`, { headers: { authorization: `Bearer ${token}` } });
+      const written = join(data, "lumi-nodes.json");
+      const found = existsSync(written) && readFileSync(written, "utf8").includes(`:${port}"`);
+      return found && (await response.json()).nodes?.some(({ endpoint }) => endpoint.endsWith(`:${port}`));
+    });
+  } finally {
+    socket.close();
+  }
+}
+
 /** How many assets the library has. */
 async function count(origin) {
   const { token } = await post(`${origin}/api/v1/auth/login`, undefined, account);
@@ -88,6 +136,8 @@ must("the server ends within 5 s of the app's death", !(await isReady(origin)));
 
 origin = must("it opens again", await open());
 must(`the library still has its ${before} files`, before > 0 && (await count(origin)) === before);
+
+must("the app finds a Lumi node in the local network for its server", await findsLumi(origin));
 
 // While it runs, as an app that shares its server does without a window.
 const kept = files(originals);

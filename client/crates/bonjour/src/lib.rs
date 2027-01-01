@@ -1,20 +1,35 @@
 //! Finding services on the local network and announcing one, with the system's
-//! own mDNS: Bonjour's `dns_sd` on macOS. Elsewhere nothing is found and nothing
-//! announced ([`AVAILABLE`]).
+//! own mDNS: Bonjour's `dns_sd` on macOS, the DNS client's `dnsapi` on Windows.
+//! Elsewhere nothing is found and nothing announced ([`AVAILABLE`]).
 //!
 //! Each [`Browser`] and [`Announcement`] has a thread of its own, which waits
-//! for the system and for its end and polls nothing.
+//! for the system and for its end.
 #[cfg(target_os = "macos")]
 #[path = "dns_sd.rs"]
 mod system;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+#[path = "dnsapi.rs"]
+mod system;
+
+#[cfg(not(any(target_os = "macos", windows)))]
 #[path = "nothing.rs"]
 mod system;
 
+#[cfg(any(windows, test))]
+mod rounds;
 mod services;
 
-use std::{collections::BTreeMap, net::SocketAddrV4};
+use std::{
+    collections::{BTreeMap, hash_map::RandomState},
+    hash::BuildHasher,
+    net::SocketAddrV4,
+    sync::LazyLock,
+};
+
+/// What this process's announcements are known by.
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+static ID: LazyLock<String> = LazyLock::new(|| format!("{:016x}", RandomState::new().hash_one(0)));
 
 /// Whether this system's mDNS is used here.
 pub const AVAILABLE: bool = system::AVAILABLE;
@@ -56,7 +71,7 @@ impl Announcement {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, any(target_os = "macos", windows)))]
 mod tests {
     use super::*;
     use std::{sync::mpsc, time::Duration};
@@ -80,5 +95,27 @@ mod tests {
         assert_eq!(port, 6680);
         drop(announcement);
         while own().is_some() {}
+    }
+
+    /// Two of one name are told apart, and each goes by itself.
+    #[test]
+    fn a_name_that_is_taken_is_changed() {
+        const SERVICE: &str = "_lumilio-twin._tcp";
+        let (heard, hear) = mpsc::channel();
+        let _browser = Browser::new(SERVICE, move |found| drop(heard.send(found)));
+        let until = |ports: &[u16]| {
+            while {
+                let found = hear.recv_timeout(Duration::from_secs(60)).expect("nothing more was heard");
+                let mut own: Vec<_> = found.iter().filter(|found| found.own).map(|found| found.address.port()).collect();
+                own.sort_unstable();
+                own != ports
+            } {}
+        };
+        let _first = Announcement::new(SERVICE, 6680);
+        until(&[6680]);
+        let second = Announcement::new(SERVICE, 6681);
+        until(&[6680, 6681]);
+        drop(second);
+        until(&[6680]);
     }
 }
