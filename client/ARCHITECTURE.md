@@ -354,6 +354,7 @@ otherwise; zh has one form, written under both. Problem messages come from
 |---|---|---|
 | Headless (QuickJS) | `app/**/*.test.tsx`; `src/**/*.test.ts` (run by path); package `tests/` and `gallery/` sub-apps; the Rust cores' `cargo test` | `task client:test` |
 | Web engine | the same app and `src` tests in Chromium | `task client:test:web` |
+| Desktop window | the tests that need no stand-in for a crate, in the system's own window off the screen | `task client:test:desktop` (macOS and Windows) |
 | E2E | the Playwright suite in the top-level `e2e/` against the Compose stack | `task e2e:*` |
 
 - `nsh test` needs an app entry, and finds tests only under the entry's

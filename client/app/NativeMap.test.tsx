@@ -16,8 +16,8 @@ async function openMap(answer: (request: Request) => object = () => ({ body: svg
   };
   const app = await open("./Map.fixture.tsx", {
     platform: "macos",
-    width: 800,
-    height: 1000,
+    width: 1200,
+    height: 640,
     network: { "GET https://tile.openstreetmap.org/*": route, "GET https://webrd0*": route },
   });
   if (read(app, "os") === "web") return null;
