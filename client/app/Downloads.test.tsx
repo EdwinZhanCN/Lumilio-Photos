@@ -69,14 +69,14 @@ async function openDesktop({ photos = 0, path = "/home/me/chosen" as string | nu
       modules: {
         "lumilio-desktop": { "LocalServer.start": async () => 6680, "LocalServer.stop": async () => true },
         "lumilio-auth": auth.module,
-        "nsh/desktop": { pickSavePath: async (dialog: unknown) => (asked.push(dialog), path) },
         "lumilio-files": {
+          "Downloads.chooseFile": async (name: string) => (asked.push(name), path),
           "Downloads.chooseFolder": async () => (asked.push("folder"), path),
-          "Downloads.vacant": async (folder: string, name: string) => `${folder}/${name}`,
-          "Downloads.save": async (_download: unknown, url: string, headers: Record<string, string>, body: string | null, to: string) => {
-            const saved = { url, headers, body: body === null ? null : JSON.parse(body), path: to };
+          "Downloads.save": async (_download: unknown, url: string, headers: Record<string, string>, body: string | null, to: string, name: string | null) => {
+            const saved = { url, headers, body: body === null ? null : JSON.parse(body), path: name === null ? to : `${to}/${name}` };
             saves.push(saved);
-            return save(saved);
+            const refused = await save(saved);
+            return refused === null ? { path: saved.path } : { refused };
           },
           "Downloads.show": async (file: string) => void shown.push(file),
           ...modules,
@@ -127,14 +127,14 @@ test("many photos are one archive at the place the user chose; the app says it i
   if (!opened) return;
   const { app, saves, asked, shown } = opened;
   await downloadSelected(app, 11, started);
-  await app.waitFor("text:Downloading lumilio-assets.zip");
+  await app.waitFor("text:Downloading trip.zip");
   // It stays for as long as the download takes.
   await app.wait(6000);
-  await app.waitFor("text:Downloading lumilio-assets.zip");
+  await app.waitFor("text:Downloading trip.zip");
   finish();
   await app.waitFor("text:trip.zip is saved.");
-  await app.waitFor("text:Downloading lumilio-assets.zip", { state: "gone" });
-  expect(asked).toEqual([{ fileName: "lumilio-assets.zip" }]);
+  await app.waitFor("text:Downloading trip.zip", { state: "gone" });
+  expect(asked).toEqual(["lumilio-assets.zip"]);
   expect(saves).toHaveLength(1);
   expect(saves[0]).toMatchObject({ url: `${base}/api/v1/assets/download`, path: "/home/me/trip.zip" });
   expect((saves[0].body as { asset_ids: string[] }).asset_ids.toSorted()).toEqual(Array.from({ length: 11 }, (_, n) => id(n + 1)));
@@ -144,16 +144,41 @@ test("many photos are one archive at the place the user chose; the app says it i
   expect(shown).toEqual(["/home/me/trip.zip"]);
 });
 
-test("a few photos go to one folder, one after the other", async () => {
-  const opened = await openDesktop({ photos: 2, path: "/home/me/trip" });
+test("a few photos go to one folder, each whether or not another failed", async () => {
+  const opened = await openDesktop({ photos: 3, path: "/home/me/trip", save: ({ url }) => (url.includes(id(2)) ? 404 : null) });
   if (!opened) return;
   const { app, saves, asked } = opened;
-  await downloadSelected(app, 2);
+  await downloadSelected(app, 3);
   await app.waitFor("text:2 files are saved.");
+  await app.waitFor("text:1 file could not be saved.");
   expect(asked).toEqual(["folder"]);
   expect(saves.map(({ url, path, body }) => ({ url, path, body })).toSorted((a, b) => a.path.localeCompare(b.path))).toEqual(
-    [1, 2].map((n) => ({ url: `${base}/api/v1/assets/${id(n)}/original?mt=mt1`, path: `/home/me/trip/IMG_${n}.jpg`, body: null })),
+    [1, 2, 3].map((n) => ({ url: `${base}/api/v1/assets/${id(n)}/original?mt=mt1`, path: `/home/me/trip/IMG_${n}.jpg`, body: null })),
   );
+});
+
+test("the export dialog stays while no place is chosen, and goes once one is, so Cancel is in reach", async () => {
+  const { save, started, fail } = held();
+  let place: string | null = null;
+  const opened = await openDesktop({ photos: 1, save, modules: { "Downloads.chooseFile": async () => place } });
+  if (!opened) return;
+  const { app } = opened;
+  await app.press("label:Photo: IMG_1.jpg");
+  await app.waitFor("id:viewer");
+  await app.press("label:Download");
+  await app.press("label:Export photo");
+  await app.press("role:dialog >> label:Export");
+  await app.waitFor("text:Exports this photo without Studio edits.");
+  place = "/home/me/small.jpg";
+  void app.press("role:dialog >> label:Export");
+  await started;
+  await app.waitFor("text:Downloading small.jpg");
+  await app.waitFor("text:Exports this photo without Studio edits.", { state: "gone" });
+  await app.wait(400);
+  // The viewer is still open, under the toast.
+  await app.press("label:Cancel");
+  fail();
+  await app.waitFor("text:Downloading small.jpg", { state: "gone" });
 });
 
 test("Cancel ends a download and says nothing more; no place chosen starts none", async () => {
@@ -185,14 +210,14 @@ test("a sign-in that ran out is renewed once; what the Server still refuses fail
   if (!opened) return;
   await downloadBackup(opened.app);
   await opened.app.waitFor("text:chosen is saved.");
-  expect(opened.asked).toEqual([{ fileName: "library.sqlite3" }]);
+  expect(opened.asked).toEqual(["library.sqlite3"]);
   expect(opened.saves.map(({ url, headers, path }) => [url, headers.Authorization, path])).toEqual(
     ["Bearer t1", "Bearer t2"].map((token) => [`${base}/api/v1/settings/backups/library.sqlite3/download`, token, "/home/me/chosen"]),
   );
 
   const refused = await openDesktop({ save: () => 404 });
   await downloadBackup(refused!.app);
-  await refused!.app.waitFor("text:Download failed.");
+  await refused!.app.waitFor("text:chosen could not be saved.");
   expect(refused!.saves).toHaveLength(1);
   await refused!.app.waitFor("text:/^Downloading /", { state: "gone" });
 });
@@ -225,7 +250,7 @@ test("recovery codes are written where the user says, or the app says they are n
   await app.press("label:Download");
   await app.waitFor("text:The codes were not saved. Try again, or copy them.", { state: "gone" });
   await app.waitUntil(() => written.length === 2);
-  expect(asked).toEqual([{ fileName: "lumilio-recovery-codes.txt" }, { fileName: "lumilio-recovery-codes.txt" }]);
+  expect(asked).toEqual(["lumilio-recovery-codes.txt", "lumilio-recovery-codes.txt"]);
   expect(written[1][0]).toBe("/home/me/codes.txt");
   expect(written[1][1]).toContain("aaaaa-bbbbb\nccccc-ddddd");
 });

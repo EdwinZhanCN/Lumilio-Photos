@@ -46,11 +46,11 @@ function Lightbox(props: { token: string; assets: PublicAsset[]; start: number; 
   const previous = () => index.set(Math.max(0, index() - 1));
   const next = () => index.set(Math.min(props.assets.length - 1, index() + 1));
   keymap.bind({ left: previous, right: next });
-  // The Server names the file.
+  // The Server alone knows the file's name, and Safari would take ours over it.
   const save = () => {
     const { asset_id } = asset();
     const url = shareUrls.media(props.token, asset_id, props.downloads === "web" ? "web-version" : "original");
-    return downloadLinks([{ name: asset_id, request: () => ({ url }) }]).catch((error) => toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" }));
+    return downloadLinks([{ name: "", request: () => ({ url }) }]).catch((error) => toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" }));
   };
   // web/'s edges show on hover or keyboard focus, and always on a small screen.
   const edge = () => `absolute ${motion.opacity} ${windowSize().width < 640 ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`;

@@ -1,9 +1,20 @@
 // Downloading the Server's files. The browser takes one over and shows how it
-// goes; a desktop app asks where it goes, then shows that it is under way and
-// how it went itself.
+// goes; a desktop app asks where it goes, then saves it while the user goes on,
+// and shows that it is under way and how it went itself.
 import { signal } from "nsh";
 import { t } from "nsh/i18n";
-import { browserDownloads, chooseDestination, downloadFetched, downloadLink, DownloadRefused, fileName, saveDownload, showInFolder, type DownloadRequest } from "../platform/download";
+import {
+  browserDownloads,
+  chooseDestination,
+  downloadFetched,
+  downloadLink,
+  DownloadRefused,
+  fileName,
+  saveDownload,
+  showInFolder,
+  type Destination,
+  type DownloadRequest,
+} from "../platform/download";
 import { formatBytes } from "./format";
 import { tn } from "./i18n";
 import { session } from "./session";
@@ -11,6 +22,7 @@ import { progressToast, toast } from "./toast";
 
 /** A file of the Server's. */
 export interface ServerFile {
+  /** What it is called. Empty: a browser goes by the Server's answer. */
   name: string;
   /** Made when its download starts, because choosing a place may take longer than a token lasts. */
   request: () => DownloadRequest | Promise<DownloadRequest>;
@@ -23,62 +35,90 @@ export const serverFile = (name: string, path: string, body?: unknown): ServerFi
 });
 
 /**
- * Downloads a file. Resolves with whether the browser has it now and the
- * caller says so: a desktop app has said how it went, or the user changed
- * their mind. Rejects when it failed.
+ * Who has a download once it started: the browser, whose caller says so, or
+ * the desktop app, which says itself how it goes. `null`: the user chose no
+ * place for it, and there is none.
  */
-export async function downloadFile(file: ServerFile): Promise<boolean> {
-  if (!browserDownloads) return save([file]);
+export type Downloader = "browser" | "app" | null;
+
+/** Downloads a file. Rejects when the browser's failed, or a desktop app could not ask where it goes. */
+export async function downloadFile(file: ServerFile): Promise<Downloader> {
+  if (!browserDownloads) return start([file]);
   await downloadFetched(await file.request(), file.name);
-  return true;
+  return "browser";
 }
 
 /** {@link downloadFile} for files whose URL is all the browser needs, which it then streams. */
-export async function downloadLinks(files: ServerFile[]): Promise<boolean> {
-  if (!browserDownloads) return save(files);
+export async function downloadLinks(files: ServerFile[]): Promise<Downloader> {
+  if (!browserDownloads) return start(files);
   for (const [index, file] of files.entries()) {
     // A browser drops downloads that start all at once.
     if (index > 0) await new Promise((resolve) => setTimeout(resolve, 300));
     await downloadLink((await file.request()).url, file.name);
   }
-  return true;
+  return "browser";
 }
 
-async function save(files: ServerFile[]): Promise<false> {
+const underWay = new Map<AbortController, Promise<void>>();
+
+/**
+ * Ends the downloads under way, and waits until no part of them is on the disk
+ * (desktop). One still waiting for a token has none, and is not waited for long.
+ */
+export async function endDownloads(): Promise<void> {
+  if (underWay.size === 0) return;
+  for (const control of underWay.keys()) control.abort();
+  await Promise.race([Promise.all(underWay.values()), new Promise((resolve) => setTimeout(resolve, 2000))]);
+}
+
+async function start(files: ServerFile[]): Promise<Downloader> {
   const destination = await chooseDestination(files.map((file) => file.name));
-  if (!destination) return false;
+  if (!destination) return null;
   const control = new AbortController();
+  underWay.set(
+    control,
+    save(files, destination, control).finally(() => underWay.delete(control)),
+  );
+  return "app";
+}
+
+/** Saves the files one after the other, each whether or not another failed, and says how it goes. */
+async function save(files: ServerFile[], destination: Destination, control: AbortController): Promise<void> {
+  const many = files.length > 1;
+  const name = fileName(destination.path);
   const progress = signal("");
+  const end = progressToast(many ? tn("download.savingFiles", files.length) : t("download.saving", { name }), progress, () => control.abort());
   const paths: string[] = [];
-  const title = files.length === 1 ? t("download.saving", { name: files[0].name }) : tn("download.savingFiles", files.length);
-  const end = progressToast(title, progress, () => control.abort());
-  try {
-    for (const [index, file] of files.entries()) {
-      const path = await destination(index);
-      progress.set("");
-      await saveOne(file, path, {
-        signal: control.signal,
-        onProgress: (saved, total) => progress.set(total > 0 ? t("download.progress", { saved: formatBytes(saved, 1), total: formatBytes(total, 1) }) : formatBytes(saved, 1)),
-      });
-      paths.push(path);
+  let failed = 0;
+  for (const [index, file] of files.entries()) {
+    if (many) progress.set(t("download.progress", { saved: index, total: files.length }));
+    try {
+      paths.push(
+        await saveOne(file, destination, {
+          signal: control.signal,
+          onProgress: (saved, total) => {
+            if (!many) progress.set(total > 0 ? t("download.progress", { saved: formatBytes(saved, 1), total: formatBytes(total, 1) }) : formatBytes(saved, 1));
+          },
+        }),
+      );
+    } catch (error) {
+      if (control.signal.aborted) break;
+      console.warn(`${file.name}: ${String(error)}`);
+      failed++;
     }
-  } catch (error) {
-    if (control.signal.aborted) return false;
-    throw error;
-  } finally {
-    end();
   }
-  saySaved(paths);
-  return false;
+  end();
+  if (paths.length > 0) saySaved(paths);
+  if (failed > 0) toast(many ? tn("download.failedFiles", failed) : t("download.failed", { name }), { tone: "danger" });
 }
 
 /** Saves a file; a sign-in that ran out is renewed once, as for the session's own requests. */
-async function saveOne(file: ServerFile, path: string, options: Parameters<typeof saveDownload>[2]): Promise<void> {
+async function saveOne(file: ServerFile, destination: Destination, options: Parameters<typeof saveDownload>[3]): Promise<string> {
   try {
-    await saveDownload(await file.request(), path, options);
+    return await saveDownload(await file.request(), destination, file.name, options);
   } catch (error) {
     if (!(error instanceof DownloadRefused && error.status === 401 && session.signedIn() && (await session.refresh()))) throw error;
-    await saveDownload(await file.request(), path, options);
+    return saveDownload(await file.request(), destination, file.name, options);
   }
 }
 

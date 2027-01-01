@@ -269,7 +269,7 @@ export function AssetViewer(props: {
   const openExport = (current: Asset) => exporting.set({ asset: current, settings: defaultPhotoExportSettings(current.original_filename) });
   async function exportOriginal() {
     const job = exporting();
-    if (!job) return;
+    if (!job) return true;
     const { asset: current, settings } = job;
     // Equal bounds give a long edge whatever the EXIF orientation (web/'s exportPhoto).
     const size = exportDimensions(current.width ?? 0, current.height ?? 0, settings.sizeMode);
@@ -282,7 +282,9 @@ export function AssetViewer(props: {
         return { url: assetUrls.export(current.asset_id, options) };
       },
     };
-    if (await downloadFile(exported)) toast(t("photoExport.completed"));
+    const downloader = await downloadFile(exported);
+    if (downloader === "browser") toast(t("photoExport.completed"));
+    return downloader !== null;
   }
   const moreDialog = signal<"share" | "album" | "retry" | null>(null);
   const confirmDelete = signal(false);

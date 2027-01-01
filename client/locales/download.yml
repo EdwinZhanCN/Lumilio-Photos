@@ -1,4 +1,13 @@
 _version: 2
+"download.failed":
+  en: "%{name} could not be saved."
+  zh: "无法保存 %{name}。"
+"download.failedFiles.one":
+  en: "%{count} file could not be saved."
+  zh: "%{count} 个文件无法保存。"
+"download.failedFiles.other":
+  en: "%{count} files could not be saved."
+  zh: "%{count} 个文件无法保存。"
 "download.progress":
   en: "%{saved} of %{total}"
   zh: "已完成 %{saved}，共 %{total}"

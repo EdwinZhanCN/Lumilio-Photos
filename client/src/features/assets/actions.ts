@@ -2,7 +2,7 @@
 // and liked per asset, downloads of the originals (more than ten as the
 // Server's archive).
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
-import { downloadFile, downloadLinks, serverFile, type ServerFile } from "../../lib/download";
+import { downloadFile, downloadLinks, serverFile, type Downloader, type ServerFile } from "../../lib/download";
 import { api } from "../../lib/session";
 
 export async function setRating(assetIds: string[], rating: number): Promise<void> {
@@ -32,9 +32,9 @@ export const originalFile = (id: string, asset?: Asset): ServerFile => ({
   },
 });
 
-/** web/'s downloadAssets: up to ten originals one by one, more as one archive. Resolves as {@link downloadFile} does. */
-export async function downloadAssets(assetIds: string[], assets: Asset[] = []): Promise<boolean> {
-  if (assetIds.length === 0) return false;
+/** Downloads up to ten originals one by one, more as one archive. */
+export async function downloadAssets(assetIds: string[], assets: Asset[] = []): Promise<Downloader> {
+  if (assetIds.length === 0) return null;
   if (assetIds.length > 10) return downloadFile(serverFile("lumilio-assets.zip", "/api/v1/assets/download", { asset_ids: assetIds }));
   const byId = new Map(assets.map((asset) => [asset.asset_id, asset]));
   return downloadLinks(assetIds.map((id) => originalFile(id, byId.get(id))));

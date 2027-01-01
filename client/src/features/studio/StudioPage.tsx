@@ -275,7 +275,7 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
   });
   async function exportImage() {
     const current = asset();
-    if (!current) return;
+    if (!current) return true;
     await refreshMediaToken();
     const a = adjustments();
     const settings = exportSettings();
@@ -309,6 +309,7 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
     // web/'s onNotice ("info").
     if (exported?.path) saySaved([exported.path]);
     else if (exported) toast(t("photoExport.completed"));
+    return exported !== null;
   }
   // Computed once per change: the bar reads it twice on every slider frame.
   const unsaved = computed(() => snapshot() !== saved());

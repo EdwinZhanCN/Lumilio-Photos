@@ -1,4 +1,4 @@
-// Saves files on this computer (D10): the browser does it on the web, and in a
+// Saves files on this computer: the browser does it on the web, and in a
 // desktop app ext/lumilio-files, which streams them to the place the user
 // chose, so a file is never in the app's memory. That crate is linked on the
 // desktops only, so it loads where it is used. Features download with
@@ -9,8 +9,8 @@ import { pickSavePath } from "nsh/desktop";
 /** Save locally generated text without putting it in a URL or sending it to the Server; a desktop app asks where first. */
 export async function downloadText(text: string, filename: string): Promise<void> {
   if (platform.os === "web") return void (await host.call("download.text", { text, filename }));
-  const path = await pickSavePath({ fileName: filename });
-  if (path !== null) await (await files()).Downloads.write(path, text);
+  const destination = await chooseDestination([filename]);
+  if (destination) await (await files()).Downloads.write(destination.path, text);
 }
 
 /** What asks the Server for a file: a POST of `body` as JSON, or a GET without one. */
@@ -40,19 +40,18 @@ export async function downloadFetched({ url, headers, body }: DownloadRequest, f
 
 const files = () => import("lumilio-files");
 
-/**
- * Asks where files called `names` go (desktop): one under a name the user can
- * change, several in a folder. The path for each, found when its turn comes so
- * none takes another's place; `null` when the user chose none.
- */
-export async function chooseDestination(names: string[]): Promise<((index: number) => Promise<string>) | null> {
-  if (names.length === 1) {
-    const path = await pickSavePath({ fileName: names[0] });
-    return path === null ? null : async () => path;
-  }
+/** Where files go: one at the path, several in the folder there. */
+export interface Destination {
+  path: string;
+  folder: boolean;
+}
+
+/** Asks where files called `names` go (desktop); `null` when the user chose no place. */
+export async function chooseDestination(names: string[]): Promise<Destination | null> {
   const { Downloads } = await files();
-  const folder = await Downloads.chooseFolder();
-  return folder === null ? null : (index) => Downloads.vacant(folder, names[index]);
+  const folder = names.length > 1;
+  const path = folder ? await Downloads.chooseFolder() : await Downloads.chooseFile(names[0]);
+  return path === null ? null : { path, folder };
 }
 
 /** The Server refused a download. */
@@ -62,12 +61,17 @@ export class DownloadRefused extends Error {
   }
 }
 
-/** Streams what the Server answers to the file at `path` (desktop). `total` is 0 while nobody knows it. */
+/**
+ * Streams what the Server answers to `destination` (desktop), in a folder as
+ * `name` or the like when that is taken. Resolves with the file's path.
+ * `total` is 0 while nobody knows it.
+ */
 export async function saveDownload(
   { url, headers = {}, body }: DownloadRequest,
-  path: string,
+  destination: Destination,
+  name: string,
   { onProgress, signal }: { onProgress: (saved: number, total: number) => void; signal: AbortSignal },
-): Promise<void> {
+): Promise<string> {
   const { Downloads, FileDownload } = await files();
   signal.throwIfAborted();
   using download = new FileDownload();
@@ -75,8 +79,17 @@ export async function saveDownload(
   signal.addEventListener("abort", abort, { once: true });
   try {
     const json = body === undefined ? null : JSON.stringify(body);
-    const refused = await Downloads.save(download, url, json === null ? headers : { "Content-Type": "application/json", ...headers }, json, path, onProgress);
-    if (refused != null) throw new DownloadRefused(refused);
+    const { path, refused } = await Downloads.save(
+      download,
+      url,
+      json === null ? headers : { "Content-Type": "application/json", ...headers },
+      json,
+      destination.path,
+      destination.folder ? name : null,
+      onProgress,
+    );
+    if (path == null) throw new DownloadRefused(refused ?? 0);
+    return path;
   } finally {
     signal.removeEventListener("abort", abort);
   }
