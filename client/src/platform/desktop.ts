@@ -8,6 +8,8 @@ import { Application, isAvailable } from "nsh/desktop";
 
 /** Whether this is the desktop app, which chooses its Server. */
 export const desktop = isAvailable && platform.os !== "web";
+/** Whether Windows's firewall guards this computer's Server. */
+export const windowsFirewall = desktop && platform.os === "windows";
 
 export type { LocalServerSettings, LocalServerState };
 
@@ -47,6 +49,12 @@ export async function stopLocalServer(): Promise<void> {
 export async function localServerState(): Promise<LocalServerState | null> {
   const { LocalServer } = await import("lumilio-desktop");
   return (await LocalServer.state()) ?? null;
+}
+
+/** Has this computer's firewall let the local network reach its Server; `false` when the user declines what the system asks for that. */
+export async function allowLan(): Promise<boolean> {
+  const { LocalServer } = await import("lumilio-desktop");
+  return LocalServer.allowLan();
 }
 
 /** What this computer's Server said last, once after it ended by itself; `null` while it runs. */

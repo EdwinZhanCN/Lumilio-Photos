@@ -32,6 +32,7 @@ flowchart LR
   useNearby --> watchNearbyServers
   useNearby --> identify
   chooseDefaultLocation --> changeLocalServer
+  changeLocalServer --> allowLan
   changeLocalServer --> restartLocalServer
 ```
 
@@ -51,7 +52,9 @@ the Servers that announce themselves in the local network
 session goes on. A setting the Server does not start with is taken back, and
 [startFailureReason](./localSettings.ts) says why in the user's words. None can be made
 while the app sends or saves files ([changeable](./local.ts)), which a restart
-would end. A Server that does not start because of its folder takes another
+would end. Before the Server is shared the system's firewall has to let others
+in ([allowLan](../../platform/desktop.ts)); while it does not, [notShared](./local.ts) says why and the
+Server stays as it is. A Server that does not start because of its folder takes another
 with [startElsewhere](./server.ts).
 
 [localServerEnded](../../platform/desktop.ts) is asked while that Server runs: one that ends by

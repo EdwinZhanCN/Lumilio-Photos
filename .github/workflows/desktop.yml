@@ -219,6 +219,9 @@ jobs:
             - name: Install, use, kill, reopen and uninstall the app
               run: task desktop:install:check SETUP="$((Get-ChildItem package -Filter *-setup.exe).FullName)"
 
+            - name: Let others through the firewall
+              run: task desktop:firewall:check
+
             - name: Install, use and stop the real Lumi
               run: task desktop:lumi:check
 

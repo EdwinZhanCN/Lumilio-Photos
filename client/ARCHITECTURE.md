@@ -226,6 +226,12 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   preference of the app, passed to `config init`. A change restarts the Server
   under the running app and is taken back when the Server does not start with
   it. First-run setup offers the folder before the Primary Repository is made.
+- **Windows's firewall is asked when the Server is shared**, not at
+  installation: `LocalServer.allowLan` (`crates/server-process`) has Windows ask
+  for an administrator once, and its rule lets private networks reach the
+  packaged `lumilio-server.exe` alone. Without the permission the Server is not
+  shared. The rule stays when sharing ends and when the app is uninstalled,
+  where it lets nothing in: nobody listens.
 - **Lumi is the user's own program, not a part of the app.** Settings, Desktop
   app installs it with Lumi's installer into the user's home folder and then
   runs its `lumi` command (`crates/lumi`), as a terminal does: the same

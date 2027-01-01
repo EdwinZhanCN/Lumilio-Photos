@@ -3,7 +3,7 @@
 // asked for one is left.
 import { signal } from "nsh";
 import { t } from "nsh/i18n";
-import { chooseFolder, localServerState, restartApp, restartLocalServer, type LocalServerSettings } from "../../platform/desktop";
+import { allowLan, chooseFolder, localServerState, restartApp, restartLocalServer, type LocalServerSettings } from "../../platform/desktop";
 import { keepLocalSettings, localSettings, text } from "./localSettings";
 import { transferring } from "../../lib/transfers";
 import { connection, trouble } from "./server";
@@ -22,10 +22,17 @@ export const localServer = signal<LocalServer | null>(null);
 
 /** Whether a change is being made. */
 export const changing = signal(false);
-/** Whether a change can be made now: it would end what the app is sending to the Server or saving from it. */
-export const changeable = () => !changing() && !(transferring() && localServer()?.storage);
+/** Whether a change would end what the app is sending to the Server or saving from it. */
+const interrupts = () => transferring() && !!localServer()?.storage;
+/** Whether a change can be made now. */
+export const changeable = () => !changing() && !interrupts();
+/** Whether the change waits for the system's firewall, and the Server runs as before. */
+export const asksFirewall = signal(false);
 /** Why the Server did not start with the last change; `null` when it did. */
 export const refused = signal<string | null>(null);
+
+/** Why the Server is not shared after all; without a detail when the user declined what the system asked. `null` when nothing stood in the way. */
+export const notShared = signal<{ detail?: string } | null>(null);
 
 export async function readLocalServer(): Promise<void> {
   const [settings, state] = await Promise.all([localSettings(), localServerState()]);
@@ -36,15 +43,22 @@ export async function readLocalServer(): Promise<void> {
 
 /**
  * Restarts this computer's Server with a change. `false` when it did not start
- * with that, for the reason in {@link refused}, and runs as before, or while
- * none can be made ({@link changeable}).
+ * with that, for the reason in {@link refused}, and runs as before, when it
+ * cannot be shared ({@link notShared}), or while none can be made
+ * ({@link changeable}).
  */
 export async function changeLocalServer(change: Partial<LocalServerSettings>): Promise<boolean> {
   if (!changeable()) return false;
   changing.set(true);
   refused.set(null);
+  notShared.set(null);
   try {
     const before = await localSettings();
+    if (change.lan && (!(await reachable()) || interrupts())) {
+      // One that ended meanwhile is this change's to start again.
+      if (!(await localServerState())) await use(before).catch((error: unknown) => trouble.set({ kind: "startFailed", detail: text(error) }));
+      return false;
+    }
     try {
       await use({ ...before, ...change });
       return true;
@@ -57,6 +71,19 @@ export async function changeLocalServer(change: Partial<LocalServerSettings>): P
     await readLocalServer().catch(() => undefined);
     changing.set(false);
   }
+}
+
+async function reachable(): Promise<boolean> {
+  asksFirewall.set(true);
+  try {
+    if (await allowLan()) return true;
+    notShared.set({});
+  } catch (error) {
+    notShared.set({ detail: text(error) });
+  } finally {
+    asksFirewall.set(false);
+  }
+  return false;
 }
 
 async function use(settings: LocalServerSettings): Promise<void> {
