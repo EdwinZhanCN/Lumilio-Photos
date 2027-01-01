@@ -376,7 +376,8 @@ jobs:
                       archive: nsh-windows-x86_64.zip
                       sha256: 85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896
         runs-on: ${{ matrix.os }}
-        timeout-minutes: 60
+        # Without a cache a slow Windows runner takes 50.
+        timeout-minutes: 90
         defaults:
             run:
                 shell: bash
