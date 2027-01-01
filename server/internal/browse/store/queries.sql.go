@@ -6,7 +6,7 @@ import "lumilio.dev/server/internal/kernel/db"
 
 const ratedSQL = `SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time,
   a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at,
-  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7
+  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.colors
 FROM assets a
 WHERE a.lifecycle_state = 'active' AND a.rating = ?1 AND (?2 IS NULL OR a.owner_id = ?2)
 ORDER BY a.upload_time DESC
@@ -42,6 +42,7 @@ type ratedRow struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *string
 }
 
 // rated runs Rated of queries.sql.
@@ -60,7 +61,7 @@ func rated(q db.Query, p ratedParams) ([]ratedRow, error) {
 	var out []ratedRow
 	for rows.Next() {
 		var r ratedRow
-		if err := rows.Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7, &r.Colors); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -73,7 +74,7 @@ func rated(q db.Query, p ratedParams) ([]ratedRow, error) {
 
 const likedSQL = `SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time,
   a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at,
-  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7
+  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.colors
 FROM assets a
 WHERE a.lifecycle_state = 'active' AND a.liked = 1 AND (?1 IS NULL OR a.owner_id = ?1)
 ORDER BY a.upload_time DESC
@@ -108,6 +109,7 @@ type likedRow struct {
 	GPSLongitude         *float64
 	GPSGeohash5          *string
 	GPSGeohash7          *string
+	Colors               *string
 }
 
 // liked runs Liked of queries.sql.
@@ -120,7 +122,7 @@ func liked(q db.Query, p likedParams) ([]likedRow, error) {
 	var out []likedRow
 	for rows.Next() {
 		var r likedRow
-		if err := rows.Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.OwnerID, &r.ContentID, &r.Type, &r.OriginalFilename, &r.MimeType, &r.Width, &r.Height, &r.Duration, &r.UploadTime, &r.TakenTime, &r.CaptureOffsetMinutes, &r.LifecycleState, &r.SpecificMetadata, &r.Rating, &r.Liked, &r.Status, &r.UpdatedAt, &r.GPSLatitude, &r.GPSLongitude, &r.GPSGeohash5, &r.GPSGeohash7, &r.Colors); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

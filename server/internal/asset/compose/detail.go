@@ -39,6 +39,7 @@ type Row struct {
 	Status               string // JSON
 	GPSLatitude          *float64
 	GPSLongitude         *float64
+	Colors               *asset.Colors
 }
 
 // Placement is the Repository an Asset's file is in and its path there, from
@@ -184,6 +185,7 @@ func row(q db.Query, arg *int64, aid id.ID) (Read, error) {
 		Width: x.Width, Height: x.Height, Duration: x.Duration, UploadTime: x.UploadTime.Time,
 		CaptureOffsetMinutes: x.CaptureOffsetMinutes, Lifecycle: asset.LifecycleState(x.LifecycleState),
 		Rating: x.Rating, Liked: x.Liked != 0, Status: x.Status, GPSLatitude: x.GPSLatitude, GPSLongitude: x.GPSLongitude,
+		Colors: asset.ParseColors(x.Colors),
 	}
 	if a.ID, err = id.Parse(x.AssetID); err != nil {
 		return Read{}, fmt.Errorf("asset compose: bad identifier %q: %w", x.AssetID, err)

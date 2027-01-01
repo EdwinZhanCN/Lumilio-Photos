@@ -12,7 +12,7 @@
 -- param owner_id: *int64
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time,
   a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at,
-  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7
+  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.colors
 FROM assets a
 WHERE a.lifecycle_state = 'active' AND a.rating = sqlc.arg(rating) AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
 ORDER BY a.upload_time DESC
@@ -24,7 +24,7 @@ LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
 -- param owner_id: *int64
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time,
   a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at,
-  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7
+  a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.colors
 FROM assets a
 WHERE a.lifecycle_state = 'active' AND a.liked = 1 AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
 ORDER BY a.upload_time DESC

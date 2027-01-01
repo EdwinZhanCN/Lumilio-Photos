@@ -182,6 +182,12 @@ func TestDerivativesRecordTheArtifactsAndAcknowledge(t *testing.T) {
 	if s := w.state(in, pipeline.Derivatives); s != pipeline.StageApplied {
 		t.Errorf("derivatives is %s", s)
 	}
+	stored := func() string {
+		return w.text(`SELECT COALESCE(colors, '') FROM assets WHERE asset_id = ?1`, in.Asset.String())
+	}
+	if c := stored(); c != "" {
+		t.Errorf("thumbnails with no colours wrote %q", c)
+	}
 
 	// a second request: the identical artifact is left alone, a changed one replaced
 	must(w, stages.Request(pipelinestore.Request{Asset: in.Asset, Content: in.Content, Stages: []pipeline.Stage{pipeline.Derivatives},
@@ -190,7 +196,11 @@ func TestDerivativesRecordTheArtifactsAndAcknowledge(t *testing.T) {
 	created := w.count(`SELECT created_at FROM thumbnails WHERE asset_id = ?1 AND size = 'small'`, in.Asset.String())
 	w.tick(time.Hour)
 	arts[1].MimeType = "image/png"
-	must(w, compose.ApplyDerivatives(compose.Derivatives{Identity: id2, Artifacts: arts}))
+	colors := asset.Colors{Average: "#102030", Top: "#405060", Bottom: "#708090"}
+	must(w, compose.ApplyDerivatives(compose.Derivatives{Identity: id2, Artifacts: arts, Colors: &colors}))
+	if c := stored(); c != colors.Column() {
+		t.Errorf("colours = %q", c)
+	}
 	if g := w.count(`SELECT created_at FROM thumbnails WHERE asset_id = ?1 AND size = 'small'`, in.Asset.String()); g != created {
 		t.Error("an identical thumbnail row was rewritten")
 	}

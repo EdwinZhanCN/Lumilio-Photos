@@ -1,9 +1,9 @@
 # Server data for the light table
 
-Status: active; phase 1, the facts already in the catalog, is done. The paths
-below name the `web/` adapters this plan was written against; their successors
-are the typed "unavailable" adapters of `client/src/features`, so re-read each
-one in `client/` before its item starts.
+Status: active; phases 1 (facts already in the catalog) and 2 (colours computed
+at ingest) are done. The paths below name the `web/` adapters this plan was
+written against; their successors are the typed "unavailable" adapters of
+`client/src/features`, so re-read each one in `client/` before its item starts.
 
 The client is built to [DESIGN.md](../../DESIGN.md) with every designed flow in
 place. Where a design target needs a fact the API does not expose, the page
@@ -53,7 +53,9 @@ unavailable, plus the flow spec that proves the populated state.
   Adapter: model/lumenMap.ts (`LumenRegion`), api/useLumenMap.ts.
 - Region corrections: rename a region (null restores the Server name) and hide/show its name; the override follows the cluster through recomputation.
   Adapter: model/lumenMap.ts (`LumenRegionActions`), flows/lumen/LumenPanel.tsx (Subject section, disabled while unavailable).
-- Per-asset average colour (`#rrggbb`), computed at ingest and delivered with the asset list before its thumbnail exists, so assets not yet read can be drawn as waiting points in their own colour; the map lists an asset before its enrichment finishes.
+- Assets not yet read as waiting points in their own colour: the asset list
+  carries `colors.average` from the analyze stage on; the map lists an asset
+  before its enrichment finishes.
   Adapter: model/lumenMap.ts (`LumenWaitingAsset`, `LumenMapAsset.color`).
 - Thumbnail atlases: a small thumbnail per asset served as atlas images with the tile rectangle per asset ({url, rect}) so the map loads one image per many assets; the WebGL atlas renderer (level of detail for 100,000 assets) waits for these, the Canvas 2D renderer in flows/lumen/render/canvas2d.ts stands in behind the `MapRenderer` interface in flows/lumen/render/scene.ts.
   Adapter: model/lumenMap.ts (`LumenThumbnail`).
@@ -149,11 +151,6 @@ was written.
   is a prototype vector, so a region can be saved as a classifier-backed view
   in Utilities.
 
-### Assets
-
-- A compact colour placeholder per asset (blurhash, thumbhash or dominant colour) delivered with the asset list before its thumbnail exists; today a new tile is a neutral bg-sunken field that fades to the picture once.
-  Adapter: web/src/features/assets/model/assetPlaceholder.ts.
-
 ### Events
 
 - Four frames per Event chosen for spread and quality: the list and detail DTOs carry one cover_asset_id, so the contact sheet shows one frame.
@@ -181,14 +178,6 @@ was written.
 
 Phases are ordered by how much of the design each one turns on, not by
 dependency; any of them can land alone.
-
-### Phase 2 — Derived at ingest
-
-A compact colour placeholder and an average colour per asset, delivered with
-the asset list before a thumbnail exists (Arriving, the waiting points of the
-map). The wall lists an asset once its metadata is read, before its
-thumbnail exists, so the colour must be computed no later than analyze to reach the wall in
-time.
 
 ### Phase 3 — Events and Places
 

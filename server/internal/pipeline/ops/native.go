@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"math"
 
+	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/native/exiftool"
+	"lumilio.dev/server/internal/native/raw"
 	"lumilio.dev/server/internal/native/vips"
 	"lumilio.dev/server/internal/people"
 )
@@ -43,6 +45,11 @@ type Imaging interface {
 	// Crop cuts the face in box out of the upright image, padded as the old
 	// server cut it (FaceRegion), as WebP at vips.FaceCropQuality.
 	Crop(src []byte, box people.Box) ([]byte, error)
+	// Colors are the colours of the image file at path; filename says whether
+	// it is a RAW file, whose embedded preview is read instead.
+	Colors(path, filename string) (asset.Colors, error)
+	// ColorsOf are the colours of an encoded image.
+	ColorsOf(src []byte) (asset.Colors, error)
 }
 
 // Vips is the Imaging of libvips.
@@ -50,6 +57,29 @@ type Vips struct{}
 
 // Thumbnail is vips.Thumbnail.
 func (Vips) Thumbnail(src []byte, w, h int) ([]byte, error) { return vips.Thumbnail(src, w, h) }
+
+// Colors is vips.Colors, over the embedded preview of a RAW file.
+func (Vips) Colors(path, filename string) (asset.Colors, error) {
+	if raw.IsRAW(filename) {
+		preview, rotate, err := raw.Embedded(raw.Libraw{}, path)
+		if err != nil {
+			return asset.Colors{}, err
+		}
+		return colors(vips.ColorsOf(preview, rotate))
+	}
+	return colors(vips.Colors(path, 0))
+}
+
+// ColorsOf is vips.ColorsOf of an upright image.
+func (Vips) ColorsOf(src []byte) (asset.Colors, error) { return colors(vips.ColorsOf(src, 0)) }
+
+func colors(average, top, bottom [3]uint8, err error) (asset.Colors, error) {
+	if err != nil {
+		return asset.Colors{}, err
+	}
+	hex := func(c [3]uint8) string { return fmt.Sprintf("#%02x%02x%02x", c[0], c[1], c[2]) }
+	return asset.Colors{Average: hex(average), Top: hex(top), Bottom: hex(bottom)}, nil
+}
 
 // Crop is vips.CropRegion over FaceRegion (legacy: people/service.go
 // encodeFaceCrop).

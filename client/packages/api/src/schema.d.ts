@@ -17407,6 +17407,7 @@ export interface components {
             asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
+            colors?: components["schemas"]["AssetColorsDTO"];
             content_id: string;
             /** Format: double */
             duration: number | null;
@@ -17485,10 +17486,19 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
+        AssetColorsDTO: {
+            /** @example #8a7f6b */
+            average: string;
+            /** @example #4c4a33 */
+            bottom: string;
+            /** @example #9db4c8 */
+            top: string;
+        };
         AssetDTO: {
             asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
+            colors?: components["schemas"]["AssetColorsDTO"];
             content_id: string;
             /** Format: double */
             duration: number | null;
@@ -17538,6 +17548,7 @@ export interface components {
             asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
+            colors?: components["schemas"]["AssetColorsDTO"];
             content_id: string;
             /** Format: double */
             duration: number | null;

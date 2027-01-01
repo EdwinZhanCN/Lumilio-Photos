@@ -97,7 +97,31 @@ func (s *Service) extract(dl wait.Deadline, src compose.Located, cutover repofs.
 	if err != nil {
 		return assetstore.Extracted{}, fmt.Errorf("extract metadata: %w", err)
 	}
-	return extractedOf(src, res, probe, now)
+	x, err := extractedOf(src, res, probe, now)
+	if err != nil {
+		return assetstore.Extracted{}, err
+	}
+	x.Colors = s.colors(src, repo, path)
+	return x, nil
+}
+
+// colors are the colours a photo is drawn in from now until its thumbnail is
+// there. They are a courtesy: a picture that gives none here (a RAW file with
+// no embedded preview, a file that does not decode) fails nothing, and gets
+// them with its thumbnail. A video or an audio has no picture before that.
+func (s *Service) colors(src compose.Located, repo repofs.Repo, path repofs.Path) *asset.Colors {
+	if src.Type != asset.Photo || s.cfg.Imaging == nil {
+		return nil
+	}
+	var c asset.Colors
+	if err := s.cfg.Reads.WithPinned(repo, path, func(abs string) error {
+		var err error
+		c, err = s.cfg.Imaging.Colors(abs, src.OriginalFilename)
+		return err
+	}); err != nil {
+		return nil
+	}
+	return &c
 }
 
 // probed is what ffprobe said of a video or an audio.

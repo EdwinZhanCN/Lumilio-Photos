@@ -8,6 +8,7 @@ package vips
 import (
 	"errors"
 	"fmt"
+	"image"
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
@@ -405,4 +406,80 @@ func CropRegion(src []byte, bounds func(width, height int) (Region, error), qual
 		return nil, fmt.Errorf("vips: extract: %w", err)
 	}
 	return encode(img, Options{Format: WebP, Quality: quality, StripMetadata: true})
+}
+
+// Colors is the average colour of the image file at path, and of its top and
+// bottom thirds once upright, as sRGB. rotate is the clockwise rotation of a
+// source whose orientation is not in its data. It reads a tiny thumbnail, so a
+// JPEG or a HEIC costs a fraction of its decode.
+func Colors(path string, rotate int) (average, top, bottom [3]uint8, err error) {
+	rot, err := angle(rotate)
+	if err != nil {
+		return average, top, bottom, err
+	}
+	img, err := vips.LoadThumbnailFromFile(path, colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown, vips.NewImportParams())
+	if err != nil {
+		return average, top, bottom, fmt.Errorf("vips: thumbnail load: %w", err)
+	}
+	return colorsOf(img, rot)
+}
+
+// ColorsOf is Colors of an encoded image in memory.
+func ColorsOf(src []byte, rotate int) (average, top, bottom [3]uint8, err error) {
+	rot, err := angle(rotate)
+	if err != nil {
+		return average, top, bottom, err
+	}
+	if len(src) == 0 {
+		return average, top, bottom, ErrEmpty
+	}
+	img, err := vips.LoadThumbnailFromBuffer(src, colorsBox, colorsBox, vips.InterestingNone, vips.SizeDown, vips.NewImportParams())
+	if err != nil {
+		return average, top, bottom, fmt.Errorf("vips: thumbnail load: %w", err)
+	}
+	return colorsOf(img, rot)
+}
+
+// colorsBox bounds the image the colours are averaged over.
+const colorsBox = 32
+
+func colorsOf(img *vips.ImageRef, rot vips.Angle) (average, top, bottom [3]uint8, err error) {
+	defer img.Close()
+	if rot != vips.Angle0 {
+		if err := img.Rotate(rot); err != nil {
+			return average, top, bottom, fmt.Errorf("vips: rotate: %w", err)
+		}
+	}
+	if err := img.ToColorSpace(vips.InterpretationSRGB); err != nil {
+		return average, top, bottom, fmt.Errorf("vips: to sRGB: %w", err)
+	}
+	pixels, err := img.ToGoImage()
+	if err != nil {
+		return average, top, bottom, fmt.Errorf("vips: decode pixels: %w", err)
+	}
+	b := pixels.Bounds()
+	third := max(1, b.Dy()/3)
+	return mean(pixels, b), mean(pixels, image.Rect(b.Min.X, b.Min.Y, b.Max.X, b.Min.Y+third)),
+		mean(pixels, image.Rect(b.Min.X, b.Max.Y-third, b.Max.X, b.Max.Y)), nil
+}
+
+// mean is the average colour of a part of an image, each pixel weighted by its
+// alpha; an area with nothing in it is black.
+func mean(pixels image.Image, part image.Rectangle) [3]uint8 {
+	var sum [3]uint64
+	var alpha uint64
+	for y := part.Min.Y; y < part.Max.Y; y++ {
+		for x := part.Min.X; x < part.Max.X; x++ {
+			r, g, b, a := pixels.At(x, y).RGBA()
+			sum[0], sum[1], sum[2], alpha = sum[0]+uint64(r), sum[1]+uint64(g), sum[2]+uint64(b), alpha+uint64(a)
+		}
+	}
+	var out [3]uint8
+	if alpha == 0 {
+		return out
+	}
+	for i := range out {
+		out[i] = uint8((sum[i]*255 + alpha/2) / alpha)
+	}
+	return out
 }

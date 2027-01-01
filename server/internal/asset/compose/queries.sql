@@ -25,7 +25,7 @@ SELECT entry_id, repository_id, path FROM repository_entries
 -- param owner_id: *int64
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height,
 		a.duration, a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata,
-		a.rating, a.liked, a.status, a.gps_latitude, a.gps_longitude, c.full_hash, c.file_size
+		a.rating, a.liked, a.status, a.gps_latitude, a.gps_longitude, a.colors, c.full_hash, c.file_size
 	FROM assets a JOIN content_objects c ON c.content_id = a.content_id
 	WHERE a.asset_id = sqlc.arg(asset_id) AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id));
 

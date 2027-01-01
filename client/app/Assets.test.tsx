@@ -95,7 +95,7 @@ test("the wall shows month groups and tiles, and loads the next page at the end"
 test("a tile says Processing until its thumbnail is made, then shows it by itself; the warning is for one that failed", async () => {
   // Photo 1 is processed while the wall shows, 2 fails while it shows, and 3
   // had failed before.
-  const items = [1, 2, 3].map((n) => photo(n, "2025-03-10T10:00:00Z", { status: { state: n === 3 ? "failed" : "processing" } }));
+  const items = [1, 2, 3].map((n) => photo(n, "2025-03-10T10:00:00Z", { status: { state: n === 3 ? "failed" : "processing" }, colors: { average: "#8a7f6b", top: "#9db4c8", bottom: "#4c4a33" } }));
   const assets = items.map((item) => item.media_item.primary_asset);
   const [made, failing, failed] = assets.map((asset) => asset.asset_id) as [string, string, string];
   const states: Record<string, string> = { [made]: "processing", [failing]: "processing", [failed]: "failed" };
@@ -139,6 +139,10 @@ test("a tile says Processing until its thumbnail is made, then shows it by itsel
 
   await app.waitFor("text:Processing");
   expect(looks()).toEqual([["text"], ["text"], ["icon"]]);
+  // A tile waits in its picture's own colours; the one that failed is neutral.
+  const field = (id: string) => app.viewStyle(`id:asset-${id}`)?.backgroundColor;
+  expect(field(made)).toBe("#8a7f6bff");
+  expect(field(failed)).not.toBe("#8a7f6bff");
   // Two seconds on both ask again: 1 is still processed, 2 failed meanwhile.
   states[failing] = "failed";
   await app.wait(2500);
