@@ -219,7 +219,7 @@ function ModelRow(props: { model: LumiModel }) {
       mono={props.model.id}
       description={props.model.error ?? undefined}
       action={
-        <View class="w-44 gap-1">
+        <View class="w-52 gap-1">
           <Text class="text-right tabular-nums text-xs text-fg-muted">{modelState(props.model)}</Text>
           <If when={props.model.phase === "downloading"}>
             <Progress label={name()} value={props.model.bytesTotal ? props.model.bytesDone : undefined} max={props.model.bytesTotal ?? undefined} />
