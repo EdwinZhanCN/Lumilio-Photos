@@ -129,8 +129,8 @@ function PanelContent() {
   const headerButton = () => (isLumi() ? "onLumi" : "ghost");
   const content = () => (
     <View web={{ element: "aside" }} accessibilityLabel={t("lumilio.dock.title")} class="min-h-0 flex-1 bg-bg text-fg">
-      <TitleBar class={isLumi() ? partClass.lumi.ground : "border-b border-border"}>
-        <View class="h-12 min-w-0 flex-1 flex-row items-center gap-2 pl-4 pr-2">
+      <TitleBar class={`h-12 ${isLumi() ? partClass.lumi.ground : "border-b border-border"}`}>
+        <View class="min-w-0 flex-1 flex-row items-center gap-2 pl-4 pr-2">
           <AgentMascot />
           <View class="min-w-0 flex-1">
             <Text role="header" accessibilityLevel={2} class={`truncate text-sm ${isLumi() ? `${headingFace()} ${partClass.lumi.ink}` : "font-medium text-fg"}`}>

@@ -5,7 +5,8 @@
 // prompt. Below 768 px it is an icon that expands over the bar. The bar
 // stacks above the page so the island can open down over it. In a desktop
 // window it is also the title bar, which moves the window.
-import { linkedSignal, signal, Text, View } from "nsh";
+import { computed, linkedSignal, signal, Text, View, windowSize } from "nsh";
+import { titleBar } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { breadcrumbs } from "../../src/lib/breadcrumbs";
 import { searchShortcut } from "../../src/platform/keyboard";
@@ -21,6 +22,9 @@ import { registerShortcuts } from "../../src/lib/shortcuts";
 
 export function TopBar(props: { path: string; title: (key: ReturnType<typeof activeNavKey>) => string; navigate: (path: string) => void; narrow?: boolean; onOpenMenu?: () => void }) {
   const pathname = () => props.path.split(/[?#]/)[0];
+  // Window controls at the right (Windows) take the room that the field needs
+  // beside Upload, before the window is narrow.
+  const compact = computed(() => Boolean(props.narrow) || (titleBar().right > 0 && windowSize().width - titleBar().right < 896));
   const searchExpanded = signal(false);
   // web/'s TopSearch: ⌘K / Ctrl+K focuses the island (its search, or the
   // prompt while the Agent is on).
@@ -31,7 +35,7 @@ export function TopBar(props: { path: string; title: (key: ReturnType<typeof act
       keys: "mod+k",
       label: () => t("shell.search.assets"),
       run: () => {
-        if (props.narrow) searchExpanded.set(true);
+        if (compact()) searchExpanded.set(true);
         queueMicrotask(() => island?.focus());
       },
     },
@@ -50,7 +54,7 @@ export function TopBar(props: { path: string; title: (key: ReturnType<typeof act
     searchExpanded.set(false);
   };
   const shortcutHint = searchShortcut();
-  const islandOpen = () => !props.narrow || searchExpanded();
+  const islandOpen = () => !compact() || searchExpanded();
   const renderIsland = () => (
     <Island
       islandRef={(handle) => (island = handle)}
@@ -59,22 +63,22 @@ export function TopBar(props: { path: string; title: (key: ReturnType<typeof act
         label: searchLabel(),
         onChange: (next) => value.set(next),
         onSubmit: submitSearch,
-        hint: props.narrow ? undefined : <Kbd>{shortcutHint()}</Kbd>,
+        hint: compact() ? undefined : <Kbd>{shortcutHint()}</Kbd>,
       }}
     />
   );
   return (
     <View web={{ element: "header" }} class="border-b border-border bg-bg" style={{ zIndex: 1 }}>
       <TitleBar>
-        <View class={`min-h-12 min-w-0 flex-1 flex-row items-center gap-2 py-1.5 ${props.narrow ? "px-3" : "gap-3 px-6"}`}>
+        <View class={`min-h-12 min-w-0 flex-1 flex-row items-center gap-2 py-1.5 ${compact() ? "px-3" : "gap-3 px-6"}`}>
           <If when={props.narrow && props.onOpenMenu && !searchExpanded()}>
             <IconButton size="sm" label={t("shell.openMenu")} icon={<Icon name="lucide/menu" />} onPress={() => props.onOpenMenu?.()} />
           </If>
-          <If when={!islandOpen() || !props.narrow}>
+          <If when={!islandOpen() || !compact()}>
             <View class="min-w-0 flex-1">
               {breadcrumbs().length > 0 ? (
                 <View role="navigation" accessibilityLabel={t("shell.breadcrumb.label")} class="flex-row items-center gap-1 overflow-hidden">
-                  {(props.narrow ? breadcrumbs().slice(-2) : breadcrumbs()).map((crumb, i, list) => {
+                  {(compact() ? breadcrumbs().slice(-2) : breadcrumbs()).map((crumb, i, list) => {
                     const last = i === list.length - 1;
                     return (
                       <View class="min-w-0 flex-row items-center gap-1">
@@ -98,16 +102,16 @@ export function TopBar(props: { path: string; title: (key: ReturnType<typeof act
             </View>
           </If>
           <If when={islandOpen()} else={<IconButton size="sm" label={searchLabel()} icon={<Icon name="lucide/search" />} onPress={() => searchExpanded.set(true)} />}>
-            <If when={props.narrow} else={<IslandSlot class="w-90 max-w-full">{renderIsland()}</IslandSlot>}>
+            <If when={compact()} else={<IslandSlot class="w-90 max-w-full">{renderIsland()}</IslandSlot>}>
               <View class="min-w-0 flex-1 flex-row items-center gap-1">
                 <IslandSlot class="min-w-0 flex-1">{renderIsland()}</IslandSlot>
                 <IconButton size="sm" label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={() => searchExpanded.set(false)} />
               </View>
             </If>
           </If>
-          <If when={!islandOpen() || !props.narrow}>
-            <View class={props.narrow ? "flex-row items-center justify-end gap-1" : "flex-1 flex-row items-center justify-end gap-1"}>
-              <If when={props.narrow} else={<Button label={t("shell.upload")} leadingIcon="lucide/upload" onPress={() => uploadDialogOpen.set(true)} />}>
+          <If when={!islandOpen() || !compact()}>
+            <View class={compact() ? "flex-row items-center justify-end gap-1" : "flex-1 flex-row items-center justify-end gap-1"}>
+              <If when={compact()} else={<Button label={t("shell.upload")} leadingIcon="lucide/upload" onPress={() => uploadDialogOpen.set(true)} />}>
                 <IconButton label={t("shell.upload")} icon={<Icon name="lucide/upload" />} onPress={() => uploadDialogOpen.set(true)} />
               </If>
               <MessageCenter navigate={props.navigate} />

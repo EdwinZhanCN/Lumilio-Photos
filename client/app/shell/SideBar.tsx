@@ -81,8 +81,15 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
   const beside = () => titleBar().left > 0;
   return (
     <View web={{ element: "nav" }} accessibilityLabel={t("shell.nav.label")} class="h-full w-56 border-r border-sidebar-border bg-sidebar">
+      {/* In a desktop window the bar beside the name moves the window. */}
       <TitleBar>
-        <Link href="/" label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class={`h-12 min-w-0 flex-1 flex-row items-center gap-2 ${beside() ? "px-2" : "px-4"}`}>
+        <Link
+          href="/"
+          label={t("app.name")}
+          onPress={() => props.navigate("/")}
+          feedback="none"
+          class={`h-12 min-w-0 ${titleBar().height > 0 ? "shrink" : "flex-1"} flex-row items-center gap-2 ${beside() ? "px-2" : "px-4"}`}
+        >
           <If when={!beside()}>
             <Image src={logo} accessibilityElementsHidden class="size-5" />
           </If>

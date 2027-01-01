@@ -175,8 +175,9 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
   return (
     <ErrorBoundary
       fallback={(error) => (
-        <View class="flex-1 bg-bg p-6">
-          <Text role="alert" class="text-sm text-danger">
+        <View class="flex-1 bg-bg">
+          <WindowStrip />
+          <Text role="alert" class="m-6 text-sm text-danger">
             {String(error)}
           </Text>
         </View>
