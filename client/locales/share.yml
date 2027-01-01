@@ -59,9 +59,15 @@ _version: 2
 "share.create.linkLabel":
   en: "Link"
   zh: "链接"
+"share.create.localNetworkOnly":
+  en: "This Server runs inside the app, so the link opens only on your local network, while the app runs."
+  zh: "当前服务器随应用在本机运行，链接只能在本地网络中、应用运行时打开。"
 "share.create.submit":
   en: "Create link"
   zh: "创建链接"
+"share.create.thisComputerOnly":
+  en: "This Server runs inside the app, so the link opens only on this computer."
+  zh: "当前服务器随应用在本机运行，链接只能在这台电脑上打开。"
 "share.create.title":
   en: "Share"
   zh: "分享"
@@ -257,6 +263,3 @@ _version: 2
 "share.public.unavailable.title":
   en: "This link is no longer available."
   zh: "此链接已失效。"
-"share.create.thisComputerOnly":
-  en: "This Server runs inside the app, so the link opens only on this computer."
-  zh: "当前服务器随应用在本机运行，链接只能在这台电脑上打开。"

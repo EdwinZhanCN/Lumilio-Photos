@@ -111,6 +111,8 @@ async function downloadSelected(app: App, photos: number, started?: Promise<void
   await app.press("label:Actions");
   const pressed = app.press("label:Download All");
   await (started ?? pressed);
+  // Until it has closed, the menu takes what is pressed next.
+  await app.waitUntil(() => app.count("role:menuitem") === 0);
 }
 
 async function downloadBackup(app: App) {

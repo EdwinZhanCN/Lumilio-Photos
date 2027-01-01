@@ -186,12 +186,12 @@ func load(src []byte, o Options) (*vips.ImageRef, error) {
 		if o.Enlarge {
 			size = vips.SizeBoth
 		}
-		img, err = vips.LoadThumbnailFromBuffer(src, w, h, interest, size, vips.NewImportParams())
+		img, err = vips.LoadThumbnailFromBuffer(readable(src), w, h, interest, size, vips.NewImportParams())
 		if err != nil {
 			return nil, fmt.Errorf("vips: thumbnail load: %w", err)
 		}
 	} else {
-		img, err = vips.NewImageFromBuffer(src)
+		img, err = vips.NewImageFromBuffer(readable(src))
 		if err != nil {
 			return nil, fmt.Errorf("vips: decode: %w", err)
 		}
@@ -370,7 +370,7 @@ func Decode(src []byte) (width, height int, err error) {
 	if len(src) == 0 {
 		return 0, 0, ErrEmpty
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	img, err := vips.NewImageFromBuffer(readable(src))
 	if err != nil {
 		return 0, 0, fmt.Errorf("vips: decode: %w", err)
 	}
@@ -387,7 +387,7 @@ func Dimensions(src []byte) (width, height int, err error) {
 	if len(src) == 0 {
 		return 0, 0, ErrEmpty
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	img, err := vips.NewImageFromBuffer(readable(src))
 	if err != nil {
 		return 0, 0, fmt.Errorf("vips: decode: %w", err)
 	}
@@ -418,7 +418,7 @@ func CropRegion(src []byte, bounds func(width, height int) (Region, error), qual
 	if len(src) == 0 {
 		return nil, ErrEmpty
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	img, err := vips.NewImageFromBuffer(readable(src))
 	if err != nil {
 		return nil, fmt.Errorf("vips: decode: %w", err)
 	}

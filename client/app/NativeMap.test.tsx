@@ -16,8 +16,8 @@ async function openMap(answer: (request: Request) => object = () => ({ body: svg
   };
   const app = await open("./Map.fixture.tsx", {
     platform: "macos",
-    width: 800,
-    height: 1000,
+    width: 1200,
+    height: 640,
     network: { "GET https://tile.openstreetmap.org/*": route, "GET https://webrd0*": route },
   });
   if (read(app, "os") === "web") return null;
@@ -44,6 +44,17 @@ const near = (a: number, b: number, within: number) => expect(Math.abs(a - b) < 
 const settled = async (app: App, zoom: number) => {
   await app.waitUntil(() => viewport(app)!.zoom === zoom);
 };
+
+/** Turns the wheel over the map; false with --target, where nsh has none. */
+async function wheel(app: App, by: { x?: number; y?: number }) {
+  try {
+    await app.wheel("id:map", by);
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return false;
+    throw error;
+  }
+}
 
 mapTest("the map asks for the tiles it shows as the app, and names their source", async ({ app, tiles }) => {
   await app.waitUntil(() => tiles.length >= 20);
@@ -77,20 +88,23 @@ mapTest("a drag moves the map, and its tiles follow", async ({ app, tiles }) => 
   expect(tiles.length > asked).toBe(true);
 });
 
-mapTest("the buttons, the wheel and a pinch end at whole zooms", async ({ app }) => {
+mapTest("a button zooms about the centre", async ({ app }) => {
   const before = viewport(app)!;
   await app.press("label:In");
   await settled(app, 13);
   near(viewport(app)!.lng, before.lng, 1e-3);
   near(viewport(app)!.lat, before.lat, 1e-3);
-  // A touchpad's scroll pans; with Control (Windows' pinch) it zooms.
-  await app.wheel("id:map", { x: 100 });
+});
+
+mapTest("a touchpad's scroll pans, and with Control (Windows' pinch) it zooms to whole zooms", async ({ app }) => {
+  const before = viewport(app)!;
+  if (!(await wheel(app, { x: 100 }))) return;
   await app.waitUntil(() => viewport(app)!.lng > before.lng);
-  near(viewport(app)!.lng - before.lng, (100 / 2 ** 21) * 360, 1e-3);
+  near(viewport(app)!.lng - before.lng, (100 / 2 ** 20) * 360, 1e-3);
   await app.keyboard.down("ctrl");
-  await app.wheel("id:map", { y: 60 });
+  await wheel(app, { y: 60 });
   await app.keyboard.up("ctrl");
-  await settled(app, 12);
+  await settled(app, 11);
 });
 
 mapTest("photographs cluster and select as on the web", async ({ app }) => {
@@ -124,8 +138,13 @@ mapTest("the app moves the map: a box fits, and the date line is no edge", async
   near(fiji.lng, 179.9, 0.01);
   expect(fiji.east > 180).toBe(true);
   expect(tiles.some((tile) => tile.url.includes("/8/0/"))).toBe(true);
-  // Past it, the centre is on the other side.
-  await app.wheel("id:map", { x: 200 });
+});
+
+mapTest("past the date line the centre is on the other side", async ({ app }) => {
+  await app.press("label:Fiji");
+  await settled(app, 8);
+  const fiji = viewport(app)!;
+  if (!(await wheel(app, { x: 200 }))) return;
   await app.waitUntil(() => viewport(app)!.lng !== fiji.lng);
   near(viewport(app)!.lng, 179.9 + (200 / 2 ** 16) * 360 - 360, 0.01);
 });

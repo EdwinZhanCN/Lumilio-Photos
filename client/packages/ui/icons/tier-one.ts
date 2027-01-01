@@ -254,6 +254,7 @@ export const iconSource = {
     mark(circ(4, 4.5, 1)),
     mark(circ(4, 11.5, 1)),
   ],
+  computer: [body(rr(1, 2, 14, 9, 2.5)), rim(ring(1, 2, 14, 9, 2.5)), front(rr(4, 4.5, 8, 4, 1)), front(rr(7, 11, 2, 2)), mark(rr(4.5, 13, 7, 1, 0.5))],
   about: [body(circ(8, 8, 6.5)), rim(ringCirc(8, 8, 6.5)), mark(circ(8, 5, 1)), mark(rr(7, 7, 2, 4.5, 1))],
 
   // ---- asset types ---------------------------------------------------------

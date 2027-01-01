@@ -7,12 +7,15 @@ import (
 
 func TestActivityIsLiveInsideFnAndGoneAfter(t *testing.T) {
 	co, _ := fixture()
-	if co.ActivityLive("sidecar-studio:1") {
+	if co.ActivityRunning() || co.ActivityLive("sidecar-studio:1") {
 		t.Fatal("live before registration")
 	}
 	ran := false
 	err := co.WithActivity("sidecar-studio:1", func() error {
 		ran = true
+		if !co.ActivityRunning() {
+			t.Error("no activity runs")
+		}
 		if !co.ActivityLive("sidecar-studio:1") {
 			t.Error("not live inside fn")
 		}

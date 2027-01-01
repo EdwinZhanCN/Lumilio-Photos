@@ -8,7 +8,10 @@ publish = false
 
 [dependencies]
 nsh-core = "=0.10.1"
+bonjour = { path = "../../crates/bonjour" }
+lumi = { path = "../../crates/lumi" }
 server-process = { path = "../../crates/server-process" }
+serde_json = "1"
 # No crate of a released app logs at `trace`, whatever RUST_LOG says: there ureq
 # writes every byte it sends, the Server's token and the sign-in cookie among them.
 log = { version = "0.4", features = ["release_max_level_debug"] }

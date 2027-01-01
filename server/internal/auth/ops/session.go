@@ -206,6 +206,10 @@ func (s *Service) LoginOptions(dl wait.Deadline, username string) (auth.LoginOpt
 // successor of the same session is issued in one transaction, and a revoked
 // credential presented again revokes every session of its user. Whatever is
 // not a rotation answers the plan's refusal (auth.DecideRefresh).
+//
+// wait.ErrTimeout means the rotation never ran, so the credential can be
+// presented again. Past the rotation it cannot, so reading the answer does not
+// end with the request's deadline and its failure is never that error.
 func (s *Service) Refresh(dl wait.Deadline, token string) (*Session, error) {
 	next, err := randomHex(32)
 	if err != nil {
@@ -225,9 +229,9 @@ func (s *Service) Refresh(dl wait.Deadline, token string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("error generating access token: %w", err)
 	}
-	v, err := s.viewOnly(dl, rot.User)
+	v, err := s.viewOnly(s.Cleanup(), rot.User)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("the refresh credential was rotated, but its user could not be read: %v", err) //nolint:errorlint // the cause is %v on purpose: an ErrTimeout in it would say that the credential is still good
 	}
 	return &Session{User: v, AccessToken: access, ExpiresAt: expires, RefreshToken: next}, nil
 }

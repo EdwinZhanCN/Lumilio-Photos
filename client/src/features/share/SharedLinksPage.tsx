@@ -16,6 +16,7 @@ import { useBreadcrumbs } from "../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
 import { copyText } from "../../platform/clipboard";
+import { LinkReach } from "./LinkReach";
 import { deleteShareLink, extendShareLink, listShareLinks, revokeShareLink, shareLinkState, shareUrls, type ShareLink, type ShareLinkState } from "./api";
 
 const SOURCE_LABEL_KEYS = {
@@ -104,6 +105,7 @@ function SharedLinksContent() {
     <LedgerPage header={<PageHeader title={t("share.manage.pageTitle")} count={links() === null ? undefined : links()!.length} />}>
       <View class="gap-4">
         <If when={(links() ?? []).length > 0}>
+          <LinkReach />
           <Tabs
             label={t("share.manage.filters.label")}
             value={filter()}
