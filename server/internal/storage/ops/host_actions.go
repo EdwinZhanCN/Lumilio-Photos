@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"lumilio.dev/server/internal/catalog"
@@ -23,6 +24,7 @@ import (
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
 	"lumilio.dev/server/internal/storage"
+	"lumilio.dev/server/internal/storage/compose"
 	"lumilio.dev/server/internal/storage/policy"
 	"lumilio.dev/server/internal/storage/store"
 )
@@ -36,10 +38,11 @@ import (
 // relocation of location_move.go, and the open, copy and Repository reconnect
 // are this package's own commands, called from a task.
 //
-// This build has no native host (QUESTIONS C4; setup's TODO(port)): the wiring
-// passes native = false, so the capability answers false and a task cannot be
-// created over HTTP. The control plane (BindVersion, Execute, Pending) is
-// exported for the Desktop and is called by tests only.
+// The Desktop is the process that started the server and drives the tasks over
+// the host interface (storage/http.HostRoutes): it watches what waits for a
+// folder (AwaitChange, Waiting) and executes or cancels it. A server nobody
+// manages that way has no Desktop: the capability answers false and no task
+// is created.
 
 var (
 	// ErrNativeHostUnavailable is a create with no native host to run it
@@ -75,6 +78,7 @@ type HostReadCatalog interface {
 type HostCatalog interface {
 	HostReadCatalog
 	HostActionsPending(r *catalog.Reader, dl wait.Deadline, at time.Time) ([]storage.HostAction, error)
+	HostActionNames(r *catalog.Reader, dl wait.Deadline, a storage.HostAction) (compose.HostActionNames, error)
 
 	CreateHostAction(l Lane, dl wait.Deadline, in storage.HostActionCreate, nonce string) (store.Created, error)
 	BindHostActionVersion(l Lane, dl wait.Deadline, actionID, nonce string, version uint64) (storage.HostAction, error)
@@ -124,6 +128,9 @@ func (c liveHostCatalog) HostActionsForActor(r *catalog.Reader, dl wait.Deadline
 }
 func (c liveHostCatalog) HostActionsPending(r *catalog.Reader, dl wait.Deadline, at time.Time) ([]storage.HostAction, error) {
 	return catalog.View(c.rd(r), dl.Within(wait.ReadSnapshot), hostActions.ListPending(at))
+}
+func (c liveHostCatalog) HostActionNames(r *catalog.Reader, dl wait.Deadline, a storage.HostAction) (compose.HostActionNames, error) {
+	return catalog.View(c.rd(r), dl.Within(wait.ReadSnapshot), compose.NamesOfHostAction(a))
 }
 func (c liveHostCatalog) CreateHostAction(l Lane, dl wait.Deadline, in storage.HostActionCreate, nonce string) (store.Created, error) {
 	w, d := c.tx(l, dl)
@@ -175,7 +182,7 @@ func (c liveHostCatalog) AddExternalLocation(l Lane, dl wait.Deadline, p store.N
 type HostReadsConfig struct {
 	Catalog HostReadCatalog
 	Clock   clock.Clock
-	// Native says a Desktop host is in this process (always false in this build).
+	// Native says a Desktop manages this server.
 	Native bool
 }
 
@@ -224,12 +231,24 @@ type Hosts struct {
 	svc    *Service
 	cat    HostCatalog
 	native bool
+
+	// version counts the commands that may have changed which tasks wait for
+	// the Desktop; changes wakes AwaitChange after each.
+	version atomic.Uint64
+	changes wait.Signal
 }
 
-// NewHosts returns the host actions. native says a Desktop host is in this
-// process: when false a task cannot be created.
+// NewHosts returns the host actions. native says a Desktop manages this
+// server: when false a task cannot be created.
 func NewHosts(svc *Service, cat HostCatalog, native bool) *Hosts {
-	return &Hosts{svc: svc, cat: cat, native: native}
+	h := &Hosts{svc: svc, cat: cat, native: native}
+	h.version.Store(1)
+	return h
+}
+
+func (h *Hosts) changed() {
+	h.version.Add(1)
+	h.changes.Notify()
 }
 
 func (h *Hosts) now() time.Time { return h.svc.cfg.Clock.Now() }
@@ -252,6 +271,7 @@ func (h *Hosts) Create(dl wait.Deadline, in storage.HostActionCreate) (store.Cre
 	if err != nil {
 		return store.Created{}, err
 	}
+	defer h.changed()
 	return h.cat.CreateHostAction(Foreground, dl, in, nonce)
 }
 
@@ -264,12 +284,56 @@ func (h *Hosts) Create(dl wait.Deadline, in storage.HostActionCreate) (store.Cre
 // task (ErrHostActionNotOwned; the Desktop checks no owner, E119), then a task
 // that is not pending or deciding (ErrHostActionNotPending).
 func (h *Hosts) Cancel(dl wait.Deadline, actionID string, by storage.HostCaller) (storage.HostAction, error) {
+	defer h.changed()
 	return h.cat.CancelHostAction(Foreground, dl, actionID, by)
 }
 
 // Pending lists the tasks waiting for the Desktop (the Desktop's pending list).
 func (h *Hosts) Pending(dl wait.Deadline) ([]storage.HostAction, error) {
 	return h.cat.HostActionsPending(nil, dl, h.now())
+}
+
+// WaitingTask is a task nobody has picked a folder for, with the names of what
+// it is about.
+type WaitingTask struct {
+	Action storage.HostAction
+	Names  compose.HostActionNames
+}
+
+// Waiting lists the tasks that wait for a folder, oldest first. A task stopped
+// at a review is not among them: the administrator who asked answers it.
+func (h *Hosts) Waiting(dl wait.Deadline) ([]WaitingTask, error) {
+	pending, err := h.Pending(dl)
+	if err != nil {
+		return nil, err
+	}
+	var out []WaitingTask
+	for _, a := range pending {
+		if a.State != storage.HostActionPending {
+			continue
+		}
+		names, err := h.cat.HostActionNames(nil, dl, a)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, WaitingTask{Action: a, Names: names})
+	}
+	return out, nil
+}
+
+// AwaitChange returns the version of the waiting tasks: at once when it is not
+// seen, else after a command that may have changed them, or unchanged when dl
+// runs out. A list read after it is at least as new as the version. A task
+// that expires changes no version. It fails only when dl is cancelled.
+func (h *Hosts) AwaitChange(dl wait.Deadline, seen uint64) (uint64, error) {
+	w := h.changes.Waiter()
+	if v := h.version.Load(); v != seen {
+		return v, nil
+	}
+	if err := w.Wait(dl); err != nil && !errors.Is(err, wait.ErrTimeout) {
+		return 0, err
+	}
+	return h.version.Load(), nil
 }
 
 // BindVersion binds a task to the Desktop's storage snapshot (machine
@@ -296,8 +360,9 @@ func (h *Hosts) Recover(dl wait.Deadline) error {
 }
 
 // ExecuteInput is the Desktop's execute call: the task, its nonce, the Desktop
-// instance, the folder it chose and, when it resumes a risk review, the risk
-// codes acknowledged. None of them crosses the HTTP contract.
+// instance (empty is this computer), the folder it chose and, when it resumes a
+// risk review, the risk codes acknowledged. None of them crosses the HTTP
+// contract.
 type ExecuteInput struct {
 	ActionID          string
 	Nonce             string
@@ -319,6 +384,10 @@ type ExecuteInput struct {
 // from the cell: an id that names no row is the `(none)` row's
 // ErrHostActionNotFound, a wrong nonce ErrHostActionNonceInvalid (amendment 534).
 func (h *Hosts) Execute(dl wait.Deadline, in ExecuteInput) (storage.HostAction, error) {
+	defer h.changed()
+	if strings.TrimSpace(in.HostInstanceID) == "" {
+		in.HostInstanceID = h.svc.cfg.Host
+	}
 	found, err := h.cat.HostAction(nil, dl, in.ActionID, h.now())
 	if err != nil {
 		return storage.HostAction{}, err
@@ -386,27 +455,15 @@ type hostReview struct {
 	Fingerprint string
 }
 
-// review samples the selected path (legacy reviewHostActionTarget). Authorizing
-// or reconnecting a Storage Location is always outside the Default Storage
-// Location; opening or reconnecting a Repository takes the kind of the
-// Location that contains the folder. A reconnect adds the continuity risk when
-// the tree sits on another mount than the registration recorded. Nothing here
-// writes.
+// review samples the selected path. That it lies outside the Default Storage
+// Location is no risk here: picking the folder on this computer says so. A
+// reconnect adds the continuity risk when the tree sits on another mount than
+// the registration recorded. Nothing here writes.
 func (h *Hosts) review(dl wait.Deadline, a storage.HostAction, path string) hostReview {
 	cat := h.svc.cfg.Catalog
-	nonDefault, previous := true, ""
-	outsideDefault := func() bool {
-		d, err := cat.DefaultLocation(nil, dl)
-		if err != nil || !d.Found {
-			return true
-		}
-		return !isDirectChild(d.Location.Path, path)
-	}
+	previous := ""
 	switch a.Kind {
-	case storage.HostActionOpenRepository:
-		nonDefault = outsideDefault()
 	case storage.HostActionLocateRepository:
-		nonDefault = outsideDefault()
 		if rid, err := id.Parse(strings.TrimSpace(a.Summary.RepositoryID)); err == nil {
 			if r, err := cat.Repository(nil, dl, rid); err == nil && r.Found {
 				if l, err := cat.Location(nil, dl, r.Repo.Location); err == nil && l.Found {
@@ -420,10 +477,10 @@ func (h *Hosts) review(dl wait.Deadline, a storage.HostAction, path string) host
 				previous = l.Location.MountFingerprint
 			}
 		}
-	case storage.HostActionAuthorizeStorageLocation:
+	case storage.HostActionAuthorizeStorageLocation, storage.HostActionOpenRepository:
 	}
 	facts := h.svc.ObserveTarget(path)
-	class := policy.ClassifyTarget(facts, nonDefault)
+	class := policy.ClassifyTarget(facts, false)
 	rv := hostReview{Facts: facts, Class: class, Risks: append([]policy.Risk(nil), class.Risks...)}
 	if previous != "" && class.Problem == "" {
 		if cur := hostfs.InspectPathReadOnly(path).MountFingerprint; cur != "" && cur != previous {

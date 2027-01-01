@@ -52,6 +52,9 @@ func (c *testHostCatalog) HostActionsForActor(_ *catalog.Reader, _ wait.Deadline
 func (c *testHostCatalog) HostActionsPending(_ *catalog.Reader, _ wait.Deadline, at time.Time) ([]storage.HostAction, error) {
 	return catalogtest.Read(c.t, c.d, hostStore.ListPending(at))
 }
+func (c *testHostCatalog) HostActionNames(_ *catalog.Reader, _ wait.Deadline, a storage.HostAction) (compose.HostActionNames, error) {
+	return catalogtest.Read(c.t, c.d, compose.NamesOfHostAction(a))
+}
 func (c *testHostCatalog) CreateHostAction(_ ops.Lane, _ wait.Deadline, in storage.HostActionCreate, nonce string) (storagestore.Created, error) {
 	return catalogtest.Write(c.t, c.d, hostStore.Create(in, nonce))
 }
@@ -152,21 +155,26 @@ func (w *world) locations() []storage.Location {
 	return ls
 }
 
-// moved renames a folder as a user does when a drive is remounted elsewhere.
+// moved renames a folder as a user does when a drive is remounted elsewhere,
+// into a synchronised folder, which is a risk.
 func (w *world) moved(from string) string {
 	w.t.Helper()
-	to := filepath.Join(tempDir(w.t), "moved")
+	to := filepath.Join(tempDir(w.t), "Dropbox", "moved")
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		w.t.Fatal(err)
+	}
 	if err := os.Rename(from, to); err != nil {
 		w.t.Fatal(err)
 	}
 	return to
 }
 
-// folder is a directory a user picks: not empty, so it is not taken for the
-// mount point of a container volume.
+// folder is a directory a user picks: in a synchronised folder, which is a
+// risk, and not empty, so it is not taken for the mount point of a container
+// volume.
 func (w *world) folder(name string) string {
 	w.t.Helper()
-	dir := filepath.Join(tempDir(w.t), name)
+	dir := filepath.Join(tempDir(w.t), "Dropbox", name)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		w.t.Fatal(err)
 	}
@@ -903,6 +911,29 @@ func (w *world) execute(h *ops.Hosts, a storage.HostAction, path string, acked .
 	return h.Execute(w.dl(), ops.ExecuteInput{ActionID: a.ActionID, Nonce: a.Nonce, HostInstanceID: "desktop-1", SelectedPath: path, AcknowledgedRisks: acked})
 }
 
+// Picking an ordinary folder is the approval: nothing is asked again, though it
+// lies outside the Default Storage Location.
+func TestHostActionAuthorizesAPlainFolderAtOnce(t *testing.T) {
+	w := newWorld(t)
+	h, _ := w.hosts(true)
+	dir := tempDir(t)
+	if err := os.WriteFile(filepath.Join(dir, "keep.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := h.Create(w.dl(), hostCreate("p-1", storage.HostActionAuthorizeStorageLocation))
+	done, err := w.execute(h, a.Action, dir)
+	if err != nil || done.State != storage.HostActionSucceeded {
+		t.Fatalf("execute: %+v %v", done, err)
+	}
+	if l := w.location(mustID(t, done.Result.StorageLocationID)); l.Path != dir {
+		t.Fatalf("location %+v", l)
+	}
+	evs := w.audit("authorize_storage_location", storage.AuditResultSucceeded)
+	if len(evs) != 1 || evs[0].ConfirmationType != "native_directory_selection" {
+		t.Fatalf("audit %+v", evs)
+	}
+}
+
 func TestHostActionAuthorizeStopsAtTheRiskThenSucceeds(t *testing.T) {
 	w := newWorld(t)
 	h, _ := w.hosts(true)
@@ -1035,10 +1066,9 @@ func TestHostActionBothOnlineFailsTheTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, _ := h.Create(w.dl(), hostCreate("b-1", storage.HostActionAuthorizeStorageLocation))
-	stopped, _ := w.execute(h, a.Action, copied)
-	failed, err := h.Resolve(w.dl(), a.Action.ActionID, admin1, "confirm_risk", stopped.Result.Conflict.RiskWarnings)
+	failed, err := w.execute(h, a.Action, copied)
 	if err == nil || failed.State != storage.HostActionFailed || failed.ErrorCode != "duplicate_identity_online" {
-		t.Fatalf("resolve: %+v %v", failed, err)
+		t.Fatalf("execute: %+v %v", failed, err)
 	}
 }
 
@@ -1097,13 +1127,9 @@ func TestHostActionLocateRepository(t *testing.T) {
 		in := hostCreate("lr-1", storage.HostActionLocateRepository)
 		in.Summary.RepositoryID = extKid.String()
 		a, _ := h.Create(w.dl(), in)
-		stopped, _ := w.execute(h, a.Action, dest)
-		if stopped.State != storage.HostActionNeedsDecisionRisk || len(stopped.Result.Conflict.RiskWarnings) == 0 {
-			t.Fatalf("stopped %+v", stopped)
-		}
-		done, err := w.execute(h, a.Action, "", stopped.Result.Conflict.RiskWarnings...)
+		done, err := w.execute(h, a.Action, dest)
 		if err != nil || done.State != storage.HostActionSucceeded || done.Result.RepositoryID != extKid.String() {
-			t.Fatalf("resume: %+v %v", done, err)
+			t.Fatalf("execute: %+v %v", done, err)
 		}
 		if r := w.repo(extKid); r.Path != dest || r.Location != id.Nth(3003) {
 			t.Fatalf("repository %+v", r)
@@ -1135,8 +1161,7 @@ func TestHostActionUpdateLocationAnswersARepositoryIdentityStop(t *testing.T) {
 	tree := filepath.Join(root, "found")
 	w.looseTree(tree, id.Nth(4001), "Found")
 	a, _ := h.Create(w.dl(), hostCreate("ul-1", storage.HostActionOpenRepository))
-	stopped, _ := w.execute(h, a.Action, tree)
-	if _, err := w.execute(h, a.Action, "", stopped.Result.Conflict.RiskWarnings...); err != nil {
+	if _, err := w.execute(h, a.Action, tree); err != nil {
 		t.Fatalf("open: %v", err)
 	}
 	// The registered tree is moved on disk; its copy is what the Desktop picks.
@@ -1146,8 +1171,7 @@ func TestHostActionUpdateLocationAnswersARepositoryIdentityStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := h.Create(w.dl(), hostCreate("ul-2", storage.HostActionOpenRepository))
-	stopped, _ = w.execute(h, b.Action, copied)
-	conflicted, err := h.Resolve(w.dl(), b.Action.ActionID, admin1, "confirm_risk", stopped.Result.Conflict.RiskWarnings)
+	conflicted, err := w.execute(h, b.Action, copied)
 	var rc *ops.RepositoryConflict
 	if !errors.As(err, &rc) || conflicted.Result.Conflict.Type != "repository_identity" {
 		t.Fatalf("conflict: %+v %v", conflicted, err)
@@ -1169,11 +1193,7 @@ func TestHostActionOpenRepositoryAndItsIdentityConflict(t *testing.T) {
 	tree := filepath.Join(root, "found")
 	w.looseTree(tree, id.Nth(4001), "Found")
 	a, _ := h.Create(w.dl(), hostCreate("o-1", storage.HostActionOpenRepository))
-	stopped, _ := w.execute(h, a.Action, tree)
-	if stopped.State != storage.HostActionNeedsDecisionRisk {
-		t.Fatalf("stopped %+v", stopped)
-	}
-	done, err := w.execute(h, a.Action, "", stopped.Result.Conflict.RiskWarnings...)
+	done, err := w.execute(h, a.Action, tree)
 	if err != nil || done.State != storage.HostActionSucceeded || done.Result.RepositoryID != id.Nth(4001).String() || done.Result.Name != "Found" {
 		t.Fatalf("open: %+v %v", done, err)
 	}
@@ -1185,8 +1205,7 @@ func TestHostActionOpenRepositoryAndItsIdentityConflict(t *testing.T) {
 	copied := filepath.Join(root, "found-copy")
 	w.copyTree(tree, copied)
 	b, _ := h.Create(w.dl(), hostCreate("o-2", storage.HostActionOpenRepository))
-	stopped, _ = w.execute(h, b.Action, copied)
-	conflicted, err := h.Resolve(w.dl(), b.Action.ActionID, admin1, "confirm_risk", stopped.Result.Conflict.RiskWarnings)
+	conflicted, err := w.execute(h, b.Action, copied)
 	var rc *ops.RepositoryConflict
 	if !errors.As(err, &rc) || conflicted.State != storage.HostActionNeedsDecisionIdentity || conflicted.Result.Conflict.Type != "repository_identity" {
 		t.Fatalf("conflict: %+v %v", conflicted, err)
@@ -1206,7 +1225,7 @@ func TestHostActionOpenRepositoryAndItsIdentityConflict(t *testing.T) {
 			desk = append(desk, e)
 		}
 	}
-	if len(desk) != 2 || desk[0].ConfirmationType != "independent_identity" || desk[1].ConfirmationType != "storage_risk_confirmed" {
+	if len(desk) != 2 || desk[0].ConfirmationType != "independent_identity" || desk[1].ConfirmationType != "native_directory_selection" {
 		t.Fatalf("audit %+v", desk)
 	}
 }

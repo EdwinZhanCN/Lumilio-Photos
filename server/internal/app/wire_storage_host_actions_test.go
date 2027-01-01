@@ -3,6 +3,9 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -108,6 +111,40 @@ func TestStorageHostActionsWiringRegistersTheSixOperationsAndTheSlotSixStep(t *t
 	}
 }
 
+// bindHostActions is the HTTP edge over what the wiring registered in g, for
+// administrators named by their tokens.
+func bindHostActions(t *testing.T, g *Gen, regs []httpapi.Registration, tokens map[string]httpapi.Principal) http.Handler {
+	t.Helper()
+	h, err := httpapi.Bind(httpapi.Config{
+		Registrations: regs,
+		Deps: httpapi.GateDeps{
+			Ready: func(wait.Deadline) (bool, error) { return true, nil },
+			Authenticate: func(_ wait.Deadline, token string) (httpapi.Principal, error) {
+				p, ok := tokens[token]
+				if !ok {
+					return httpapi.Principal{}, errors.New("bad token")
+				}
+				return p, nil
+			},
+			AgentEnabled: func(wait.Deadline) (bool, error) { return false, nil },
+		},
+		Origin: httpapi.OriginPolicy{
+			Resolve: func(f httpapi.Facts) (httpapi.Origin, error) {
+				return httpapi.Origin{TargetOrigin: "http://" + f.Host, BrowserOrigin: "http://" + f.Host}, nil
+			},
+			Trusted:     func(httpapi.Facts, *httpapi.Origin) error { return nil },
+			Normalize:   func(s string) (string, error) { return s, nil },
+			CORSAllowed: func(string) bool { return false },
+		},
+		Host:   httpapi.HostInterface{Token: g.hostToken, Routes: g.hostRoutes},
+		Reader: g.Catalog.Reader, Clock: g.Clock, IDs: &id.Sequence{},
+	})
+	if err != nil {
+		t.Fatalf("bind: %v", err)
+	}
+	return h
+}
+
 // The resolve and the cancel raise their event as the calling administrator
 // over the production catalog, so the store's refusals decide the answer in the
 // old order (legacy hostactions.go:184-207, amendment 534): a task that is not
@@ -132,32 +169,7 @@ func TestStorageHostActionsResolveAndCancelAreTheStoresOwnerRefusals(t *testing.
 	}
 	first, second := user("first"), user("second")
 	tokens := map[string]httpapi.Principal{"a1": {User: first, Admin: true}, "a9": {User: second, Admin: true}}
-	h, err := httpapi.Bind(httpapi.Config{
-		Registrations: regs,
-		Deps: httpapi.GateDeps{
-			Ready: func(wait.Deadline) (bool, error) { return true, nil },
-			Authenticate: func(_ wait.Deadline, token string) (httpapi.Principal, error) {
-				p, ok := tokens[token]
-				if !ok {
-					return httpapi.Principal{}, errors.New("bad token")
-				}
-				return p, nil
-			},
-			AgentEnabled: func(wait.Deadline) (bool, error) { return false, nil },
-		},
-		Origin: httpapi.OriginPolicy{
-			Resolve: func(f httpapi.Facts) (httpapi.Origin, error) {
-				return httpapi.Origin{TargetOrigin: "http://" + f.Host, BrowserOrigin: "http://" + f.Host}, nil
-			},
-			Trusted:     func(httpapi.Facts, *httpapi.Origin) error { return nil },
-			Normalize:   func(s string) (string, error) { return s, nil },
-			CORSAllowed: func(string) bool { return false },
-		},
-		Reader: cat.Reader, Clock: g.Clock, IDs: &id.Sequence{},
-	})
-	if err != nil {
-		t.Fatalf("bind: %v", err)
-	}
+	h := bindHostActions(t, g, regs, tokens)
 	uid := int64(first)
 	made, err := catalog.Transact(g.Foreground, wait.WriteForeground.Start(g.Clock), storagestore.HostActions{}.Create(storage.HostActionCreate{
 		RequestID: "k-1", Kind: storage.HostActionOpenRepository, Actor: "web:user:1", ActorUserID: &uid, Summary: storage.HostActionSummary{Name: "External"},
@@ -230,5 +242,94 @@ func TestStorageHostActionsRegistersTheLocationReconnectRecoverer(t *testing.T) 
 	}
 	if !got.Found || got.Row.Status != storage.StatusCompleted {
 		t.Fatalf("the reconnect row after storage's step 4 = %+v, want completed", got.Row)
+	}
+}
+
+// With a host token the whole of a native task runs: an administrator asks for
+// it over the API, the Desktop finds it on the host interface and runs it on
+// the folder picked there, and the administrator reads the outcome, without the
+// path or the nonce.
+func TestStorageHostActionsRunOverTheHostInterface(t *testing.T) {
+	const token = "0123456789abcdef0123456789abcdef"
+	serve := func(t *testing.T, hostToken string) (func(method, path, token, body string) *httptest.ResponseRecorder, *catalog.Catalog) {
+		g, _, cat := hostActionsGen(t)
+		g.hostToken = hostToken
+		if err := wireStorageHostActions(g); err != nil {
+			t.Fatal(err)
+		}
+		u, err := catalog.Transact(g.Foreground, wait.WriteForeground.Start(g.Clock), authstore.Users{}.Register(authstore.Registration{
+			Username: "ann", PasswordHash: "h", UserHandle: []byte("handle"),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var regs []httpapi.Registration
+		for _, reg := range g.registrations {
+			regs = append(regs, reg.register)
+		}
+		h := bindHostActions(t, g, regs, map[string]httpapi.Principal{"ann": {User: u.User.ID, Admin: true}})
+		return func(method, path, token, body string) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(method, path, strings.NewReader(body))
+			r.RemoteAddr = "127.0.0.1:4000"
+			r.Header.Set("Authorization", "Bearer "+token)
+			r.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, r)
+			return rec
+		}, cat
+	}
+	const public, internal = "/api/v1/storage/native-", "/internal/v1/storage/tasks"
+
+	t.Run("no host", func(t *testing.T) {
+		call, _ := serve(t, "")
+		if rec := call("GET", public+"capability", "ann", ""); rec.Body.String() != "{\"available\":false}\n" {
+			t.Errorf("capability: %d %s", rec.Code, rec.Body)
+		}
+		if rec := call("POST", public+"tasks", "ann", `{"kind":"authorize_storage_location"}`); rec.Code != 409 {
+			t.Errorf("create: %d %s", rec.Code, rec.Body)
+		}
+		if rec := call("GET", internal, token, ""); rec.Code != 404 {
+			t.Errorf("host interface: %d %s", rec.Code, rec.Body)
+		}
+	})
+
+	call, cat := serve(t, token)
+	if rec := call("GET", public+"capability", "ann", ""); rec.Body.String() != "{\"available\":true}\n" {
+		t.Errorf("capability: %d %s", rec.Code, rec.Body)
+	}
+	if rec := call("GET", internal, "ann", ""); rec.Code != 401 {
+		t.Errorf("an administrator on the host interface: %d %s", rec.Code, rec.Body)
+	}
+	made := call("POST", public+"tasks", "ann", `{"kind":"authorize_storage_location","name":"Archive"}`)
+	if made.Code != 200 {
+		t.Fatalf("create: %d %s", made.Code, made.Body)
+	}
+	var list struct {
+		Tasks []struct{ ID, Nonce, Kind, Actor, Name string }
+	}
+	rec := call("GET", internal, token, "")
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || len(list.Tasks) != 1 {
+		t.Fatalf("waiting: %d %s %v", rec.Code, rec.Body, err)
+	}
+	task := list.Tasks[0]
+	if task.Kind != "authorize_storage_location" || task.Actor != "ann" || task.Name != "Archive" {
+		t.Errorf("task %+v", task)
+	}
+	folder := filepath.Join(t.TempDir(), "photos")
+	if err := os.MkdirAll(filepath.Join(folder, "kept"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body, _ := json.Marshal(map[string]string{"nonce": task.Nonce, "path": folder})
+	if rec := call("POST", internal+"/"+task.ID+"/execute", token, string(body)); rec.Code != 200 || rec.Body.String() != `{"status":"succeeded"}` {
+		t.Fatalf("execute: %d %s", rec.Code, rec.Body)
+	}
+	got := call("GET", public+"tasks/"+task.ID, "ann", "")
+	if got.Code != 200 || !strings.Contains(got.Body.String(), `"status":"succeeded"`) ||
+		strings.Contains(got.Body.String(), folder) || strings.Contains(got.Body.String(), task.Nonce) {
+		t.Errorf("the administrator reads %d %s", got.Code, got.Body)
+	}
+	locations, err := catalog.View(cat.Reader, wait.ReadSnapshot.Start(clock.System()), storagestore.Locations{}.List())
+	if err != nil || len(locations) != 1 || locations[0].Path != folder || locations[0].Name != "Archive" {
+		t.Errorf("locations %+v %v", locations, err)
 	}
 }

@@ -56,6 +56,12 @@ setup wizard (or `POST /api/v1/setup/...`) creates the administrator and the pri
 With `--exit-on-stdin-close` the server also shuts down, as on a termination signal, when its standard input closes. A
 process that starts the server holds that pipe open, so the server never outlives it, even when it is killed.
 
+With `--host-token-stdin` the server reads a token from the first line of its standard input, before anything else, and
+serves the host interface: routes under `/internal/v1`, outside the API contract, that answer only a request from this
+computer with that token (`Authorization: Bearer`). It is how the desktop app, which makes a new token at every start,
+runs the storage tasks that need a folder picked on this computer. Without the flag those routes do not exist and no
+such task can be created.
+
 A written manifest starts with a `#:schema` line naming the manifest's JSON Schema, so a TOML editor (Taplo, Even Better
 TOML) completes and checks its keys. The schema is `config.JSONSchema` (`internal/config/schema.go`, which also holds
 each key's description); `task server:config:schema` writes it to `site/docs/public/schema/`, from which the site

@@ -176,6 +176,11 @@ never around another acquisition.
   product name, the product version, the contract version and the oldest
   contract version the server still serves. A native client asks it before
   signing in; the embedded web client never needs to.
+- **The host interface.** A process that starts the server with
+  `--host-token-stdin` also gets routes under `/internal/v1`
+  (`httpapi/host.go`): loopback callers with its token only, not in the
+  contract, absent without a token. The folder picked for a storage task crosses
+  HTTP only there.
 - **Gates are route data.** Setup, authentication, administrator and Agent
   gates come from `internal/httpapi/gates.tsv`, not from handlers.
 - **Problems.** Every refusal is a row of the registry in
