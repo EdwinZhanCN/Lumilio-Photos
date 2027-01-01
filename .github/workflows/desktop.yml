@@ -149,16 +149,10 @@ jobs:
         env:
             NSH_VERSION: v0.10.1
             NSH_SHA256: 85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896
-            SCCACHE_DIR: ${{ github.workspace }}/.sccache
-            SCCACHE_CACHE_SIZE: 2G
-            RUSTC_WRAPPER: sccache
-            CARGO_INCREMENTAL: '0'
             # MSYS2's find and cp, not the ones built into Task.
             TASK_CORE_UTILS: '0'
         steps:
             - uses: actions/checkout@v7
-
-            - uses: mozilla-actions/sccache-action@v0.0.11
 
             - name: Install Task
               uses: go-task/setup-task@v2
@@ -205,37 +199,15 @@ jobs:
                   cygpath -w "$HOME/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
             - name: Install Rust for wasm32
-              id: rust
               shell: bash
               run: |
                   rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
                   rustup default stable
-                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
 
-            - name: Restore crate sources and compiled objects
-              id: objects
-              uses: actions/cache/restore@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      .sccache
-                  key: desktop-objects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
-                  restore-keys: |
-                      desktop-objects-${{ runner.os }}-
-
+            # Without a cache of compiled objects: the repository's caches hold
+            # 10 GB, which the checks of every pull request need.
             - name: Package
               run: task desktop:package
-
-            - name: Save crate sources and compiled objects
-              if: github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      .sccache
-                  key: ${{ steps.objects.outputs.cache-primary-key }}
 
             - uses: actions/upload-artifact@v4
               with:
