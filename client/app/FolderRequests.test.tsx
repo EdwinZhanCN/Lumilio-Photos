@@ -122,7 +122,18 @@ function tasks(options: Options = {}) {
   return side;
 }
 
-const location = { id: "loc-x", name: "Archive", kind: "external", path: "/Volumes/Old", reachability: "active", can_remove: false, files_preserved: true, repository_count: 0, actions: ["reconnect"], unavailable_actions: [] };
+const location = {
+  id: "loc-x",
+  name: "Archive",
+  kind: "external",
+  path: "/Volumes/Old",
+  reachability: "active",
+  can_remove: false,
+  files_preserved: true,
+  repository_count: 0,
+  actions: ["reconnect"],
+  unavailable_actions: [],
+};
 const library = (origin: string): Routes => ({
   [`GET ${origin}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
   [`GET ${origin}/api/v1/auth/browser-capabilities`]: { body: { insecure_transport: false, passkey_available: false } },
