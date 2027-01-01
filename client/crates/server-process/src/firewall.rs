@@ -70,7 +70,8 @@ impl Access {
             if !(same_program && is("Active", "TRUE") && is("Dir", "In") && is_or_any("Profile", "Private") && is_or_any("Protocol", "6")) {
                 continue;
             }
-            // One for some ports or addresses only says nothing of the rest.
+            // One for some ports or addresses only is the user's own, and opens
+            // or blocks no more than these.
             if rule.split('|').any(|field| ["LPort", "RPort", "LA4", "RA4", "LA6", "RA6", "IF"].iter().any(|key| field.starts_with(key))) {
                 continue;
             }

@@ -379,7 +379,7 @@ tasks:
     desc: Have Windows's firewall let others reach a program that does not exist, as the app does for its server (asks for an administrator)
     platforms: [windows]
     cmds:
-      - cargo run --quiet --manifest-path client/crates/server-process/Cargo.toml --target-dir "{{.ROOT_DIR}}/.local/firewall-check" --example firewall -- "C:\\Lumilio 照片\\lumilio-server.exe"
+      - cargo run --quiet --manifest-path client/crates/server-process/Cargo.toml --target-dir "{{.ROOT_DIR}}/.local/firewall-check" --example firewall -- "C:\\Lumilio 照片\\lumilio-firewall-check.exe"
 
   desktop:lumi:check:
     desc: Install the newest Lumi apart from the user's own and have it run Person Recognition, as the app's settings do (macOS or Windows, where no other lumid may run)

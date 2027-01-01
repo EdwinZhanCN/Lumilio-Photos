@@ -34,7 +34,7 @@ interface Options {
   settings?: Settings;
   platform?: "macos" | "windows";
   /** Whether the system's firewall lets others through, as the user answers it. */
-  allowsLan?: () => boolean;
+  allowsLan?: () => boolean | Promise<boolean>;
   /** Lumi on this computer; not installed by default. */
   lumi?: Record<string, unknown>;
 }
@@ -156,6 +156,24 @@ test("without the permission for the firewall the Server stays as it is, and say
   await app.waitFor("text:http://192.168.1.5:6680", { state: "gone" });
   expect(starts.at(-1)).toEqual({ lan: false, lumenNodes: [] });
   expect(asked).toBe(3);
+});
+
+test("the Server runs as before while Windows asks", async () => {
+  let answer = (_allowed: boolean) => {};
+  const answered = new Promise<boolean>((resolve) => (answer = resolve));
+  let ask = () => {};
+  const asked = new Promise<void>((resolve) => (ask = resolve));
+  const opened = await openSettings({ platform: "windows", allowsLan: () => (ask(), answered) });
+  if (!opened) return;
+  const { app, starts } = opened;
+  const pressed = app.press("label:Share on the local network");
+  await asked;
+  expect(app.texts()).toContain("The Server is running");
+  for (const control of ["Share on the local network", "Choose Folder…", "Restart"]) expect(app.enabled(`label:${control}`)).toBe(false);
+  answer(true);
+  await pressed;
+  await app.waitFor("text:http://192.168.1.5:6680");
+  expect(starts).toHaveLength(2);
 });
 
 test("a Server that ends while Windows asks is started again as it was", async () => {
