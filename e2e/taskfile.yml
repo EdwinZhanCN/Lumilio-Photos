@@ -9,7 +9,7 @@
 # runs the whole suite in that order on a fresh stack.
 #
 # LUMILIO_E2E_COMPOSE_EXTRA names one more Compose file for `up`, `down` and
-# `logs` (compose.ci.yml in CI, compose.record.yml for `task lumen:record`).
+# `logs` (compose.ci*.yml in CI, compose.record.yml for `task lumen:record`).
 version: "3"
 
 vars:
