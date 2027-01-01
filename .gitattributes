@@ -1,38 +1,21 @@
-# Generated artifacts. `linguist-generated` keeps them out of the repository
-# language statistics and collapses them by default in pull request diffs.
-# Regenerate rather than hand-edit: see the `dto` target in Taskfile.yml for the
-# OpenAPI chain, and `wasm/` for the Rust crates behind the JS/WASM bundles.
+# Text is LF in every checkout. Tests compare files byte for byte, the server
+# embeds them, and the gates look for drift, so a Windows checkout must not
+# convert them to CRLF.
+* text=auto eol=lf
 
-# OpenAPI: tools/openapi export (Huma) -> openapi-typescript -> redocly build-docs (`task dto`)
-# eol=lf: TestCommittedSpecIsTheExport compares the committed spec byte-for-byte
-# with the export, and a Windows checkout would otherwise convert it to CRLF.
-server/docs/swagger.json        linguist-generated=true text eol=lf
-server/docs/swagger.yaml        linguist-generated=true text eol=lf
-web/src/lib/http-commons/schema.d.ts linguist-generated=true
-site/docs/public/redoc-static.html   linguist-generated=true
-
-# wasm-bindgen output for the Rust crates under wasm/
-web/src/wasm/**                 linguist-generated=true
-
-# docts renders each feature's doc.ts into its sibling doc.md
-web/src/features/*/doc.md       linguist-generated=true
-
-# Runtime manifest schema and per-scenario example manifests, generated from the
-# profile table in server/config/profiles.go by `make config-examples`.
-#
-# eol=lf is load-bearing, not cosmetic: a golden test compares these files
-# byte-for-byte against freshly generated output, and the Windows CI job runs
-# `go test ./...` after a checkout that would otherwise convert them to CRLF.
-server/config/schema/*.json          linguist-generated=true text eol=lf
-server/config/examples/**/*.toml     linguist-generated=true text eol=lf
-
-# Desktop message catalogs and the accessors `go tool mygo generate` writes
-# from them.
-#
-# eol=lf is load-bearing here too: `task desktop:panel:check` regenerates the
-# accessors and fails on any difference, and catalog_gen.go embeds the
-# catalogs byte-for-byte. A Windows checkout would otherwise convert the
-# directory to CRLF, which the MSYS2 git of the Windows CI job then reports as
-# every line changed.
-desktop/internal/locales/**             text eol=lf
-desktop/internal/locales/catalog_gen.go linguist-generated=true text eol=lf
+# Generated files. `linguist-generated` keeps them out of the repository's
+# language statistics and folds them in pull request diffs. Each has one
+# command (client/ARCHITECTURE.md, CONTRIBUTING.md).
+client/packages/api/src/schema.d.ts                     linguist-generated=true
+client/packages/api/src/problemRecovery.ts              linguist-generated=true
+client/packages/ui/src/icons.generated.ts               linguist-generated=true
+client/host/host.js                                     linguist-generated=true
+client/host/wasm/**                                     linguist-generated=true
+client/assets/map/lumilio-map.js                        linguist-generated=true
+client/src/features/studio/developWgsl.ts               linguist-generated=true
+client/src/features/studio/logoAssets.generated.ts      linguist-generated=true
+client/src/features/*/doc.md                            linguist-generated=true
+server/internal/**/queries.sql.go                       linguist-generated=true
+site/docs/public/problems/**                            linguist-generated=true
+site/docs/public/redoc-static.html                      linguist-generated=true
+site/docs/public/schema/**                              linguist-generated=true
