@@ -126,8 +126,7 @@ impl Files {
 }
 
 /// Waits for `work`, a transfer on a thread of its own, and tells `progress`
-/// how far it is. None once it is `aborted` and need not be waited for:
-/// connecting cannot be interrupted.
+/// how far it is. None once it is `aborted` and need not be waited for.
 async fn follow<T, E: std::fmt::Display>(
     work: impl Future<Output = Result<T, E>>,
     done: impl Fn() -> (u64, u64),

@@ -6,8 +6,14 @@ use std::{
     fmt, fs,
     io::{self, Read, Write},
     net::IpAddr,
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, AtomicU64, Ordering},
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc::{SyncSender, sync_channel},
+    },
+    thread,
     time::Duration,
 };
 use ureq::{
@@ -20,6 +26,8 @@ const CONNECT: Duration = Duration::from_secs(30);
 /// How long the Server may send nothing: before an export it encodes the photo.
 const SILENT: Duration = Duration::from_secs(600);
 const BUFFER: usize = 256 * 1024;
+/// Buffers read before the disk has taken them.
+const AHEAD: usize = 4;
 
 /// What asks the Server for a file: a POST of `body`, or a GET without one.
 #[derive(Clone, Debug, Default)]
@@ -79,10 +87,21 @@ fn at(path: &Path) -> impl FnOnce(io::Error) -> Error {
     move |error| Error::Disk { path, error }
 }
 
+/// What comes of a request, in this order.
+enum Event {
+    /// The Server answers, with this many bytes if it says.
+    Answer(Option<u64>),
+    Bytes(Vec<u8>),
+    /// That was all, or why there is no more.
+    End(Result<(), Error>),
+}
+
 /// A file being saved, which another thread can watch and end.
 pub struct Download {
     agent: Agent,
     aborted: AtomicBool,
+    /// Where `save` waits, so an abort can wake it.
+    waiting: Mutex<Option<SyncSender<Event>>>,
     received: AtomicU64,
     total: AtomicU64,
     /// Whether a part of it is on the disk.
@@ -98,7 +117,7 @@ impl Default for Download {
             .timeout_per_read(Some(SILENT))
             .build()
             .into();
-        Self { agent, aborted: false.into(), received: 0.into(), total: 0.into(), writing: false.into() }
+        Self { agent, aborted: false.into(), waiting: None.into(), received: 0.into(), total: 0.into(), writing: false.into() }
     }
 }
 
@@ -113,10 +132,13 @@ impl Download {
     pub fn abort(&self) {
         self.aborted.store(true, Ordering::SeqCst);
         self.agent.clone().shutdown();
+        if let Some(save) = self.waiting.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
+            // Full, it is awake.
+            let _ = save.try_send(Event::End(Err(Error::Aborted)));
+        }
     }
 
-    /// Whether it was aborted and no part of it is left on the disk. It may
-    /// still be connecting, which cannot be interrupted.
+    /// Whether it was aborted and no part of it is left on the disk.
     pub fn is_gone(&self) -> bool {
         self.aborted.load(Ordering::SeqCst) && !self.writing.load(Ordering::SeqCst)
     }
@@ -127,6 +149,8 @@ impl Download {
     pub fn save(&self, request: &Request, place: &Place) -> Result<PathBuf, Error> {
         let saved = self.receive(request, place);
         self.writing.store(false, Ordering::SeqCst);
+        // Nobody reads the rest of what the Server sends.
+        self.agent.clone().shutdown();
         saved.map_err(|error| if self.is_aborted() { Error::Aborted } else { error })
     }
 
@@ -135,17 +159,31 @@ impl Download {
     }
 
     fn receive(&self, request: &Request, place: &Place) -> Result<PathBuf, Error> {
+        let (sender, events) = sync_channel(AHEAD);
+        *self.waiting.lock().unwrap_or_else(PoisonError::into_inner) = Some(sender.clone());
+        let next = || {
+            let event = events.recv().expect("`waiting` can send");
+            if self.is_aborted() { Err(Error::Aborted) } else { Ok(event) }
+        };
         if self.is_aborted() {
             return Err(Error::Aborted);
         }
-        let mut answer = self.send(request).map_err(|error| Error::Failed(error.to_string()))?;
-        if !answer.status().is_success() {
-            return Err(Error::Refused(answer.status().as_u16()));
+        // On a thread of its own, which an abort leaves behind: connecting
+        // cannot be interrupted, and on Windows a read that waits for the Server
+        // goes on for two minutes after its connection is shut down.
+        thread::spawn({
+            let (agent, request) = (self.agent.clone(), request.clone());
+            move || {
+                let end = catch_unwind(AssertUnwindSafe(|| fetch(&agent, &request, &sender)));
+                let end = end.unwrap_or_else(|_| Err(Error::Failed("the request panicked".into())));
+                let _ = sender.send(Event::End(end));
+            }
+        });
+        match next()? {
+            Event::Answer(length) => self.total.store(length.unwrap_or(0), Ordering::Relaxed),
+            Event::End(Err(error)) => return Err(error),
+            Event::Bytes(_) | Event::End(Ok(())) => unreachable!("the answer comes first"),
         }
-        let length = answer.headers().get(CONTENT_LENGTH).and_then(|length| length.to_str().ok()?.parse().ok());
-        self.total.store(length.unwrap_or(0), Ordering::Relaxed);
-        let mut body = answer.body_mut().as_reader();
-        let mut buffer = vec![0; BUFFER];
         let path = place.path();
         self.writing.store(true, Ordering::SeqCst);
         // An abort that came before that holds here: nobody waits for the rest.
@@ -154,35 +192,55 @@ impl Download {
         }
         put(place, |file| {
             loop {
-                let read = body.read(&mut buffer).map_err(|error| Error::Failed(error.to_string()))?;
-                if self.is_aborted() {
-                    return Err(Error::Aborted);
+                match next()? {
+                    Event::Bytes(bytes) => {
+                        file.write_all(&bytes).map_err(at(&path))?;
+                        self.received.fetch_add(bytes.len() as u64, Ordering::Relaxed);
+                    }
+                    Event::End(end) => return end,
+                    Event::Answer(_) => unreachable!("there is one answer"),
                 }
-                if read == 0 {
-                    return Ok(());
-                }
-                file.write_all(&buffer[..read]).map_err(at(&path))?;
-                self.received.fetch_add(read as u64, Ordering::Relaxed);
             }
         })
     }
+}
 
-    fn run(&self, request: HttpRequest<impl ureq::AsSendBody>, direct: bool) -> Result<Response<Body>, ureq::Error> {
-        if direct { self.agent.run(self.agent.configure_request(request).proxy(None).build()) } else { self.agent.run(request) }
+/// Sends `request`, and to `save` what comes of it, until nobody listens there.
+fn fetch(agent: &Agent, request: &Request, save: &SyncSender<Event>) -> Result<(), Error> {
+    let failed = |error: &dyn fmt::Display| Error::Failed(error.to_string());
+    let mut answer = send(agent, request).map_err(|error| failed(&error))?;
+    if !answer.status().is_success() {
+        return Err(Error::Refused(answer.status().as_u16()));
     }
+    let length = answer.headers().get(CONTENT_LENGTH).and_then(|length| length.to_str().ok()?.parse().ok());
+    let mut heard = save.send(Event::Answer(length)).is_ok();
+    let mut body = answer.body_mut().as_reader();
+    let mut buffer = vec![0; BUFFER];
+    while heard {
+        let read = body.read(&mut buffer).map_err(|error| failed(&error))?;
+        if read == 0 {
+            break;
+        }
+        heard = save.send(Event::Bytes(buffer[..read].to_vec())).is_ok();
+    }
+    Ok(())
+}
 
-    fn send(&self, request: &Request) -> Result<Response<Body>, ureq::Error> {
-        let mut http = HttpRequest::builder().uri(&request.url);
-        // A proxy from the environment cannot reach this computer.
-        let direct = is_this_computer(&request.url);
-        for (name, value) in &request.headers {
-            http = http.header(name, value);
-        }
-        match &request.body {
-            Some(body) => self.run(http.method("POST").body(body)?, direct),
-            None => self.run(http.body(())?, direct),
-        }
+fn send(agent: &Agent, request: &Request) -> Result<Response<Body>, ureq::Error> {
+    let mut http = HttpRequest::builder().uri(&request.url);
+    // A proxy from the environment cannot reach this computer.
+    let direct = is_this_computer(&request.url);
+    for (name, value) in &request.headers {
+        http = http.header(name, value);
     }
+    match &request.body {
+        Some(body) => run(agent, http.method("POST").body(body)?, direct),
+        None => run(agent, http.body(())?, direct),
+    }
+}
+
+fn run(agent: &Agent, request: HttpRequest<impl ureq::AsSendBody>, direct: bool) -> Result<Response<Body>, ureq::Error> {
+    if direct { agent.run(agent.configure_request(request).proxy(None).build()) } else { agent.run(request) }
 }
 
 fn is_this_computer(url: &str) -> bool {
