@@ -1,0 +1,152 @@
+name: probe
+
+on:
+    push:
+        branches: [ci/probe-win]
+
+permissions:
+    contents: read
+
+jobs:
+    # The desktop app with its server as Windows users get it: one installer.
+    windows:
+        name: desktop app (Windows)
+        if: github.event_name != 'pull_request' || github.event.label.name == 'run-desktop'
+        concurrency:
+            group: desktop-windows-${{ github.ref }}
+            cancel-in-progress: true
+        runs-on: windows-2025
+        timeout-minutes: 90
+        defaults:
+            run:
+                shell: msys2 {0}
+        env:
+            NSH_VERSION: v0.10.1
+            NSH_SHA256: 85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896
+            SCCACHE_DIR: ${{ github.workspace }}/.sccache
+            SCCACHE_CACHE_SIZE: 2G
+            RUSTC_WRAPPER: sccache
+            CARGO_INCREMENTAL: '0'
+            # MSYS2's find and cp, not the ones built into Task.
+            TASK_CORE_UTILS: '0'
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: mozilla-actions/sccache-action@v0.0.11
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: server/go.mod
+                  cache-dependency-path: server/go.sum
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            # The packages of ci.yml's server (Windows).
+            - uses: msys2/setup-msys2@v2
+              with:
+                  msystem: UCRT64
+                  path-type: inherit
+                  install: >-
+                      mingw-w64-ucrt-x86_64-gcc
+                      mingw-w64-ucrt-x86_64-pkgconf
+                      mingw-w64-ucrt-x86_64-sqlite3
+                      mingw-w64-ucrt-x86_64-libvips
+                      mingw-w64-ucrt-x86_64-libheif
+                      mingw-w64-ucrt-x86_64-libraw
+                      mingw-w64-ucrt-x86_64-ffmpeg
+
+            - name: Install ExifTool
+              shell: pwsh
+              run: choco install exiftool -y --no-progress
+
+            - name: Install nsh
+              shell: bash
+              run: |
+                  curl -fsSL -o nsh.zip "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/nsh-windows-x86_64.zip"
+                  echo "${NSH_SHA256}  nsh.zip" | sha256sum -c -
+                  mkdir -p "$HOME/nsh-cli"
+                  7z x -y -o"$HOME/nsh-cli" nsh.zip > /dev/null
+                  rm nsh.zip
+                  "$HOME/nsh-cli/nsh/bin/nsh" component add web
+                  cygpath -w "$HOME/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
+
+            - name: Install Rust for wasm32
+              id: rust
+              shell: bash
+              run: |
+                  rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+                  rustup default stable
+                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+
+            - name: Restore crate sources and compiled objects
+              id: objects
+              uses: actions/cache/restore@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: probe-desktop-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                  restore-keys: |
+                      probe-desktop-
+
+            - name: Package
+              run: task desktop:package
+
+            - name: Save crate sources and compiled objects
+              if: always() && steps.objects.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: ${{ steps.objects.outputs.cache-primary-key }}
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: desktop-windows
+                  path: client/.nsh/desktop/*-setup.exe
+                  retention-days: 7
+
+    # On a runner that built none of it.
+    windows-install:
+        name: desktop install (Windows)
+        needs: windows
+        runs-on: windows-2025
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: desktop-windows
+                  path: package
+
+            - name: Fetch the test media
+              run: task desktop:sandbox:media
+
+            - name: Install, use, kill, reopen and uninstall the app
+              run: task desktop:install:check SETUP="$((Get-ChildItem package -Filter *-setup.exe).FullName)"
+
+            - name: The app's logs
+              if: failure()
+              run: Get-Content -Tail 200 "$env:APPDATA\photos.lumilio.app\server\state\logs\*"
