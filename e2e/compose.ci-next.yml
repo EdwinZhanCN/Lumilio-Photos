@@ -1,0 +1,20 @@
+# The overlay compose.ci.yml for a run on next, which also writes the cache.
+services:
+  agent-model-fixture:
+    build:
+      cache_from:
+        - type=gha,scope=e2e-agent-model-fixture
+      cache_to:
+        - type=gha,scope=e2e-agent-model-fixture,mode=max
+  lumen-fixture:
+    build:
+      cache_from:
+        - type=gha,scope=e2e-lumen-fixture
+      cache_to:
+        - type=gha,scope=e2e-lumen-fixture,mode=max
+  lumilio:
+    build:
+      cache_from:
+        - type=gha,scope=e2e-lumilio
+      cache_to:
+        - type=gha,scope=e2e-lumilio,mode=max

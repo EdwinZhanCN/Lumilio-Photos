@@ -98,21 +98,12 @@ jobs:
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm
 
-            - name: Cache Rust builds
-              uses: actions/cache@v4
-              with:
-                  path: |
-                      ~/.cargo/registry
-                      ~/.cargo/git
-                      client/target
-                      client/crates/*/target
-                  key: client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
-                  restore-keys: |
-                      client-rust-${{ runner.os }}-${{ env.NSH_VERSION }}-
-
             - name: Install dependencies
               run: task client:install:ci
 
+            # Without a cache of compiled objects: GitHub drops the repository's
+            # oldest caches past 10 GB, which ci.yml's need, and the job below
+            # takes as long as this one.
             - name: Web-engine tests
               run: task client:test:web CHROME_PATH="$(command -v google-chrome)"
 
@@ -165,15 +156,15 @@ jobs:
               run: task e2e:check
 
             # A docker-container builder plus the ACTIONS_* runtime env let the
-            # image builds read and write the GitHub Actions layer cache;
-            # e2e/compose.ci.yml wires the cache in per service.
+            # image builds read and, on next, write the GitHub Actions layer
+            # cache; e2e/compose.ci*.yml wire the cache in per service.
             - uses: docker/setup-buildx-action@v4
             - uses: crazy-max/ghaction-github-runtime@v3
 
             - name: Start the E2E stack
               run: task e2e:up
               env:
-                  LUMILIO_E2E_COMPOSE_EXTRA: e2e/compose.ci.yml
+                  LUMILIO_E2E_COMPOSE_EXTRA: ${{ github.ref == 'refs/heads/next' && 'e2e/compose.ci-next.yml' || 'e2e/compose.ci.yml' }}
 
             - name: First-admin TOTP bootstrap
               run: task e2e:test:auth-totp
