@@ -16,7 +16,7 @@ import { createShareLink, shareEvent, shareUrls, type CreateShareLinkRequest } f
 
 const EXPIRY_PRESETS = [7, 30, 90] as const;
 /** The bounds of `password` in the contract. */
-const PASSWORD_MIN = 4;
+const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 72;
 
 /**
@@ -53,7 +53,8 @@ export function ShareDialog(props: {
   const copied = signal(false);
   const failure = signal("");
   const busy = signal(false);
-  const passwordShort = () => password().length > 0 && password().length < PASSWORD_MIN;
+  // The contract counts characters, not UTF-16 units.
+  const passwordShort = () => password().length > 0 && [...password()].length < PASSWORD_MIN;
   const canSubmit = () => title().trim().length > 0 && !passwordShort() && !busy();
 
   async function submit() {

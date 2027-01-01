@@ -19009,7 +19009,7 @@ export interface components {
              */
             expires_in_days?: number;
             include_originals?: boolean;
-            /** @description Asked of whoever opens the link; omitted for none. At most 72 bytes. */
+            /** @description Asked of whoever opens the link; omitted for none */
             password?: string;
             /** @enum {string} */
             source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
@@ -19395,7 +19395,7 @@ export interface components {
             /** Format: int64 */
             expires_in_days?: number;
             include_originals?: boolean;
-            /** @description Asked of whoever opens the link; omitted for none. At most 72 bytes. */
+            /** @description Asked of whoever opens the link; omitted for none */
             password?: string;
             title: string;
         };

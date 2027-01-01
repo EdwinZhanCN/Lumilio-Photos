@@ -4598,9 +4598,9 @@
                         "type": "boolean"
                     },
                     "password": {
-                        "description": "Asked of whoever opens the link; omitted for none. At most 72 bytes.",
+                        "description": "Asked of whoever opens the link; omitted for none",
                         "maxLength": 72,
-                        "minLength": 4,
+                        "minLength": 6,
                         "type": "string"
                     },
                     "source_kind": {
@@ -5696,9 +5696,9 @@
                         "type": "boolean"
                     },
                     "password": {
-                        "description": "Asked of whoever opens the link; omitted for none. At most 72 bytes.",
+                        "description": "Asked of whoever opens the link; omitted for none",
                         "maxLength": 72,
-                        "minLength": 4,
+                        "minLength": 6,
                         "type": "string"
                     },
                     "title": {

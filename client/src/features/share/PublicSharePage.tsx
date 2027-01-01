@@ -22,7 +22,7 @@ import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
 import { downloadFile, downloadLinks } from "../../lib/download";
 import { toast, Toaster } from "../../lib/toast";
-import { loadPublicAssets, loadPublicShare, shareUrls, unlockPublicShare, type PublicAsset, type PublicShare, type PublicShareAnswer } from "./api";
+import { closedBy, loadPublicAssets, loadPublicShare, shareUrls, unlockPublicShare, type PublicAsset, type PublicShare, type PublicShareAnswer } from "./api";
 import { archiveVersion, shareDownloads, type ShareDownloads } from "./downloads";
 import { formatMediaDuration, justifiedRows } from "./justifiedRows";
 
@@ -337,6 +337,16 @@ export function PublicSharePage(props: { token: string }) {
   const loadingMore = signal(false);
   const loaded = signal(false);
   const downloading = signal(false);
+  /**
+   * Closes an open page: the link expired, was revoked, or the day its
+   * password opened it for is over. It starts again from the link's own token.
+   */
+  function close(state: ClosedState) {
+    token.set(props.token);
+    assets.set([]);
+    selected.set(null);
+    closed.set(state);
+  }
   async function more() {
     const offset = assets().length;
     loadingMore.set(true);
@@ -346,7 +356,9 @@ export function PublicSharePage(props: { token: string }) {
       total.set(page.total);
       assetsFailed.set(false);
       moreFailed.set(false);
-    } catch {
+    } catch (error) {
+      const state = closedBy(error);
+      if (state) return close(state);
       if (offset === 0) assetsFailed.set(true);
       else moreFailed.set(true);
     } finally {
@@ -360,6 +372,7 @@ export function PublicSharePage(props: { token: string }) {
         closed.set(answer.state === "open" ? null : answer.state);
         if (answer.state !== "open") return;
         share.set(answer.share);
+        loaded.set(false);
         void more();
       },
       () => closed.set("failed"),
@@ -371,7 +384,10 @@ export function PublicSharePage(props: { token: string }) {
     try {
       await downloadFile({ name: "lumilio-share.zip", request: () => ({ url: shareUrls.download(token()), body: { version: archiveVersion(downloads) } }) });
     } catch (error) {
-      toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" });
+      // A failed download says only its status: the link itself says whether it is closed.
+      const now = await loadPublicShare(token()).catch(() => null);
+      if (now && now.state !== "open") close(now.state);
+      else toast(localizeAPIProblem(error, t("share.public.header.downloadError")), { tone: "danger" });
     } finally {
       downloading.set(false);
     }

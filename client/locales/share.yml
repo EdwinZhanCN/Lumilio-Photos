@@ -48,8 +48,8 @@ _version: 2
   en: "Password"
   zh: "密码"
 "share.create.fields.password.tooShort":
-  en: "Use at least 4 characters."
-  zh: "至少 4 个字符。"
+  en: "Use at least 6 characters."
+  zh: "至少 6 个字符。"
 "share.create.fields.title.label":
   en: "Title"
   zh: "标题"

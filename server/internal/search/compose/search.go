@@ -582,9 +582,9 @@ type TextQuery struct {
 // when no channel ran.
 type Fused struct {
 	Refs []Ref
-	// Best is the cut between the best matches and the rest: the members, in
-	// the order of Refs, that a channel matched by words (a file name, text in
-	// the picture, a place) or that reach the semantic channel's strict bar.
+	// Best is the cut between the best matches and the rest, best first: the
+	// items with a member that a channel matched by words (a file name, text in
+	// the picture, a place) or that reaches the semantic channel's strict bar.
 	Best     []Ref
 	Sources  []string
 	Degraded bool
@@ -703,9 +703,10 @@ func (Search) Text(tq TextQuery) db.Read[Fused] {
 // setHits is the semantic channel's set retrieval: every vector within the
 // calibrated cutoff of the query at normal strictness, exactly (legacy:
 // RetrieveSet, search/setretrieve.go:158-260, whose flat-index answer is the
-// exact one). strict is the cutoff of the strict bar. ran is false when the channel could not run because the query's
-// space does not compare with it; failed is the retrieval's own error, which
-// leaves the channel out; err is the snapshot's.
+// exact one). strict is the cutoff of the strict bar. ran is false when the
+// channel could not run because the query's space does not compare with it;
+// failed is the retrieval's own error, which leaves the channel out; err is the
+// snapshot's.
 func setHits(q db.Query, f Filter, v Vector, query, life string) (hits []search.Hit, strict float64, ran bool, failed, err error) {
 	sp, err := spaceFor(q, v)
 	if errors.Is(err, search.ErrSemanticUnavailable) {

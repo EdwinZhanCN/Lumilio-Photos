@@ -593,13 +593,14 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		p := "/api/v1/public/shares/" + tok
 		for _, c := range []struct{ method, path string }{
 			{"GET", p}, {"POST", p + "/assets/list"}, {"GET", p + a + "/thumbnail?size=small"}, {"GET", p + a + "/original"}, {"GET", p + a + "/web-version"}, {"POST", p + "/download"},
+			{"GET", p + a + "/web-video"}, {"GET", p + a + "/web-audio"},
 		} {
 			code, _, _ := call(c.method, c.path, "", nil, nil)
 			codes = append(codes, code)
 		}
 		return codes
 	}
-	all := func(code int) []int { return slices.Repeat([]int{code}, 6) }
+	all := func(code int) []int { return slices.Repeat([]int{code}, 8) }
 	if got := open(lockedToken); !slices.Equal(got, all(401)) {
 		t.Errorf("without its password = %v", got)
 	}
@@ -616,7 +617,7 @@ func TestShareWiringServesASnapshot(t *testing.T) {
 		t.Fatalf("unlock = %d %v", code, m)
 	}
 	opened := m["token"].(string)
-	if got := open(opened); !slices.Equal(got, all(200)) {
+	if got := open(opened); !slices.Equal(got, append(all(200)[:6], 400, 400)) { // a photo has no web video or audio
 		t.Errorf("unlocked = %v", got)
 	}
 	// Its proof opens no other link, and a changed one opens nothing.

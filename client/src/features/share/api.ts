@@ -77,13 +77,18 @@ const REFUSALS: Partial<Record<KnownProblemType, "locked" | "expired" | "revoked
 /** The body of a refusal, or the status of one that has none. */
 const refusal = (response: Response): Promise<unknown> => response.json().catch(() => new Error(`share: ${response.status}`));
 
+/** What a refused request says became of the link; undefined when it says nothing about it. */
+export function closedBy(error: unknown): "locked" | "expired" | "revoked" | undefined {
+  const problem = normalizeProblem(error);
+  return problem.kind === "problem" && isKnownType(problem.type) ? REFUSALS[problem.type] : undefined;
+}
+
 export async function loadPublicShare(token: string): Promise<PublicShareAnswer> {
   const response = await fetch(`${session.origin}/api/v1/public/shares/${encodeURIComponent(token)}`);
   if (response.ok) return { state: "open", share: (await response.json()) as PublicShare };
   if (response.status === 404) return { state: "unknown" };
   const problem = await refusal(response);
-  const normalized = normalizeProblem(problem);
-  const state = normalized.kind === "problem" && isKnownType(normalized.type) ? REFUSALS[normalized.type] : undefined;
+  const state = closedBy(problem);
   if (!state) throw problem;
   return { state };
 }
@@ -105,7 +110,7 @@ export async function loadPublicAssets(token: string, offset: number, limit = 60
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ limit, offset }),
   });
-  if (!response.ok) throw new Error(`share assets: ${response.status}`);
+  if (!response.ok) throw await refusal(response);
   const body = (await response.json()) as { items?: PublicAsset[]; total?: number };
   return { items: body.items ?? [], total: body.total ?? 0 };
 }

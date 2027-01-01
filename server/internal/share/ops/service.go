@@ -1,5 +1,5 @@
 // Package ops is the operations of the share unit: the owner's six routes on
-// share links and the seven public routes a share token opens (legacy:
+// share links and the eight public routes a share token opens (legacy:
 // server/internal/sharing, server/internal/api/sharing). Every transaction body
 // is a function of share/store and every decision of internal/share; this
 // package decides in which order they run, in which scope, which refusal each
@@ -179,7 +179,7 @@ func (s *Service) Create(rq Request, user owner.UserID, sc owner.Scope, in NewSh
 // CreateResolvedSnapshot; amendment 478). The link keeps the token's seed and
 // hash, and the hash of its password.
 func (s *Service) Mint(in NewShare) (nl store.NewLink, token string, err error) {
-	password, err := hashPassword(in.Password)
+	password, err := s.cfg.Keys.hashPassword(in.Password)
 	if err != nil {
 		return store.NewLink{}, "", err
 	}
@@ -282,8 +282,10 @@ func (s *Service) Metadata(rq Request, token string) (Shared, error) {
 }
 
 // Unlock is POST /public/shares/{token}/unlock: the token that opens a link for
-// whoever gave its password, and when it stops. The guesses at one link and from
-// one address are limited. A link without a password opens with its own token.
+// whoever gave its password, and when it stops. The guesses at one link are
+// limited whoever makes them: someone who holds the link can hold up the others
+// for a few minutes, which costs less than a password found by guessing from
+// many addresses. A link without a password opens with its own token.
 func (s *Service) Unlock(rq Request, client netip.Addr, raw, password string) (string, time.Time, error) {
 	dl := rq.Deadline(wait.WriteForeground)
 	token, _ := split(raw)
@@ -301,7 +303,7 @@ func (s *Service) Unlock(rq Request, client netip.Addr, raw, password string) (s
 	if err := s.cfg.Limiter.AllowCredential(now, unlockAttempts, l.ID.String()); err != nil {
 		return "", time.Time{}, err
 	}
-	if !passwordMatches(l.PasswordHash, password) {
+	if !s.cfg.Keys.passwordMatches(l.PasswordHash, password) {
 		return "", time.Time{}, problem.Refuse(problem.SharePasswordIncorrect, errors.New("the share link's password is another"))
 	}
 	s.cfg.Limiter.ResetCredential(unlockAttempts, l.ID.String())

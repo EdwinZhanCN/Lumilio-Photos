@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	nethttp "net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -66,6 +67,7 @@ type fake struct {
 	edit      ops.Edit
 	wrote     int
 	client    netip.Addr
+	log       *slog.Logger
 	password  string
 
 	// The archive's per-target checks: the clock the handler's deadlines are
@@ -225,7 +227,7 @@ func newHandler(t *testing.T, f *fake) nethttp.Handler {
 			Normalize:   func(s string) (string, error) { return s, nil },
 			CORSAllowed: func(string) bool { return false },
 		},
-		Reader: requestReader, Clock: f.clk, IDs: &id.Sequence{},
+		Reader: requestReader, Clock: f.clk, IDs: &id.Sequence{}, Log: f.log,
 	})
 	if err != nil {
 		t.Fatalf("bind: %v", err)
@@ -532,14 +534,24 @@ func TestDownloadChecksEachTargetUnderItsOwnReadSnapshot(t *testing.T) {
 // A link's password goes in with its creation and never comes out: the owner
 // learns that there is one, and whoever opens the link gets a token for it.
 func TestAPasswordGoesInAndOnlyATokenComesOut(t *testing.T) {
-	f := &fake{}
+	var logs bytes.Buffer
+	f := &fake{log: slog.New(slog.NewTextHandler(&logs, nil))}
 	h := newHandler(t, f)
 	rec := do(h, "POST", links, "alice", `{"title":"t","source_kind":"album","source_ref":"1","password":"sesame"}`)
 	if rec.Code != 200 || f.created.Password != "sesame" || strings.Contains(rec.Body.String(), "sesame") {
 		t.Errorf("create = %d %s with %q", rec.Code, rec.Body, f.created.Password)
 	}
-	if rec := do(h, "POST", links, "alice", `{"title":"t","source_kind":"album","source_ref":"1","password":"abc"}`); rec.Code != 400 {
-		t.Errorf("a password of three letters = %d", rec.Code)
+	if rec := do(h, "POST", links, "alice", `{"title":"t","source_kind":"album","source_ref":"1","password":"abcde"}`); rec.Code != 400 {
+		t.Errorf("a password of five letters = %d", rec.Code)
+	}
+	// Nor does the log of a refused body hold it, whatever was wrong with it.
+	for _, body := range []string{`{"source_kind":"album","password":"sesame"}`, `{"title":"t","source_kind":"album","password":"abcde"}`} {
+		if rec := do(h, "POST", links, "alice", body); rec.Code != 400 {
+			t.Errorf("%s = %d", body, rec.Code)
+		}
+	}
+	if out := logs.String(); !strings.Contains(out, "body.password") || strings.Contains(out, "sesame") || strings.Contains(out, "abcde") {
+		t.Errorf("log %s", out)
 	}
 	rec = do(h, "POST", public+"/unlock", "", `{"password":"sesame"}`)
 	var got UnlockPublicShareResponseDTO

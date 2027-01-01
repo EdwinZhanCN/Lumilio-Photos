@@ -72,14 +72,14 @@ test("Share from a selection creates a link behind a password", async () => {
   expect(app.enabled("label:Create link")).toBe(false);
   await app.type("label:Title", "Family");
   await app.press("label:Allow download");
-  await app.type("label:Password", "abc");
-  await app.waitFor("text:Use at least 4 characters.");
+  await app.type("label:Password", "abcde");
+  await app.waitFor("text:Use at least 6 characters.");
   expect(app.enabled("label:Create link")).toBe(false);
-  await app.type("label:Password", "d");
+  await app.type("label:Password", "f");
   await app.press("label:Create link");
   await app.waitFor("text:Link created");
   const sent = JSON.parse(bodies[0]!);
-  expect(sent).toEqual({ title: "Family", source_kind: "asset_snapshot", asset_ids: [id1], expires_in_days: 30, password: "abcd", allow_download: true, include_originals: false });
+  expect(sent).toEqual({ title: "Family", source_kind: "asset_snapshot", asset_ids: [id1], expires_in_days: 30, password: "abcdef", allow_download: true, include_originals: false });
   await app.waitFor("text:People with the link also need the password. Lumilio cannot show it to you again.");
   expect(app.value("label:Link")?.endsWith("/s/tok123")).toBe(true);
   await app.press("label:Done");
@@ -88,6 +88,7 @@ test("Share from a selection creates a link behind a password", async () => {
 
 test("Shared links lists links by state and revokes one after confirming", async () => {
   const calls: string[] = [];
+  const extended: string[] = [];
   let status = "active";
   let signedIn = false;
   const link = (extra: Record<string, unknown>) => ({
@@ -125,6 +126,10 @@ test("Shared links lists links by state and revokes one after confirming", async
           ],
         },
       }),
+      [`PATCH ${base}/api/v1/share-links/s2`]: (request: { body?: string | null }) => {
+        extended.push(request.body ?? "");
+        return { body: link({ share_id: "s2", title: "Old one", status: "active", expires_at: "2020-01-01T00:00:00Z" }) };
+      },
       [`POST ${base}/api/v1/share-links/*/revoke`]: (request: { url: string }) => {
         calls.push(request.url.split("/share-links/")[1]!);
         status = "revoked";
@@ -147,6 +152,11 @@ test("Shared links lists links by state and revokes one after confirming", async
   await app.waitUntil(() => (app.clipboard() ?? "").endsWith("/s/tok1"));
   expect(app.count("id:share-link-s1 >> text:Password")).toBe(1);
 
+  // The owner can give an expired link its address back.
+  await app.press("id:share-link-s2 >> label:More actions");
+  await app.press("label:Extend by 30 days");
+  await app.waitUntil(() => extended.length === 1);
+
   await app.press("id:share-link-s1 >> label:More actions");
   await app.press("label:Revoke");
   await app.waitFor("text:People with the link will no longer be able to open it.");
@@ -158,10 +168,10 @@ test("Shared links lists links by state and revokes one after confirming", async
   expect(app.count("label:Copy link")).toBe(0);
 
   // The message is kept in the top bar's Notifications, unread until shown.
-  await app.press("label:Notifications, 2 unread");
+  await app.press("label:Notifications, 3 unread");
   await app.waitFor("label:Mark all as read");
   expect(app.count("text:Share link revoked.")).toBeGreaterThan(0);
-  await app.press("label:Notifications, 2 unread");
+  await app.press("label:Notifications, 3 unread");
   await app.waitFor("label:Notifications");
 
   // web/'s Tabs name a tab by its title; a count of zero is not drawn.

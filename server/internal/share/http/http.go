@@ -426,7 +426,7 @@ type CreateShareLinkRequestDTO struct {
 	ExpiresInDays    int      `json:"expires_in_days,omitempty" example:"30" minimum:"1" maximum:"365"`
 	AllowDownload    bool     `json:"allow_download,omitempty"`
 	IncludeOriginals bool     `json:"include_originals,omitempty"`
-	Password         string   `json:"password,omitempty" minLength:"4" maxLength:"72" doc:"Asked of whoever opens the link; omitted for none. At most 72 bytes."`
+	Password         string   `json:"password,omitempty" minLength:"6" maxLength:"72" doc:"Asked of whoever opens the link; omitted for none"`
 }
 
 // UpdateShareLinkRequestDTO is a patch of a link's settings. ExtendDays, when

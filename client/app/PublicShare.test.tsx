@@ -40,6 +40,50 @@ test("a locked link asks for its password, then shows what was shared and by who
   expect(given).toEqual(["guess", "sesame"]);
 });
 
+test("a page whose password has to be given again asks for it, and shows each asset once after", async () => {
+  let day = 0;
+  let over = false;
+  const shared = { ...facts, allow_download: true };
+  const network: Network = {
+    [`GET ${shares}/tok`]: problem("password-required", 401),
+    [`POST ${shares}/tok/unlock`]: () => ({ body: { token: `tok.${++day}.x`, expires_at: "2099-01-01T00:00:00Z" } }),
+    [`GET ${shares}/tok.1.x`]: () => (over ? problem("password-required", 401) : { body: shared }),
+    [`GET ${shares}/tok.2.x`]: { body: shared },
+    [`POST ${shares}/tok.*.x/assets/list`]: page,
+    [`GET ${shares}/tok.*.x/assets/a1/thumbnail*`]: picture,
+  };
+  let app: Awaited<ReturnType<typeof open>>;
+  try {
+    app = await open("./PublicShare.fixture.tsx", {
+      platform: "web",
+      width: 1000,
+      height: 800,
+      network,
+      host: {
+        handlers: {
+          "download.fetch": () => {
+            over = true;
+            throw new Error("download failed: 401");
+          },
+        },
+      },
+    });
+  } catch (error) {
+    // Where the page's own host runs, no test can fail its download.
+    if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return;
+    throw error;
+  }
+  for (const expected of [1, 2]) {
+    await app.waitFor("text:This link asks for a password.");
+    await app.type("label:Password", "sesame");
+    await app.press("label:Open");
+    await app.waitFor("label:Open asset 1");
+    expect(day).toBe(expected);
+    if (expected === 1) await app.press("label:Download web versions");
+  }
+  expect(app.count("label:Open asset 2")).toBe(0);
+});
+
 test("an expired, a revoked and an unknown link each say what they are", async () => {
   for (const [answer, title, sentence] of [
     [problem("link-expired", 410), "This link has expired.", "Ask whoever shared it to extend it."],

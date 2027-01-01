@@ -1,8 +1,9 @@
 // web/'s Shared links page (SharedLinksFlow): a LedgerPage with the count of
 // the owner's links, Tabs that filter by state (each with its count), and one
 // tabular Group of the links with their address, kind, assets and expiry.
-// Copy is an active link's action, and its menu extends or revokes it; an
-// expired or revoked one has no address and can only be deleted.
+// Copy is an active link's action, and its menu extends or revokes it. An
+// expired or a revoked one has no address: the first can be extended, which
+// gives it back, and both can be deleted.
 import { ErrorBoundary, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button } from "lumilio-ui";
@@ -93,7 +94,10 @@ function SharedLinksContent() {
           { id: "extend", label: t("share.manage.actions.extend"), icon: "lucide/clock", disabled: pendingId() === link.share_id },
           { id: "revoke", label: t("share.manage.actions.revoke"), icon: "lucide/ban", destructive: true, separatorBefore: true },
         ]
-      : [{ id: "delete", label: t("share.manage.actions.delete"), icon: "lucide/trash-2", destructive: true }];
+      : [
+          ...(state === "expired" ? [{ id: "extend", label: t("share.manage.actions.extend"), icon: "lucide/clock" as const, disabled: pendingId() === link.share_id }] : []),
+          { id: "delete", label: t("share.manage.actions.delete"), icon: "lucide/trash-2", destructive: true, separatorBefore: state === "expired" },
+        ];
 
   const status = (): CollectionStatus => (failure() ? "error" : links() === null ? "loading" : links()!.length === 0 ? "empty" : visible().length === 0 ? "filtered-empty" : "ready");
   return (

@@ -17,7 +17,7 @@ SELECT share_id, owner_id, token_seed, password_hash, title, description, source
 -- The display name of a link's owner (Resolve), '' when they set none: a new
 -- account's is its username, which is half of what signs its owner in.
 -- column name: string
-SELECT CASE WHEN display_name = username THEN '' ELSE display_name END AS name FROM users WHERE user_id = ?1;
+SELECT CASE WHEN lower(display_name) = lower(username) THEN '' ELSE display_name END AS name FROM users WHERE user_id = ?1;
 
 -- name: ListLinks :many
 -- The owner's links, newest first (List).

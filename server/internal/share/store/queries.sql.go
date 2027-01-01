@@ -85,7 +85,7 @@ func tokenLink(q db.Query, p tokenLinkParams) (tokenLinkRow, error) {
 	return r, err
 }
 
-const sharerSQL = `SELECT CASE WHEN display_name = username THEN '' ELSE display_name END AS name FROM users WHERE user_id = ?1`
+const sharerSQL = `SELECT CASE WHEN lower(display_name) = lower(username) THEN '' ELSE display_name END AS name FROM users WHERE user_id = ?1`
 
 type sharerParams struct {
 	UserID int64

@@ -27,8 +27,6 @@ const (
 	seedBytes = 32
 	// unlockLife is how long an unlocked token opens a link with a password.
 	unlockLife = 24 * time.Hour
-	// maxPasswordBytes is what bcrypt reads of a password.
-	maxPasswordBytes = 72
 )
 
 // The scopes the keys of the unit are derived under from the root secret, apart
@@ -47,7 +45,8 @@ type Keys struct {
 	// Address derives a link's token from the seed its row keeps, so the owner
 	// can be given the link again.
 	Address []byte
-	// Unlock signs the tokens that open a link with a password.
+	// Unlock signs the tokens that open a link with a password, and keys the
+	// hash of the password.
 	Unlock []byte
 }
 
@@ -162,21 +161,24 @@ func find(c ReadCatalog, r *catalog.Reader, dl wait.Deadline, clk clock.Clock, k
 	return store.Grant{}, notFound(err)
 }
 
+// secret is what bcrypt is given for a password: bcrypt reads 72 bytes, fewer
+// than the contract's 72 characters can take.
+func (k Keys) secret(password string) []byte {
+	return []byte(tokenText.EncodeToString(sum(k.Unlock, []byte("password\x00"), []byte(password))))
+}
+
 // hashPassword is the kept form of a link's password, "" for none.
-func hashPassword(password string) (string, error) {
+func (k Keys) hashPassword(password string) (string, error) {
 	if password == "" {
 		return "", nil
 	}
-	if len(password) > maxPasswordBytes {
-		return "", bad(fmt.Errorf("share password is over %d bytes", maxPasswordBytes))
-	}
-	h, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	h, err := bcrypt.GenerateFromPassword(k.secret(password), bcrypt.DefaultCost)
 	if err != nil {
 		return "", fmt.Errorf("hash share password: %w", err)
 	}
 	return string(h), nil
 }
 
-func passwordMatches(hash, password string) bool {
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+func (k Keys) passwordMatches(hash, password string) bool {
+	return bcrypt.CompareHashAndPassword([]byte(hash), k.secret(password)) == nil
 }
