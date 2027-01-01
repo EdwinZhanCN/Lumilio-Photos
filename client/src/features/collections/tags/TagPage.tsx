@@ -21,7 +21,7 @@ export function TagPage(props: { tagKey: string; path: string; assetId?: string;
       assetId={props.assetId}
       navigate={props.navigate}
       constraint={{ base: `/collections/tags/${props.tagKey}`, filter: { tag_name: identity.tagName, tag_source: identity.source || undefined } }}
-      header={() => <PageHeader title={identity.tagName} count={count()} facts={facts()} />}
+      header={() => <PageHeader named title={identity.tagName} count={count()} facts={facts()} />}
     />
   );
 }

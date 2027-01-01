@@ -24,7 +24,9 @@ export function PlacePage(props: { placeKey: string; path: string; assetId?: str
         <View web={{ element: "header" }} class="w-full flex-row items-center justify-between gap-3">
           <View class="min-w-0 flex-1 gap-0.5">
             <View class="flex-row items-center gap-2">
-              <Heading level={1}>{place()?.name || t("shell.nav.places")}</Heading>
+              <Heading level={1} named>
+                {place()?.name || t("shell.nav.places")}
+              </Heading>
               {typeof total === "number" ? <Text class="tabular-nums text-sm text-fg-muted">{String(total)}</Text> : null}
             </View>
             {place() && placeQualifier(place()!) ? <Text class="text-sm text-fg-muted">{placeQualifier(place()!)}</Text> : null}

@@ -408,8 +408,17 @@ _version: 2
   en: "LLM configuration validated successfully."
   zh: "LLM 配置验证成功。"
 "settings.appearanceSettings.description":
-  en: "Theme, language, and region for this device."
-  zh: "此设备的主题、语言和地区。"
+  en: "Style, theme, language, and region for this device."
+  zh: "此设备的风格、主题、语言和地区。"
+"settings.appearanceSettings.look.label":
+  en: "Style"
+  zh: "风格"
+"settings.appearanceSettings.look.lightTable":
+  en: "Light Table"
+  zh: "Light Table"
+"settings.appearanceSettings.look.lumi":
+  en: "Lumi"
+  zh: "Lumi"
 "settings.appearanceSettings.sectionTitle":
   en: "This device"
   zh: "此设备"

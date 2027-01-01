@@ -2,10 +2,10 @@
 // web/src/components/collection/states.tsx): loading, empty, filtered-empty,
 // error and ready are each designed once. `CollectionStatus` is a
 // discriminated union, so a page that forgets a state fails type-checking.
-import { Text, View } from "nsh";
+import { Image, signal, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
-import { Alert, Button, Heading, Icon, Skeleton, Spinner, type IconName } from "lumilio-ui";
+import { Alert, Button, Heading, headingFace, Icon, isLumi, partClass, printsArt, Skeleton, Spinner, type IconName, type TilePart } from "lumilio-ui";
 
 export interface EmptyStateProps {
   /** One tier-one icon at 32 px in `fg-faint`. It replaces illustration and is never boxed. */
@@ -15,10 +15,49 @@ export interface EmptyStateProps {
   sentence?: string;
   /** At most one action. */
   action?: JSX.Element;
+  /** The part whose collection holds nothing yet: Lumi draws it as that part's tile. */
+  part?: TilePart;
 }
 
 /** The one empty state: an optional icon, a title, one sentence, at most one action, left-aligned. */
 export function EmptyState(props: EmptyStateProps) {
+  return (
+    <If when={isLumi() && props.part} else={<PlainEmptyState {...props} />}>
+      <EmptyTile {...props} part={props.part!} />
+    </If>
+  );
+}
+
+const TILE_WIDTH = 480;
+const TILE_ART_HEIGHT = 168;
+
+/** Lumi's empty collection: the words on the part's tile, above blank prints and Lumi. The action sits under it, on the page. */
+function EmptyTile(props: EmptyStateProps & { part: TilePart }) {
+  const width = signal(TILE_WIDTH);
+  return (
+    <View testID="empty-tile" class="w-full items-start gap-4 py-2" style={{ maxWidth: TILE_WIDTH }}>
+      <View
+        class={`w-full overflow-hidden rounded-lg ${partClass[props.part].ground}`}
+        onLayout={(e) => {
+          if (e.bounds.size.width > 0) width.set(Math.round(e.bounds.size.width));
+        }}
+      >
+        <View class="gap-1.5 px-6 pt-5">
+          <Text role="header" accessibilityLevel={2} class={`text-2xl ${headingFace()} ${partClass[props.part].ink}`}>
+            {props.title}
+          </Text>
+          <If when={props.sentence}>
+            <Text class={`text-sm ${partClass[props.part].ink}`}>{props.sentence!}</Text>
+          </If>
+        </View>
+        <Image src={printsArt(props.part, "curious", width(), TILE_ART_HEIGHT)} accessibilityElementsHidden fadeDuration={0} style={{ width: width(), height: TILE_ART_HEIGHT }} />
+      </View>
+      {props.action}
+    </View>
+  );
+}
+
+function PlainEmptyState(props: EmptyStateProps) {
   return (
     <View class="max-w-md items-start gap-2 py-10">
       <If when={props.icon}>

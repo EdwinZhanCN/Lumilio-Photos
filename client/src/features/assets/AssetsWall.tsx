@@ -7,12 +7,13 @@
 // the tile and gives it an accent ring.
 import { cleanup, computed, createAnimatedValue, effect, Image, List, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Empty, Icon, LabelText, Pressable, Spinner } from "lumilio-ui";
+import { Alert, Button, Empty, Icon, isLumi, LabelText, Pressable, Spinner, type TilePart } from "lumilio-ui";
 import { tileFadeDuration } from "lumilio-ui/motion";
 import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
 import type { BrowseItem } from "./types";
 import { effectiveLanguage } from "../../lib/preferences";
+import { EmptyState } from "../../components/collection";
 import { createBrowse, type Browse, type BrowseQuery, type Row } from "./browse";
 import { libraryVersion } from "../upload/process";
 import { formatAssetGroupLabel } from "./model/assetGroups";
@@ -197,8 +198,8 @@ export function AssetsWall(props: {
   onOpen?: (browse: Browse, tile: number) => void;
   /** web/'s stack badge: opens the stack's members in the viewer. */
   onOpenStack?: (browse: Browse, tile: number) => void;
-  /** The empty state; web/'s "No assets yet" by default. */
-  empty?: { title: string; description: string };
+  /** The empty state; web/'s "No assets yet" by default. With a `part`, Lumi draws it as that part's tile. */
+  empty?: { title: string; description: string; part?: TilePart };
 }) {
   const browse = signal<Browse | null>(null);
   // web/'s ScrollDateHint: the month at the wall's right edge, only while
@@ -292,7 +293,9 @@ export function AssetsWall(props: {
         </Alert>
       </If>
       <If when={isEmpty()}>
-        <Empty title={props.empty?.title ?? t("assets.all.emptyTitle")} description={props.empty?.description ?? t("assets.all.emptyDescription")} />
+        <If when={isLumi() && props.empty?.part} else={<Empty title={props.empty?.title ?? t("assets.all.emptyTitle")} description={props.empty?.description ?? t("assets.all.emptyDescription")} />}>
+          <EmptyState part={props.empty!.part} title={props.empty!.title} sentence={props.empty!.description} />
+        </If>
       </If>
       <If when={showList()}>
         <List

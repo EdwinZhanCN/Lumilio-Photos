@@ -1,7 +1,7 @@
 // Both hosts share the conversation and size. The active NavPage owns the panel.
 import { cleanup, computed, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Icon, IconButton, Pressable, Spinner, TextLink } from "lumilio-ui";
+import { Alert, Button, headingFace, Icon, IconButton, isLumi, partClass, Pressable, Spinner, TextLink } from "lumilio-ui";
 import { ResizablePanel, ResizablePanelGroup } from "lumilio-ui/layout";
 import { Sheet, Tooltip } from "lumilio-ui/overlays";
 import { AgentComposer, Lumi, lumiPose, type AgentComposerState, type IslandMention, type LumiState } from "lumilio-ui/agent";
@@ -91,9 +91,12 @@ function Reason(props: { muted?: boolean; narrow: boolean }) {
 
 function Status() {
   const format = (count: number) => (count < 1000 ? String(count) : String(Number((count / 1000).toFixed(1))) + "k");
-  // web/'s tone: danger when unreachable, warning when degraded, else subtle.
+  // Light Table's tone: danger when unreachable, warning when degraded, else
+  // subtle. On Lumi's ground the words are its ink and say the state alone.
   const label = () => (
-    <Text class={`truncate text-xs ${panelState() === "unreachable" ? "text-danger" : panelState() === "degraded" ? "text-warning" : "text-fg-subtle"}`}>{stateWords[panelState()]()}</Text>
+    <Text class={`truncate text-xs ${isLumi() ? partClass.lumi.ink : panelState() === "unreachable" ? "text-danger" : panelState() === "degraded" ? "text-warning" : "text-fg-subtle"}`}>
+      {stateWords[panelState()]()}
+    </Text>
   );
   return (
     <If when={usage()} else={label()}>
@@ -132,27 +135,29 @@ function PanelContent() {
     if (timer !== undefined) clearTimeout(timer);
   });
 
+  const headerButton = () => (isLumi() ? "onLumi" : "ghost");
   const content = () => (
     <View web={{ element: "aside" }} accessibilityLabel={t("lumilio.dock.title")} class="min-h-0 flex-1 bg-bg text-fg">
-      <View class="h-12 shrink-0 flex-row items-center gap-2 border-b border-border pl-4 pr-2">
+      <View class={`h-12 shrink-0 flex-row items-center gap-2 pl-4 pr-2 ${isLumi() ? partClass.lumi.ground : "border-b border-border"}`}>
         <AgentMascot />
         <View class="min-w-0 flex-1">
-          <Text role="header" accessibilityLevel={2} class="truncate text-sm font-medium text-fg">
+          <Text role="header" accessibilityLevel={2} class={`truncate text-sm ${isLumi() ? `${headingFace()} ${partClass.lumi.ink}` : "font-medium text-fg"}`}>
             {t("lumilio.dock.title")}
           </Text>
           <Status />
         </View>
         <If when={turns().length > 0}>
-          <IconButton label={t("lumilio.chat.newConversation")} icon={<Icon name="lucide/rotate-ccw" />} onPress={reset} />
+          <IconButton variant={headerButton()} label={t("lumilio.chat.newConversation")} icon={<Icon name="lucide/rotate-ccw" />} onPress={reset} />
         </If>
         <If when={!narrow()}>
           <IconButton
+            variant={headerButton()}
             label={maximised() ? t("lumilio.panel.restore") : t("lumilio.panel.maximise")}
             icon={<Icon name={maximised() ? "lucide/minimize-2" : "lucide/maximize-2"} />}
             onPress={() => maximised.set(!maximised())}
           />
         </If>
-        <IconButton label={t("lumilio.dock.close")} icon={<Icon name="lucide/x" />} onPress={closePanel} />
+        <IconButton variant={headerButton()} label={t("lumilio.dock.close")} icon={<Icon name="lucide/x" />} onPress={closePanel} />
       </View>
       <If when={showNotice()}>
         <View class="flex-row items-center gap-2 p-4">

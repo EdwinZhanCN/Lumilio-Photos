@@ -103,6 +103,8 @@ export function AssetsPage(props: {
   const person = props.personId !== undefined;
   const place = props.placeKey !== undefined;
   const scoped = props.constraint !== undefined;
+  /** Every asset, not an album's, an event's or another part of them. */
+  const everything = !lifecycleView && !album && !event && !person && !place && !scoped;
   // Where the wall lives; the viewer opens at `${base}/:assetId`.
   const base = missing
     ? `/storage/${props.repositoryId}/missing`
@@ -125,7 +127,7 @@ export function AssetsPage(props: {
   if (album && !props.header)
     void api.GET("/api/v1/albums/{id}", { params: { path: { id: props.albumId! } } }).then(({ data }) => albumName.set((data as { album_name?: string } | undefined)?.album_name ?? ""));
   const repositories = signal<RepositoryOption[]>([]);
-  if (!lifecycleView && !album && !event && !person && !place && !scoped)
+  if (everything)
     void loadRepositoryOptions()
       .then((options) => repositories.set(options))
       .catch(() => null);
@@ -448,7 +450,7 @@ export function AssetsPage(props: {
         ]}
         onSelect={(id) => commit({ ...route(), sort: id === "recently_added" ? "recently_added" : "date_captured" })}
       />
-      {!lifecycleView && !album && !event && !person && !place && !scoped && repositories().length > 0 ? (
+      {everything && repositories().length > 0 ? (
         <Select
           size="sm"
           label={t("assets.assetsPageHeader.scope.title")}
@@ -460,7 +462,7 @@ export function AssetsPage(props: {
       <FilterTool initial={route().filter} onChange={(filter: AssetUserFilter) => commit({ ...route(), filter })} />
       {/* Only the main wall searches (web/'s searchEnabled): a person's,
           album's, event's or place's header has no room or use for it. */}
-      {!lifecycleView && !album && !event && !person && !place && !scoped ? (
+      {everything ? (
         <Button
           variant="ghost"
           size="sm"
@@ -503,7 +505,7 @@ export function AssetsPage(props: {
         <View class="shrink-0 flex-row flex-wrap items-center gap-1.5">{controls()}</View>
       </View>
     ) : (
-      <PageHeader title={defaultTitle()} count={knownTotal()} actions={controls()} />
+      <PageHeader title={defaultTitle()} named={album} count={knownTotal()} actions={controls()} />
     );
   const selectionBar = () => (
     <SelectionBar
@@ -651,7 +653,7 @@ export function AssetsPage(props: {
                   ? { title: t("assets.all.emptySearchTitle"), description: t("assets.all.emptySearchDescription") }
                   : Object.values(route().filter).some((value) => value != null)
                     ? { title: t("assets.all.emptyFilteredTitle"), description: t("assets.all.emptyFilteredDescription") }
-                    : undefined
+                    : { title: t("assets.all.emptyTitle"), description: t("assets.all.emptyDescription"), part: everything ? "assets" : undefined }
         }
         query={query()}
         onBrowse={(next) => browse.set(next)}

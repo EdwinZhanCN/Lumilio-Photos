@@ -82,7 +82,8 @@ const transitionLiteralPattern = /["'`](?:[^"'`]*\s)?transition(?:-(?:all|colors
 
 // Every <Text> in the app names its colour from the theme, so Dark never
 // shows an unthemed default. A colour given as data (Studio's text layer,
-// `style={{ color }}`) is the exception.
+// `style={{ color }}`) is the exception, and `partClass…ink` (lumilio-ui) is a
+// theme colour under a name.
 async function textColourRule() {
   const theme = JSON.parse(await readFile(join(client, "theme.json"), "utf8")).cssVars;
   const names = new Set([...Object.keys(theme.light ?? {}), ...Object.keys(theme.dark ?? {}), ...Object.keys(theme.theme ?? {}).filter((k) => !/^(radius|text-|motion|font)/.test(k))]);
@@ -106,7 +107,7 @@ async function textColourRule() {
         else if (c === ">" && depth === 0) break;
       }
       const tag = raw.slice(at, end + 1);
-      if (!colour.test(tag) && !/\bcolor\s*:/.test(tag)) found.push(at);
+      if (!colour.test(tag) && !/\bcolor\s*:|\bpartClass[\w.[\]()]*\.ink\b/.test(tag)) found.push(at);
     }
     return found;
   };
@@ -133,6 +134,17 @@ async function copyBudget(problems) {
       const length = [...value[2].replace(/\\"/g, '"')].length;
       if (length > limit) problems.push(`locales/${name}:${i + 1}: ${key} (${value[1]}) is ${length} characters, over the ${limit} copy budget`);
     });
+  }
+}
+
+// A look's theme file replaces theme.json whole, so a role it lacks would have no value.
+async function themeRoles(problems) {
+  const roles = (theme) => Object.entries(theme.cssVars).flatMap(([group, values]) => Object.keys(values).map((name) => `${group}.${name}`));
+  const own = new Set(roles(JSON.parse(await readFile(join(client, "theme.json"), "utf8"))));
+  for (const name of await readdir(join(client, "themes"))) {
+    const look = new Set(roles(JSON.parse(await readFile(join(client, "themes", name), "utf8"))));
+    for (const role of own) if (!look.has(role)) problems.push(`themes/${name}: ${role} is missing (theme.json has it)`);
+    for (const role of look) if (!own.has(role)) problems.push(`themes/${name}: ${role} is not a role of theme.json`);
   }
 }
 
@@ -204,6 +216,7 @@ async function lint() {
     }
   }
 
+  await themeRoles(problems);
   await copyBudget(problems);
 
   if (problems.length) {

@@ -217,6 +217,25 @@ test("Appearance switches the language and keeps the choice", async () => {
   expect(app.storage()["pref:language"]).toBe(JSON.stringify("zh"));
 });
 
+test("Appearance switches between Lumi and Light Table and keeps the choice", async () => {
+  const network = {
+    [`GET ${base}/api/v1/setup/status`]: initialized,
+    [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
+    [`POST ${base}/api/v1/auth/login/options`]: noPasskey,
+    [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
+    [`GET ${base}/api/v1/auth/me`]: me,
+  };
+  const app = await open("./App.tsx", { platform: "web", width: 1280, height: 900, network });
+  await app.waitFor("label:admin");
+  await app.press("label:admin");
+  await app.press("label:Appearance");
+  await app.waitFor("label:Light Table");
+  await app.press("label:Light Table");
+  expect(app.storage()["pref:look"]).toBe(JSON.stringify("light-table"));
+  await app.press("label:Lumi");
+  expect(app.storage()["pref:look"]).toBe(JSON.stringify("lumi"));
+});
+
 test("a fresh install opens first-run setup and walks to the library", async () => {
   const calls: string[] = [];
   const log = (name: string, body: unknown) => () => {

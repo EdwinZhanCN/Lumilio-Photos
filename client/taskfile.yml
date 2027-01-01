@@ -104,6 +104,7 @@ tasks:
       - node scripts/generate-logos.mjs --check
       - node scripts/build-host.mjs --check
       - node scripts/gen-map-lib.mjs --check
+      - node scripts/heading-font.mjs --check
       - node scripts/docs.mjs --check
       - '{{.STRICT}} nsh check'
       # nsh check writes nsh.lock from the manifests; a change means the

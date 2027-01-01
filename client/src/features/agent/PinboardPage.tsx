@@ -126,7 +126,7 @@ export function PinboardPage() {
       <CollectionState
         status={status()}
         loading={<PinboardSkeleton />}
-        empty={<EmptyState icon="pinboard" title={t("lumilio.pins.emptyTitle")} sentence={t("lumilio.pins.empty")} />}
+        empty={<EmptyState icon="pinboard" part="collections" title={t("lumilio.pins.emptyTitle")} sentence={t("lumilio.pins.empty")} />}
         error={{ message: t("lumilio.pins.loadFailed"), onRetry: load }}
       >
         <View web={{ element: "ul" }} accessibilityLabel={t("shell.nav.pinboard")} class="flex-row flex-wrap gap-4">

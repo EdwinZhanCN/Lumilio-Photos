@@ -120,7 +120,7 @@ export function FoldersPage(props: { navigate: (path: string) => void }) {
     <LedgerPage header={<PageHeader title={t("collections.sections.folders")} actions={<ScopeSelect />} />}>
       <CollectionState
         status={status()}
-        empty={<EmptyState icon="folders" title={t("collections.emptyFolders")} sentence={t("collections.folders.empty")} />}
+        empty={<EmptyState icon="folders" part="collections" title={t("collections.emptyFolders")} sentence={t("collections.folders.empty")} />}
         error={{ message: failure(), onRetry: folders.refetch }}
       >
         <Each of={groups()} key={(group) => group.id}>
@@ -195,6 +195,7 @@ export function FolderPage(props: { folderKey: string; path: string; assetId?: s
       header={() => (
         <PageHeader
           eyebrow={summary()?.repository_name || undefined}
+          named
           title={title()}
           count={summary()?.asset_count}
           facts={formatDateRange(summary()?.date_start, summary()?.date_end) || undefined}

@@ -7,7 +7,7 @@
 import { resource, Text, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { t } from "nsh/i18n";
-import { Alert, Field, type ControlSize } from "lumilio-ui";
+import { Alert, Field, headingFace, type ControlSize } from "lumilio-ui";
 // The page barrel also exports Settings’ SplitView. Keep its dock runtime out of login.
 import { EntryColumn } from "../../components/page/EntryColumn";
 import { browserCapabilities } from "./state";
@@ -26,10 +26,10 @@ export interface EntryShellProps {
 
 export function EntryShell(props: EntryShellProps) {
   return (
-    <EntryColumn wide={props.wide}>
+    <EntryColumn wide={props.wide} step={props.step?.current}>
       <View web={{ element: "header" }} class="gap-1">
         <If when={props.step}>{(step) => <Text class="text-xs text-fg-subtle">{t("auth.bootstrap.stepCount", { current: step().current, total: step().total })}</Text>}</If>
-        <Text role="header" accessibilityLevel={1} class={`${props.step ? "text-2xl" : "text-xl"} font-semibold text-fg`}>
+        <Text role="header" accessibilityLevel={1} class={`${props.step ? "text-2xl" : "text-xl"} ${headingFace()} text-fg`}>
           {props.title}
         </Text>
         <If when={props.description}>
