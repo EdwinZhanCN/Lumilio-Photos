@@ -108,7 +108,7 @@ test("signing out forgets the sign-in even when the Server is away", async () =>
     },
   });
   session.adopt({ token: "t", csrfToken: "c" });
-  expect(await session.logout()).toBe(false);
+  expect(await session.logout()).toEqual({ revoked: false, forgotten: true });
   expect(forgotten).toBe(1);
   expect(session.signedIn()).toBe(false);
 });

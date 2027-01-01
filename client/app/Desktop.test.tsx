@@ -145,6 +145,19 @@ test("a kept sign-in opens the library, and signing out drops it", async () => {
   expect(calls.indexOf("forget") > calls.indexOf("POST /api/v1/auth/logout")).toBe(true);
 });
 
+test("signing out says so when the system keeps the sign-in", async () => {
+  const forget = async () => {
+    throw new Error("User canceled the operation.");
+  };
+  const app = await openDesktop(async () => 6681, signedIn("http://localhost:6681"), { auth: { "Auth.forget": forget } });
+  if (!app) return;
+  await app.waitFor("text:No assets yet");
+  await app.press("label:admin");
+  await app.press("label:Sign out");
+  await app.waitFor(SIGN_IN);
+  expect(app.texts()).toContain("Signed out, but your system kept the sign-in on this computer. Sign in and out to remove it.");
+});
+
 test("a chosen Server that is away can be tried again, before anything is signed in", async () => {
   let away = true;
   const calls: string[] = [];

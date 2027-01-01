@@ -10,6 +10,7 @@ pub use store::{Memory, Store};
 
 use std::{
     fmt,
+    net::IpAddr,
     sync::{
         Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
@@ -18,13 +19,15 @@ use std::{
 };
 use ureq::{
     Agent, Body,
-    http::{Request, Response, header},
+    http::{Request, Response, Uri, header},
     tls::{RootCerts, TlsConfig},
 };
 
 /// The only paths the Server sends the cookie to, and reads it on.
 const PATH: &str = "/api/v1/auth/";
 const COOKIE: &str = "lumilio_refresh";
+/// The requests that end the sign-in.
+const SIGN_OUT: [&str; 2] = ["/api/v1/auth/csrf", "/api/v1/auth/logout"];
 /// How long a request may take. The app gives up sooner, but one that
 /// replaces the cookie must end here all the same.
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -69,6 +72,15 @@ enum Cookie {
     Unkept(Option<String>),
 }
 
+impl Cookie {
+    fn known(&self) -> Option<String> {
+        match self {
+            Self::Unread => None,
+            Self::Kept(value) | Self::Unkept(value) => value.clone(),
+        }
+    }
+}
+
 /// The sign-in with the Server at one origin.
 pub struct AuthSession {
     origin: String,
@@ -86,7 +98,13 @@ pub struct AuthSession {
 impl AuthSession {
     /// The Server at `origin`, whose cookie `store` keeps under `account`.
     pub fn new(origin: impl Into<String>, account: impl Into<String>, store: Box<dyn Store>) -> Self {
-        let agent = Agent::config_builder()
+        let origin = origin.into();
+        let mut agent = Agent::config_builder();
+        // A proxy from the environment cannot reach this computer.
+        if is_this_computer(&origin) {
+            agent = agent.proxy(None);
+        }
+        let agent = agent
             .http_status_as_error(false)
             // The cookie goes to this origin only: a redirect is the answer.
             .max_redirects(0)
@@ -95,14 +113,21 @@ impl AuthSession {
             .timeout_global(Some(TIMEOUT))
             .build()
             .into();
-        Self { origin: origin.into(), account: account.into(), store, agent, cookie: Mutex::new(Cookie::Unread), storing: AtomicBool::new(false) }
+        Self { origin, account: account.into(), store, agent, cookie: Mutex::new(Cookie::Unread), storing: AtomicBool::new(false) }
     }
 
-    /// Reads the cookie from the store, unless it is known. The system may ask
-    /// the user first, for as long as they take, so a caller does this before
-    /// any request it bounds.
+    /// Reads the cookie from the store, unless it is known, and writes it back.
+    /// The system may ask the user before either, for as long as they take, so
+    /// a caller does this before any request it bounds. A store that will not
+    /// take the cookie says so here, while the Server has not replaced it yet.
     pub fn unlock(&self) -> Result<(), Error> {
-        self.current(&mut self.cookie.lock().unwrap_or_else(PoisonError::into_inner)).map(drop)
+        let mut cookie = self.cookie.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Cookie::Unread = *cookie
+            && let Some(value) = self.current(&mut cookie)?
+        {
+            return self.keep(&mut cookie, Some(value));
+        }
+        self.current(&mut cookie).map(drop)
     }
 
     /// Whether the store is reading or keeping the cookie now. It may wait for
@@ -119,7 +144,11 @@ impl AuthSession {
             return Err(Error::Path(path.into()));
         }
         let mut cookie = self.cookie.lock().unwrap_or_else(PoisonError::into_inner);
-        let current = self.current(&mut cookie)?;
+        let current = match self.current(&mut cookie) {
+            // Signing out takes the cookie away, kept or not.
+            Err(Error::Store(_)) if SIGN_OUT.contains(&path) => cookie.known(),
+            current => current?,
+        };
         let mut request = Request::builder().method(method).uri(format!("{}{path}", self.origin));
         for (name, value) in headers.iter().filter(|(name, _)| !name.eq_ignore_ascii_case("cookie")) {
             request = request.header(name, value);
@@ -136,8 +165,12 @@ impl AuthSession {
         .map_err(failed)?;
         // Before the body: the Server has replaced the cookie whether or not
         // the rest arrives.
-        if let Some(set) = set_cookie(&response) {
-            self.keep(&mut cookie, set)?;
+        if let Some(set) = set_cookie(&response)
+            && let Err(error) = self.keep(&mut cookie, set)
+        {
+            // Better none at the next start than the replaced one.
+            let _ = self.stored(|store| store.write(&self.account, None));
+            return Err(error);
         }
         drop(cookie);
         let headers = response
@@ -182,6 +215,11 @@ impl AuthSession {
         self.storing.store(false, Ordering::Relaxed);
         done.map_err(Error::Store)
     }
+}
+
+fn is_this_computer(origin: &str) -> bool {
+    let host = origin.parse::<Uri>().ok().and_then(|uri| uri.host().map(str::to_owned)).unwrap_or_default();
+    host == "localhost" || host.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
 /// The refresh cookie an answer sets: `Some(None)` when it takes it away.

@@ -177,6 +177,61 @@ fn a_cookie_that_cannot_be_kept_fails_and_is_kept_later() {
 }
 
 #[test]
+fn a_store_that_will_not_be_written_is_found_before_the_server_replaces_the_cookie() {
+    let (server, disk) = (Server::start(), Disk::default());
+    post(&open(&server.origin, &disk), "/api/v1/auth/login").unwrap();
+    disk.full.store(true, Ordering::Relaxed);
+    let refused = open(&server.origin, &disk);
+    assert!(matches!(refused.unlock(), Err(Error::Store(_))));
+    assert!(matches!(refused.unlock(), Err(Error::Store(_))));
+    drop(refused);
+    disk.full.store(false, Ordering::Relaxed);
+    let next = open(&server.origin, &disk);
+    next.unlock().unwrap();
+    assert_eq!(post(&next, REFRESH).unwrap(), 200);
+}
+
+/// Refuses a cookie, as a keychain does that the user does not let the app
+/// write, but not to take one away.
+struct Removable(Disk);
+
+impl Store for Removable {
+    fn read(&self, account: &str) -> Result<Option<String>, String> {
+        self.0.read(account)
+    }
+
+    fn write(&self, account: &str, cookie: Option<&str>) -> Result<(), String> {
+        if cookie.is_some() { self.0.write(account, cookie) } else { self.0.kept.write(account, None) }
+    }
+}
+
+#[test]
+fn a_replaced_cookie_is_not_left_for_the_next_start() {
+    let (server, disk) = (Server::start(), Disk::default());
+    let session = AuthSession::new(&server.origin, &server.origin, Box::new(Removable(disk.clone())));
+    post(&session, "/api/v1/auth/login").unwrap();
+    disk.full.store(true, Ordering::Relaxed);
+    assert!(matches!(post(&session, REFRESH), Err(Error::Store(_))));
+    drop(session);
+    assert_eq!(disk.read(&server.origin).unwrap(), None);
+    // The user's other sessions go on: no replaced cookie was shown.
+    assert!(server.signed_in());
+}
+
+#[test]
+fn signing_out_reaches_the_server_when_the_cookie_cannot_be_kept() {
+    let (server, disk) = (Server::start(), Disk::default());
+    let session = open(&server.origin, &disk);
+    post(&session, "/api/v1/auth/login").unwrap();
+    disk.full.store(true, Ordering::Relaxed);
+    assert!(post(&session, REFRESH).is_err());
+    assert_eq!(post(&session, "/api/v1/auth/csrf").unwrap(), 200);
+    assert!(matches!(post(&session, "/api/v1/auth/logout"), Err(Error::Store(_))));
+    assert_eq!(server.cookies().last().unwrap(), &Some("lumilio_refresh=2".into()));
+    assert!(!server.signed_in());
+}
+
+#[test]
 fn signing_out_takes_the_cookie_away() {
     let (server, disk) = (Server::start(), Disk::default());
     let session = open(&server.origin, &disk);
@@ -268,4 +323,25 @@ fn unlocking_waits_for_the_user_and_can_be_tried_again() {
     post(&session, "/api/v1/auth/me").unwrap();
     assert_eq!(server.cookies(), [Some("lumilio_refresh=7".into())]);
     assert!(asking.try_recv().is_err());
+}
+
+/// Runs itself again with a proxy in its environment, which a process reads
+/// once: a proxy is no way to this computer's own Server.
+#[test]
+fn a_proxy_is_not_asked_for_this_computer() {
+    let server = Server::start();
+    if std::env::var_os("LUMILIO_TEST_PROXIED").is_some() {
+        assert_eq!(post(&open(&server.origin, &Disk::default()), "/api/v1/auth/login").unwrap(), 200);
+        assert_eq!(server.cookies().len(), 1);
+        return;
+    }
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "a_proxy_is_not_asked_for_this_computer"])
+        .envs(["http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"].map(|name| (name, "http://127.0.0.1:1")))
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .env("LUMILIO_TEST_PROXIED", "1")
+        .status()
+        .unwrap();
+    assert!(status.success());
 }

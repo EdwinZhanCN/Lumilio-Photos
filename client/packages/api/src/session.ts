@@ -203,8 +203,9 @@ export function createSession(options: SessionOptions) {
   /**
    * Revokes the cookie session under the same cross-tab lock as a refresh
    * (web/'s logoutBrowserSession), then forgets it here whatever the answer.
+   * Resolves with whether the Server and this computer did.
    */
-  async function logout(): Promise<boolean> {
+  async function logout(): Promise<{ revoked: boolean; forgotten: boolean }> {
     const revoked = await options
       .lock(REFRESH_LOCK, async () => {
         if (inflight) await inflight.catch(() => null);
@@ -225,7 +226,7 @@ export function createSession(options: SessionOptions) {
     token = null;
     csrf = null;
     media = null;
-    return revoked && forgotten;
+    return { revoked, forgotten };
   }
 
   /** Headers for requests the session does not send itself (the host's uploads). */
