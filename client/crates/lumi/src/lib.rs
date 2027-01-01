@@ -331,7 +331,10 @@ fn output(command: &mut Command, what: &str) -> Result<Output, Error> {
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(command, 0);
         #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(command, CREATE_NO_WINDOW);
+        {
+            std::os::windows::process::CommandExt::creation_flags(command, CREATE_NO_WINDOW);
+            windows::keep_own_streams();
+        }
         let status = command.stdin(Stdio::null()).stdout(File::create(&files[0])?).stderr(File::create(&files[1])?).status()?;
         let [stdout, stderr] = [fs::read(&files[0])?, fs::read(&files[1])?].map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
         Ok(Output { status, stdout, stderr })
@@ -341,6 +344,30 @@ fn output(command: &mut Command, what: &str) -> Result<Output, Error> {
         let _ = fs::remove_file(file);
     }
     done
+}
+
+#[cfg(windows)]
+mod windows {
+    /// Windows gives a new process every handle that may be inherited, and
+    /// `lumi` passes them on to `lumid`. With this process's own streams among
+    /// them, whoever reads those would wait for as long as `lumid` runs. What
+    /// a process is meant to inherit, the standard library copies for it.
+    pub fn keep_own_streams() {
+        for stream in STREAMS {
+            // SAFETY: a handle of this process, or none, which fails.
+            unsafe { SetHandleInformation(GetStdHandle(stream), HANDLE_FLAG_INHERIT, 0) };
+        }
+    }
+
+    /// Input, output and errors, from `winbase.h`.
+    const STREAMS: [u32; 3] = [-10_i32 as u32, -11_i32 as u32, -12_i32 as u32];
+    const HANDLE_FLAG_INHERIT: u32 = 1;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetStdHandle(stream: u32) -> isize;
+        fn SetHandleInformation(handle: isize, mask: u32, flags: u32) -> i32;
+    }
 }
 
 fn said(command: &mut Command, what: &str) -> Result<Output, Error> {
