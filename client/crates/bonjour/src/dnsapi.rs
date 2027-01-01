@@ -217,6 +217,9 @@ fn hold(service: &str, port: u16, tell: &Sender<Message>, hear: &Receiver<Messag
     if let Err(refused) = ended {
         log::info!("mDNS: could not take the announcement back: {refused}");
         registration.listener.leave();
+        if hear.try_iter().any(|message| matches!(message, Message::End)) {
+            held = Held::Ended;
+        }
         // Windows may still use the rest.
         std::mem::forget(registration);
     }
@@ -395,21 +398,24 @@ impl Drop for Instance {
 /// them again.
 struct Network {
     addresses: Vec<Ipv4Addr>,
+    /// Whether they were others for a moment, which is enough for Windows.
+    left: bool,
     settled: Option<Instant>,
 }
 
 impl Network {
     fn now() -> Self {
-        Self { addresses: addresses(), settled: None }
+        Self { addresses: addresses(), left: false, settled: None }
     }
 
     fn moved(&mut self) {
+        self.left |= addresses() != self.addresses;
         self.settled.get_or_insert_with(|| Instant::now() + SETTLED);
     }
 
     fn is_another(&mut self) -> bool {
         self.settled = None;
-        addresses() != self.addresses
+        self.left || addresses() != self.addresses
     }
 }
 
