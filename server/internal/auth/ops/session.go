@@ -231,7 +231,7 @@ func (s *Service) Refresh(dl wait.Deadline, token string) (*Session, error) {
 	}
 	v, err := s.viewOnly(s.Cleanup(), rot.User)
 	if err != nil {
-		return nil, fmt.Errorf("the refresh credential was rotated, but its user could not be read: %v", err)
+		return nil, fmt.Errorf("the refresh credential was rotated, but its user could not be read: %v", err) //nolint:errorlint // the cause is %v on purpose: an ErrTimeout in it would say that the credential is still good
 	}
 	return &Session{User: v, AccessToken: access, ExpiresAt: expires, RefreshToken: next}, nil
 }
