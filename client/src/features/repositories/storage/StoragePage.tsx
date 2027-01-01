@@ -12,7 +12,7 @@
 // error inside. Adding a Storage Location, opening a Repository in one that is
 // not the default and Reconnect need a folder on the Server's computer: they are here
 // only while its desktop app can ask for one.
-import { computed, resource, signal, Text, View } from "nsh";
+import { computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Count, Icon, IconButton, Link, type BadgeTone, type IconName } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
