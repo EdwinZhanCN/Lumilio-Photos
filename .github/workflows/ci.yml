@@ -272,7 +272,8 @@ jobs:
         env:
             NSH_VERSION: v0.10.1
             NSH_SHA256: 2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6
-            SCCACHE_GHA_ENABLED: 'true'
+            SCCACHE_DIR: ${{ github.workspace }}/.sccache
+            SCCACHE_CACHE_SIZE: 3G
             RUSTC_WRAPPER: sccache
             CARGO_INCREMENTAL: '0'
         steps:
@@ -313,22 +314,25 @@ jobs:
               run: echo "$HOME/.local/share/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
 
             - name: Install Rust for wasm32, clippy, the C toolchain and a software GPU
+              id: rust
               run: |
                   rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
                   rustup default stable
+                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update -qq
                   sudo apt-get install -y -qq --no-install-recommends clang llvm mesa-vulkan-drivers
 
-            # Crate sources; the compiled objects are sccache's.
-            - name: Cache the cargo registry
-              uses: actions/cache@v4
+            - name: Restore crate sources and compiled objects
+              id: objects
+              uses: actions/cache/restore@v4
               with:
                   path: |
                       ~/.cargo/registry
                       ~/.cargo/git
-                  key: cargo-registry-${{ runner.os }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                      .sccache
+                  key: client-objects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
                   restore-keys: |
-                      cargo-registry-${{ runner.os }}-
+                      client-objects-${{ runner.os }}-
 
             - name: Install dependencies
               run: task client:install:ci
@@ -343,13 +347,127 @@ jobs:
               if: always()
               run: sccache --show-stats
 
+            - name: Save crate sources and compiled objects
+              if: github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: ${{ steps.objects.outputs.cache-primary-key }}
+
+    # The Rust that only a desktop app has (ext/) compiles for its own system,
+    # and the app opens in that system's window.
+    client-desktop:
+        name: client (${{ matrix.name }})
+        needs: changes
+        if: needs.changes.outputs.client == 'true'
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: macOS
+                      os: macos-15
+                      archive: nsh-macos-arm64.tar.gz
+                      sha256: cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678
+                    - name: Windows
+                      os: windows-2025
+                      archive: nsh-windows-x86_64.zip
+                      sha256: 85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896
+        runs-on: ${{ matrix.os }}
+        # Without a cache a slow Windows runner takes 50.
+        timeout-minutes: 90
+        defaults:
+            run:
+                shell: bash
+        env:
+            NSH_VERSION: v0.10.1
+            SCCACHE_DIR: ${{ github.workspace }}/.sccache
+            SCCACHE_CACHE_SIZE: 2G
+            RUSTC_WRAPPER: sccache
+            CARGO_INCREMENTAL: '0'
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: mozilla-actions/sccache-action@v0.0.11
+
+            - name: Install Task
+              uses: go-task/setup-task@v2
+              with:
+                  version: 3.52.0
+
+            - uses: voidzero-dev/setup-vp@v1
+              with:
+                  node-version: '24'
+                  run-install: false
+
+            - name: Install nsh
+              env:
+                  ARCHIVE: ${{ matrix.archive }}
+                  SHA256: ${{ matrix.sha256 }}
+              run: |
+                  curl -fsSL -o "$ARCHIVE" "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/${ARCHIVE}"
+                  echo "${SHA256}  ${ARCHIVE}" | sha256sum -c -
+                  mkdir -p "$HOME/nsh-cli"
+                  case "$ARCHIVE" in
+                      *.zip) 7z x -y -o"$HOME/nsh-cli" "$ARCHIVE" > /dev/null ;;
+                      *) tar -xzf "$ARCHIVE" -C "$HOME/nsh-cli" ;;
+                  esac
+                  rm "$ARCHIVE"
+                  # Git bash's own paths mean nothing to what node starts.
+                  if command -v cygpath > /dev/null; then
+                      cygpath -w "$HOME/nsh-cli/nsh/bin"
+                  else
+                      echo "$HOME/nsh-cli/nsh/bin"
+                  fi >> "$GITHUB_PATH"
+
+            - name: Install Rust and clippy
+              id: rust
+              run: |
+                  rustup toolchain install stable --profile minimal --component clippy
+                  rustup default stable
+                  echo "version=$(rustc --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+
+            - name: Restore crate sources and compiled objects
+              id: objects
+              uses: actions/cache/restore@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: client-objects-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('client/nsh.lock', 'client/ext/**/Cargo.toml', 'client/crates/**/Cargo.toml', '**/Cargo.lock') }}
+                  restore-keys: |
+                      client-objects-${{ runner.os }}-
+
+            - name: Install dependencies
+              run: task client:install:ci
+
+            - name: Run the desktop gate
+              run: task client:test:desktop:ci
+
+            - name: Compilation cache statistics
+              if: always()
+              run: sccache --show-stats
+
+            - name: Save crate sources and compiled objects
+              if: github.ref == 'refs/heads/next' && steps.objects.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      .sccache
+                  key: ${{ steps.objects.outputs.cache-primary-key }}
+
     # The one branch-protection check. It always runs, even when a
     # path-filtered job is skipped, and requires every job that applied to
     # the change to have succeeded.
     ci-required:
         name: CI required
         if: always()
-        needs: [changes, repository, generated, server, server-macos, server-windows, server-lint, client]
+        needs: [changes, repository, generated, server, server-macos, server-windows, server-lint, client, client-desktop]
         runs-on: ubuntu-latest
         steps:
             - name: Require all applicable CI jobs
@@ -365,6 +483,7 @@ jobs:
                   SERVER_LINT_RESULT: ${{ needs.server-lint.result }}
                   CLIENT_CHANGED: ${{ needs.changes.outputs.client }}
                   CLIENT_RESULT: ${{ needs.client.result }}
+                  CLIENT_DESKTOP_RESULT: ${{ needs.client-desktop.result }}
               run: |
                   set -eu
 
@@ -395,3 +514,4 @@ jobs:
                   check_job "server (Windows)" "$SERVER_CHANGED" "$SERVER_WINDOWS_RESULT"
                   check_job "server lint" "$SERVER_CHANGED" "$SERVER_LINT_RESULT"
                   check_job client "$CLIENT_CHANGED" "$CLIENT_RESULT"
+                  check_job "client (macOS and Windows)" "$CLIENT_CHANGED" "$CLIENT_DESKTOP_RESULT"

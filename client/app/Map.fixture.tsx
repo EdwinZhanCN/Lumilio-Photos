@@ -16,7 +16,7 @@ function App() {
   const selectable = signal(true);
   let map: MapRef | null = null;
   return (
-    <View class="flex-1 bg-bg">
+    <View class="flex-1 flex-row bg-bg">
       {/* A web test has no host page, and so no map to mount. */}
       <If when={platform.os !== "web"}>
         <MapView
@@ -32,15 +32,18 @@ function App() {
           onOpen={(id) => opened.set(id)}
         />
       </If>
-      <Text class="text-fg">{`os=${JSON.stringify(platform.os)}`}</Text>
-      <Text class="text-fg">{`viewport=${JSON.stringify(viewport())}`}</Text>
-      <Text class="text-fg">{`selection=${JSON.stringify(selection())}`}</Text>
-      <Text class="text-fg">{`opened=${JSON.stringify(opened())}`}</Text>
-      <Button label="In" onPress={() => map?.zoomBy(1)} />
-      <Button label="Fit" onPress={() => map?.fitBounds({ south: 34.9876, west: 135.7593, north: 35.0117, east: 135.7682 })} />
-      <Button label="Fiji" onPress={() => map?.setView(-17, 179.9, 8)} />
-      <Button label="Open" onPress={() => selectable.set(false)} />
-      <Button label="China" onPress={() => region.set("china")} />
+      {/* Beside the map: a window of the desktop is no taller than its screen. */}
+      <View class="flex-1">
+        <Text class="text-fg">{`os=${JSON.stringify(platform.os)}`}</Text>
+        <Text class="text-fg">{`viewport=${JSON.stringify(viewport())}`}</Text>
+        <Text class="text-fg">{`selection=${JSON.stringify(selection())}`}</Text>
+        <Text class="text-fg">{`opened=${JSON.stringify(opened())}`}</Text>
+        <Button label="In" onPress={() => map?.zoomBy(1)} />
+        <Button label="Fit" onPress={() => map?.fitBounds({ south: 34.9876, west: 135.7593, north: 35.0117, east: 135.7682 })} />
+        <Button label="Fiji" onPress={() => map?.setView(-17, 179.9, 8)} />
+        <Button label="Open" onPress={() => selectable.set(false)} />
+        <Button label="China" onPress={() => region.set("china")} />
+      </View>
     </View>
   );
 }
