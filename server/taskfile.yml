@@ -23,7 +23,7 @@ tasks:
   build:
     desc: Build bin/lumilio-server (with the client in internal/webui/dist embedded, if it is there)
     cmds:
-      - go build -trimpath -tags "{{.TAGS}} release" -o bin/lumilio-server ./cmd/lumilio-server
+      - go build -trimpath -tags "{{.TAGS}} release" -o bin/lumilio-server{{exeExt}} ./cmd/lumilio-server
 
   test:
     desc: Run the server's Go tests

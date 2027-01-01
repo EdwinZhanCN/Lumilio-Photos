@@ -36,7 +36,9 @@ flowchart LR
 
 A drop goes to the Repository used last; one the Server will not take, or
 a Server that does not answer, keeps the job as blocked, and the tray says
-why with Retry. A drop while a job is being sent waits in the queue.
+why with Retry. A drop while a job is being sent waits in the queue. Files
+the system opens the desktop app with ([offerUpload](./state.ts)) are staged in
+the dialog, which asks for the Repository.
 
 [UploadTray](./UploadTray.tsx) is a card per job at the bottom right. Sending, a card is
 one line (percent, bar, Pause or Resume, Stop) or its details: one graph

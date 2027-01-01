@@ -95,6 +95,12 @@ impl Files {
         find(urls.into_iter().map(path).collect::<Result<_, _>>()?).await
     }
 
+    /// The files at `paths`, as the system opens the app with them, and in the
+    /// folders among them.
+    pub async fn open(paths: Vec<String>) -> Result<Vec<LocalFile>, String> {
+        find(paths.into_iter().map(PathBuf::from).collect()).await
+    }
+
     /// Hashes the file at `path`.
     pub async fn hash(path: String) -> Result<FileHash, String> {
         let file_upload::Hashed { hash, version } = blocking(move || file_upload::hash(Path::new(&path))).await.map_err(text)?.map_err(text)?;

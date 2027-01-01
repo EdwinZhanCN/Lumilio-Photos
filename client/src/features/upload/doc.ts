@@ -36,7 +36,9 @@
  *
  * A drop goes to the Repository used last; one the Server will not take, or
  * a Server that does not answer, keeps the job as blocked, and the tray says
- * why with Retry. A drop while a job is being sent waits in the queue.
+ * why with Retry. A drop while a job is being sent waits in the queue. Files
+ * the system opens the desktop app with ({@link offerUpload}) are staged in
+ * the dialog, which asks for the Repository.
  *
  * {@link UploadTray} is a card per job at the bottom right. Sending, a card is
  * one line (percent, bar, Pause or Resume, Stop) or its details: one graph
@@ -69,6 +71,6 @@ import type { JobSummary } from "./model/job-summary";
 import type { jobsReducer, UploadJob } from "./model/jobs";
 import type { estimateTimeLeft, recordSample, TransferMeter } from "./model/transfer-meter";
 import type { CHUNK_THRESHOLD, libraryVersion, runUpload } from "./process";
-import type { jobs, listenForDrops, pauseJob, resumeJob, retryJob, startUpload, stopJob } from "./state";
+import type { jobs, listenForDrops, offerUpload, pauseJob, resumeJob, retryJob, startUpload, stopJob } from "./state";
 
 export {};
