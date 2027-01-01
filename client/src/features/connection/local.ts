@@ -22,8 +22,12 @@ export const localServer = signal<LocalServer | null>(null);
 
 /** Whether a change is being made. */
 export const changing = signal(false);
-/** Whether a change can be made now: it would end what the app is sending to the Server or saving from it. */
-export const changeable = () => !changing() && !(transferring() && localServer()?.storage);
+/** Whether a change would end what the app is sending to the Server or saving from it. */
+const interrupts = () => transferring() && !!localServer()?.storage;
+/** Whether a change can be made now. */
+export const changeable = () => !changing() && !interrupts();
+/** Whether the change waits for the system's firewall, and the Server runs as before. */
+export const asksFirewall = signal(false);
 /** Why the Server did not start with the last change; `null` when it did. */
 export const refused = signal<string | null>(null);
 
@@ -49,8 +53,12 @@ export async function changeLocalServer(change: Partial<LocalServerSettings>): P
   refused.set(null);
   notShared.set(null);
   try {
-    if (change.lan && !(await reachable())) return false;
     const before = await localSettings();
+    if (change.lan && (!(await reachable()) || interrupts())) {
+      // One that ended meanwhile is this change's to start again.
+      if (!(await localServerState())) await use(before).catch((error: unknown) => trouble.set({ kind: "startFailed", detail: text(error) }));
+      return false;
+    }
     try {
       await use({ ...before, ...change });
       return true;
@@ -66,11 +74,14 @@ export async function changeLocalServer(change: Partial<LocalServerSettings>): P
 }
 
 async function reachable(): Promise<boolean> {
+  asksFirewall.set(true);
   try {
     if (await allowLan()) return true;
     notShared.set({});
   } catch (error) {
     notShared.set({ detail: text(error) });
+  } finally {
+    asksFirewall.set(false);
   }
   return false;
 }

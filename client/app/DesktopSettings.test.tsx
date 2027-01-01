@@ -94,7 +94,7 @@ async function openApp(options: Options = {}) {
         "lumilio-auth": auth.module,
       },
     });
-    return { app, starts, ended, stops };
+    return { app, starts, ended, stops, crash: () => void (running = null) };
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_NSH_TEST_UNSUPPORTED") return null;
     throw error;
@@ -128,9 +128,11 @@ test("sharing on the local network restarts the Server and shows its address", a
 
 test("without the permission for the firewall the Server stays as it is, and says why", async () => {
   const answers = [false, "netsh ended with 1", true];
+  let asked = 0;
   const opened = await openSettings({
     platform: "windows",
     allowsLan: () => {
+      asked++;
       const answer = answers.shift();
       if (typeof answer === "string") throw new Error(answer);
       return answer!;
@@ -153,6 +155,24 @@ test("without the permission for the firewall the Server stays as it is, and say
   await app.press("label:Share on the local network");
   await app.waitFor("text:http://192.168.1.5:6680", { state: "gone" });
   expect(starts.at(-1)).toEqual({ lan: false, lumenNodes: [] });
+  expect(asked).toBe(3);
+});
+
+test("a Server that ends while Windows asks is started again as it was", async () => {
+  let opened: Awaited<ReturnType<typeof openSettings>> = null;
+  opened = await openSettings({
+    platform: "windows",
+    allowsLan: () => {
+      opened!.crash();
+      return false;
+    },
+  });
+  if (!opened) return;
+  const { app, starts } = opened;
+  await app.press("label:Share on the local network");
+  await app.waitFor("text:This Server is not shared");
+  await app.waitFor("text:The Server is running");
+  expect(starts.slice(1)).toEqual([{ lan: false, lumenNodes: [] }]);
 });
 
 test("Shared links says who can open them", async () => {

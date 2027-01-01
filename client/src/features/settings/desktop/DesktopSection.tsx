@@ -16,7 +16,21 @@ import { repeat } from "../../../lib/repeat";
 import { toast } from "../../../lib/toast";
 import { revealServerLogs, windowsFirewall } from "../../../platform/desktop";
 import { user } from "../../auth";
-import { changeable, changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, notShared, readLocalServer, refused, startFailureReason } from "../../connection";
+import {
+  asksFirewall,
+  changeable,
+  changeLocalServer,
+  changing,
+  chooseDefaultLocation,
+  choosing,
+  connection,
+  localServer,
+  lumiNode,
+  notShared,
+  readLocalServer,
+  refused,
+  startFailureReason,
+} from "../../connection";
 import { LumiSection } from "./LumiSection";
 
 /** The address in the local network changes with the network. */
@@ -52,6 +66,7 @@ function LocalServerSections() {
   const address = signal<string | null>(null);
   const addressError = signal("");
   const busy = () => !changeable();
+  const restarting = () => changing() && !asksFirewall();
   repeat(() => LOOK_AGAIN_MS, readLocalServer, PageActive());
 
   function share(lan: boolean) {
@@ -151,8 +166,8 @@ function LocalServerSections() {
       <Section label={t("desktop.settings.status.title")} description={t("desktop.settings.status.description")}>
         <Group>
           <Row
-            name={changing() ? t("connection.starting") : localServer()?.storage ? t("desktop.settings.status.running") : t("desktop.settings.status.stopped")}
-            action={<Button size="sm" label={t("desktop.settings.status.restart")} pending={changing()} disabled={busy()} onPress={() => void changeLocalServer({})} />}
+            name={restarting() ? t("connection.starting") : localServer()?.storage ? t("desktop.settings.status.running") : t("desktop.settings.status.stopped")}
+            action={<Button size="sm" label={t("desktop.settings.status.restart")} pending={restarting()} disabled={busy()} onPress={() => void changeLocalServer({})} />}
           />
           <Row
             name={t("desktop.settings.status.logs")}
