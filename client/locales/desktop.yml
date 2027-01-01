@@ -18,7 +18,7 @@ _version: 2
   en: "Upload…"
   zh: "上传…"
 "desktop.settings.location.description":
-  en: "The folder that holds your Primary Repository. To move it, move the whole folder first, then choose it here."
+  en: "Holds your Primary Repository. To move it, move the whole folder first, then choose it here."
   zh: "存放主资源库的文件夹。如需搬动，请先移动整个文件夹，再在这里选择它。"
 "desktop.settings.location.dialog":
   en: "Choose the Default Storage Location"
