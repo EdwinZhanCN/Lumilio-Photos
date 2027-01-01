@@ -306,7 +306,7 @@ func (s *Service) moveDefault(dl wait.Deadline, registered storage.Location, can
 			LocationID: lid.String(), Name: name, Path: canon, OldPath: registered.Path, OldLocationID: registered.ID.String(),
 		}, startupState{LocationID: lid.String()})
 	}
-	return fmt.Errorf("%w: the root marker in %s is not readable", ErrDefaultMigrationRejected, canon)
+	return fmt.Errorf("%w: the root marker in %s cannot be read", ErrDefaultUnavailable, canon)
 }
 
 // RecoverWork repairs each Repository's layout and moves every `work/` file

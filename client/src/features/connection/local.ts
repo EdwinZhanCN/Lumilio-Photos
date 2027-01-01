@@ -5,6 +5,7 @@ import { signal } from "nsh";
 import { t } from "nsh/i18n";
 import { chooseFolder, localServerState, restartApp, restartLocalServer, type LocalServerSettings } from "../../platform/desktop";
 import { keepLocalSettings, localSettings, text } from "./localSettings";
+import { transferring } from "../../lib/transfers";
 import { connection, trouble } from "./server";
 
 /** This computer's Server as it is set, and as it runs: nothing of that while it does not. */
@@ -21,6 +22,8 @@ export const localServer = signal<LocalServer | null>(null);
 
 /** Whether a change is being made. */
 export const changing = signal(false);
+/** Whether a change can be made now: it would end what the app is sending to the Server or saving from it. */
+export const changeable = () => !changing() && !(transferring() && localServer()?.storage);
 /** Why the Server did not start with the last change; `null` when it did. */
 export const refused = signal<string | null>(null);
 
@@ -34,10 +37,10 @@ export async function readLocalServer(): Promise<void> {
 /**
  * Restarts this computer's Server with a change. `false` when it did not start
  * with that, for the reason in {@link refused}, and runs as before, or while
- * another change is being made.
+ * none can be made ({@link changeable}).
  */
 export async function changeLocalServer(change: Partial<LocalServerSettings>): Promise<boolean> {
-  if (changing()) return false;
+  if (!changeable()) return false;
   changing.set(true);
   refused.set(null);
   try {
@@ -51,7 +54,7 @@ export async function changeLocalServer(change: Partial<LocalServerSettings>): P
       return false;
     }
   } finally {
-    await readLocalServer();
+    await readLocalServer().catch(() => undefined);
     changing.set(false);
   }
 }
@@ -66,6 +69,7 @@ async function use(settings: LocalServerSettings): Promise<void> {
 
 /** Asks for the folder of the Default Storage Location and uses it, as {@link changeLocalServer} does; `false` also when the user chose none. */
 export async function chooseDefaultLocation(): Promise<boolean> {
+  refused.set(null);
   const storage = await chooseFolder(t("desktop.settings.location.dialog"), t("desktop.settings.location.use"));
   if (storage === null) return false;
   return changeLocalServer({ storage });

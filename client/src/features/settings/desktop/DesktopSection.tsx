@@ -10,14 +10,12 @@ import { Switch } from "lumilio-ui/controls";
 import { Group, Row } from "../../../components/ledger";
 import { LedgerPage, PageHeader, Section } from "../../../components/page";
 import { QrCode } from "../../../components/QrCode";
-import { downloading } from "../../../lib/download";
 import { PageActive } from "../../../lib/pageActive";
 import { repeat } from "../../../lib/repeat";
 import { toast } from "../../../lib/toast";
 import { revealServerLogs } from "../../../platform/desktop";
 import { user } from "../../auth";
-import { changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, readLocalServer, refused, startFailureReason } from "../../connection";
-import { overallProgress, uploadJobs } from "../../upload";
+import { changeable, changeLocalServer, changing, chooseDefaultLocation, choosing, connection, localServer, lumiNode, readLocalServer, refused, startFailureReason } from "../../connection";
 
 /** The address in the local network changes with the network. */
 const LOOK_AGAIN_MS = 10_000;
@@ -50,9 +48,7 @@ function LocalServerSections() {
   const settings = () => localServer()?.settings;
   const address = signal<string | null>(null);
   const addressError = signal("");
-  // A restart would end what the app is sending or saving.
-  const transferring = () => downloading() || overallProgress(uploadJobs()) !== null;
-  const busy = () => changing() || transferring();
+  const busy = () => !changeable();
   repeat(() => LOOK_AGAIN_MS, readLocalServer, PageActive());
 
   const savedLumi = () => settings()?.lumenNodes[0] ?? "";
@@ -67,7 +63,7 @@ function LocalServerSections() {
 
   return (
     <>
-      <If when={transferring() && !changing()}>
+      <If when={busy() && !changing()}>
         <Alert>{t("desktop.settings.transferring")}</Alert>
       </If>
       <If when={refused()}>
@@ -153,15 +149,19 @@ function LocalServerSections() {
 function LoginSection() {
   const atLogin = signal<boolean | null>(null);
   const error = signal("");
-  // The system's own settings change it, too.
-  const read = () => Application.launchAtLogin().then((on) => atLogin.set(on));
-  repeat(() => LOOK_AGAIN_MS, read, PageActive());
   const waiting = signal(false);
+  // The system's own settings change it, too.
+  const read = () =>
+    Application.launchAtLogin().then((on) => {
+      atLogin.set(on);
+      if (on) waiting.set(false);
+    });
+  repeat(() => LOOK_AGAIN_MS, read, PageActive());
   const set = async (on: boolean) => {
     error.set("");
     await Application.setLaunchAtLogin(on).catch((reason: unknown) => error.set(message(reason)));
     await read();
-    waiting.set(on && !error());
+    waiting.set(on && !error() && !atLogin());
   };
   const label = () => t("desktop.settings.login.label");
   return (
@@ -174,7 +174,7 @@ function LoginSection() {
         />
       </Group>
       {/* macOS may ask the user first, and says no until then. */}
-      <If when={waiting() && atLogin() === false}>
+      <If when={waiting()}>
         <Alert>{t("desktop.settings.login.approve")}</Alert>
       </If>
       <If when={error()}>{(reason) => <Alert tone="danger">{reason()}</Alert>}</If>

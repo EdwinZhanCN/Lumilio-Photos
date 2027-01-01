@@ -111,8 +111,8 @@ _version: 2
   en: "Status"
   zh: "状态"
 "desktop.settings.transferring":
-  en: "An upload or download is running. Changes to the Server wait until it ends."
-  zh: "正在上传或下载。完成后才能更改服务器设置。"
+  en: "An upload or download hasn't ended. Let it finish or stop it before you change the Server."
+  zh: "有上传或下载尚未结束。请等它完成或停止它，再更改服务器设置。"
 "desktop.tray.open":
   en: "Open Lumilio Photos"
   zh: "打开流明集"

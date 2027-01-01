@@ -21,7 +21,7 @@ interface Options {
   role?: string;
   server?: string;
   /** What the folder dialog gives. */
-  folder?: string;
+  folder?: string | (() => string);
   /** Folders the Server does not start with. */
   refuses?: string[];
   /** The Server's port at each start, the last one from then on. */
@@ -75,7 +75,7 @@ async function openApp(options: Options = {}) {
           },
           "LocalServer.state": async () => running && { storage: running.storage ?? "/Users/ana/Pictures/Lumilio Photos", address: "192.168.1.5" },
           "Folders.waiting": async () => null,
-          "Folders.choose": async () => options.folder ?? null,
+          "Folders.choose": async () => (typeof options.folder === "function" ? options.folder() : (options.folder ?? null)),
         },
         "lumilio-auth": auth.module,
       },
@@ -127,7 +127,7 @@ test("a folder the Server does not start with is taken back", async () => {
   await app.waitFor(path("/Users/ana/Pictures/Lumilio Photos"));
   await app.press("label:Choose Folder…");
   await app.waitFor("text:The Server didn't start with this, so it runs as before");
-  expect(app.texts().join(" ")).toContain("This folder doesn't hold your Primary Repository.");
+  expect(app.texts().join(" ")).toContain("This folder can't become the Default Storage Location.");
   expect(starts.slice(1)).toEqual([
     { storage: "/Users/ana/Desktop", lan: false, lumenNodes: [] },
     { lan: false, lumenNodes: [] },
@@ -175,6 +175,20 @@ test("a Server that starts neither with a change nor as before is started again 
   await app.press("label:Retry");
   await app.waitFor("label:Retry", { state: "gone" });
   expect(starts.slice(1).map((settings) => settings.lan)).toEqual([true, false, false]);
+});
+
+test("a Server that misses its folder at the start takes another, and keeps none it refuses", async () => {
+  const folders = ["/Users/ana/Desktop", "/Volumes/Photos"];
+  const opened = await openApp({ settings: { storage: "/Volumes/Gone", lan: false, lumenNodes: [] }, refuses: ["/Volumes/Gone", "/Users/ana/Desktop"], folder: () => folders.shift()! });
+  if (!opened) return;
+  const { app, starts } = opened;
+  await app.press("label:Choose Another Folder…");
+  await app.waitUntil(() => starts.length === 2);
+  await app.press("label:Retry");
+  await app.waitUntil(() => starts.length === 3);
+  await app.press("label:Choose Another Folder…");
+  await app.waitFor("text:No assets yet");
+  expect(starts.map((settings) => settings.storage)).toEqual(["/Volumes/Gone", "/Users/ana/Desktop", "/Volumes/Gone", "/Volumes/Photos"]);
 });
 
 test("no folder chosen changes nothing", async () => {
@@ -259,5 +273,5 @@ test("first-run setup says why another folder is not used, whatever the one ther
   });
   if (!opened) return;
   await opened.app.press("label:Choose Another Folder…");
-  await opened.app.waitFor("text:/This folder doesn't hold your Primary Repository/");
+  await opened.app.waitFor("text:/This folder can't become the Default Storage Location/");
 });

@@ -45,7 +45,10 @@ session asks what answers again before each refresh. A typed address, read by
 
 [changeLocalServer](./local.ts) restarts this computer's Server in place, so the
 session goes on. A setting the Server does not start with is taken back, and
-[startFailureReason](./localSettings.ts) says why in the user's words.
+[startFailureReason](./localSettings.ts) says why in the user's words. None can be made
+while the app sends or saves files ([changeable](./local.ts)), which a restart
+would end. A Server that does not start because of its folder takes another
+with [startElsewhere](./server.ts).
 
 [judge](./identity.ts) compares contract versions: a Server that no longer serves
 this client's, or whose major is older, is refused with the side to update;

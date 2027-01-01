@@ -23,6 +23,9 @@ _version: 2
 "connection.asking":
   en: "Waiting for your system to let the app read your sign-in. If it asks, allow it."
   zh: "正在等待系统允许应用读取登录信息。如果系统弹出提示，请选择允许。"
+"connection.chooseFolder":
+  en: "Choose Another Folder\u2026"
+  zh: "选择其他文件夹…"
 "connection.connecting":
   en: "Connecting to the Server…"
   zh: "正在连接服务器…"
@@ -66,8 +69,8 @@ _version: 2
   en: "A newer version of the app wrote its catalog. Install that version again."
   zh: "目录数据由更新版本的应用写入。请重新安装那个版本。"
 "connection.startFailure.locationRejected":
-  en: "This folder doesn't hold your Primary Repository. Choose the folder it is in, or the one you moved all of it to."
-  zh: "这个文件夹里没有你的主资源库。请选择它所在的文件夹，或你把它整个移到的文件夹。"
+  en: "This folder can't become the Default Storage Location. If you have a Primary Repository, choose the folder it is in, or the one you moved all of it to."
+  zh: "这个文件夹不能作为默认存储位置。如果你已有主资源库，请选择它所在的文件夹，或你把它整个移到的文件夹。"
 "connection.startFailure.locationUnavailable":
   en: "The folder for photographs can't be used. Check that its disk is connected, that the app may write to it, and that it isn't a Repository itself."
   zh: "无法使用存放照片的文件夹。请确认磁盘已连接、应用有写入权限，并且它本身不是资源库。"

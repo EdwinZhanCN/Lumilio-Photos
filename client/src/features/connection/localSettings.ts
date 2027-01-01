@@ -27,9 +27,13 @@ export function lumiNode(address: string): string | null {
   }
 }
 
+const failureCode = (detail: string) => /startup failure: (\w+)/.exec(detail)?.[1];
+/** Whether the Server did not start because of the folder of its Default Storage Location. */
+export const aboutLocation = (detail: string) => failureCode(detail)?.startsWith("default_storage_") === true;
+
 /** Why the Server did not start, in the user's words; `null` when only its own output says it. */
 export function startFailureReason(detail: string): string | null {
-  switch (/startup failure: (\w+)/.exec(detail)?.[1]) {
+  switch (failureCode(detail)) {
     case "catalog_foreign":
       return t("connection.startFailure.catalogForeign");
     case "catalog_newer":

@@ -45,7 +45,10 @@
  *
  * {@link changeLocalServer} restarts this computer's Server in place, so the
  * session goes on. A setting the Server does not start with is taken back, and
- * {@link startFailureReason} says why in the user's words.
+ * {@link startFailureReason} says why in the user's words. None can be made
+ * while the app sends or saves files ({@link changeable}), which a restart
+ * would end. A Server that does not start because of its folder takes another
+ * with {@link startElsewhere}.
  *
  * {@link judge} compares contract versions: a Server that no longer serves
  * this client's, or whose major is older, is refused with the side to update;
@@ -58,8 +61,8 @@ import type { openAuth } from "../../platform/auth";
 import type { restartLocalServer, startLocalServer } from "../../platform/desktop";
 import type { ConnectionGate } from "./ConnectionGate";
 import type { identify, judge } from "./identity";
-import type { changeLocalServer, chooseDefaultLocation } from "./local";
+import type { changeable, changeLocalServer, chooseDefaultLocation } from "./local";
 import type { localSettings, startFailureReason } from "./localSettings";
-import type { asking, chooseServer, connection, openConnection, originOf, trouble } from "./server";
+import type { asking, chooseServer, connection, openConnection, originOf, startElsewhere, trouble } from "./server";
 
 export {};

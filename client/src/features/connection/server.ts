@@ -1,12 +1,13 @@
 // Which Server the desktop app uses: this computer's own (the default), or
 // one the user gave an address. Kept on the device, read once per start.
 import { signal } from "nsh";
+import { t } from "nsh/i18n";
 import { connect } from "../../lib/session";
 import { CredentialError, openAuth } from "../../platform/auth";
-import { restartApp, startLocalServer } from "../../platform/desktop";
+import { chooseFolder, restartApp, startLocalServer } from "../../platform/desktop";
 import { readPreference, writePreference } from "../../platform/storage";
 import { identify, type Mismatch } from "./identity";
-import { localSettings, text } from "./localSettings";
+import { keepLocalSettings, localSettings, text } from "./localSettings";
 
 const PREFERENCE = "server";
 /** What this computer's own Server is called in the keychain: its port can change. */
@@ -73,6 +74,16 @@ export async function openConnection(): Promise<void> {
     if (error instanceof CredentialError) return trouble.set({ kind: "signInLocked" });
     trouble.set({ kind: "startFailed", detail: text(error) });
   }
+}
+
+/** Asks for another folder for the Default Storage Location of a Server that does not start, and starts it with that; one it does not start with either is not kept. */
+export async function startElsewhere(): Promise<void> {
+  const storage = await chooseFolder(t("desktop.settings.location.dialog"), t("desktop.settings.location.use"));
+  if (storage === null) return;
+  const before = await localSettings();
+  await keepLocalSettings({ ...before, storage });
+  await openConnection();
+  if (trouble()?.kind === "startFailed") await keepLocalSettings(before);
 }
 
 /** Before each refresh: the Server may have been replaced while the app ran. */
