@@ -27,10 +27,11 @@ type Catalog interface {
 	Arrived(dl wait.Deadline, user owner.UserID, limit int) ([]id.ID, error)
 	Vectors(dl wait.Deadline, space int64, assets []id.ID) ([]store.Vector, error)
 	Points(dl wait.Deadline, user owner.UserID) ([]meaning.Placed, error)
-	Places(dl wait.Deadline, user owner.UserID, assets []id.ID) (map[id.ID]meaning.Placed, error)
+	// Reread is the share of the map's pictures with a vector in the space.
+	Reread(dl wait.Deadline, user owner.UserID, space int64) (float64, error)
 	Regions(dl wait.Deadline, user owner.UserID) ([]meaning.Area, error)
 	// Nearest reads the vectors of the owner nearest a vector.
-	Nearest(dl wait.Deadline, user owner.UserID, space int64, vector []float32, limit int) ([]search.Hit, error)
+	Nearest(dl wait.Deadline, user owner.UserID, nq searchstore.NearestQuery) ([]search.Hit, error)
 	Publish(dl wait.Deadline, user owner.UserID, c store.Computed) error
 	Join(dl wait.Deadline, user owner.UserID, on meaning.Head, points []meaning.Placed, seen []id.ID) error
 	Correct(dl wait.Deadline, user owner.UserID, region id.ID, c store.Correction) (meaning.Area, error)
@@ -83,20 +84,16 @@ func (c liveCatalog) Points(dl wait.Deadline, user owner.UserID) ([]meaning.Plac
 	return read(c, dl, maps.Points(user))
 }
 
-func (c liveCatalog) Places(dl wait.Deadline, user owner.UserID, assets []id.ID) (map[id.ID]meaning.Placed, error) {
-	return read(c, dl, maps.Places(user, assets))
+func (c liveCatalog) Reread(dl wait.Deadline, user owner.UserID, space int64) (float64, error) {
+	return read(c, dl, maps.Reread(user, space))
 }
 
 func (c liveCatalog) Regions(dl wait.Deadline, user owner.UserID) ([]meaning.Area, error) {
 	return read(c, dl, maps.Regions(user))
 }
 
-func (c liveCatalog) Nearest(dl wait.Deadline, user owner.UserID, space int64, vector []float32, limit int) ([]search.Hit, error) {
-	return read(c, dl, nearest(user, space, vector, limit))
-}
-
-func nearest(user owner.UserID, space int64, vector []float32, limit int) db.Read[[]search.Hit] {
-	return embeddings.Nearest(owner.Of(user), searchstore.NearestQuery{Space: space, Vector: vector, Limit: limit})
+func (c liveCatalog) Nearest(dl wait.Deadline, user owner.UserID, nq searchstore.NearestQuery) ([]search.Hit, error) {
+	return read(c, dl, embeddings.Nearest(owner.Of(user), nq))
 }
 
 func (c liveCatalog) Publish(dl wait.Deadline, user owner.UserID, m store.Computed) error {

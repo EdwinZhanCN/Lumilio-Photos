@@ -13,9 +13,12 @@ GROUP BY a.owner_id ORDER BY a.owner_id;
 SELECT space_id, revision, computed_count, last_seq, computed_at FROM meaning_maps WHERE owner_id = ?1;
 
 -- name: ReadAssets :many
--- Every Asset of an owner with a vector in the space (Assets).
+-- The Assets of an owner with a vector in the space, of those the gallery shows:
+-- active, and the face of their media item (Assets).
 SELECT a.asset_id FROM assets a
-WHERE a.owner_id = ?1 AND EXISTS (SELECT 1 FROM search_embeddings e WHERE e.asset_id = a.asset_id AND e.space_id = ?2)
+WHERE a.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = a.asset_id)
+    AND EXISTS (SELECT 1 FROM search_embeddings e WHERE e.asset_id = a.asset_id AND e.space_id = ?2)
 ORDER BY a.asset_id;
 
 -- name: ArrivedAssets :many
@@ -25,7 +28,15 @@ WHERE a.owner_id = ?1 ORDER BY q.asset_id LIMIT ?2;
 
 -- name: OwnerPoints :many
 -- Every point of an owner's map (Points).
-SELECT asset_id, x, y, region_id FROM meaning_points WHERE owner_id = ?1;
+SELECT asset_id, x, y, region_id, seq FROM meaning_points WHERE owner_id = ?1 ORDER BY asset_id;
+
+-- name: RereadPoints :one
+-- How many active Assets the owner's map has, and how many of them have a vector
+-- in the space (Reread).
+SELECT count(DISTINCT p.asset_id) AS total, count(DISTINCT e.asset_id) AS reread
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+LEFT JOIN search_embeddings e ON e.asset_id = p.asset_id AND e.space_id = ?2
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active';
 
 -- name: OwnerRegions :many
 -- The regions of an owner's map, parents first (Regions).

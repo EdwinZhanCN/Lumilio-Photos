@@ -60,7 +60,9 @@ func mapOf(q db.Query, p mapOfParams) (mapOfRow, error) {
 }
 
 const readAssetsSQL = `SELECT a.asset_id FROM assets a
-WHERE a.owner_id = ?1 AND EXISTS (SELECT 1 FROM search_embeddings e WHERE e.asset_id = a.asset_id AND e.space_id = ?2)
+WHERE a.owner_id = ?1 AND a.lifecycle_state = 'active'
+    AND EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = a.asset_id)
+    AND EXISTS (SELECT 1 FROM search_embeddings e WHERE e.asset_id = a.asset_id AND e.space_id = ?2)
 ORDER BY a.asset_id`
 
 type readAssetsParams struct {
@@ -74,7 +76,8 @@ type readAssetsRow struct {
 
 // readAssets runs ReadAssets of queries.sql.
 //
-// Every Asset of an owner with a vector in the space (Assets).
+// The Assets of an owner with a vector in the space, of those the gallery shows:
+// active, and the face of their media item (Assets).
 func readAssets(q db.Query, p readAssetsParams) ([]readAssetsRow, error) {
 	rows := q.Rows(readAssetsSQL, p.OwnerID, p.SpaceID)
 	defer func() { _ = rows.Close() }()
@@ -124,7 +127,7 @@ func arrivedAssets(q db.Query, p arrivedAssetsParams) ([]arrivedAssetsRow, error
 	return out, nil
 }
 
-const ownerPointsSQL = `SELECT asset_id, x, y, region_id FROM meaning_points WHERE owner_id = ?1`
+const ownerPointsSQL = `SELECT asset_id, x, y, region_id, seq FROM meaning_points WHERE owner_id = ?1 ORDER BY asset_id`
 
 type ownerPointsParams struct {
 	OwnerID int64
@@ -135,6 +138,7 @@ type ownerPointsRow struct {
 	X        int64
 	Y        int64
 	RegionID *string
+	Seq      int64
 }
 
 // ownerPoints runs OwnerPoints of queries.sql.
@@ -146,7 +150,7 @@ func ownerPoints(q db.Query, p ownerPointsParams) ([]ownerPointsRow, error) {
 	var out []ownerPointsRow
 	for rows.Next() {
 		var r ownerPointsRow
-		if err := rows.Scan(&r.AssetID, &r.X, &r.Y, &r.RegionID); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.X, &r.Y, &r.RegionID, &r.Seq); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -155,6 +159,31 @@ func ownerPoints(q db.Query, p ownerPointsParams) ([]ownerPointsRow, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+const rereadPointsSQL = `SELECT count(DISTINCT p.asset_id) AS total, count(DISTINCT e.asset_id) AS reread
+FROM meaning_points p JOIN assets a ON a.asset_id = p.asset_id
+LEFT JOIN search_embeddings e ON e.asset_id = p.asset_id AND e.space_id = ?2
+WHERE p.owner_id = ?1 AND a.lifecycle_state = 'active'`
+
+type rereadPointsParams struct {
+	OwnerID int64
+	SpaceID int64
+}
+
+type rereadPointsRow struct {
+	Total  int64
+	Reread int64
+}
+
+// rereadPoints runs RereadPoints of queries.sql.
+//
+// How many active Assets the owner's map has, and how many of them have a vector
+// in the space (Reread).
+func rereadPoints(q db.Query, p rereadPointsParams) (rereadPointsRow, error) {
+	var r rereadPointsRow
+	err := q.Row(rereadPointsSQL, p.OwnerID, p.SpaceID).Scan(&r.Total, &r.Reread)
+	return r, err
 }
 
 const ownerRegionsSQL = `SELECT region_id, parent_id, level, x, y, min_x, min_y, max_x, max_y, custom_name, hidden

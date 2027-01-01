@@ -157,11 +157,13 @@ was written.
 
 ### Phase 5 — The map of meaning
 
-Positions, regions and their names, neighbours, the not-yet-read list, the
-arrival feed, region corrections, per-node rate, and thumbnail atlases; then
-the WebGL atlas renderer behind `MapRenderer`
-(`web/src/features/monitor/flows/lumen/render/scene.ts`), which the Canvas 2D
-renderer stands in for today.
+The Server computes the map and serves positions, regions, neighbours, the
+not-yet-read list, arrivals, region corrections and the nodes' rate
+(`server/internal/meaning`, `/api/v1/lumen/map`). Left, each a pull request:
+
+1. The names of regions, as frozen above.
+2. The client's map, drawn on a canvas.
+3. Thumbnail atlases, and the map's pictures drawn from them.
 
 ## Validation boundaries
 

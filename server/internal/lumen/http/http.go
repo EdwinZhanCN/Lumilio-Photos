@@ -169,7 +169,7 @@ type LumenNodeRuntimeDTO struct {
 	Version        string                         `json:"version,omitempty"`
 	ErrorCode      string                         `json:"error_code,omitempty"`
 	Tasks          httpapi.List[LumenNodeTaskDTO] `json:"tasks"`
-	RatePerMinute  *float64                       `json:"rate_per_minute,omitempty" doc:"Assets finished a minute over the last five minutes, by the node's busiest task; absent when several nodes could have done the work"`
+	RatePerMinute  *float64                       `json:"rate_per_minute,omitempty" doc:"Pictures finished a minute over the last five minutes, by the node's busiest task, a video counting for each frame read of it; absent when several nodes could have done the work"`
 }
 
 // LumenNodeTaskDTO is the contract's LumenNodeTaskDTO.

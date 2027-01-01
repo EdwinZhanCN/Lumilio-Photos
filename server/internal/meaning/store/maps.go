@@ -17,9 +17,10 @@ import (
 type Maps struct{}
 
 var (
-	// ErrStale is a map that was computed again while Assets were being placed
-	// on the revision before.
-	ErrStale = errors.New("meaning: the map was computed again")
+	// ErrStale is a map that changed while it was being worked on: it was
+	// computed again while Assets were being placed on it, or a region was
+	// corrected while it was being computed.
+	ErrStale = errors.New("meaning: the map changed meanwhile")
 	// ErrNotFound is a region or an Asset the owner does not have.
 	ErrNotFound = errors.New("meaning: not found")
 )
@@ -91,7 +92,8 @@ func (Maps) Head(user owner.UserID) db.Read[*meaning.Head] {
 	return func(q db.Query) (*meaning.Head, error) { return head(q, user) }
 }
 
-// Assets lists every Asset of the owner with a vector in the space.
+// Assets lists the Assets of the owner that the map shows when they have a place
+// on it: those with a vector in the space that the gallery shows.
 func (Maps) Assets(user owner.UserID, space int64) db.Read[[]id.ID] {
 	return func(q db.Query) ([]id.ID, error) {
 		rows, err := readAssets(q, readAssetsParams{OwnerID: int64(user), SpaceID: space})
@@ -185,37 +187,25 @@ func (Maps) Points(user owner.UserID) db.Read[[]meaning.Placed] {
 			if err != nil {
 				return nil, err
 			}
+			p.Seq = r.Seq
 			out = append(out, p)
 		}
 		return out, nil
 	}
 }
 
-// Places reads the points of some of the owner's Assets, those that have one.
-func (Maps) Places(user owner.UserID, assets []id.ID) db.Read[map[id.ID]meaning.Placed] {
-	return func(q db.Query) (map[id.ID]meaning.Placed, error) {
-		out := make(map[id.ID]meaning.Placed, len(assets))
-		if len(assets) == 0 {
-			return out, nil
+// Reread is the share of the shown pictures of the owner's map that have a
+// vector in the space, 1 for a map that shows none.
+func (Maps) Reread(user owner.UserID, space int64) db.Read[float64] {
+	return func(q db.Query) (float64, error) {
+		r, err := rereadPoints(q, rereadPointsParams{OwnerID: int64(user), SpaceID: space})
+		if err != nil {
+			return 0, fmt.Errorf("count pictures read again: %w", err)
 		}
-		// sqlc:unsupported json_each the id list is a json_each table
-		rows := q.Rows(`SELECT asset_id, x, y, region_id FROM meaning_points
-			WHERE owner_id = ?1 AND asset_id IN (SELECT value FROM json_each(?2))`, int64(user), db.IDsParam(assets))
-		defer func() { _ = rows.Close() }()
-		for rows.Next() {
-			var asset string
-			var x, y int64
-			var region *string
-			if err := rows.Scan(&asset, &x, &y, &region); err != nil {
-				return nil, fmt.Errorf("read places: %w", err)
-			}
-			p, err := placed(asset, x, y, region)
-			if err != nil {
-				return nil, err
-			}
-			out[p.Asset] = p
+		if r.Total == 0 {
+			return 1, nil
 		}
-		return out, rows.Err()
+		return float64(r.Reread) / float64(r.Total), nil
 	}
 }
 
@@ -274,7 +264,8 @@ func addPoints(tx db.Tx, user owner.UserID, rows [][]any) error {
 	if _, err := tx.Exec(`INSERT INTO meaning_points (asset_id, owner_id, x, y, region_id, seq)
 		SELECT a.asset_id, a.owner_id, p.value ->> 1, p.value ->> 2, p.value ->> 3, p.value ->> 4
 		FROM json_each(?1) p CROSS JOIN assets a ON a.asset_id = p.value ->> 0
-		WHERE a.owner_id = ?2`, string(list), int64(user)); err != nil {
+		WHERE a.owner_id = ?2
+		ON CONFLICT (asset_id) DO UPDATE SET x = excluded.x, y = excluded.y, region_id = excluded.region_id, seq = excluded.seq`, string(list), int64(user)); err != nil {
 		return fmt.Errorf("write points: %w", err)
 	}
 	return nil
@@ -301,20 +292,31 @@ type Computed struct {
 	// Seen are the arrivals the computation took in, those it gave no place
 	// included.
 	Seen []id.ID
+	// Before are the regions the computation took its identities from.
+	Before []meaning.Area
 }
 
-// Publish replaces the owner's map: its next revision.
+// Publish replaces the owner's map: its next revision. A region corrected since
+// the computation read it is ErrStale, and nothing is written: the computation
+// did not know to follow that region.
 func (Maps) Publish(user owner.UserID, c Computed) db.Write[struct{}] {
 	return func(tx db.Tx) (struct{}, error) {
 		var none struct{}
+		before, err := ownerRegions(tx, ownerRegionsParams{OwnerID: int64(user)})
+		if err != nil {
+			return none, fmt.Errorf("read the map's regions: %w", err)
+		}
+		changed, err := corrected(before, c.Before)
+		if err != nil {
+			return none, err
+		}
+		if changed {
+			return none, ErrStale
+		}
 		if err := saveMap(tx, saveMapParams{
 			OwnerID: int64(user), SpaceID: c.Space, ComputedCount: int64(len(c.Points)), ComputedAt: db.TimeOf(tx.Now()),
 		}); err != nil {
 			return none, fmt.Errorf("save the map: %w", err)
-		}
-		before, err := ownerRegions(tx, ownerRegionsParams{OwnerID: int64(user)})
-		if err != nil {
-			return none, fmt.Errorf("read the map's regions: %w", err)
 		}
 		kept := make(map[string]bool, len(c.Areas))
 		for _, a := range c.Areas {
@@ -349,8 +351,31 @@ func (Maps) Publish(user owner.UserID, c Computed) db.Write[struct{}] {
 	}
 }
 
+// corrected reports a region whose corrections are not the ones in seen.
+func corrected(now []ownerRegionsRow, seen []meaning.Area) (bool, error) {
+	type correction struct {
+		name   string
+		hidden bool
+	}
+	then := make(map[id.ID]correction, len(seen))
+	for _, a := range seen {
+		then[a.ID] = correction{a.Custom, a.Hidden}
+	}
+	for _, r := range now {
+		a, err := area(r)
+		if err != nil {
+			return false, err
+		}
+		if then[a.ID] != (correction{a.Custom, a.Hidden}) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Join adds pictures to the revision they were placed on, each the next in the
-// line of arrivals. seen are the arrivals that were looked at, those that got no
+// line of arrivals; one that has a place already takes the next turn with it.
+// seen are the arrivals that were looked at, those that got no
 // place included. A map computed again meanwhile is ErrStale, and nothing is
 // written.
 func (Maps) Join(user owner.UserID, on meaning.Head, points []meaning.Placed, seen []id.ID) db.Write[struct{}] {

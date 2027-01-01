@@ -70,11 +70,13 @@ func (m *Meter) Finished(servers []string, task string, now time.Time) {
 	}
 }
 
-func oldest(now time.Time) int64 { return now.Unix()/60 - int64(RateWindow/time.Minute) + 1 }
+// oldest is the first minute a rate counts: the window's whole minutes before
+// the one that runs.
+func oldest(now time.Time) int64 { return now.Unix()/60 - int64(RateWindow/time.Minute) }
 
-// Rate is how many assets a node finished a minute of late, by its busiest
-// task: each task reads an asset once, so their sum would count it several
-// times. It is rounded to a tenth, and nil while the node's share of the work is not known.
+// Rate is how many pictures a node finished a minute of late, by its busiest
+// task: each task reads a picture once, so their sum would count it several
+// times. A video counts for each frame that is read of it. It is rounded to a tenth, and nil while the node's share of the work is not known.
 func (m *Meter) Rate(node string, now time.Time) *float64 {
 	var rate float64
 	c := m.nodes[node]
@@ -92,7 +94,11 @@ func (m *Meter) Rate(node string, now time.Time) *float64 {
 			rate = max(rate, float64(total))
 		}
 	}
-	rate /= min(RateWindow, max(now.Sub(m.started), time.Minute)).Minutes()
+	since := time.Unix(oldest(now)*60, 0)
+	if m.started.After(since) {
+		since = m.started
+	}
+	rate /= max(now.Sub(since), time.Minute).Minutes()
 	rate = math.Round(rate*10) / 10
 	return &rate
 }

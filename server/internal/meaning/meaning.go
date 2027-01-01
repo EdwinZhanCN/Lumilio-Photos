@@ -3,15 +3,15 @@
 // pictures with similar meaning sit together, and the regions the collection
 // falls into. Its input is the stored Image Semantic Analysis vectors, and
 // everything here is a pure function of its arguments: equal input gives an
-// equal map on every machine, whatever its number of cores.
+// equal map (of one processor architecture, whose rounding it shares).
 //
 // A map is computed in four steps: the vectors are reduced to a few dimensions
 // (Basis), the reduced vectors are divided into nested regions by bisecting
 // k-means (Divide), a sample is laid out by the neighbours each picture has and
 // the rest joins its nearest laid-out pictures (Layout), and the new regions
 // take the identities of the old ones they overlap (Match). Between two
-// computations a new picture is placed beside its nearest neighbours (Join), so
-// the map does not reshuffle.
+// computations a new picture takes the free place nearest its neighbours (Join,
+// Ground), so the map does not reshuffle.
 package meaning
 
 import (
@@ -44,6 +44,12 @@ const (
 	maxAge = 7 * 24 * time.Hour
 	// MinInterval is the shortest time between two computations of one map.
 	MinInterval = 2 * time.Minute
+	// reread is the share of a map's pictures that are read again before a
+	// reset index gives a new map, and rest how long no more have to have come
+	// for it to be given with fewer: a map of the first few would forget where
+	// everything was, and the person's corrections with it.
+	reread = 0.9
+	rest   = time.Hour
 )
 
 // State is what is known of a stored map when its next step is chosen.
@@ -52,6 +58,10 @@ type State struct {
 	// vectors searched today (a reset index starts a new space).
 	Exists, SameSpace bool
 	ComputedAt        time.Time
+	// Reread is the share of its pictures that have a vector in that space, and
+	// Rested how long nothing more was read.
+	Reread float64
+	Rested time.Duration
 	// Computed is how many pictures the last computation placed, Arrived how
 	// many joined since, Waiting how many are read and not on the map.
 	Computed, Arrived, Waiting int
@@ -73,8 +83,14 @@ func Next(s State, now time.Time) Step {
 	if s.Waiting == 0 {
 		return StepNone
 	}
-	if !s.Exists || !s.SameSpace {
+	if !s.Exists {
 		return StepCompute
+	}
+	if !s.SameSpace {
+		if s.Reread >= reread || s.Rested >= rest {
+			return StepCompute
+		}
+		return StepNone
 	}
 	age := now.Sub(s.ComputedAt)
 	grown := float64(s.Arrived+s.Waiting) >= growth*float64(s.Computed)

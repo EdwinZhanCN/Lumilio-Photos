@@ -10527,7 +10527,7 @@ export interface paths {
         };
         /**
          * Get the assets that joined the map
-         * @description The assets that joined the given revision after the given cursor, in the order they were read. When the revision in the answer is another one, the map was computed again: read it anew.
+         * @description The assets that joined the given revision after the given cursor, in the order they were read. An asset that came back, as from the trash, or was read again is told again, with the place it has; one that left the gallery is not told, and is gone from the whole map. When the revision in the answer is another one, the map was computed again: read it anew.
          */
         get: {
             parameters: {
@@ -10617,7 +10617,7 @@ export interface paths {
         head?: never;
         /**
          * Correct a region's name
-         * @description Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again.
+         * @description Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again, for as long as a region much like it is there.
          */
         patch: {
             parameters: {
@@ -20249,7 +20249,7 @@ export interface components {
             last_observed_at?: string;
             /**
              * Format: double
-             * @description Assets finished a minute over the last five minutes, by the node's busiest task; absent when several nodes could have done the work
+             * @description Pictures finished a minute over the last five minutes, by the node's busiest task, a video counting for each frame read of it; absent when several nodes could have done the work
              */
             rate_per_minute?: number;
             sources: string[];

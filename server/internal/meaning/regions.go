@@ -9,8 +9,7 @@ import (
 
 // The shape of the region tree: how many regions a level has, how few pictures
 // a region holds, and how much of a cluster's spread a split has to explain.
-// The gains are starting values: they were set on synthetic collections, since
-// no real embeddings were at hand.
+// The gains were set on synthetic collections; they are not tuned on real ones.
 const (
 	minTop, maxTop = 5, 9
 	maxChildren    = 5
@@ -37,9 +36,10 @@ type Region struct {
 // Divide clusters reduced vectors into nested regions: five to nine top-level
 // ones, as many as the collection's spread asks for, each divided again while
 // that explains enough of it. Fewer than MinRegions pictures have no regions.
-func Divide(vectors [][]float32) []Region {
+// halt is asked now and then; its error ends the work.
+func Divide(vectors [][]float32, halt func() error) ([]Region, error) {
 	if len(vectors) < MinRegions {
-		return nil
+		return nil, nil
 	}
 	all := make([]int, len(vectors))
 	for i := range all {
@@ -51,13 +51,20 @@ func Divide(vectors [][]float32) []Region {
 		return len(out) - 1
 	}
 	var open []int
-	for _, members := range split(vectors, all, minTop, maxTop, max(minChild/2, len(vectors)/100), topGain) {
+	top, err := split(vectors, all, minTop, maxTop, max(minChild/2, len(vectors)/100), topGain, halt)
+	if err != nil {
+		return nil, err
+	}
+	for _, members := range top {
 		open = append(open, add(members, -1, 0))
 	}
 	for level := 1; level < Levels; level++ {
 		var next []int
 		for _, parent := range open {
-			parts := split(vectors, out[parent].Members, 1, maxChildren, minChild, childGain)
+			parts, err := split(vectors, out[parent].Members, 1, maxChildren, minChild, childGain, halt)
+			if err != nil {
+				return nil, err
+			}
 			if len(parts) < 2 {
 				continue
 			}
@@ -67,7 +74,7 @@ func Divide(vectors [][]float32) []Region {
 		}
 		open = next
 	}
-	return out
+	return out, nil
 }
 
 // cluster is a part of a split, with the best way found to divide it.
@@ -83,13 +90,16 @@ type cluster struct {
 // explains the most is divided next, while it explains at least gain of the
 // whole spread or there are fewer than low parts. No part has fewer than least
 // members.
-func split(vectors [][]float32, members []int, low, high, least int, gain float64) [][]int {
+func split(vectors [][]float32, members []int, low, high, least int, gain float64, halt func() error) ([][]int, error) {
 	total := spreadOf(vectors, members)
 	if total == 0 {
-		return [][]int{members}
+		return [][]int{members}, nil
 	}
 	parts := []cluster{halve(vectors, members, least)}
 	for len(parts) < high {
+		if err := halt(); err != nil {
+			return nil, err
+		}
 		best := -1
 		for i, p := range parts {
 			if p.left != nil && (best < 0 || p.gain > parts[best].gain) {
@@ -113,7 +123,7 @@ func split(vectors [][]float32, members []int, low, high, least int, gain float6
 		}
 		return out[a][0] < out[b][0]
 	})
-	return out
+	return out, nil
 }
 
 func centreOf(vectors [][]float32, members []int) []float32 {

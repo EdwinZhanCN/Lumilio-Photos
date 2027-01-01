@@ -12,6 +12,7 @@ import (
 	"lumilio.dev/server/internal/meaning"
 	"lumilio.dev/server/internal/meaning/store"
 	"lumilio.dev/server/internal/search"
+	searchstore "lumilio.dev/server/internal/search/store"
 )
 
 const (
@@ -22,9 +23,14 @@ const (
 	// vectorPage is how many Assets' vectors one read takes, so no snapshot is
 	// held long and memory stays small.
 	vectorPage = 512
-	// neighbourhood is how many vectors a nearest-neighbour read asks for: a
-	// video has many, and five pictures are wanted.
+	// neighbourhood is how many vectors a nearest-neighbour read asks for first:
+	// a video has many, and five pictures are wanted.
 	neighbourhood = 48
+	// landmarks is how many pictures of the map a new one is compared with when
+	// its nearest neighbours are all as new as it is.
+	landmarks = 512
+	// maxRetry is the longest a failed step waits to be tried again.
+	maxRetry = time.Hour
 	// Neighbours is how many pictures one sits beside.
 	Neighbours = 5
 )
@@ -41,6 +47,19 @@ type Config struct {
 type Service struct {
 	cfg Config
 	log *slog.Logger
+	// watched is what the loop, and only it, remembers of each owner's map.
+	watched map[owner.UserID]*watch
+}
+
+// watch is how an owner's map has fared.
+type watch struct {
+	// waiting is how many pictures waited at the last look, and since when that
+	// many did.
+	waiting int
+	since   time.Time
+	// failed counts the steps that failed in a row; none is tried before again.
+	failed int
+	again  time.Time
 }
 
 // New returns the service.
@@ -49,12 +68,12 @@ func New(cfg Config) *Service {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &Service{cfg: cfg, log: log}
+	return &Service{cfg: cfg, log: log, watched: map[owner.UserID]*watch{}}
 }
 
 // Run is the loop meaning-maps: at its start and every Interval, each owner
 // whose pictures were read since gets their map's next step. An error is logged
-// and tried again at the next look; the loop ends with the generation.
+// and tried again later; the loop ends with the generation.
 func (s *Service) Run(stop wait.Deadline) {
 	var never wait.Signal
 	w := never.Waiter()
@@ -70,7 +89,8 @@ func (s *Service) Run(stop wait.Deadline) {
 }
 
 // Look gives each due map its next step. One owner's failure does not hold up
-// the others.
+// the others, and a step that failed waits twice as long each time before it is
+// tried again.
 func (s *Service) Look(dl wait.Deadline) error {
 	due, err := s.cfg.Catalog.Due(dl)
 	if err != nil || len(due) == 0 {
@@ -82,22 +102,44 @@ func (s *Service) Look(dl wait.Deadline) error {
 	}
 	var failed error
 	for _, d := range due {
-		if err := s.step(dl, d, space.ID); err != nil && !errors.Is(err, store.ErrStale) {
-			failed = errors.Join(failed, err)
+		now := s.cfg.Clock.Now()
+		w := s.watched[d.Owner]
+		if w == nil {
+			w = &watch{}
+			s.watched[d.Owner] = w
 		}
+		if w.waiting != d.Waiting || w.since.IsZero() {
+			w.waiting, w.since = d.Waiting, now
+		}
+		if now.Before(w.again) {
+			continue
+		}
+		err := s.step(dl, d, space.ID, now.Sub(w.since))
+		if err == nil || errors.Is(err, store.ErrStale) {
+			w.failed, w.again = 0, time.Time{}
+			continue
+		}
+		failed = errors.Join(failed, err)
+		w.again = s.cfg.Clock.Now().Add(min(maxRetry, Interval<<min(w.failed, 16)))
+		w.failed++
 	}
 	return failed
 }
 
-func (s *Service) step(dl wait.Deadline, d store.Due, space int64) error {
+func (s *Service) step(dl wait.Deadline, d store.Due, space int64, rested time.Duration) error {
 	head, err := s.cfg.Catalog.Head(dl, d.Owner)
 	if err != nil {
 		return err
 	}
-	state := meaning.State{Waiting: d.Waiting}
+	state := meaning.State{Waiting: d.Waiting, Rested: rested}
 	if head != nil {
 		state.Exists, state.SameSpace = true, head.Space == space
 		state.ComputedAt, state.Computed, state.Arrived = head.ComputedAt, head.Computed, int(head.LastSeq)
+		if !state.SameSpace {
+			if state.Reread, err = s.cfg.Catalog.Reread(dl, d.Owner, space); err != nil {
+				return err
+			}
+		}
 	}
 	switch meaning.Next(state, s.cfg.Clock.Now()) {
 	case meaning.StepCompute:
@@ -143,11 +185,17 @@ func (s *Service) compute(dl wait.Deadline, user owner.UserID, space int64) erro
 			old[i] = &p.At
 		}
 	}
-	regions := meaning.Divide(vectors)
+	regions, err := meaning.Divide(vectors, dl.Err)
+	if err != nil {
+		return err
+	}
 	deepest := meaning.Deepest(regions, len(kept))
-	places := meaning.Layout(vectors, meaning.Order(deepest), old)
+	places, err := meaning.Layout(vectors, meaning.Order(deepest), old, dl.Err)
+	if err != nil {
+		return err
+	}
 	meaning.Match(regions, before(points, areas, at), len(kept), s.cfg.IDs.New)
-	m := store.Computed{Space: space, Seen: seen, Points: make([]meaning.Placed, len(kept))}
+	m := store.Computed{Space: space, Seen: seen, Before: areas, Points: make([]meaning.Placed, len(kept))}
 	for _, r := range regions {
 		a := meaning.Area{ID: r.ID, Level: r.Level, Shape: meaning.ShapeOf(r.Members, places)}
 		if r.Parent >= 0 {
@@ -265,37 +313,59 @@ func mean(rows []store.Vector) []float32 {
 	return v
 }
 
-// join places the pictures read since beside their nearest neighbours.
+// join places the pictures read since beside their nearest neighbours. One that
+// has its place already, as a picture read again or taken out of the trash has,
+// keeps it until the map is computed, and is told as an arrival again.
 func (s *Service) join(dl wait.Deadline, user owner.UserID, space int64, head meaning.Head) error {
 	arrived, err := s.cfg.Catalog.Arrived(dl, user, joinBatch)
 	if err != nil {
 		return err
 	}
-	// A picture that is on the map already was read again: it stays where it is
-	// until the map is computed.
-	known, err := s.cfg.Catalog.Places(dl, user, arrived)
+	on, err := s.cfg.Catalog.Points(dl, user)
 	if err != nil {
 		return err
 	}
+	known := make(map[id.ID]meaning.Placed, len(on))
+	taken := make([]meaning.Point, len(on))
+	var computed []meaning.Placed
+	for i, p := range on {
+		known[p.Asset], taken[i] = p, p.At
+		if p.Seq == 0 {
+			computed = append(computed, p)
+		}
+	}
+	if len(computed) == 0 {
+		computed = on
+	}
+	t := table{places: make(map[id.ID]meaning.Placed, len(computed))}
+	for _, p := range computed {
+		t.places[p.Asset] = p
+	}
+	for i := range min(landmarks, len(computed)) {
+		t.marks = append(t.marks, computed[i*len(computed)/min(landmarks, len(computed))].Asset)
+	}
+	ground := meaning.NewGround(taken)
+	var points []meaning.Placed
 	var fresh []id.ID
 	for _, a := range arrived {
-		if _, on := known[a]; !on {
+		if p, on := known[a]; on {
+			points = append(points, p)
+		} else {
 			fresh = append(fresh, a)
 		}
 	}
-	var points []meaning.Placed
 	var failed error
 	err = s.pages(dl, space, fresh, func(a id.ID, v []float32) {
 		if failed != nil {
 			return
 		}
-		near, err := s.beside(dl, user, space, a, v)
+		near, err := s.beside(dl, user, space, a, v, t)
 		if err != nil {
 			failed = err
 			return
 		}
-		at, region := meaning.Join(a, near, head.Computed+int(head.LastSeq))
-		points = append(points, meaning.Placed{Asset: a, At: at, Region: region})
+		at, region := meaning.Join(near)
+		points = append(points, meaning.Placed{Asset: a, At: ground.Take(at), Region: region})
 	})
 	if err := errors.Join(err, failed); err != nil {
 		return err
@@ -303,33 +373,34 @@ func (s *Service) join(dl wait.Deadline, user owner.UserID, space int64, head me
 	return s.cfg.Catalog.Join(dl, user, head, points, arrived)
 }
 
-// beside is the placed pictures nearest a vector, nearest first.
-func (s *Service) beside(dl wait.Deadline, user owner.UserID, space int64, self id.ID, v []float32) ([]meaning.Neighbour, error) {
-	hits, err := s.cfg.Catalog.Nearest(dl, user, space, v, neighbourhood)
-	if err != nil {
-		return nil, err
-	}
-	near := pictures(hits, self)
-	assets := make([]id.ID, len(near))
-	for i, c := range near {
-		assets[i] = c.Asset
-	}
-	places, err := s.cfg.Catalog.Places(dl, user, assets)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]meaning.Neighbour, 0, Neighbours)
-	for _, c := range near {
-		p, on := places[c.Asset]
-		if !on {
-			continue
+// table is the pictures that others join a map beside: those its computation
+// placed. One that joined took a free place, which may be some way from where it
+// belongs; beside it the next would go farther still.
+type table struct {
+	places map[id.ID]meaning.Placed
+	// marks are an even sample of them.
+	marks []id.ID
+}
+
+// beside is the placed pictures nearest a vector, nearest first. Those nearest
+// of all can be as new as it is, as when a trip comes in: then it is compared with the map's landmarks.
+func (s *Service) beside(dl wait.Deadline, user owner.UserID, space int64, self id.ID, v []float32, t table) ([]meaning.Neighbour, error) {
+	for _, among := range [][]id.ID{nil, t.marks} {
+		hits, err := s.cfg.Catalog.Nearest(dl, user, searchstore.NearestQuery{Space: space, Vector: v, Limit: neighbourhood, Assets: among})
+		if err != nil {
+			return nil, err
 		}
-		out = append(out, meaning.Neighbour{At: p.At, Region: p.Region, Distance2: c.Distance})
-		if len(out) == Neighbours {
-			break
+		var out []meaning.Neighbour
+		for _, c := range pictures(hits, self) {
+			if p, on := t.places[c.Asset]; on && len(out) < Neighbours {
+				out = append(out, meaning.Neighbour{At: p.At, Region: p.Region, Distance2: c.Distance})
+			}
+		}
+		if len(out) > 0 {
+			return out, nil
 		}
 	}
-	return out, nil
+	return nil, nil
 }
 
 // pictures keeps the nearest vector of each picture but self, nearest first.

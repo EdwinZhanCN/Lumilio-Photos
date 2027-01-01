@@ -2,34 +2,8 @@ package meaning
 
 import (
 	"math"
-	"runtime"
 	"sort"
-	"sync"
 )
-
-// chunks is into how many parts a loop over the pictures is cut. It is fixed,
-// and each part's result is added in order, so a sum does not depend on the
-// number of cores.
-const chunks = 32
-
-// inChunks runs f over [0, n) cut into chunks, in parallel.
-func inChunks(n int, f func(chunk, from, to int)) {
-	var wg sync.WaitGroup
-	slots := make(chan struct{}, max(runtime.GOMAXPROCS(0), 1))
-	for c := range chunks {
-		from, to := c*n/chunks, (c+1)*n/chunks
-		if from == to {
-			continue
-		}
-		wg.Add(1)
-		slots <- struct{}{}
-		go func() {
-			defer func() { <-slots; wg.Done() }()
-			f(c, from, to)
-		}()
-	}
-	wg.Wait()
-}
 
 func dot(a, b []float32) float32 {
 	var s0, s1, s2, s3 float32
@@ -120,44 +94,20 @@ func FitBasis(sample [][]float32) Basis {
 // basisPass multiplies the axes by the sample's covariance: each centred vector
 // weighted by its projections. spread is the squared length of each projection.
 func basisPass(sample [][]float32, mean []float32, axes [][]float32) ([][]float32, []float64) {
-	k, dims := len(axes), len(mean)
-	type part struct {
-		axes   [][]float32
-		spread []float64
-	}
-	parts := make([]part, chunks)
-	inChunks(len(sample), func(c, from, to int) {
-		p := part{axes: make([][]float32, k), spread: make([]float64, k)}
-		for i := range p.axes {
-			p.axes[i] = make([]float32, dims)
-		}
-		centred := make([]float32, dims)
-		for _, v := range sample[from:to] {
-			for i := range centred {
-				centred[i] = v[i] - mean[i]
-			}
-			for i, axis := range axes {
-				y := dot(centred, axis)
-				p.spread[i] += float64(y) * float64(y)
-				out := p.axes[i]
-				for j, x := range centred {
-					out[j] += y * x
-				}
-			}
-		}
-		parts[c] = p
-	})
-	out := make([][]float32, k)
-	spread := make([]float64, k)
+	out, spread := make([][]float32, len(axes)), make([]float64, len(axes))
 	for i := range out {
-		out[i] = make([]float32, dims)
-		for _, p := range parts {
-			if p.axes == nil {
-				continue
-			}
-			spread[i] += p.spread[i]
-			for j, x := range p.axes[i] {
-				out[i][j] += x
+		out[i] = make([]float32, len(mean))
+	}
+	centred := make([]float32, len(mean))
+	for _, v := range sample {
+		for i := range centred {
+			centred[i] = v[i] - mean[i]
+		}
+		for i, axis := range axes {
+			y := dot(centred, axis)
+			spread[i] += float64(y) * float64(y)
+			for j, x := range centred {
+				out[i][j] += y * x
 			}
 		}
 	}

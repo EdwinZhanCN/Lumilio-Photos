@@ -1,6 +1,7 @@
 package meaning
 
 import (
+	"errors"
 	"math"
 	"runtime"
 	"slices"
@@ -106,7 +107,7 @@ func TestUsable(t *testing.T) {
 
 func TestDivide(t *testing.T) {
 	vectors, kind := collection(900, 64, 6, 7)
-	regions := Divide(reduced(vectors))
+	regions := divide(reduced(vectors))
 	var top []Region
 	for i, r := range regions {
 		if r.Level == 0 {
@@ -152,14 +153,14 @@ func TestDivide(t *testing.T) {
 			t.Fatalf("picture %d in region %d", i, d)
 		}
 	}
-	if got := Divide(reduced(vectors[:MinRegions-1])); got != nil {
+	if got := divide(reduced(vectors[:MinRegions-1])); got != nil {
 		t.Errorf("%d regions of a small collection", len(got))
 	}
 	same := make([][]float32, MinRegions)
 	for i := range same {
 		same[i] = []float32{1, 2}
 	}
-	if got := Divide(same); len(got) != 1 {
+	if got := divide(same); len(got) != 1 {
 		t.Errorf("%d regions of one picture many times", len(got))
 	}
 }
@@ -190,12 +191,20 @@ func closeness(points []Point, kind []int) float64 {
 	return float64(hits) / float64(total)
 }
 
+func goOn() error { return nil }
+
+func divide(vectors [][]float32) []Region {
+	regions, _ := Divide(vectors, goOn)
+	return regions
+}
+
 func lay(vectors [][]float32, old []*Point) []Point {
 	small := reduced(vectors)
 	if old == nil {
 		old = make([]*Point, len(vectors))
 	}
-	return Layout(small, Order(Deepest(Divide(small), len(vectors))), old)
+	points, _ := Layout(small, Order(Deepest(divide(small), len(vectors))), old, goOn)
+	return points
 }
 
 func TestLayout(t *testing.T) {
@@ -371,20 +380,61 @@ func TestShapeOf(t *testing.T) {
 
 func TestJoin(t *testing.T) {
 	newID := counter()
-	a, b, asset := newID(), newID(), newID()
-	near := []Neighbour{
+	a, b := newID(), newID()
+	p, region := Join([]Neighbour{
 		{At: Point{0.2, 0.2}, Region: a, Distance2: 0.1}, {At: Point{0.22, 0.2}, Region: a, Distance2: 0.12},
 		{At: Point{0.8, 0.8}, Region: b, Distance2: 0.9},
-	}
-	p, region := Join(asset, near, 10000)
+	})
 	if region != a || math.Hypot(p.X-0.21, p.Y-0.2) > 0.1 {
 		t.Errorf("joined %v in %v", p, region)
 	}
-	if again, _ := Join(asset, near, 10000); again != p {
-		t.Error("the place changes")
+}
+
+// Pictures that want one place each get their own, as near to it as they can.
+func TestGround(t *testing.T) {
+	points := make([]Point, 0, 2500)
+	for i := range 2500 {
+		points = append(points, Point{0.2 + 0.6*float64(i%50)/50, 0.2 + 0.6*float64(i/50)/50})
 	}
-	if p, region := Join(asset, nil, 0); p != (Point{0.5, 0.5}) || !region.IsZero() {
-		t.Errorf("alone at %v in %v", p, region)
+	g, want := NewGround(points), Point{0.5, 0.5}
+	seen := map[Point]bool{}
+	far := 0.0
+	for range 400 {
+		p := g.Take(want)
+		if seen[p] || p.X < 0 || p.X > 1 || p.Y < 0 || p.Y > 1 {
+			t.Fatalf("took %v", p)
+		}
+		seen[p] = true
+		d := math.Hypot(p.X-want.X, p.Y-want.Y)
+		if d < far-1e-9 {
+			t.Fatalf("took %v at %.3f after one at %.3f", p, d, far)
+		}
+		far = d
+	}
+	if full := (&Ground{side: 1, taken: map[[2]int]bool{{0, 0}: true}}).Take(want); full != want {
+		t.Errorf("a full map gives %v", full)
+	}
+}
+
+// A stop ends the work at the next look at it.
+func TestHalt(t *testing.T) {
+	vectors, _ := collection(600, 64, 6, 3)
+	small, stop := reduced(vectors), errors.New("stop")
+	for _, after := range []int{0, 2, 5} {
+		n := 0
+		halt := func() error {
+			if n++; n > after {
+				return stop
+			}
+			return nil
+		}
+		if _, err := Divide(small, halt); !errors.Is(err, stop) {
+			t.Errorf("Divide after %d: %v", after, err)
+		}
+		n = 0
+		if _, err := Layout(small, Order(Deepest(nil, len(small))), make([]*Point, len(small)), halt); !errors.Is(err, stop) {
+			t.Errorf("Layout after %d: %v", after, err)
+		}
 	}
 }
 
@@ -399,7 +449,9 @@ func TestNext(t *testing.T) {
 		"nothing waits":          {with(func(s *State) { s.Waiting = 0; s.ComputedAt = now.Add(-maxAge) }), StepNone},
 		"a few joined":           {on, StepJoin},
 		"no map yet":             {State{Waiting: 1}, StepCompute},
-		"another space":          {with(func(s *State) { s.SameSpace = false }), StepCompute},
+		"few read again":         {with(func(s *State) { s.SameSpace = false; s.Reread = 0.5; s.Waiting = 500 }), StepNone},
+		"read again":             {with(func(s *State) { s.SameSpace = false; s.Reread = 0.95 }), StepCompute},
+		"no more read again":     {with(func(s *State) { s.SameSpace = false; s.Reread = 0.5; s.Rested = rest }), StepCompute},
 		"grown by a tenth":       {with(func(s *State) { s.Arrived = 97 }), StepCompute},
 		"grown, just computed":   {with(func(s *State) { s.Arrived = 97; s.ComputedAt = now.Add(-time.Minute) }), StepJoin},
 		"one picture after long": {with(func(s *State) { s.Arrived, s.Waiting = 0, 1; s.ComputedAt = now.Add(-maxAge) }), StepCompute},
@@ -422,15 +474,13 @@ func BenchmarkMap(b *testing.B) {
 		}
 		basis := FitBasis(sample)
 		b.Logf("basis %v", time.Since(start))
-		inChunks(len(vectors), func(_, from, to int) {
-			for i := from; i < to; i++ {
-				small[i] = basis.Reduce(vectors[i])
-			}
-		})
+		for i, v := range vectors {
+			small[i] = basis.Reduce(v)
+		}
 		b.Logf("reduced %v", time.Since(start))
-		regions := Divide(small)
+		regions := divide(small)
 		b.Logf("%d regions %v", len(regions), time.Since(start))
-		Layout(small, Order(Deepest(regions, len(small))), make([]*Point, len(small)))
+		_, _ = Layout(small, Order(Deepest(regions, len(small))), make([]*Point, len(small)), goOn)
 		b.Logf("laid out %v", time.Since(start))
 	}
 }

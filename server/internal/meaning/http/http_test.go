@@ -186,7 +186,7 @@ func TestCorrect(t *testing.T) {
 	if _ = decode[LumenRegionNameDTO](t, do(h, "PATCH", path, `{"name":"","hidden":false}`)); *f.change.Name != "" || *f.change.Hidden {
 		t.Errorf("change %+v", f.change)
 	}
-	for _, body := range []string{`{}`, `{"name":"` + strings.Repeat("山", meaning.MaxName+1) + `"}`} {
+	for _, body := range []string{`{}`, `{"name":"a\u0000b"}`, `{"name":"` + strings.Repeat("山", meaning.MaxName+1) + `"}`} {
 		if rec := do(h, "PATCH", path, body); rec.Code != nethttp.StatusBadRequest {
 			t.Errorf("%s: %d", body, rec.Code)
 		}

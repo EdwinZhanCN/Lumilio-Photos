@@ -53,6 +53,18 @@ func TestMeter(t *testing.T) {
 	if got := rate("a", start.Add(10*time.Minute)); got != 0 {
 		t.Errorf("old work still counts: %v", got)
 	}
+	// A steady node's rate is steady, wherever in the minute it is asked.
+	steady := NewMeter(start)
+	for i := range 20 * 60 {
+		now := start.Add(time.Duration(i) * time.Second)
+		steady.Finished([]string{"a"}, TaskSemanticImageEmbed, now)
+		if i < 120 || i%7 != 0 {
+			continue
+		}
+		if got := *steady.Rate("a", now); got < 59 || got > 61 {
+			t.Fatalf("rate %v after %d seconds at 60 a minute", got, i)
+		}
+	}
 	// Work two nodes could have done is neither's.
 	at := start.Add(20 * time.Minute)
 	m.Finished([]string{"a", "b"}, TaskSemanticImageEmbed, at)

@@ -1,7 +1,6 @@
 package meaning
 
 import (
-	"hash/fnv"
 	"math"
 	"sort"
 
@@ -31,18 +30,18 @@ const (
 // Layout places every picture: vectors are the reduced ones, order a listing of
 // the pictures in which neighbours are of one region (the sample is taken
 // evenly from it), and old the places of the map before, nil for a picture it
-// did not hold.
-func Layout(vectors [][]float32, order []int, old []*Point) []Point {
+// did not hold. halt is asked now and then; its error ends the work.
+func Layout(vectors [][]float32, order []int, old []*Point, halt func() error) ([]Point, error) {
 	n := len(vectors)
 	points := make([]Point, n)
 	switch n {
 	case 0:
-		return points
+		return points, nil
 	case 1:
 		if old[0] != nil {
-			return []Point{*old[0]}
+			return []Point{*old[0]}, nil
 		}
-		return []Point{{0.5, 0.5}}
+		return []Point{{0.5, 0.5}}, nil
 	}
 	sample := order
 	if n > MaxSample {
@@ -52,24 +51,40 @@ func Layout(vectors [][]float32, order []int, old []*Point) []Point {
 		}
 	}
 	laid, ease, later := start(vectors, sample, old)
-	settle(laid, ease, graph(vectors, sample))
+	edges, err := graph(vectors, sample, halt)
+	if err != nil {
+		return nil, err
+	}
+	if err := settle(laid, ease, edges, halt); err != nil {
+		return nil, err
+	}
 	placed := make([]bool, n)
 	for i, m := range sample {
 		points[m], placed[m] = laid[i], true
 	}
-	inChunks(n, func(_, from, to int) {
-		for m := from; m < to; m++ {
-			if !placed[m] {
-				near := nearest(vectors, sample, vectors[m], beside, -1)
-				points[m] = between(near, func(i int) Point { return laid[i] })
-			}
+	for m := range n {
+		if placed[m] {
+			continue
 		}
-	})
+		if err := now(m, halt); err != nil {
+			return nil, err
+		}
+		near := nearest(vectors, sample, vectors[m], beside, -1)
+		points[m] = between(near, func(i int) Point { return laid[i] })
+	}
 	if later {
 		align(points, old)
 	}
 	fit(points, later)
-	return spread(points)
+	return spread(points, halt)
+}
+
+// now asks halt at every 256th step of a loop.
+func now(step int, halt func() error) error {
+	if step%256 != 0 {
+		return nil
+	}
+	return halt()
 }
 
 // start is where the sample begins: the places of the map before when it held
@@ -141,7 +156,18 @@ func nearest(vectors [][]float32, among []int, v []float32, k, skip int) []near 
 		if i == skip {
 			continue
 		}
-		d := distance2(vectors[m], v)
+		o := vectors[m]
+		// The first dimensions are the widest (Basis): most of the others are
+		// too far by those alone.
+		var d float32
+		if len(v) > 8 {
+			if d = distance2(o[:8], v[:8]); len(out) == k && d >= out[k-1].d2 {
+				continue
+			}
+			d += distance2(o[8:], v[8:])
+		} else {
+			d = distance2(o, v)
+		}
 		if len(out) == k && d >= out[k-1].d2 {
 			continue
 		}
@@ -179,18 +205,16 @@ type edge struct {
 // graph joins each picture of the sample to its nearest neighbours. Distances
 // count relative to each picture's own surroundings, so a sparse region holds
 // together as a dense one does.
-func graph(vectors [][]float32, sample []int) []edge {
+func graph(vectors [][]float32, sample []int, halt func() error) ([]edge, error) {
 	k := min(neighbours, len(sample)-1)
-	lists := make([][]near, len(sample))
-	inChunks(len(sample), func(_, from, to int) {
-		for i := from; i < to; i++ {
-			lists[i] = nearest(vectors, sample, vectors[sample[i]], k, i)
-		}
-	})
 	type key struct{ a, b int }
 	at := make(map[key]int)
 	var edges []edge
-	for i, list := range lists {
+	for i, m := range sample {
+		if err := now(i, halt); err != nil {
+			return nil, err
+		}
+		list := nearest(vectors, sample, vectors[m], k, i)
 		closest := math.Sqrt(float64(list[0].d2))
 		width := bandwidth(list, closest)
 		for _, n := range list {
@@ -205,7 +229,7 @@ func graph(vectors [][]float32, sample []int) []edge {
 			edges = append(edges, edge{a, b, w})
 		}
 	}
-	return edges
+	return edges, nil
 }
 
 // bandwidth is the width at which the list's weights add up to log2 of its
@@ -239,10 +263,13 @@ func bandwidth(list []near, closest float64) float64 {
 
 // settle moves the sample along its edges for rounds, each step shorter than
 // the one before.
-func settle(laid []Point, ease []float64, edges []edge) {
+func settle(laid []Point, ease []float64, edges []edge, halt func() error) error {
 	rng := splitmix(3)
 	limit := func(v float64) float64 { return min(4, max(-4, v)) }
 	for round := range rounds {
+		if err := halt(); err != nil {
+			return err
+		}
 		step := 1 - float64(round)/rounds
 		for _, e := range edges {
 			if rng.unit() > e.weight {
@@ -267,6 +294,7 @@ func settle(laid []Point, ease []float64, edges []edge) {
 			}
 		}
 	}
+	return nil
 }
 
 // align turns, mirrors, scales and moves the points to lie as near as they can
@@ -338,7 +366,7 @@ func fit(points []Point, aligned bool) {
 
 // spread pushes pictures that lie on one another apart, a few rounds, so their
 // tiles show; the map keeps its shape.
-func spread(points []Point) []Point {
+func spread(points []Point, halt func() error) ([]Point, error) {
 	n := len(points)
 	apart := 0.7 * Spacing(n)
 	cells := int(1 / apart)
@@ -354,6 +382,9 @@ func spread(points []Point) []Point {
 	// burst makes, a few are enough to push it out.
 	const crowd = 12
 	for range 24 {
+		if err := halt(); err != nil {
+			return nil, err
+		}
 		for i := range heads {
 			heads[i] = -1
 		}
@@ -362,36 +393,33 @@ func spread(points []Point) []Point {
 			links[i], heads[c] = heads[c], i
 		}
 		moved := make([]Point, n)
-		inChunks(n, func(_, from, to int) {
-			for i := from; i < to; i++ {
-				p := points[i]
-				cx, cy := cell(p.X), cell(p.Y)
-				var x, y float64
-				for row := max(0, cy-1); row <= min(cells-1, cy+1); row++ {
-					for column := max(0, cx-1); column <= min(cells-1, cx+1); column++ {
-						met := 0
-						for o := heads[row*cells+column]; o >= 0 && met < crowd; o = links[o] {
-							met++
-							dx, dy := p.X-points[o].X, p.Y-points[o].Y
-							d := math.Hypot(dx, dy)
-							if o == i || d >= apart || d == 0 {
-								continue
-							}
-							push := (apart - d) / 2 * 0.5
-							x, y = x+dx/d*push, y+dy/d*push
+		for i, p := range points {
+			cx, cy := cell(p.X), cell(p.Y)
+			var x, y float64
+			for row := max(0, cy-1); row <= min(cells-1, cy+1); row++ {
+				for column := max(0, cx-1); column <= min(cells-1, cx+1); column++ {
+					met := 0
+					for o := heads[row*cells+column]; o >= 0 && met < crowd; o = links[o] {
+						met++
+						dx, dy := p.X-points[o].X, p.Y-points[o].Y
+						d := math.Hypot(dx, dy)
+						if o == i || d >= apart || d == 0 {
+							continue
 						}
+						push := (apart - d) / 2 * 0.5
+						x, y = x+dx/d*push, y+dy/d*push
 					}
 				}
-				// A crowded picture moves at most one place a round.
-				if far := math.Hypot(x, y); far > apart {
-					x, y = x/far*apart, y/far*apart
-				}
-				moved[i] = Point{clampUnit(p.X + x), clampUnit(p.Y + y)}
 			}
-		})
-		copy(points, moved)
+			// A crowded picture moves at most one place a round.
+			if far := math.Hypot(x, y); far > apart {
+				x, y = x/far*apart, y/far*apart
+			}
+			moved[i] = Point{clampUnit(p.X + x), clampUnit(p.Y + y)}
+		}
+		points = moved
 	}
-	return points
+	return points, nil
 }
 
 // Neighbour is a placed picture near a new one: its place, its deepest region
@@ -402,27 +430,83 @@ type Neighbour struct {
 	Distance2 float64
 }
 
-// Join places a new picture beside its nearest neighbours on a map of n
-// pictures, and in the region most of them are in. Its own identity decides
-// which side it takes, so pictures of one moment do not land on one another.
-func Join(asset id.ID, near []Neighbour, n int) (Point, id.ID) {
+// Join is the region most of a new picture's nearest neighbours are in, and the
+// place of the neighbour that lies amid the others: amid pictures, where the
+// mean of two clusters would lie between them.
+func Join(near []Neighbour) (Point, id.ID) {
 	if len(near) == 0 {
 		return Point{0.5, 0.5}, id.ID{}
 	}
-	var x, y, total float64
 	weight := make(map[id.ID]float64, len(near))
-	region, best := id.ID{}, 0.0
+	region, heaviest := id.ID{}, 0.0
+	at, least := near[0].At, math.Inf(1)
 	for _, o := range near {
-		w := 1 / (max(0, o.Distance2) + 1e-3)
-		x, y, total = x+w*o.At.X, y+w*o.At.Y, total+w
-		weight[o.Region] += w
-		if weight[o.Region] > best {
-			region, best = o.Region, weight[o.Region]
+		weight[o.Region] += nearness(o)
+		if weight[o.Region] > heaviest {
+			region, heaviest = o.Region, weight[o.Region]
+		}
+		var away float64
+		for _, other := range near {
+			away += nearness(other) * math.Hypot(o.At.X-other.At.X, o.At.Y-other.At.Y)
+		}
+		if away < least {
+			at, least = o.At, away
 		}
 	}
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(asset.String()))
-	rng := splitmix(h.Sum64())
-	angle, far := 2*math.Pi*rng.unit(), Spacing(n)*(0.35+0.3*rng.unit())
-	return Point{clampUnit(x/total + far*math.Cos(angle)), clampUnit(y/total + far*math.Sin(angle))}, region
+	return at, region
+}
+
+func nearness(n Neighbour) float64 { return 1 / (max(0, n.Distance2) + 1e-3) }
+
+// Ground is which places of a map are taken, so pictures that join it do not
+// land on one another.
+type Ground struct {
+	side  int
+	taken map[[2]int]bool
+}
+
+// NewGround is the ground of a map with pictures at points.
+func NewGround(points []Point) *Ground {
+	g := &Ground{side: max(1, int(1/(0.7*Spacing(len(points))))), taken: make(map[[2]int]bool, len(points))}
+	for _, p := range points {
+		g.taken[g.cell(p)] = true
+	}
+	return g
+}
+
+func (g *Ground) cell(p Point) [2]int {
+	at := func(v float64) int { return min(g.side-1, int(clampUnit(v)*float64(g.side))) }
+	return [2]int{at(p.X), at(p.Y)}
+}
+
+// Take gives a picture that wants to be at p the nearest free place, and p
+// itself on a full map.
+func (g *Ground) Take(p Point) Point {
+	c := g.cell(p)
+	size := 1 / float64(g.side)
+	best, found := math.Inf(1), c
+	// A place in a later ring can be nearer than a corner of this one, until the
+	// ring itself is farther than the best.
+	for ring := 0; ring < g.side && float64(ring-1)*size < best; ring++ {
+		for x := c[0] - ring; x <= c[0]+ring; x++ {
+			step := 2 * ring
+			if x == c[0]-ring || x == c[0]+ring {
+				step = 1
+			}
+			for y := c[1] - ring; y <= c[1]+ring; y += max(step, 1) {
+				if x < 0 || y < 0 || x >= g.side || y >= g.side || g.taken[[2]int{x, y}] {
+					continue
+				}
+				middle := Point{(float64(x) + 0.5) * size, (float64(y) + 0.5) * size}
+				if d := math.Hypot(middle.X-p.X, middle.Y-p.Y); d < best {
+					best, found = d, [2]int{x, y}
+				}
+			}
+		}
+	}
+	if math.IsInf(best, 1) {
+		return p
+	}
+	g.taken[found] = true
+	return Point{(float64(found[0]) + 0.5) * size, (float64(found[1]) + 0.5) * size}
 }

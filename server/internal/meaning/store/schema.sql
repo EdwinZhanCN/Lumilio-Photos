@@ -7,8 +7,9 @@
 -- A map is computed as a whole, which begins a new revision, and between two
 -- computations an Asset that was read joins it: its point has the next seq of
 -- the revision, which is the cursor a client reads new arrivals by. A computed
--- point has seq 0. Every Asset with a vector has a point, whatever its lifecycle
--- state; the reads leave out what the gallery does not show.
+-- point has seq 0. A computation takes in what the gallery shows. An Asset that
+-- leaves the gallery keeps its point, which the reads leave out, until the next
+-- computation; when it comes back it arrives again.
 
 CREATE TABLE meaning_maps (
     owner_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
@@ -52,11 +53,33 @@ CREATE TABLE meaning_points (
 CREATE INDEX idx_meaning_points_owner ON meaning_points (owner_id, seq, asset_id);
 CREATE INDEX idx_meaning_points_region ON meaning_points (region_id);
 
--- The Assets whose vectors were written since the map last looked.
+-- The Assets that were read, or that came back to the gallery with a vector,
+-- since the map last looked.
 CREATE TABLE meaning_arrivals (
     asset_id TEXT PRIMARY KEY REFERENCES assets(asset_id) ON DELETE CASCADE
 ) STRICT;
 
 CREATE TRIGGER meaning_arrivals_follow_embedding AFTER INSERT ON search_embeddings BEGIN
     INSERT INTO meaning_arrivals (asset_id) VALUES (new.asset_id) ON CONFLICT (asset_id) DO NOTHING;
+END;
+
+CREATE TRIGGER meaning_arrivals_follow_restore AFTER UPDATE OF lifecycle_state ON assets
+WHEN new.lifecycle_state = 'active' AND old.lifecycle_state <> 'active' BEGIN
+    INSERT INTO meaning_arrivals (asset_id)
+    SELECT new.asset_id WHERE EXISTS (SELECT 1 FROM search_embeddings e WHERE e.asset_id = new.asset_id)
+    ON CONFLICT (asset_id) DO NOTHING;
+END;
+
+CREATE TRIGGER meaning_arrivals_follow_primary AFTER UPDATE OF primary_asset_id ON media_items
+WHEN new.primary_asset_id IS NOT old.primary_asset_id BEGIN
+    INSERT INTO meaning_arrivals (asset_id)
+    SELECT e.asset_id FROM search_embeddings e WHERE e.asset_id = new.primary_asset_id LIMIT 1
+    ON CONFLICT (asset_id) DO NOTHING;
+END;
+
+CREATE TRIGGER meaning_arrivals_follow_media_item AFTER INSERT ON media_items
+WHEN new.primary_asset_id IS NOT NULL BEGIN
+    INSERT INTO meaning_arrivals (asset_id)
+    SELECT e.asset_id FROM search_embeddings e WHERE e.asset_id = new.primary_asset_id LIMIT 1
+    ON CONFLICT (asset_id) DO NOTHING;
 END;

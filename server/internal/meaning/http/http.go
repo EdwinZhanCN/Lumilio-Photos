@@ -9,6 +9,7 @@ import (
 	nethttp "net/http"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"lumilio.dev/server/internal/catalog"
@@ -49,7 +50,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		"The signed-in user's assets that Image Semantic Analysis has read, placed so that assets with similar meaning sit together, and the regions they form. The places hold still: a new revision is computed only when the collection has changed enough, and assets read in between join the current one (see arrivals).", httpapi.Read),
 		func(c *httpapi.Call, _ *struct{}) (*MapOutput, error) { return getMap(reads, c) })
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/lumen/map/arrivals", "Get the assets that joined the map",
-		"The assets that joined the given revision after the given cursor, in the order they were read. When the revision in the answer is another one, the map was computed again: read it anew.", httpapi.Read),
+		"The assets that joined the given revision after the given cursor, in the order they were read. An asset that came back, as from the trash, or was read again is told again, with the place it has; one that left the gallery is not told, and is gone from the whole map. When the revision in the answer is another one, the map was computed again: read it anew.", httpapi.Read),
 		func(c *httpapi.Call, in *ArrivalsInput) (*ArrivalsOutput, error) { return arrivals(reads, c, in) })
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/lumen/map/waiting", "Get the assets not read yet",
 		"The signed-in user's photos and videos that Image Semantic Analysis has not read, in the order they came in, and how many there are.", httpapi.Read),
@@ -58,7 +59,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		"What Lumi found in one of the signed-in user's assets, and the assets it sits beside in meaning.", httpapi.Read),
 		func(c *httpapi.Call, in *AssetInput) (*AssetOutput, error) { return asset(reads, c, in) })
 	httpapi.Register(api, operation(nethttp.MethodPatch, "/api/v1/lumen/map/regions/{id}", "Correct a region's name",
-		"Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again.", httpapi.Write),
+		"Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again, for as long as a region much like it is there.", httpapi.Write),
 		func(c *httpapi.Call, in *RegionInput) (*RegionOutput, error) { return correct(writes, c, in) })
 }
 
@@ -174,7 +175,7 @@ type AssetOutput struct{ Body LumenAssetDetailDTO }
 
 // UpdateLumenRegionRequestDTO is a correction: what is absent stays as it is.
 type UpdateLumenRegionRequestDTO struct {
-	Name   *string `json:"name,omitempty" doc:"The user's name for the region; empty takes it away again"`
+	Name   *string `json:"name,omitempty" maxLength:"60" doc:"The user's name for the region; empty takes it away again"`
 	Hidden *bool   `json:"hidden,omitempty"`
 }
 
@@ -346,8 +347,8 @@ func correct(writes Writes, c *httpapi.Call, in *RegionInput) (*RegionOutput, er
 	change := store.Correction{Hidden: in.Body.Hidden}
 	if in.Body.Name != nil {
 		name := strings.TrimSpace(*in.Body.Name)
-		if utf8.RuneCountInString(name) > meaning.MaxName {
-			return nil, httpapi.BadRequest(fmt.Errorf("a region's name is at most %d characters", meaning.MaxName))
+		if utf8.RuneCountInString(name) > meaning.MaxName || strings.ContainsFunc(name, unicode.IsControl) {
+			return nil, httpapi.BadRequest(fmt.Errorf("a region's name is at most %d characters and holds no control character", meaning.MaxName))
 		}
 		change.Name = &name
 	}

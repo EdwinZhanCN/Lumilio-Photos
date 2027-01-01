@@ -11,6 +11,7 @@ import (
 	"lumilio.dev/server/internal/meaning"
 	"lumilio.dev/server/internal/meaning/store"
 	"lumilio.dev/server/internal/search"
+	searchstore "lumilio.dev/server/internal/search/store"
 )
 
 // Reads is what the read routes ask for, each in one snapshot of the request's
@@ -46,6 +47,9 @@ func (Reads) Unread(r *catalog.Reader, dl wait.Deadline, user owner.UserID, limi
 	return catalog.View(r, dl, maps.Unread(user, limit))
 }
 
+// widest is the most vectors a picture's neighbours are looked for among.
+const widest = neighbourhood * 64
+
 // Detail is one picture: what was found in it and the pictures it sits beside.
 type Detail struct {
 	meaning.Found
@@ -67,16 +71,25 @@ func (Reads) Detail(r *catalog.Reader, dl wait.Deadline, user owner.UserID, asse
 		if err != nil {
 			return d, err
 		}
-		hits, err := nearest(user, own.Space, own.Vector, neighbourhood)(q)
-		if err != nil {
-			return d, err
+		// A video beside the picture takes a place for each of its frames, so the
+		// read widens until enough pictures are named or there are no more.
+		for limit := neighbourhood; ; limit *= 8 {
+			hits, err := embeddings.Nearest(owner.Of(user), searchstore.NearestQuery{Space: own.Space, Vector: own.Vector, Limit: limit})(q)
+			if err != nil {
+				return d, err
+			}
+			var assets []id.ID
+			for _, c := range pictures(hits, asset) {
+				assets = append(assets, c.Asset)
+			}
+			named, err := maps.Named(user, assets)(q)
+			if err != nil {
+				return d, err
+			}
+			d.Beside = named[:min(len(named), Neighbours)]
+			if len(d.Beside) == Neighbours || len(hits) < limit || limit >= widest {
+				return d, nil
+			}
 		}
-		var assets []id.ID
-		for _, c := range pictures(hits, asset) {
-			assets = append(assets, c.Asset)
-		}
-		named, err := maps.Named(user, assets)(q)
-		d.Beside = named[:min(len(named), Neighbours)]
-		return d, err
 	})
 }

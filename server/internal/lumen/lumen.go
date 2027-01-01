@@ -242,7 +242,7 @@ type Node struct {
 	// LastError is why the latest attempt to follow the node failed.
 	LastError string
 	Offerings []Offering
-	// RatePerMinute is how many assets the node finished a minute of late, nil
+	// RatePerMinute is how many pictures the node finished a minute of late, nil
 	// while that is not known (Meter).
 	RatePerMinute *float64
 }
