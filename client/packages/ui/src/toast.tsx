@@ -10,6 +10,8 @@ export type ToastTone = "neutral" | "success" | "danger";
 export interface ToastMessage {
   title: string;
   description?: string;
+  /** Changes while the message shows, so it is not read out. */
+  detail?: () => string;
   tone?: ToastTone;
   action?: { label: string; onPress: () => void };
   /** The accessible name of the close button. */
@@ -98,6 +100,11 @@ export function createToaster(limit = 3) {
                           <Text class="text-sm font-medium text-fg">{msg().title}</Text>
                           <If when={msg().description}>
                             <Text class="text-xs text-fg-muted">{msg().description}</Text>
+                          </If>
+                          <If when={msg().detail?.()}>
+                            <Text class="text-xs tabular-nums text-fg-muted" accessibilityElementsHidden>
+                              {msg().detail!()}
+                            </Text>
                           </If>
                         </View>
                         <If when={msg().action}>
