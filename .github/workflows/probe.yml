@@ -1,0 +1,99 @@
+name: probe
+on:
+    push:
+        branches: ['ci/probe-*']
+permissions:
+    contents: read
+env:
+    CGO_LDFLAGS_ALLOW: -Xpreprocessor
+    CGO_CFLAGS_ALLOW: -Xpreprocessor
+    NSH_VERSION: v0.10.1
+jobs:
+    server-macos:
+        runs-on: macos-15
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@v7
+            - uses: go-task/setup-task@v2
+              with: { version: 3.52.0 }
+            - uses: actions/setup-go@v6
+              with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+            - run: time brew install vips libraw exiftool ffmpeg
+              env: { HOMEBREW_NO_AUTO_UPDATE: '1', HOMEBREW_NO_INSTALL_CLEANUP: '1' }
+            - run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig" >> "$GITHUB_ENV"
+            - run: cd server && go vet -tags sqlite_fts5 ./...
+              if: always()
+            - run: cd server && go test -tags sqlite_fts5 ./... 2>&1 | grep -v "no test files"; exit ${PIPESTATUS[0]}
+              if: always()
+              shell: bash
+    server-windows:
+        runs-on: windows-2025
+        timeout-minutes: 60
+        defaults: { run: { shell: 'msys2 {0}' } }
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-go@v6
+              with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+            - uses: msys2/setup-msys2@v2
+              with:
+                  msystem: UCRT64
+                  path-type: inherit
+                  install: >-
+                      mingw-w64-ucrt-x86_64-gcc
+                      mingw-w64-ucrt-x86_64-pkgconf
+                      mingw-w64-ucrt-x86_64-sqlite3
+                      mingw-w64-ucrt-x86_64-libvips
+                      mingw-w64-ucrt-x86_64-libraw
+                      mingw-w64-ucrt-x86_64-ffmpeg
+            - run: pacman -Ss exiftool; git config --get core.autocrlf; cd server; gofmt -l . | head -3; which go gcc ffmpeg
+            - run: choco install exiftool -y --no-progress; where.exe exiftool
+              shell: pwsh
+              continue-on-error: true
+            - run: cd server && go vet -tags sqlite_fts5 ./...
+              if: always()
+            - run: cd server && go test -tags sqlite_fts5 ./... 2>&1 | grep -v "no test files"; exit ${PIPESTATUS[0]}
+              if: always()
+    client:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { os: macos-15, target: macos, archive: nsh-macos-arm64.tar.gz, sha: cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678 }
+                    - { os: windows-2025, target: windows, archive: nsh-windows-x86_64.zip, sha: 85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896 }
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 60
+        defaults: { run: { shell: bash } }
+        steps:
+            - uses: actions/checkout@v7
+            - uses: go-task/setup-task@v2
+              with: { version: 3.52.0 }
+            - uses: voidzero-dev/setup-vp@v1
+              with: { node-version: '24', run-install: false }
+            - name: Install nsh
+              run: |
+                  curl -fsSL -o nsh.archive "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/${{ matrix.archive }}"
+                  echo "${{ matrix.sha }}  nsh.archive" | shasum -a 256 -c -
+                  mkdir -p "$HOME/nsh-cli"
+                  case "${{ matrix.archive }}" in *.zip) unzip -q nsh.archive -d "$HOME/nsh-cli" ;; *) tar -xzf nsh.archive -C "$HOME/nsh-cli" ;; esac
+                  rm nsh.archive
+                  echo "$HOME/nsh-cli/nsh/bin" >> "$GITHUB_PATH"
+            - run: |
+                  rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown
+                  rustup default stable
+                  rustc -vV; nsh --version; git config --get core.autocrlf
+            - run: task client:install:ci
+            - name: clippy
+              if: always()
+              run: cd client && for m in crates/*/Cargo.toml ext/*/Cargo.toml; do echo "== $m"; cargo clippy --quiet --all-targets --manifest-path "$m" -- -D warnings || r=1; done; exit ${r:-0}
+            - name: crate tests
+              if: always()
+              run: cd client && for m in crates/*/Cargo.toml; do echo "== $m"; cargo test --release --quiet --manifest-path "$m" || r=1; done; exit ${r:-0}
+            - name: nsh check
+              if: always()
+              run: cd client && time node scripts/gate.mjs strict -- nsh check; git diff --stat
+            - name: nsh test headless
+              if: always()
+              run: cd client && time node scripts/gate.mjs strict -- nsh test
+            - name: nsh test on the platform's host
+              if: always()
+              run: cd client && time nsh test --target ${{ matrix.target }} --headless
