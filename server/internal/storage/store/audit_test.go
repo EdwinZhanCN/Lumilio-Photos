@@ -140,3 +140,29 @@ func TestAuditRowsAreNeverRewritten(t *testing.T) {
 		}
 	}
 }
+
+// An event names its target as the target's row did when it was written, or as
+// the caller says when the row is gone, and its actor as the user is called now.
+func TestAuditNamesItsTargetAndActor(t *testing.T) {
+	d := open(t)
+	uid := int64(register(t, d, "alice"))
+	loc := defaultLocation(t, d)
+	p := primary(t, d, loc)
+	for _, in := range []storage.AuditInput{
+		{Action: "repo", TargetType: "repository", TargetID: p.ID.String(), TargetName: "stale", ActorUserID: &uid},
+		{Action: "location", TargetType: "storage_location", TargetID: loc.ID.String()},
+		{Action: "gone", TargetType: "repository", TargetID: "r-gone", TargetName: "Old phone"},
+		{Action: "assets", TargetType: "asset"},
+	} {
+		write(t, d, audit.Record(in))
+	}
+	want := map[string][2]string{"repo": {p.Name, "alice"}, "location": {loc.Name, ""}, "gone": {"Old phone", ""}, "assets": {"", ""}}
+	for _, r := range read(t, d, audit.List(store.Filter{})) {
+		if got := [2]string{r.TargetName, r.ActorName}; got != want[r.Action] {
+			t.Errorf("%s is named %q, want %q", r.Action, got, want[r.Action])
+		}
+	}
+	if got := read(t, d, audit.List(store.Filter{TargetType: "repository", TargetID: p.ID.String()})); len(got) != 1 || got[0].ActorName != "alice" {
+		t.Errorf("filtered = %+v", got)
+	}
+}

@@ -254,7 +254,7 @@ func TestDetachLocation(t *testing.T) {
 	if n := w2.count(`SELECT count(*) FROM storage_locations WHERE storage_location_id = ?1`, free.String()); n != 0 {
 		t.Fatal("the row stays")
 	}
-	if n := w2.count(`SELECT count(*) FROM lifecycle_audit_events WHERE action = 'remove_storage_location' AND result = 'succeeded'`); n != 1 {
+	if n := w2.count(`SELECT count(*) FROM lifecycle_audit_events WHERE action = 'remove_storage_location' AND target_name = 'Archive' AND result = 'succeeded'`); n != 1 {
 		t.Fatalf("%d audit rows, want 1", n)
 	}
 }

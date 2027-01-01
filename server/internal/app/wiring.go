@@ -68,7 +68,7 @@ var LoopNames = []string{
 	"deriver", "dispatcher", "storage-reconciler", "capacity-monitor", "scan-periodic", "scan-watcher",
 	"trash-maintenance", "upload-staging-sweep", "upload-manifest-writer", "lumen-discovery",
 	"backup-periodic", "agent-janitor", "artifact-cleaner", "initial-scan-retry", "classifier-prototypes",
-	"vector-index",
+	"vector-index", "server-announcer",
 }
 
 var (
@@ -208,6 +208,16 @@ const coreUnit = "app-core"
 // there with the unit's name.
 func (g *Gen) Register(r httpapi.Registration) {
 	g.registrations = append(g.registrations, registration{unit: g.wiring, register: r})
+}
+
+// HasHost reports whether the process that started the server manages it: it
+// gave a token, so the host interface is served.
+func (g *Gen) HasHost() bool { return g.hostToken != "" }
+
+// RegisterHost adds a unit's routes to the host interface, which is served
+// only when HasHost.
+func (g *Gen) RegisterHost(routes ...httpapi.HostRoute) {
+	g.hostRoutes = append(g.hostRoutes, routes...)
 }
 
 // bound is every registration step 9 hands httpapi.Bind: the health and

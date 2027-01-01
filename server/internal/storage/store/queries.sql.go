@@ -896,9 +896,43 @@ func pendingInitialScans(q db.Query) ([]pendingInitialScansRow, error) {
 	return out, nil
 }
 
+const auditRepositoryNameSQL = `SELECT name FROM repositories WHERE repo_id = ?1`
+
+type auditRepositoryNameParams struct {
+	RepoID string
+}
+
+type auditRepositoryNameRow struct {
+	Name string
+}
+
+// auditRepositoryName runs AuditRepositoryName of queries.sql.
+func auditRepositoryName(q db.Query, p auditRepositoryNameParams) (auditRepositoryNameRow, error) {
+	var r auditRepositoryNameRow
+	err := q.Row(auditRepositoryNameSQL, p.RepoID).Scan(&r.Name)
+	return r, err
+}
+
+const auditLocationNameSQL = `SELECT name FROM storage_locations WHERE storage_location_id = ?1`
+
+type auditLocationNameParams struct {
+	StorageLocationID string
+}
+
+type auditLocationNameRow struct {
+	Name string
+}
+
+// auditLocationName runs AuditLocationName of queries.sql.
+func auditLocationName(q db.Query, p auditLocationNameParams) (auditLocationNameRow, error) {
+	var r auditLocationNameRow
+	err := q.Row(auditLocationNameSQL, p.StorageLocationID).Scan(&r.Name)
+	return r, err
+}
+
 const insertAuditEventSQL = `INSERT INTO lifecycle_audit_events (event_id, occurred_at, actor, actor_user_id, host_instance_id, request_id,
-    operation_id, action, target_type, target_id, source, confirmation_type, old_path, new_path, result, failure_stage, details)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)`
+    operation_id, action, target_type, target_id, target_name, source, confirmation_type, old_path, new_path, result, failure_stage, details)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`
 
 type insertAuditEventParams struct {
 	EventID          string
@@ -911,6 +945,7 @@ type insertAuditEventParams struct {
 	Action           string
 	TargetType       string
 	TargetID         *string
+	TargetName       string
 	Source           string
 	ConfirmationType string
 	OldPath          *string
@@ -922,13 +957,15 @@ type insertAuditEventParams struct {
 
 // insertAuditEvent runs InsertAuditEvent of queries.sql.
 func insertAuditEvent(tx db.Tx, p insertAuditEventParams) error {
-	_, err := tx.Exec(insertAuditEventSQL, p.EventID, p.OccurredAt, p.Actor, p.ActorUserID, p.HostInstanceID, p.RequestID, p.OperationID, p.Action, p.TargetType, p.TargetID, p.Source, p.ConfirmationType, p.OldPath, p.NewPath, p.Result, p.FailureStage, p.Details)
+	_, err := tx.Exec(insertAuditEventSQL, p.EventID, p.OccurredAt, p.Actor, p.ActorUserID, p.HostInstanceID, p.RequestID, p.OperationID, p.Action, p.TargetType, p.TargetID, p.TargetName, p.Source, p.ConfirmationType, p.OldPath, p.NewPath, p.Result, p.FailureStage, p.Details)
 	return err
 }
 
-const auditOfTargetSQL = `SELECT event_id, occurred_at, actor, actor_user_id, host_instance_id, request_id, operation_id, action,
-    target_type, target_id, source, confirmation_type, old_path, new_path, result, failure_stage, details
-    FROM lifecycle_audit_events WHERE target_type = ?1 AND target_id = ?2 ORDER BY occurred_at DESC, event_id DESC LIMIT ?3 OFFSET ?4`
+const auditOfTargetSQL = `SELECT e.event_id, e.occurred_at, e.actor, e.actor_user_id, COALESCE(NULLIF(u.display_name, ''), u.username, '') AS actor_name,
+    e.host_instance_id, e.request_id, e.operation_id, e.action, e.target_type, e.target_id, e.target_name, e.source,
+    e.confirmation_type, e.old_path, e.new_path, e.result, e.failure_stage, e.details
+    FROM lifecycle_audit_events e LEFT JOIN users u ON u.user_id = e.actor_user_id
+    WHERE e.target_type = ?1 AND e.target_id = ?2 ORDER BY e.occurred_at DESC, e.event_id DESC LIMIT ?3 OFFSET ?4`
 
 type auditOfTargetParams struct {
 	TargetType string
@@ -942,12 +979,14 @@ type auditOfTargetRow struct {
 	OccurredAt       db.Time
 	Actor            string
 	ActorUserID      *int64
+	ActorName        string
 	HostInstanceID   string
 	RequestID        string
 	OperationID      *string
 	Action           string
 	TargetType       string
 	TargetID         *string
+	TargetName       string
 	Source           string
 	ConfirmationType string
 	OldPath          *string
@@ -959,14 +998,14 @@ type auditOfTargetRow struct {
 
 // auditOfTarget runs AuditOfTarget of queries.sql.
 //
-// Newest first, a page.
+// Newest first, a page, each with its actor's name now, empty without one.
 func auditOfTarget(q db.Query, p auditOfTargetParams) ([]auditOfTargetRow, error) {
 	rows := q.Rows(auditOfTargetSQL, p.TargetType, p.TargetID, p.Limit, p.Offset)
 	defer func() { _ = rows.Close() }()
 	var out []auditOfTargetRow
 	for rows.Next() {
 		var r auditOfTargetRow
-		if err := rows.Scan(&r.EventID, &r.OccurredAt, &r.Actor, &r.ActorUserID, &r.HostInstanceID, &r.RequestID, &r.OperationID, &r.Action, &r.TargetType, &r.TargetID, &r.Source, &r.ConfirmationType, &r.OldPath, &r.NewPath, &r.Result, &r.FailureStage, &r.Details); err != nil {
+		if err := rows.Scan(&r.EventID, &r.OccurredAt, &r.Actor, &r.ActorUserID, &r.ActorName, &r.HostInstanceID, &r.RequestID, &r.OperationID, &r.Action, &r.TargetType, &r.TargetID, &r.TargetName, &r.Source, &r.ConfirmationType, &r.OldPath, &r.NewPath, &r.Result, &r.FailureStage, &r.Details); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -977,9 +1016,11 @@ func auditOfTarget(q db.Query, p auditOfTargetParams) ([]auditOfTargetRow, error
 	return out, nil
 }
 
-const auditPageSQL = `SELECT event_id, occurred_at, actor, actor_user_id, host_instance_id, request_id, operation_id, action,
-    target_type, target_id, source, confirmation_type, old_path, new_path, result, failure_stage, details
-    FROM lifecycle_audit_events ORDER BY occurred_at DESC, event_id DESC LIMIT ?1 OFFSET ?2`
+const auditPageSQL = `SELECT e.event_id, e.occurred_at, e.actor, e.actor_user_id, COALESCE(NULLIF(u.display_name, ''), u.username, '') AS actor_name,
+    e.host_instance_id, e.request_id, e.operation_id, e.action, e.target_type, e.target_id, e.target_name, e.source,
+    e.confirmation_type, e.old_path, e.new_path, e.result, e.failure_stage, e.details
+    FROM lifecycle_audit_events e LEFT JOIN users u ON u.user_id = e.actor_user_id
+    ORDER BY e.occurred_at DESC, e.event_id DESC LIMIT ?1 OFFSET ?2`
 
 type auditPageParams struct {
 	Limit  int64
@@ -991,12 +1032,14 @@ type auditPageRow struct {
 	OccurredAt       db.Time
 	Actor            string
 	ActorUserID      *int64
+	ActorName        string
 	HostInstanceID   string
 	RequestID        string
 	OperationID      *string
 	Action           string
 	TargetType       string
 	TargetID         *string
+	TargetName       string
 	Source           string
 	ConfirmationType string
 	OldPath          *string
@@ -1008,14 +1051,14 @@ type auditPageRow struct {
 
 // auditPage runs AuditPage of queries.sql.
 //
-// Newest first, a page.
+// Newest first, a page, each with its actor's name now, empty without one.
 func auditPage(q db.Query, p auditPageParams) ([]auditPageRow, error) {
 	rows := q.Rows(auditPageSQL, p.Limit, p.Offset)
 	defer func() { _ = rows.Close() }()
 	var out []auditPageRow
 	for rows.Next() {
 		var r auditPageRow
-		if err := rows.Scan(&r.EventID, &r.OccurredAt, &r.Actor, &r.ActorUserID, &r.HostInstanceID, &r.RequestID, &r.OperationID, &r.Action, &r.TargetType, &r.TargetID, &r.Source, &r.ConfirmationType, &r.OldPath, &r.NewPath, &r.Result, &r.FailureStage, &r.Details); err != nil {
+		if err := rows.Scan(&r.EventID, &r.OccurredAt, &r.Actor, &r.ActorUserID, &r.ActorName, &r.HostInstanceID, &r.RequestID, &r.OperationID, &r.Action, &r.TargetType, &r.TargetID, &r.TargetName, &r.Source, &r.ConfirmationType, &r.OldPath, &r.NewPath, &r.Result, &r.FailureStage, &r.Details); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

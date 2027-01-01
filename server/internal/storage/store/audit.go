@@ -31,18 +31,47 @@ func RecordAudit(tx db.Tx, in storage.AuditInput) (storage.AuditRecord, error) {
 	if err != nil {
 		return storage.AuditRecord{}, fmt.Errorf("encode lifecycle audit details: %w", err)
 	}
+	if in.TargetName, err = targetName(tx, in); err != nil {
+		return storage.AuditRecord{}, err
+	}
 	eid := tx.NewID()
 	at := now(tx)
 	err = insertAuditEvent(tx, insertAuditEventParams{
 		EventID: eid.String(), OccurredAt: at, Actor: in.Actor, ActorUserID: in.ActorUserID, HostInstanceID: in.HostInstanceID,
 		RequestID: in.RequestID, OperationID: optional(in.OperationID), Action: in.Action, TargetType: in.TargetType,
-		TargetID: optional(in.TargetID), Source: in.Source, ConfirmationType: in.ConfirmationType, OldPath: optional(in.OldPath),
+		TargetID: optional(in.TargetID), TargetName: in.TargetName, Source: in.Source, ConfirmationType: in.ConfirmationType, OldPath: optional(in.OldPath),
 		NewPath: optional(in.NewPath), Result: in.Result, FailureStage: optional(in.FailureStage), Details: string(details),
 	})
 	if err != nil {
 		return storage.AuditRecord{}, fmt.Errorf("persist lifecycle audit event: %w", err)
 	}
 	return storage.AuditRecord{EventID: eid.String(), OccurredAt: at.Time, AuditInput: in, DetailsJSON: details}, nil
+}
+
+// targetName is the name of the event's target: its row's, or the caller's
+// when the row is gone or the target has no name of its own.
+func targetName(tx db.Tx, in storage.AuditInput) (string, error) {
+	var name string
+	var err error
+	switch in.TargetType {
+	case "repository":
+		var r auditRepositoryNameRow
+		r, err = auditRepositoryName(tx, auditRepositoryNameParams{RepoID: in.TargetID})
+		name = r.Name
+	case "storage_location":
+		var r auditLocationNameRow
+		r, err = auditLocationName(tx, auditLocationNameParams{StorageLocationID: in.TargetID})
+		name = r.Name
+	default:
+		return in.TargetName, nil
+	}
+	if errors.Is(err, db.ErrNoRows) {
+		return in.TargetName, nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("name the lifecycle audit target: %w", err)
+	}
+	return name, nil
 }
 
 func mustAuditState(result string) storage.AuditState {
@@ -106,6 +135,7 @@ func (Audit) List(f Filter) db.Read[[]storage.AuditRecord] {
 		for _, row := range rows {
 			r := storage.AuditRecord{EventID: row.EventID, OccurredAt: row.OccurredAt.Time, DetailsJSON: json.RawMessage(row.Details)}
 			r.Actor, r.ActorUserID, r.HostInstanceID, r.RequestID, r.Action = row.Actor, row.ActorUserID, row.HostInstanceID, row.RequestID, row.Action
+			r.ActorName, r.TargetName = row.ActorName, row.TargetName
 			r.TargetType, r.Source, r.ConfirmationType, r.Result = row.TargetType, row.Source, row.ConfirmationType, row.Result
 			r.OperationID, r.TargetID, r.OldPath, r.NewPath, r.FailureStage = deref(row.OperationID), deref(row.TargetID), deref(row.OldPath), deref(row.NewPath), deref(row.FailureStage)
 			out = append(out, r)

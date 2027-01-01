@@ -87,6 +87,13 @@ type Gen struct {
 	registrations []registration
 	wiring        string
 
+	// hostToken is Options.HostToken; hostRoutes are the units' routes of the
+	// host interface (RegisterHost).
+	hostToken  string
+	hostRoutes []httpapi.HostRoute
+	// externalMDNS is Options.ExternalMDNS.
+	externalMDNS bool
+
 	// queue is the process's queue-database, which the generation steps
 	// (E8, E9, E10, E14; amendment 489).
 	queue *queueDatabase
@@ -261,6 +268,7 @@ func (g *Gen) serve(opts Options) error {
 		Deps:          g.gate, Origin: g.origin,
 		Reader: g.Catalog.Reader, Reads: g.Reads, Clock: g.Clock, IDs: g.IDs,
 		Log: g.Logs.Named("http"), Stop: g.stopCtx, Web: webui.FS(),
+		Host: httpapi.HostInterface{Token: g.hostToken, Routes: g.hostRoutes},
 	})
 	if err != nil {
 		return err

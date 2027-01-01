@@ -4,7 +4,8 @@
 // column would be narrower than 160 px (Back up now, Refresh; per backup
 // Restore, and Download and Delete in its menu). Restore is
 // confirmed, then followed as a durable operation across the Server's restart;
-// a completed restore reloads the page, whose every cached fact changed.
+// a completed restore reloads the page, whose every cached fact changed (the
+// desktop app starts anew).
 import { effect, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Field, Skeleton } from "lumilio-ui";
@@ -14,6 +15,7 @@ import { Section } from "../../../components/page";
 import { Group, Row, Timestamp } from "../../../components/ledger";
 import { formatBytes } from "../../../lib/format";
 import { localizeAPIProblem, localizeProblemReference } from "../../../lib/problem";
+import { desktop, restartApp } from "../../../platform/desktop";
 import { reloadPage } from "../../../platform/download";
 import {
   createBackup,
@@ -73,7 +75,7 @@ export function BackupSection() {
     const id = saved ?? (latest && !TERMINAL_RESTORE.has(latest.status) ? latest.id : null);
     if (id) restoreId.set(id);
   });
-  // Follow the receipt across the restart; completed reloads the page.
+  // Follow the receipt across the restart; completed starts the client over.
   effect(() => {
     const id = restoreId();
     if (!id) return;
@@ -86,7 +88,7 @@ export function BackupSection() {
           restore.set(operation);
           if (operation.status === "completed") {
             await saveRestoreId(null);
-            setTimeout(reloadPage, 750);
+            setTimeout(desktop ? () => void restartApp() : reloadPage, 750);
             return;
           }
           if (operation.status === "rolled_back" || operation.status === "failed") {

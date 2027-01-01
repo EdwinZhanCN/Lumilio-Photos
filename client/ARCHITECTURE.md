@@ -202,6 +202,14 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - **Closing the window hides it.** The server keeps running and the tray icon
   brings the window back. The tray's Quit, the quit key, logging out and
   shutting down all stop the server first, then end the app.
+- **Folders on this computer are chosen here, and the app alone hands them
+  over.** The Storage page asks the Server for a folder; `ext/lumilio-desktop`
+  hears of it over the Server's host interface (`/internal/v1`), whose token it
+  makes at every start, gives on standard input and keeps to itself.
+  `src/features/folder-requests` opens the system's dialog: at once for a
+  request its own window made, known by the key it gave it, and after a question
+  for any other. The path never passes through the API. With another Server there
+  is none of this.
 - **Another Server** (an address the user types) is kept on the device and
   takes effect by restarting the app.
 - **The refresh cookie never enters the app's code.** Every request under
@@ -221,6 +229,20 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   (`GET /api/server`): it must be a Lumilio Server that still serves the
   contract the client was generated from. One that is not covers the app with
   what to do. The web client is served by its own Server and checks nothing.
+- **The app draws its window's title bar** (nsh.json `window`, 48 points, as
+  tall as the top bar). Each bar that reaches the top of the window is a
+  `TitleBar` of `lumilio-ui/layout`: it moves the window and keeps clear of the
+  system's window controls. A screen without one shows `WindowStrip`. A new
+  full-window surface needs either. Headless tests report no title bar area:
+  look at it in the packaged app.
+- **While someone is signed in** (`app/shell/desktop.ts`), macOS has the app's
+  menu: Settings, Upload, the sections, and the commands bound to ⌘ keys
+  (`registerShortcuts`). Uploads show as one bar on the Dock or the taskbar,
+  and one that ends while the user is in another app sends a system
+  notification. The system is asked for that permission at the first upload,
+  and macOS gives it only to a signed app.
+- **Polled reads run again at once when the computer wakes** (macOS and
+  Windows) or its network comes back (macOS and the web): `src/lib/repeat.ts`.
 - The server's state is in the app's data directory (`server/`), originals in
   `Lumilio Photos` in the user's Pictures folder.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`

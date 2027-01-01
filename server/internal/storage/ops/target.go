@@ -308,6 +308,8 @@ type Consent struct {
 	// TargetID names the target in the refusal audit when the command has one
 	// before it runs (a candidate's folder name); create has none yet.
 	TargetID string
+	// TargetName is what the refusal audit calls the target, which has no row.
+	TargetName string
 }
 
 // AdmitTarget runs policy.DecideRisk on an assessed target and, for every
@@ -346,7 +348,7 @@ func (s *Service) AdmitTarget(dl wait.Deadline, req Request, action string, c Co
 	}
 	if werr := s.cfg.Catalog.RecordAudit(Foreground, dl, storage.AuditInput{
 		Actor: req.Actor, ActorUserID: req.ActorUserID, HostInstanceID: s.host(req), RequestID: req.RequestID,
-		Action: action, TargetType: "repository", TargetID: c.TargetID, ConfirmationType: "none", NewPath: a.Path,
+		Action: action, TargetType: "repository", TargetID: c.TargetID, TargetName: c.TargetName, ConfirmationType: "none", NewPath: a.Path,
 		Result: storage.AuditResultRejected, FailureStage: ref.Stage, Details: details,
 	}); werr != nil {
 		s.log.Warn("persist rejected storage decision", "stage", ref.Stage, "error", werr)

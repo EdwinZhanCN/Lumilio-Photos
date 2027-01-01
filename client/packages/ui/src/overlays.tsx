@@ -1,7 +1,7 @@
 // lumilio-ui/overlays: menus, popovers and dialogs on nsh/base parts, in an
 // entry of their own (Phase 1 rule). Names are required (contract 7).
 import { ContextMenu as BaseContextMenu, Dialog as BaseDialog, Menu as BaseMenu, MenuItem, MenuSeparator, Popover as BasePopover, Sheet as BaseSheet, Submenu, Tooltip as BaseTooltip } from "nsh/base";
-import { createAnimatedValue, Easing, Overlay, platform, reduceMotion, Scroll, signal, Text, View, windowSize } from "nsh";
+import { cleanup, createAnimatedValue, Easing, Overlay, platform, reduceMotion, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { Alert, Button, Icon, IconButton, LabelText, UIStringsContext, type IconName } from "./index";
 import { motion, motionDuration } from "./motion";
@@ -21,6 +21,17 @@ export interface MenuEntry {
 }
 
 const isNativeDesktop = () => platform.os === "macos" || platform.os === "windows" || platform.os === "linux";
+
+const modals = signal<(() => boolean)[]>([]);
+
+/** Whether a dialog or a sheet covers the page: a command of the page's own waits until it closes. */
+export const modalOpen = () => modals().some((open) => open());
+
+/** Counts a modal for `modalOpen` while the calling component lives. */
+function trackModal(open: () => boolean) {
+  untracked(() => modals.update((current) => [...current, open]));
+  cleanup(() => untracked(() => modals.update((current) => current.filter((other) => other !== open))));
+}
 
 const modalBackdrop = () => (isNativeDesktop() ? "bg-transparent" : "bg-scrim");
 
@@ -184,6 +195,7 @@ export interface DialogProps {
 }
 
 export function Dialog(props: DialogProps) {
+  trackModal(() => props.open);
   const strings = UIStringsContext();
   const size = () => props.size ?? "md";
   const dismissible = () => props.dismissible !== false;
@@ -322,6 +334,7 @@ export function Sheet(props: {
   hideHeader?: boolean;
   children?: JSX.Element;
 }) {
+  trackModal(() => props.open);
   return (
     <BaseSheet
       open={props.open}
@@ -370,6 +383,7 @@ export function Lightbox(props: { label: string; onClose: () => void; children?:
 }
 
 export function FullScreen(props: { label: string; onClose: () => void; children?: JSX.Element; testID?: string }) {
+  trackModal(() => true);
   return (
     <BaseDialog
       open

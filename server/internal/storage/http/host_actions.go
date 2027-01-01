@@ -21,9 +21,10 @@ import (
 
 // The native host actions of the Storage page (legacy:
 // server/internal/api/storage/hostactions.go). A task asks the Desktop to run a
-// storage command on a folder it picks; this build has no Desktop in process
-// (QUESTIONS C4), so the capability answers false and no task is created over
-// HTTP. Filesystem paths and approval nonces never cross this edge.
+// storage command on a folder it picks; a server no Desktop manages answers the
+// capability false and creates no task. Filesystem paths and approval nonces
+// never cross the contract: the Desktop gets them over the host interface
+// (host_control.go).
 
 // HostReads is what the Read operations ask; the production value is
 // *ops.HostReads (DESIGN 9.3, amendment 468).
@@ -49,8 +50,8 @@ var (
 
 var hostTags = []string{"host-actions"}
 
-// NativeHostCapabilityDTO tells the Web client whether this Server process has
-// an in-process Desktop host that can present a native directory picker.
+// NativeHostCapabilityDTO tells a client whether a Desktop that can present a
+// native directory picker manages this Server.
 type NativeHostCapabilityDTO struct {
 	Available bool `json:"available"`
 }
@@ -116,7 +117,7 @@ func (HostActionProblemDTO) Schema(huma.Registry) *huma.Schema {
 }
 
 // HostActionDTO omits the native-host nonce and the selected path: they stay
-// inside the in-process Desktop control plane.
+// between the server and the Desktop.
 type HostActionDTO struct {
 	ID                string               `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	RequestID         string               `json:"request_id" example:"web-host-action-4d4d"`

@@ -170,3 +170,6 @@ func (s *Service) RecoverUnder(dl wait.Deadline, spec access.Spec, row storage.O
 	defer lease.Release()
 	return s.recoverStartup(dl, Background, row, lease)
 }
+
+// ScannedAt is scannedAt.
+var ScannedAt = scannedAt

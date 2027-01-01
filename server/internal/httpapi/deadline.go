@@ -286,8 +286,9 @@ func (m *bodyMeter) stalled() bool {
 // meterWriter is the writer bodyEdge hands the handler over net/http's: its
 // SetReadDeadline records the meter's bound and never touches the
 // connection; Unwrap reaches net/http's writer for SetWriteDeadline and
-// EnableFullDuplex. It has no Hijack and no CloseNotify: nothing in the
-// module hijacks a connection.
+// EnableFullDuplex. It has no Hijack and no CloseNotify: no operation of the
+// API takes a connection over. The one handler that does, the Lumen SDK's node
+// feed (lumen/ops/external.go), asks for it through Unwrap.
 type meterWriter struct {
 	w http.ResponseWriter
 	m *bodyMeter

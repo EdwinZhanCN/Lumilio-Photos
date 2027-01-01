@@ -9,7 +9,7 @@ recovering them.
 
 [buildStorageView](./storage/viewModel.ts) turns the Server's storage view into rows and
 actions; [summarizeStorage](./storage/storageStatus.ts) makes the status sentence and the
-Attention group from it and the diagnostics. Dialogs keep their own drafts.
+Attention group from that view. Dialogs keep their own drafts.
 
 ## Flows
 
@@ -19,6 +19,7 @@ flowchart LR
   StoragePage --> AddRepositoryWizard
   StoragePage --> RecoveryDialog
   StoragePage --> CandidatesDialog
+  StoragePage --> NativeTaskDialog
   StoragePage --> ScanHistoryDialog
   StoragePage --> DetailsDialog
   StoragePage --> summarizeStorage
@@ -34,3 +35,9 @@ flowchart LR
 [removeRepositoryMissing](./storage/api.ts) and [emptyRepositoryTrash](./storage/api.ts); the scans
 [listScans](./storage/api.ts); the page's maintenance [rebuildEvents](./storage/api.ts) and
 [rebuildPeople](./storage/api.ts); and a location's [removeStorageLocation](./storage/api.ts).
+
+A folder outside the Default Storage Location is chosen on the computer that
+runs the Server, by its desktop app: [canChooseFolders](./storage/native.ts) says whether it
+can be asked, [requestFolder](./storage/native.ts) asks, and the answer is read with
+[readTask](./storage/native.ts). What the Server finds wrong with the folder is answered
+with [resolveTask](./storage/native.ts).

@@ -1,12 +1,13 @@
 // A stand-in for ext/lumilio-auth in tests of the desktop app: it answers the
 // requests under /api/v1/auth/ from the same routes as the network's.
+import { CONTRACT_VERSION } from "lumilio-api";
 import type { StubRequest, StubResponse } from "nsh/test";
 
 type Route = StubResponse | ((request: StubRequest) => StubResponse | Promise<StubResponse>);
 export type Routes = Record<string, Route>;
 
 /** A Server that says it serves `contract_version`, as every one of the desktop app's must. */
-export const identity = (origin: string, contract_version = "1.1", oldest_compatible_contract_version = "1.0"): Routes => ({
+export const identity = (origin: string, contract_version: string = CONTRACT_VERSION, oldest_compatible_contract_version = "1.0"): Routes => ({
   [`GET ${origin}/api/server`]: { body: { product: "lumilio-photos", product_version: "test", contract_version, oldest_compatible_contract_version } },
 });
 

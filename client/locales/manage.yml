@@ -174,8 +174,8 @@ _version: 2
   en: "Add Storage Location"
   zh: "添加存储位置"
 "manage.repositories.hostAction.addPurpose":
-  en: "Choose and authorize a folder for Repositories"
-  zh: "选择并授权一个用于存放资源库的文件夹"
+  en: "Choose a folder for Repositories, for example on an external disk."
+  zh: "选择一个用来存放资源库的文件夹，例如外置硬盘上的文件夹。"
 "manage.repositories.hostAction.addSeparate":
   en: "Add as separate Repository"
   zh: "作为独立资源库添加"
@@ -183,11 +183,11 @@ _version: 2
   en: "The request could not be cancelled."
   zh: "无法取消请求。"
 "manage.repositories.hostAction.cancelled":
-  en: "The request was declined in Desktop or cancelled. Nothing was changed."
-  zh: "请求已在 Desktop 中被拒绝或已取消，未做任何更改。"
-"manage.repositories.hostAction.completed":
-  en: "Desktop request completed"
-  zh: "Desktop 请求已完成"
+  en: "The request was declined or cancelled. Nothing was changed."
+  zh: "请求已被拒绝或取消，未做任何更改。"
+"manage.repositories.hostAction.chooseFolder":
+  en: "Choose another folder…"
+  zh: "选择其他文件夹…"
 "manage.repositories.hostAction.confirmRisk":
   en: "Confirm and continue"
   zh: "确认并继续"
@@ -195,17 +195,29 @@ _version: 2
   en: "I understand this creates a separate Repository identity and isolates copied private state before scanning."
   zh: "我明白这会创建独立的资源库身份，并在扫描前隔离副本中的私有状态。"
 "manage.repositories.hostAction.createFailed":
-  en: "The Desktop request could not be created."
-  zh: "无法创建 Desktop 请求。"
+  en: "The request could not be sent."
+  zh: "请求发送失败。"
 "manage.repositories.hostAction.desktopApproval":
-  en: "After you send this request, review it in Desktop and choose the folder on that computer. The Web app never submits a filesystem path."
-  zh: "发送请求后，请在 Desktop 中检查请求，并在该电脑上选择文件夹。Web 应用不会提交文件系统路径。"
+  en: "The desktop app on the computer that runs Lumilio shows this request. Someone there agrees and chooses the folder."
+  zh: "运行流明集的那台电脑上，桌面应用会显示这个请求。由那里的人同意并选择文件夹。"
+"manage.repositories.hostAction.done.addLocation":
+  en: "The Storage Location %{name} was added."
+  zh: "已添加存储位置 %{name}。"
+"manage.repositories.hostAction.done.locateLocation":
+  en: "The Storage Location %{name} is reconnected."
+  zh: "存储位置 %{name} 已重新连接。"
+"manage.repositories.hostAction.done.locateRepository":
+  en: "The Repository %{name} is reconnected."
+  zh: "资源库 %{name} 已重新连接。"
+"manage.repositories.hostAction.done.openRepository":
+  en: "The Repository %{name} was opened."
+  zh: "已打开资源库 %{name}。"
 "manage.repositories.hostAction.ended":
-  en: "The Desktop request ended before it completed."
-  zh: "Desktop 请求在完成前已结束。"
+  en: "The request could not be completed."
+  zh: "请求未能完成。"
 "manage.repositories.hostAction.expired":
-  en: "The Desktop request expired before it was approved. Nothing was changed."
-  zh: "Desktop 请求在获得批准前已过期，未做任何更改。"
+  en: "The request expired before a folder was chosen. Nothing was changed."
+  zh: "请求在选择文件夹之前已过期，未做任何更改。"
 "manage.repositories.hostAction.identityConflict":
   en: "This identity is already registered"
   zh: "此身份已经注册"
@@ -230,42 +242,42 @@ _version: 2
 "manage.repositories.hostAction.locationNamePlaceholder":
   en: "External Archive"
   zh: "外部归档"
+"manage.repositories.hostAction.openFailedHint":
+  en: "If the Repository is not directly inside a Storage Location, add the folder around it first."
+  zh: "如果资源库不是直接位于某个存储位置之内，请先把它的上一级文件夹添加为存储位置。"
 "manage.repositories.hostAction.openPurpose":
-  en: "Choose a folder that contains an existing Repository"
-  zh: "选择包含现有资源库的文件夹"
+  en: "Choose a Repository folder that is directly inside one of your Storage Locations."
+  zh: "选择一个资源库文件夹，它必须直接位于某个存储位置之内。"
 "manage.repositories.hostAction.openRepository":
   en: "Open Existing Repository"
   zh: "打开现有资源库"
-"manage.repositories.hostAction.requestLocation":
-  en: "Request a Storage Location from Desktop"
-  zh: "向 Desktop 请求存储位置"
-"manage.repositories.hostAction.requestedBy":
-  en: "Requested by %{actor}"
-  zh: "请求者：%{actor}"
 "manage.repositories.hostAction.resolveFailed":
   en: "The recovery decision could not be applied."
   zh: "无法应用恢复决定。"
 "manage.repositories.hostAction.riskHint":
-  en: "Confirm the reviewed folder's risks here or in Desktop to continue. Nothing is written until then."
-  zh: "请在此处或 Desktop 中确认该文件夹的风险后继续；此前不会写入任何内容。"
+  en: "Confirm this folder's risks to continue. Nothing is written until then."
+  zh: "确认该文件夹的风险后才会继续；在此之前不会写入任何内容。"
 "manage.repositories.hostAction.send":
-  en: "Send to Desktop"
-  zh: "发送到 Desktop"
+  en: "Send Request"
+  zh: "发送请求"
 "manage.repositories.hostAction.sendAgain":
   en: "Send again"
   zh: "再次发送"
-"manage.repositories.hostAction.unknownActor":
-  en: "Unknown administrator"
-  zh: "未知管理员"
 "manage.repositories.hostAction.updateLocation":
   en: "Use as moved original"
   zh: "作为移动后的原件使用"
 "manage.repositories.hostAction.waiting":
-  en: "Waiting for Desktop approval"
-  zh: "正在等待 Desktop 批准"
+  en: "Waiting for a folder"
+  zh: "正在等待选择文件夹"
+"manage.repositories.hostAction.waitingHere":
+  en: "Choose the folder in the dialog that opened."
+  zh: "请在弹出的对话框中选择文件夹。"
 "manage.repositories.hostAction.waitingHint":
-  en: "Open Desktop Settings and choose Storage, review this request, then choose a folder locally."
-  zh: "打开 Desktop 设置并选择存储，检查此请求，然后在本机选择文件夹。"
+  en: "Agree in the desktop app on the computer that runs Lumilio, then choose the folder there."
+  zh: "请在运行流明集的电脑上，在桌面应用里同意请求并选择文件夹。"
+"manage.repositories.hostAction.working":
+  en: "Checking the folder"
+  zh: "正在检查文件夹"
 "manage.repositories.identityErrorBadge":
   en: "Repository identity mismatch"
   zh: "资源库身份不匹配"
