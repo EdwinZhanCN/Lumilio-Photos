@@ -40,7 +40,8 @@ import { MediaCarousel, MediaCarouselSlide, MediaCarouselThumbnail, MediaCarouse
 import { TitleBar } from "lumilio-ui/layout";
 import { Menu, Sheet } from "lumilio-ui/overlays";
 import { toast } from "../../../lib/toast";
-import { download, downloadAuthenticated } from "../../../platform/download";
+import { downloadFile, downloadLinks } from "../../../lib/download";
+import { localizeAPIProblem } from "../../../lib/problem";
 import { setLike } from "./assetEdits";
 import { InfoPanel } from "./InfoPanel";
 import { SimilarRail } from "./SimilarRail";
@@ -55,6 +56,7 @@ import { motion } from "lumilio-ui/motion";
 import { assetUrls, refreshMediaToken, type Asset } from "../../../lib/assets";
 import { effectiveLanguage } from "../../../lib/preferences";
 import { ViewerEntering } from "../ViewerStack";
+import { originalFile } from "../actions";
 import type { Browse } from "../browse";
 import { getBrowseItemAsset } from "../model/browseItems";
 import { isPhoto, isVideo } from "../model/mediaTypes";
@@ -268,21 +270,22 @@ export function AssetViewer(props: {
   const openExport = (current: Asset) => exporting.set({ asset: current, settings: defaultPhotoExportSettings(current.original_filename) });
   async function exportOriginal() {
     const job = exporting();
-    if (!job) return;
+    if (!job) return true;
     const { asset: current, settings } = job;
-    await refreshMediaToken();
     // Equal bounds give a long edge whatever the EXIF orientation (web/'s exportPhoto).
     const size = exportDimensions(current.width ?? 0, current.height ?? 0, settings.sizeMode);
     const maxSize = settings.sizeMode.kind === "original" ? undefined : size ? Math.max(size.width, size.height) : settings.sizeMode.kind === "longEdge" ? settings.sizeMode.longEdge : undefined;
-    const url = assetUrls.export(current.asset_id, {
-      format: settings.format,
-      quality: Math.round(settings.quality * 100),
-      maxWidth: maxSize,
-      maxHeight: maxSize,
-      filename: exportBaseName(settings.filename),
-    });
-    await downloadAuthenticated(url, {}, photoExportFilename(settings));
-    toast(t("photoExport.completed"));
+    const options = { format: settings.format, quality: Math.round(settings.quality * 100), maxWidth: maxSize, maxHeight: maxSize, filename: exportBaseName(settings.filename) };
+    const exported = {
+      name: photoExportFilename(settings),
+      async request() {
+        await refreshMediaToken();
+        return { url: assetUrls.export(current.asset_id, options) };
+      },
+    };
+    const downloader = await downloadFile(exported);
+    if (downloader === "browser") toast(t("photoExport.completed"));
+    return downloader !== null;
   }
   const moreDialog = signal<"share" | "album" | "retry" | null>(null);
   const confirmDelete = signal(false);
@@ -374,7 +377,7 @@ export function AssetViewer(props: {
                         const current = asset();
                         if (!current) return;
                         if (id === "export") openExport(current);
-                        else void refreshMediaToken().then(() => download(assetUrls.original(current.asset_id), current.original_filename));
+                        else void downloadLinks([originalFile(current.asset_id, current)]).catch((error) => toast(localizeAPIProblem(error, t("assets.export.downloadFailed")), { tone: "danger" }));
                       }}
                     />
                     <IconButton onMedia label={t("assets.mediaViewer.toggleInfo")} icon={<Icon name="lucide/info" />} pressed={showInfo()} onPress={() => showInfo.set(!showInfo())} />

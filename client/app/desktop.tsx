@@ -7,7 +7,7 @@ import { t } from "nsh/i18n";
 import { Application, Tray, Window } from "nsh/desktop";
 import trayIcon from "../assets/desktop/tray.svg";
 import { ConnectionGate } from "../src/features/connection";
-import { quitApp, restartApp } from "../src/platform/desktop";
+import { beforeLeaving, quitApp, restartApp } from "../src/platform/desktop";
 
 const show = () => Window.get("main")?.focus();
 
@@ -15,6 +15,8 @@ export function DesktopApp(props: { app: (props: { signedOutFooter: () => JSX.El
   // The Quit item, the quit key, and logging out or shutting down, which
   // wait for the answer.
   Application.setQuitRequestOptions({ system: true });
+  // Toasts come with it, which the first screen does without.
+  beforeLeaving(async () => (await import("../src/lib/download")).endDownloads());
   Application.on("quitRequest", () => void quitApp());
   Application.on("reopen", show);
   // Listened to from the start: a press can open the app.

@@ -373,8 +373,7 @@ export function AssetsPage(props: {
     const ids = selectedAssetIds();
     const assets = (browse()?.selectedItems() ?? []).map(getBrowseItemAsset);
     try {
-      await downloadAssets(ids, assets);
-      toast(t("assets.assetsPageHeader.messages.downloadStart"), { tone: "success" });
+      if ((await downloadAssets(ids, assets)) === "browser") toast(t("assets.assetsPageHeader.messages.downloadStart"), { tone: "success" });
     } catch (error) {
       failed(error, t("assets.assetsPageHeader.messages.downloadError"));
     }

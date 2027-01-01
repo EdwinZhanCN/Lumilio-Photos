@@ -21,11 +21,18 @@ export async function stopLocalServer(): Promise<void> {
   if (!(await LocalServer.stop())) console.warn("lumilio-server did not end in time and was killed");
 }
 
-/** Stops the Server, then ends the app with `end`; only the first call counts. */
+let finish: () => Promise<void> = async () => {};
+/** Has `work` done before the app quits or restarts, while its Server still runs. */
+export function beforeLeaving(work: () => Promise<void>): void {
+  finish = work;
+}
+
+/** Finishes what is under way and stops the Server, then ends the app with `end`; only the first call counts. */
 let leaving = false;
 async function leave(end: () => void) {
   if (leaving) return;
   leaving = true;
+  await finish().catch((error: unknown) => console.warn(String(error)));
   // A Server that cannot be stopped ends with this process: its lifeline closes.
   await stopLocalServer().catch((error: unknown) => console.warn(String(error)));
   end();

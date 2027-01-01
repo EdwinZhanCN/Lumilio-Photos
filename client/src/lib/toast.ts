@@ -16,3 +16,13 @@ export function toast(title: string, options: Options = {}): string {
   addNotification(title, message.tone);
   return toaster.show({ ...message, title, dismissLabel: t("common.close") }, { duration });
 }
+
+/**
+ * Says that work is under way, with a `detail` that changes as it goes, until
+ * the function it returns is called or the user closes it; Cancel calls
+ * `cancel`. It is no notification: how the work ended is.
+ */
+export function progressToast(title: string, detail: () => string, cancel: () => void): () => void {
+  const id = toaster.show({ title, detail, action: { label: t("common.cancel"), onPress: cancel }, dismissLabel: t("common.close") }, { duration: Infinity });
+  return () => toaster.dismiss(id);
+}
