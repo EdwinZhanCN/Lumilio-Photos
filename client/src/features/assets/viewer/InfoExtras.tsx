@@ -198,6 +198,7 @@ export function ExifButton(props: { assetId: string; disabled?: boolean }) {
     }
   }
   const loading = () => busy() && !raw();
+  const save = () => downloadText(JSON.stringify(raw() ?? {}, null, 2), "exif.json").catch(() => toast(t("assets.export.downloadFailed"), { tone: "danger" }));
   return (
     <View>
       <Button fullWidth pending={loading()} disabled={props.disabled} label={loading() ? t("assets.basicInfo.extracting") : t("assets.basicInfo.viewExif")} onPress={() => void view()} />
@@ -207,7 +208,7 @@ export function ExifButton(props: { assetId: string; disabled?: boolean }) {
         title={t("studio.exif.title")}
         description={raw() ? tn("studio.exif.fieldsCount", entries().length) : undefined}
         onClose={() => open.set(false)}
-        secondaryAction={<Button label={t("studio.exif.download")} disabled={loading() || !raw()} onPress={() => void downloadText(JSON.stringify(raw() ?? {}, null, 2), "exif.json")} />}
+        secondaryAction={<Button label={t("studio.exif.download")} disabled={loading() || !raw()} onPress={() => void save()} />}
         footer={<Button label={t("common.close")} onPress={() => open.set(false)} />}
       >
         {loading() ? (

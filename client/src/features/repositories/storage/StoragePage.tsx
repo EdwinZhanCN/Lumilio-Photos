@@ -46,13 +46,13 @@ import {
   removeRepositoryMissing,
   scanRepository,
 } from "./api";
-import { downloadAuthenticated } from "../../../platform/download";
+import { downloadFile, serverFile } from "../../../lib/download";
 import { tn } from "../../../lib/i18n";
 import { storageActionLabel, storageStateLabel } from "./stateCopy";
 import { locationFactsFrom, summarizeStorage, type LocationFacts, type StorageDiagnostic } from "./storageStatus";
 import { repositoryAttentionCopy } from "./attentionCopy";
 import { formatBytes } from "../../../lib/format";
-import { api, session } from "../../../lib/session";
+import { api } from "../../../lib/session";
 import { EMPTY_STORAGE_VIEW, type RepositoryRow, type RepositoryState, type StorageLocationGroup, type StorageView } from "./viewModel";
 
 function LastScan(props: { repositoryId: string; version: number }) {
@@ -454,7 +454,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
     bundling.set(true);
     // web/ fetched the bundle and never saved it; here it is a download.
     try {
-      await downloadAuthenticated(`${session.origin}/api/v1/storage/support-bundle`, session.authHeaders(), `lumilio-support-bundle-${new Date().toISOString().slice(0, 10)}.json`);
+      await downloadFile(serverFile(`lumilio-support-bundle-${new Date().toISOString().slice(0, 10)}.json`, "/api/v1/storage/support-bundle"));
     } catch (error) {
       toast(localizeAPIProblem(error, t("storagePanel.loadFailed")), { tone: "danger" });
     } finally {
