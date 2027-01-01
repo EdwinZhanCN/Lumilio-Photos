@@ -23,6 +23,7 @@
   ],
   // Generated files are checked through their generators.
   "ignorePatterns": [
+    "packages/api/src/contractVersion.ts",
     "packages/api/src/schema.d.ts",
     "packages/api/src/problemRecovery.ts",
     "packages/ui/src/icons.generated.ts",

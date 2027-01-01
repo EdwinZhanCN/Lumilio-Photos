@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 )
 
@@ -28,6 +29,8 @@ type ProfileInputs struct {
 	TrustedProxyCIDRs []string
 	StateDir          string
 	StorageDir        string
+	// HardwareAccel replaces the profile's transcode.hardware_accel.
+	HardwareAccel string
 }
 
 // Profile is one fully-specified point in the deployment matrix. Because TOML
@@ -339,6 +342,9 @@ var profileTable = []Profile{
 // validateOperatorInputs rejects flag combinations that name a value the chosen
 // profile has no place to put, which is friendlier than silently ignoring it.
 func validateOperatorInputs(name ProfileName, inputs ProfileInputs) error {
+	if a := inputs.HardwareAccel; a != "" && !slices.Contains(hardwareAccelValues, a) {
+		return fmt.Errorf("--hardware-accel %q is not one of %s", a, strings.Join(hardwareAccelValues, ", "))
+	}
 	switch name {
 	case ProfileDev:
 		if strings.TrimSpace(inputs.Listen) != "" {
@@ -387,6 +393,9 @@ func GenerateManifest(name ProfileName, inputs ProfileInputs) ([]byte, error) {
 	raw, err := profile.Build(inputs)
 	if err != nil {
 		return nil, err
+	}
+	if inputs.HardwareAccel != "" {
+		raw.Transcode.HardwareAccel = &inputs.HardwareAccel
 	}
 	return encodeProfile(profile, raw, SchemaID)
 }

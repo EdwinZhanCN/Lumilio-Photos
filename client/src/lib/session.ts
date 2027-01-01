@@ -3,7 +3,7 @@
 // app chose before its first screen. Another Server needs a restart, so no
 // module ever holds state of two.
 import { UrlScheme } from "nsh";
-import { createApiClient, createQueryClient, createSession, type ApiClient, type Session } from "lumilio-api";
+import { createApiClient, createQueryClient, createSession, type ApiClient, type Session, type SessionOptions } from "lumilio-api";
 import { lock } from "../platform/locks";
 
 // Refresh exhaustion ends the session; the app root listens (web/'s
@@ -17,9 +17,12 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export let session: Session;
 export let api: ApiClient;
 
-/** Points the session and the client at a Server. Only before the app mounts. */
-export function connect(origin: string) {
-  session = createSession({ origin, lock, timeoutMs: REQUEST_TIMEOUT_MS, onExpired: () => expiredListeners.forEach((listener) => listener()) });
+/**
+ * Points the session and the client at a Server. Only before the app mounts.
+ * `native` is how a desktop app signs in, and what it checks before a refresh.
+ */
+export function connect(origin: string, native?: Pick<SessionOptions, "fetch" | "forget" | "ready">) {
+  session = createSession({ ...native, origin, lock, timeoutMs: REQUEST_TIMEOUT_MS, onExpired: () => expiredListeners.forEach((listener) => listener()) });
   api = createApiClient(session);
 }
 connect(new URL(UrlScheme.url() ?? "http://localhost/").origin);

@@ -40,6 +40,8 @@ pub struct Config {
     /// Holds `lib/`, with the libvips modules, when the app carries the
     /// server's libraries.
     pub vips_home: Option<PathBuf>,
+    /// The manifest's `transcode.hardware_accel`; `None` is the profile's.
+    pub hardware_accel: Option<&'static str>,
 }
 
 #[derive(Debug)]
@@ -175,7 +177,8 @@ fn program(config: &Config) -> Command {
 }
 
 fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Error> {
-    let output = program(config)
+    let mut command = program(config);
+    command
         .args(["config", "init", "--profile", "desktop-local", "--force", "--listen"])
         .arg(format!("127.0.0.1:{port}"))
         .arg("--state-dir")
@@ -183,10 +186,11 @@ fn write_manifest(config: &Config, port: u16, manifest: &Path) -> Result<(), Err
         .arg("--storage-dir")
         .arg(&config.storage)
         .arg("--output")
-        .arg(manifest)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(io_error(config.program.display()))?;
+        .arg(manifest);
+    if let Some(accel) = config.hardware_accel {
+        command.args(["--hardware-accel", accel]);
+    }
+    let output = command.stdin(Stdio::null()).output().map_err(io_error(config.program.display()))?;
     if output.status.success() {
         return Ok(());
     }
@@ -277,7 +281,7 @@ mod tests {
             let program = self.0.join("lumilio-server");
             assert!(Command::new("cp").arg(&script).arg(&program).status().unwrap().success());
             fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![], vips_home: None }
+            Config { program, home: self.0.join("home"), storage: self.0.join("storage"), tool_dirs: vec![], vips_home: None, hardware_accel: None }
         }
     }
 
@@ -346,6 +350,16 @@ mod tests {
         config.vips_home = Some("/app/Resources".into());
         let error = Server::start(&config, &GO_ON).err().expect("refused").to_string();
         assert!(error.ends_with(":/tools /app/Resources"), "{error}");
+    }
+
+    #[test]
+    fn the_manifest_gets_the_accelerator_only_when_one_is_set() {
+        let dir = Dir::new();
+        let mut config = dir.config("echo \"$*\" >&2; exit 2", "");
+        let refused = |config: &Config| Server::start(config, &GO_ON).err().expect("refused").to_string();
+        assert!(!refused(&config).contains("--hardware-accel"));
+        config.hardware_accel = Some("none");
+        assert!(refused(&config).ends_with(" --hardware-accel none"));
     }
 
     #[test]
