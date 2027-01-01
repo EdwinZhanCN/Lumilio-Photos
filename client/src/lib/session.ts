@@ -3,8 +3,7 @@
 // app chose before its first screen. Another Server needs a restart, so no
 // module ever holds state of two.
 import { UrlScheme } from "nsh";
-import { createApiClient, createQueryClient, createSession, type ApiClient, type Session, type SessionOptions } from "lumilio-api";
-import { CredentialError } from "../platform/auth";
+import { createApiClient, createQueryClient, createSession, RefreshNotStarted, type ApiClient, type Session, type SessionOptions } from "lumilio-api";
 import { lock } from "../platform/locks";
 
 // Refresh exhaustion ends the session; the app root listens (web/'s
@@ -28,8 +27,9 @@ export function connect(origin: string, native?: Pick<SessionOptions, "fetch" | 
 }
 connect(new URL(UrlScheme.url() ?? "http://localhost/").origin);
 
-/** Before a start that could not ask about the cookie asks again. */
+/** Before a start whose refresh did not happen asks for it again, while less than RESTORE_WITHIN_MS have passed. */
 const RESTORE_AGAIN_MS = [250, 1000];
+const RESTORE_WITHIN_MS = 10_000;
 
 /**
  * Continues the cookie's session at the app's start: its token, or `null` when
@@ -37,11 +37,12 @@ const RESTORE_AGAIN_MS = [250, 1000];
  * says nothing about it, so it is asked again before the user has to sign in.
  */
 export async function restoreSession(): Promise<string | null> {
+  const until = Date.now() + RESTORE_WITHIN_MS;
   for (const pause of RESTORE_AGAIN_MS) {
     try {
       return await session.refresh();
     } catch (error) {
-      if (error instanceof CredentialError) throw error;
+      if (!(error instanceof RefreshNotStarted) || Date.now() > until) throw error;
       await new Promise((resolve) => setTimeout(resolve, pause));
     }
   }

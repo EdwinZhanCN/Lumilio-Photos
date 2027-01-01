@@ -412,6 +412,7 @@ func registerSession(api *httpapi.API, reads Reads, writes Writes) {
 			documented(nethttp.StatusForbidden, "Invalid CSRF token"),
 			documented(nethttp.StatusTooManyRequests, "Too many authentication attempts"),
 			documented(nethttp.StatusInternalServerError, "Internal server error"),
+			documented(nethttp.StatusServiceUnavailable, "The catalog is busy and the cookie was not rotated, so it can be presented again"),
 		},
 	}, write(writes, refresh))
 	httpapi.Register(api, httpapi.Operation{
@@ -488,11 +489,14 @@ func refresh(writes Writes, c *httpapi.Call, in *RefreshInput) (*AuthOutput, err
 		cleared := clearCookie(c)
 		c.W.Header().Add("Set-Cookie", cleared.String())
 		return nil, about(problem.AuthSessionExpired, err)
+	case errors.Is(err, wait.ErrTimeout):
+		return nil, problem.Refuse(problem.CatalogBusy, err)
 	case err != nil:
 		return nil, err
 	}
 	writes.Limiter().ResetCredential(ops.ScopeRefresh, token)
-	return authResponse(writes, c, in.RefreshCookie, s)
+	// The rotation has revoked the presented cookie.
+	return authResponse(writes, c, RefreshCookie{}, s)
 }
 
 func logout(writes Writes, c *httpapi.Call, in *LogoutInput) (*LogoutOutput, error) {
