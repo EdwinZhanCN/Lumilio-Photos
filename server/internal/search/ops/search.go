@@ -314,7 +314,7 @@ func deref(s *string) string {
 }
 
 // text is a text search (legacy: SearchBrowseItems after the visual branch):
-// with a query and the enhancement on, the fused set, its top results when it
+// with a query and the enhancement on, the fused set, its best matches when it
 // fills the section, and, unless the mode is only, its members under the
 // presentation sort; when no channel ran, only is an error and the others
 // fall back to the filename list with a degraded section.
@@ -336,9 +336,11 @@ func (s *Service) text(r *catalog.Reader, dl wait.Deadline, f compose.Filter, qu
 			if fused.Degraded {
 				out.Meta.Degraded, out.Meta.Reason = true, semanticUnavailable
 			}
-			// The top results exist only when the set fills the section.
-			if len(fused.Refs) >= top {
-				out.Top = append([]compose.Ref{}, fused.Refs[:top]...)
+			// The top results are the best matches, at most the section. They
+			// exist only when the set fills the section and the meaning of the
+			// query was searched by: words alone mark no cut.
+			if len(fused.Refs) >= top && !fused.Degraded {
+				out.Top = append([]compose.Ref{}, fused.Best[:min(top, len(fused.Best))]...)
 			}
 			if mode != ModeOnly {
 				out.Results = PageBySort(fused.Refs, f.Params.SortBy, f.Params.Limit, f.Params.Offset)

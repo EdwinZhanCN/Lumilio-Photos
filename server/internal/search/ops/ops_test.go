@@ -26,6 +26,7 @@ var day = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
 
 // fakeCatalog answers from what a test set and records the methods called.
 type fakeCatalog struct {
+	fused     compose.Fused
 	batch     searchstore.OutboxPage
 	batchErr  error
 	docs      map[id.ID]search.OCRSource
@@ -161,7 +162,7 @@ func (f *fakeCatalog) Items(*catalog.Reader, wait.Deadline, owner.Scope, browse.
 
 func (f *fakeCatalog) Text(_ *catalog.Reader, _ wait.Deadline, q compose.TextQuery) (compose.Fused, error) {
 	f.text = &q
-	return compose.Fused{}, nil
+	return f.fused, nil
 }
 
 func (f *fakeCatalog) Visual(_ *catalog.Reader, _ wait.Deadline, q compose.VisualQuery) ([]compose.Ref, error) {
