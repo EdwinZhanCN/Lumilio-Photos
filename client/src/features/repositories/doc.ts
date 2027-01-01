@@ -9,7 +9,7 @@
  *
  * {@link buildStorageView} turns the Server's storage view into rows and
  * actions; {@link summarizeStorage} makes the status sentence and the
- * Attention group from it and the diagnostics. Dialogs keep their own drafts.
+ * Attention group from that view. Dialogs keep their own drafts.
  *
  * ## Flows
  *

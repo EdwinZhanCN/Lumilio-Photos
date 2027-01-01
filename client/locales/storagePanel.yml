@@ -77,6 +77,9 @@ _version: 2
 "storagePanel.activity.authorizeStorageLocationPlain":
   en: "Authorized a Storage Location."
   zh: "授权了一个存储位置。"
+"storagePanel.activity.by":
+  en: "By %{name}"
+  zh: "操作者：%{name}"
 "storagePanel.activity.createRepository":
   en: "Created the Repository %{name}."
   zh: "创建了资源库 %{name}。"

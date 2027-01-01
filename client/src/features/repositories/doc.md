@@ -9,7 +9,7 @@ recovering them.
 
 [buildStorageView](./storage/viewModel.ts) turns the Server's storage view into rows and
 actions; [summarizeStorage](./storage/storageStatus.ts) makes the status sentence and the
-Attention group from it and the diagnostics. Dialogs keep their own drafts.
+Attention group from that view. Dialogs keep their own drafts.
 
 ## Flows
 

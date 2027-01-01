@@ -1,10 +1,10 @@
 # Server data for the light table
 
-Status: active; no phase is complete. Phase 1 has started: per-month asset
-counts landed (the toolbar time jump). The paths below name the `web/`
-adapters this plan was written against; their successors are the typed
-"unavailable" adapters of `client/src/features`, so re-read each one in
-`client/` before its item starts.
+Status: active; no phase is complete. Of phase 1, the per-month asset counts
+(the toolbar time jump) and the Storage page's facts have landed. The paths
+below name the `web/` adapters this plan was written against; their successors
+are the typed "unavailable" adapters of `client/src/features`, so re-read each
+one in `client/` before its item starts.
 
 The client is built to [DESIGN.md](../../DESIGN.md) with every designed flow in
 place. Where a design target needs a fact the API does not expose, the page
@@ -157,15 +157,6 @@ was written.
 - Per-item failure reason beyond three reason codes (unsupported_media, processing_retry_exhausted, processing_failed); Details shows attempts and time but no underlying error text.
   Adapter: web/src/features/monitor/flows/processing/FailureDetails.tsx.
 
-### Storage
-
-- Lifecycle audit events (/api/v1/storage/audit) carry only a machine actor string ("web:user:1") and a target id: no actor display name and no object name, and `details` is untyped. Activity is written without the actor, and names the object only when it is still in the storage view (removed objects read "a Repository"). Needs actor_name and target_name on dto.LifecycleAuditEventDTO.
-  Adapter: web/src/features/repositories/flows/storage-panel/ActivityLog.tsx, activityCopy.ts.
-- Last scan time per Repository is not in dto.StorageRepositoryViewDTO (its verification summary has no timestamp); the page reads GET /storage/repositories/{id}/verifications/latest once per row (N requests, 404 means never scanned). Needs last_scan_at on the storage view.
-  Adapter: web/src/features/repositories/api/useRepositoryLatestScan.ts.
-- Storage Location folder, capacity and reachability are only served by the admin diagnostics endpoint (GET /storage/diagnostics), not by dto.StorageLocationViewDTO; the page joins them by target_id and draws a dash while diagnostics are unavailable. Needs path, total_bytes, available_bytes and reachability on the location view.
-  Adapter: web/src/features/repositories/flows/storage-panel/storageStatus.ts.
-
 ### Assets
 
 - A compact colour placeholder per asset (blurhash, thumbhash or dominant colour) delivered with the asset list before its thumbnail exists; today a new tile is a neutral bg-sunken field that fades to the picture once.
@@ -232,12 +223,9 @@ dependency; any of them can land alone.
 ### Phase 1 — Facts already in the catalog
 
 Fields the Server can read without new computation: Repository and path on
-the asset detail, `last_scan_at` and capacity on the storage view, actor and
-object names on lifecycle audit events, the retention period, the running
-version, playlist duration and change time, Event totals, the candidate path
-for duplicates, per-month asset counts for the toolbar time jump (landed as
-`POST /api/v1/assets/timeline`), and a processing
-summary readable by every signed-in person.
+the asset detail, the retention period, the running version, playlist duration
+and change time, Event totals, the candidate path for duplicates, and a
+processing summary readable by every signed-in person.
 
 ### Phase 2 — Derived at ingest
 
