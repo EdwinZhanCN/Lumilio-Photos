@@ -188,7 +188,7 @@ test("adding a Storage Location in the app asks only for the folder", async () =
   await app.waitFor("text:The Storage Location Archive was added.");
   expect(side.calls).toEqual(["choose: Choose a folder for the new Storage Location", "approve t-1 with nonce of t-1: /Volumes/Archive"]);
   expect(side.bodies).toEqual([{ kind: "authorize_storage_location" }]);
-  expect(app.count("role:dialog")).toBe(0);
+  await app.waitUntil(() => app.count("role:dialog") === 0);
 });
 
 test("choosing no folder takes the request back and says nothing", async () => {
@@ -245,11 +245,12 @@ test("a request from elsewhere is answered before any folder dialog", async () =
   side.add({ kind: "locate_repository", requestId: "of another", target: "Family", actor: "" });
   await app.press("label:Decline");
   await app.waitFor("text:An administrator wants to reconnect the Repository Family to a folder on this computer.");
+  await app.waitUntil(() => side.calls.length === 1);
   expect(side.calls).toEqual(["decline t-1"]);
   await app.press("label:Choose Folder…");
   await app.waitUntil(() => side.calls.length === 3);
   expect(side.calls.slice(1)).toEqual(["choose: Choose where the Repository is now", "approve t-2 with nonce of t-2: /Volumes/Archive"]);
-  expect(app.count("role:dialog")).toBe(0);
+  await app.waitUntil(() => app.count("role:dialog") === 0);
 });
 
 test("a request taken back is not asked about any more", async () => {
@@ -295,7 +296,7 @@ test("a folder dialog that cannot open says why, and the request is taken back",
   await app.press("label:Add Storage Location");
   await app.waitFor("text:no file chooser");
   expect(app.texts()).toContain("No folder could be chosen");
-  expect(side.calls.at(-1)).toBe("decline t-1");
+  await app.waitUntil(() => side.calls.at(-1) === "decline t-1");
   await app.press("role:dialog >> label:Close >> nth=1");
   await app.waitUntil(() => app.count("role:dialog") === 0);
 });
