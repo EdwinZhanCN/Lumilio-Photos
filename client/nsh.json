@@ -61,6 +61,7 @@
       ]
     },
     "audio": true,
+    "clipboard": true,
     "picker": true,
     "application": true,
     "windows": {

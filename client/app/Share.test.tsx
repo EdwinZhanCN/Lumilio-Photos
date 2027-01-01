@@ -1,5 +1,6 @@
-// Share links against stubbed facts: Share from a selection shows the one-time
-// link; the Shared links page lists links and revokes one after confirming.
+// Share links against stubbed facts: Share from a selection shows the
+// link, with a password when one is set; the Shared links page lists links,
+// copies an active one's address and revokes one after confirming.
 import { expect, open, test } from "nsh/test";
 
 const base = "*";
@@ -46,7 +47,7 @@ const photo = {
   },
 };
 
-test("Share from a selection creates a link and shows it once", async () => {
+test("Share from a selection creates a link behind a password", async () => {
   const bodies: string[] = [];
   const app = await openApp({
     platform: "web",
@@ -71,11 +72,15 @@ test("Share from a selection creates a link and shows it once", async () => {
   expect(app.enabled("label:Create link")).toBe(false);
   await app.type("label:Title", "Family");
   await app.press("label:Allow download");
+  await app.type("label:Password", "abc");
+  await app.waitFor("text:Use at least 4 characters.");
+  expect(app.enabled("label:Create link")).toBe(false);
+  await app.type("label:Password", "d");
   await app.press("label:Create link");
   await app.waitFor("text:Link created");
   const sent = JSON.parse(bodies[0]!);
-  expect(sent).toEqual({ title: "Family", source_kind: "asset_snapshot", asset_ids: [id1], expires_in_days: 30, allow_download: true, include_originals: false });
-  await app.waitFor("text:Copy this link now. It will not be shown again after you close this dialog.");
+  expect(sent).toEqual({ title: "Family", source_kind: "asset_snapshot", asset_ids: [id1], expires_in_days: 30, password: "abcd", allow_download: true, include_originals: false });
+  await app.waitFor("text:People with the link also need the password. Lumilio cannot show it to you again.");
   expect(app.value("label:Link")?.endsWith("/s/tok123")).toBe(true);
   await app.press("label:Done");
   await app.waitUntil(() => app.count("text:Link created") === 0);
@@ -115,7 +120,7 @@ test("Shared links lists links by state and revokes one after confirming", async
       [`GET ${base}/api/v1/share-links`]: () => ({
         body: {
           items: [
-            link({ share_id: "s1", title: "Family trip", status, expires_at: "2099-01-01T00:00:00Z" }),
+            link({ share_id: "s1", title: "Family trip", status, token: status === "active" ? "tok1" : undefined, password_set: true, expires_at: "2099-01-01T00:00:00Z" }),
             link({ share_id: "s2", title: "Old one", status: "active", expires_at: "2020-01-01T00:00:00Z" }),
           ],
         },
@@ -135,7 +140,12 @@ test("Shared links lists links by state and revokes one after confirming", async
   await app.waitFor("text:Family trip");
   await app.waitFor("text:Old one");
   await app.waitFor("text:Expired");
-  await app.waitFor("text:A link is shown once, when it is created. To share it again, create a new link.");
+  // An active link has an address and Copy; an expired one has neither.
+  await app.waitFor("text:/^\\/s\\/tok1$/");
+  expect(app.count("label:Copy link")).toBe(1);
+  await app.press("label:Copy link");
+  await app.waitUntil(() => (app.clipboard() ?? "").endsWith("/s/tok1"));
+  expect(app.count("id:share-link-s1 >> text:Password")).toBe(1);
 
   await app.press("id:share-link-s1 >> label:More actions");
   await app.press("label:Revoke");
@@ -145,12 +155,13 @@ test("Shared links lists links by state and revokes one after confirming", async
   expect(calls).toEqual(["s1/revoke"]);
   await app.waitFor("text:Share link revoked.");
   await app.waitFor("text:Revoked");
+  expect(app.count("label:Copy link")).toBe(0);
 
   // The message is kept in the top bar's Notifications, unread until shown.
-  await app.press("label:Notifications, 1 unread");
+  await app.press("label:Notifications, 2 unread");
   await app.waitFor("label:Mark all as read");
   expect(app.count("text:Share link revoked.")).toBeGreaterThan(0);
-  await app.press("label:Notifications, 1 unread");
+  await app.press("label:Notifications, 2 unread");
   await app.waitFor("label:Notifications");
 
   // web/'s Tabs name a tab by its title; a count of zero is not drawn.

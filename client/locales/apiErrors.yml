@@ -104,6 +104,18 @@ _version: 2
 "apiErrors.service.unavailable":
   en: "A required service is unavailable."
   zh: "所需服务不可用。"
+"apiErrors.share.linkExpired":
+  en: "This link has expired."
+  zh: "此链接已过期。"
+"apiErrors.share.linkRevoked":
+  en: "This link was revoked."
+  zh: "此链接已被撤销。"
+"apiErrors.share.passwordIncorrect":
+  en: "That is not the password."
+  zh: "密码不正确。"
+"apiErrors.share.passwordRequired":
+  en: "This link asks for a password."
+  zh: "此链接需要密码。"
 "apiErrors.storage.actionUnavailable.defaultProtected":
   en: "The Default Storage Location follows the configured storage path. Change it through the storage configuration instead."
   zh: "默认存储位置跟随配置的存储路径。请改为通过存储配置进行更改。"

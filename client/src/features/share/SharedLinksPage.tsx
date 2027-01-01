@@ -1,10 +1,8 @@
 // web/'s Shared links page (SharedLinksFlow): a LedgerPage with the count of
 // the owner's links, Tabs that filter by state (each with its count), and one
-// tabular Group of the links with their kind, assets and expiry. An active
-// link is extended or revoked from its row's menu; an expired or revoked one
-// can only be deleted. A link's address is shown once, when it is created
-// (the Server keeps an HMAC of the token), so the list has no Link column and
-// no Copy action, and says so under the list, as in web/.
+// tabular Group of the links with their address, kind, assets and expiry.
+// Copy is an active link's action, and its menu extends or revokes it; an
+// expired or revoked one has no address and can only be deleted.
 import { ErrorBoundary, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button } from "lumilio-ui";
@@ -16,7 +14,8 @@ import { ConfirmDialog, type MenuEntry } from "lumilio-ui/overlays";
 import { useBreadcrumbs } from "../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
-import { deleteShareLink, extendShareLink, listShareLinks, revokeShareLink, shareLinkState, type ShareLink, type ShareLinkState } from "./api";
+import { copyText } from "../../platform/clipboard";
+import { deleteShareLink, extendShareLink, listShareLinks, revokeShareLink, shareLinkState, shareUrls, type ShareLink, type ShareLinkState } from "./api";
 
 const SOURCE_LABEL_KEYS = {
   asset_snapshot: "share.manage.source.assetSnapshot",
@@ -50,6 +49,10 @@ function SharedLinksContent() {
   const visible = () => rows().filter((row) => filter() === "all" || row.state === filter());
   const count = (state: ShareLinkState) => rows().filter((row) => row.state === state).length;
 
+  async function copy(token: string) {
+    const copied = await copyText(shareUrls.publicShareUrl(token)).catch(() => false);
+    toast(copied ? t("share.create.copied") : t("share.create.copyError"), { tone: copied ? "success" : "danger" });
+  }
   async function extend(link: ShareLink) {
     pendingId.set(link.share_id);
     try {
@@ -119,7 +122,12 @@ function SharedLinksContent() {
             <Group
               label={t("share.manage.pageTitle")}
               nameLabel={t("share.manage.columns.shared")}
-              columns={[{ label: t("share.manage.columns.kind") }, { label: t("share.manage.columns.assets"), align: "right", width: 72 }, { label: t("share.manage.columns.expires"), width: 120 }]}
+              columns={[
+                { label: t("share.manage.columns.link"), width: 160 },
+                { label: t("share.manage.columns.kind") },
+                { label: t("share.manage.columns.assets"), align: "right", width: 72 },
+                { label: t("share.manage.columns.expires"), width: 120 },
+              ]}
             >
               <Each of={visible()} key={(row) => row.link.share_id}>
                 {(row) => (
@@ -133,13 +141,19 @@ function SharedLinksContent() {
                         </Badge>
                       ) : row().state === "revoked" ? (
                         <Badge icon="lucide/ban">{t("share.manage.filters.revoked")}</Badge>
+                      ) : row().link.password_set ? (
+                        <Badge icon="lucide/lock">{t("share.manage.password")}</Badge>
                       ) : null
                     }
                     cells={[
+                      row().link.token ? <Text class="min-w-0 flex-1 truncate font-mono text-xs text-fg-muted">{`/s/${row().link.token}`}</Text> : null,
                       SOURCE_LABEL_KEYS[row().link.source_kind] ? <Badge>{t(SOURCE_LABEL_KEYS[row().link.source_kind])}</Badge> : null,
                       (row().link.asset_count ?? 0).toLocaleString(),
                       row().link.expires_at ? <Timestamp value={row().link.expires_at} /> : <Text class="text-sm text-fg-muted">{t("share.manage.never")}</Text>,
                     ]}
+                    action={
+                      row().link.token ? <Button size="sm" variant="ghost" leadingIcon="lucide/copy" label={t("share.manage.actions.copy")} onPress={() => void copy(row().link.token!)} /> : null
+                    }
                     menu={menu(row().state, row().link)}
                     onMenuSelect={(id) => {
                       const link = row().link;
@@ -153,7 +167,6 @@ function SharedLinksContent() {
                 )}
               </Each>
             </Group>
-            <Text class="pt-3 text-xs text-fg-muted">{t("share.manage.addressNote")}</Text>
           </View>
         </CollectionState>
       </View>

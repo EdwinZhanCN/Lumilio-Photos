@@ -581,7 +581,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
 | Insights | Ledger | rebuild | Shooting statistics as groups of rows with one straight bar each (focal lengths, bodies and lenses, hours, years). One neutral bar colour. No rings, no heat map. |
 | Shared links | Ledger | rebuild | A table: what is shared, link, expiry, state; Copy as the row action, Revoke in the overflow. State filters above the table carry counts. |
-| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark (Lumi, in its look), small, in the footer. No sidebar, no sign-in prompt. |
+| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark (Lumi, in its look), small, in the footer. No sidebar, no sign-in prompt. A link with a password asks for it first; an expired or a revoked one says so. |
 | Music | Table and Ledger | keep | The structure is right: four tabs, a track table, album tiles, a docked player. Changes are listed under "Music" below. |
 
 ### Music

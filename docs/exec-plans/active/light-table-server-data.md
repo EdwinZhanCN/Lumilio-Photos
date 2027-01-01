@@ -1,7 +1,8 @@
 # Server data for the light table
 
-Status: active; phases 1 (facts already in the catalog), 2 (colours computed
-at ingest) and 3 (Events and Places) are done. The paths below name the `web/`
+Status: active; only the map of meaning is left. The facts already in the
+catalog, the colours computed at ingest, Events and Places, and search and
+sharing are done. The paths below name the `web/`
 adapters this plan was written against; their successors are the typed
 "unavailable" adapters of `client/src/features`, so re-read each one in
 `client/` before its item starts.
@@ -152,26 +153,7 @@ was written.
   is a prototype vector, so a region can be saved as a classifier-backed view
   in Utilities.
 
-### Shared links
-
-- Address of an existing share link (list DTO has no token/url; HMAC-only storage) for Copy and the Link column.
-  Adapter: web/src/features/share/api/shareLinkAddress.ts.
-- Owner display name and password protection on the public share metadata/create DTOs.
-  Adapter: web/src/features/share/flows/public/PublicShareHeader.tsx, ShareLinkCreateModal.tsx.
-- Distinct expired/revoked/password states on the public API (all are 404 today).
-  Adapter: web/src/features/share/flows/public/PublicShareFlow.tsx.
-
 ## Execution phases
-
-Phases are ordered by how much of the design each one turns on, not by
-dependency; any of them can land alone.
-
-### Phase 4 — Search and sharing
-
-A marked cut between best matches and the rest (already consumed by the
-wall when present), a retrievable address for an existing share link, owner
-name and password protection on public shares, and distinct expired and
-revoked states.
 
 ### Phase 5 — The map of meaning
 
