@@ -130,6 +130,9 @@ type Member struct {
 	Asset    id.ID
 	Role     Role
 	FileSize int64
+	// Path is where the member's file is in the group's Repository; "" when it
+	// has no present file there. Detection leaves it empty.
+	Path string
 }
 
 // Edge is the evidence that joins two members; A sorts before B.

@@ -116,7 +116,8 @@ func (Albums) List(scope owner.Scope, query string, favoritesOnly bool, limit, o
 // text is none.
 func playlistOf(r selectPlaylistRow) (Playlist, error) {
 	p := Playlist{Playlist: music.Playlist{Owner: owner.UserID(r.OwnerID), Title: r.Title,
-		Description: r.Description, Revision: r.Revision, EntryCount: r.EntryCount}}
+		Description: r.Description, Revision: r.Revision, EntryCount: r.EntryCount,
+		Duration: r.Duration, UpdatedAt: r.UpdatedAt.Time}}
 	var err error
 	if p.ID, err = parseID(r.PlaylistID); err != nil {
 		return Playlist{}, err

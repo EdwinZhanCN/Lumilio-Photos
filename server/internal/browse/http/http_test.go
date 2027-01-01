@@ -49,7 +49,7 @@ type fakeAPI struct {
 	lenses    []store.CameraLens
 	buckets   []store.TimeBucket
 	days      []store.DayActivity
-	years     []int
+	years     []browse.YearCount
 	err       error
 	calls     []string
 	scope     owner.Scope
@@ -155,7 +155,7 @@ func (f *fakeAPI) DailyActivity(_ *catalog.Reader, _ wait.Deadline, sc owner.Sco
 	return f.days, f.err
 }
 
-func (f *fakeAPI) AvailableYears(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, repository *string) ([]int, error) {
+func (f *fakeAPI) AvailableYears(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, repository *string) ([]browse.YearCount, error) {
 	f.rec("years", sc)
 	return f.years, f.err
 }
@@ -620,7 +620,7 @@ func TestStats(t *testing.T) {
 		lenses:  []store.CameraLens{{Camera: "Canon", Lens: "RF 50", Count: 2}},
 		buckets: []store.TimeBucket{{Label: "9:00", Value: 9, Count: 4}},
 		days:    []store.DayActivity{{Date: "2025-06-08", Count: 1}},
-		years:   []int{2026, 2025},
+		years:   []browse.YearCount{{Year: 2026, Count: 3}, {Year: 2025, Count: 1}},
 	}
 	h := newHandler(t, api)
 	// Each statistic counts a user's own photos, every owner's for an
@@ -675,11 +675,11 @@ func TestStats(t *testing.T) {
 		}
 	}
 	rec = do(h, "GET", "/api/v1/stats/available-years", "alice", "")
-	if rec.Code != 200 || rec.Body.String() != "{\"years\":[2026,2025]}\n" {
+	if rec.Code != 200 || rec.Body.String() != "{\"years\":[2026,2025],\"counts\":[{\"year\":2026,\"count\":3},{\"year\":2025,\"count\":1}]}\n" {
 		t.Errorf("years = %d %q", rec.Code, rec.Body)
 	}
 	api.years = nil
-	if rec := do(h, "GET", "/api/v1/stats/available-years", "alice", ""); rec.Body.String() != "{\"years\":[]}\n" {
+	if rec := do(h, "GET", "/api/v1/stats/available-years", "alice", ""); rec.Body.String() != "{\"years\":[],\"counts\":[]}\n" {
 		t.Errorf("no years = %q", rec.Body)
 	}
 }

@@ -11,7 +11,7 @@ import { effectiveLanguage, loadPreferences } from "../src/lib/preferences";
 import { setupStatus, type SetupStatus } from "../src/features/auth/bootstrap/flow";
 import { WindowStrip } from "../src/components/page/WindowStrip";
 import { Alert, Button, UIStringsContext } from "lumilio-ui";
-import { onSessionExpired, session } from "../src/lib/session";
+import { onSessionExpired, restoreSession, session } from "../src/lib/session";
 import { CredentialError } from "../src/platform/auth";
 import { desktop } from "../src/platform/desktop";
 import { readPreference, writePreference } from "../src/platform/storage";
@@ -119,7 +119,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
   // Apply the saved theme and language, and restore the cookie session as
   // web/ does, before the first screen; otherwise sign in.
   else {
-    const restored = session.refresh().catch((error: unknown) => {
+    const restored = restoreSession().catch((error: unknown) => {
       if (error instanceof CredentialError) notice.set(t("apiErrors.auth.notKept"));
       return null;
     });

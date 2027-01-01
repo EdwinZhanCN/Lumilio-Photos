@@ -29,6 +29,8 @@ flowchart LR
   openConnection --> connect
   ConnectionGate --> chooseServer
   chooseServer --> restart
+  useNearby --> watchNearbyServers
+  useNearby --> identify
   chooseDefaultLocation --> changeLocalServer
   changeLocalServer --> restartLocalServer
 ```
@@ -41,7 +43,9 @@ opens the kept sign-in ([openAuth](../../platform/auth.ts)), waiting for the use
 the system asks them, and points the session at the Server with
 [connect](../../lib/session.ts). A system that refuses is a trouble to try again. The
 session asks what answers again before each refresh. A typed address, read by
-[originOf](./server.ts), is asked the same before it is kept.
+[originOf](./server.ts), is asked the same before it is kept. Beside the field are
+the Servers that announce themselves in the local network
+([useNearby](./nearby.ts)), each only once it has answered that it is one.
 
 [changeLocalServer](./local.ts) restarts this computer's Server in place, so the
 session goes on. A setting the Server does not start with is taken back, and

@@ -110,6 +110,14 @@ func view[T any](w *world, x db.Read[T]) T {
 	return v
 }
 
+func (w *world) exec(query string, args ...any) {
+	w.t.Helper()
+	must(w, func(tx db.Tx) (struct{}, error) {
+		_, err := tx.Exec(query, args...)
+		return struct{}{}, err
+	})
+}
+
 func (w *world) count(query string, args ...any) int64 {
 	w.t.Helper()
 	return view(w, db.Read[int64](func(q db.Query) (int64, error) {
@@ -427,6 +435,25 @@ func TestPlaces(t *testing.T) {
 	got := view(w, facts.Places(owner.Of(w.alice), a.Asset))
 	if len(got) != 1 || got[0].Path != "z.jpg" || got[0].Repository.ID != w.repo || got[0].Missing || got[0].Entry != a.Entry {
 		t.Errorf("places %+v", got)
+	}
+}
+
+func TestDetailPlacement(t *testing.T) {
+	w := newWorld(t)
+	a := w.insert(w.alice, "2025/z.jpg", asset.Photo)
+	sc := owner.Of(w.alice)
+	p := view(w, details.Of(sc, a.Asset)).Placement
+	if p == nil || p.Repository != w.repo || p.Path != "2025/z.jpg" || p.Name == "" || p.Role == "" {
+		t.Fatalf("placement %+v", p)
+	}
+	// A missing file is still said to be where it was.
+	w.exec("UPDATE repository_entries SET state = 'missing', missing_since = 1 WHERE asset_id = ?1", a.Asset.String())
+	if p := view(w, details.Of(sc, a.Asset)).Placement; p == nil || p.Path != "2025/z.jpg" {
+		t.Errorf("placement of a missing file %+v", p)
+	}
+	w.exec("DELETE FROM repository_entries WHERE asset_id = ?1", a.Asset.String())
+	if p := view(w, details.Of(sc, a.Asset)).Placement; p != nil {
+		t.Errorf("placement with no file %+v", p)
 	}
 }
 

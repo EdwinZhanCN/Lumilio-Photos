@@ -2,7 +2,7 @@
 // (DESIGN 9.4, amendment 401).
 //
 // A model returns Refusal values; nothing below the http role knows a status
-// code. Each Code names one registry row. A row is typed (one of the 43
+// code. Each Code names one registry row. A row is typed (one of the 47
 // Problem types of the contract: type URI, status, the extension members its
 // subtype declares, a recovery entry) or untyped (an answer the old server
 // gave with problem.About(status, cause): about:blank, a recorded status, no

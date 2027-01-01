@@ -5,8 +5,9 @@
 //
 // A link is a snapshot: the Asset ids it names are fixed at creation and a
 // purged Asset takes the link with it (follower share_links_follow_asset_delete
-// of share/store, 6.3 rule A). Its token is never stored; only a hash is, and
-// neither the key nor the hash is made here.
+// of share/store, 6.3 rule A). Its token is never stored: a row keeps its hash
+// and the seed it is derived from under a key the catalog does not hold, and
+// none of them is made here.
 package share
 
 import (
@@ -21,9 +22,12 @@ import (
 
 var (
 	// ErrNotFound is a link that does not exist for the caller, or a public
-	// token that resolves to no live link (legacy: ErrShareLinkNotFound; an
-	// expired, revoked and unknown token are the same answer).
+	// token that resolves to no live link (legacy: ErrShareLinkNotFound).
 	ErrNotFound = errors.New("share link not found")
+	// ErrExpired and ErrRevoked are the ErrNotFound of a token whose link is no
+	// longer active, which its holder is told apart from a wrong address.
+	ErrExpired = fmt.Errorf("share link has expired: %w", ErrNotFound)
+	ErrRevoked = fmt.Errorf("share link was revoked: %w", ErrNotFound)
 	// ErrNotDeletable is a delete of a link that is still active (legacy:
 	// ErrShareLinkNotDeletable, 400).
 	ErrNotDeletable = errors.New("share link must be expired or revoked before it can be deleted")
@@ -76,12 +80,18 @@ func ValidSource(kind string) bool {
 // Link is one share link as its owner and the public operations see it. It
 // never carries the token hash.
 type Link struct {
-	ID          id.ID
-	Owner       owner.UserID
-	Title       string
-	Description *string
-	SourceKind  string
-	SourceRef   *string
+	ID    id.ID
+	Owner owner.UserID
+	// TokenSeed is what the token is derived from. Token is set on the links an
+	// owner reads, while they are active (share/ops); the store leaves it empty.
+	TokenSeed []byte
+	Token     string
+	// PasswordHash is the bcrypt hash of the link's password, "" for none.
+	PasswordHash string
+	Title        string
+	Description  *string
+	SourceKind   string
+	SourceRef    *string
 	// AssetIDs is the snapshot taken at creation, in snapshot order.
 	AssetIDs         []id.ID
 	AssetCount       int64
@@ -175,7 +185,8 @@ func CheckSnapshot(n int) error {
 func DecideCreate() (State, error) { return take(Table, None, OnCreate, Active) }
 
 // DecideAccess is event PublicAccess: only an active link answers a token. A
-// token with no row, an expired and a revoked link all refuse with ErrNotFound.
+// token with no row refuses with ErrNotFound, a link that is no longer active
+// with the ErrExpired or ErrRevoked that is one.
 func DecideAccess(from State) error {
 	_, err := take(Table, from, OnPublicAccess, from)
 	return mapRefusal(from, OnPublicAccess, err)
@@ -240,8 +251,13 @@ func mapRefusal(from State, ev Event, err error) error {
 	if err == nil || !Refused(err) {
 		return err
 	}
-	if ev == OnDelete && from == Active {
+	switch {
+	case ev == OnDelete && from == Active:
 		return fmt.Errorf("%w: %w", ErrNotDeletable, err)
+	case ev == OnPublicAccess && from == Expired:
+		return fmt.Errorf("%w: %w", ErrExpired, err)
+	case ev == OnPublicAccess && from == Revoked:
+		return fmt.Errorf("%w: %w", ErrRevoked, err)
 	}
 	return fmt.Errorf("%w: %w", ErrNotFound, err)
 }

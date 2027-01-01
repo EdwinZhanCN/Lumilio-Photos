@@ -185,7 +185,8 @@ func Bind(tx db.Tx, b Binding) (Bound, error) {
 		}
 	case asset.Repoint:
 		// sqlc:unsupported confine Bind
-		res, err := tx.Exec(`UPDATE assets SET content_id = ?1, updated_at = ?2 WHERE asset_id = ?3 AND content_id = ?4`,
+		// The colours are those of the content that is gone.
+		res, err := tx.Exec(`UPDATE assets SET content_id = ?1, colors = NULL, updated_at = ?2 WHERE asset_id = ?3 AND content_id = ?4`,
 			content.String(), now, prevAsset.ID.String(), prevAsset.ContentID.String())
 		if err != nil {
 			return Bound{}, fmt.Errorf("re-point asset content: %w", err)

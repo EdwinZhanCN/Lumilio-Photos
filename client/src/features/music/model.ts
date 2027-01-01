@@ -52,9 +52,11 @@ export function sortMusicTracks(tracks: MusicTrack[], sort: "" | "title" | "arti
 
 export function formatMusicDuration(seconds?: number): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "—";
-  const minutes = Math.floor(seconds / 60);
-  const remaining = Math.floor(seconds % 60);
-  return `${minutes}:${remaining.toString().padStart(2, "0")}`;
+  const two = (value: number) => value.toString().padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const remaining = two(Math.floor(seconds % 60));
+  return hours > 0 ? `${hours}:${two(minutes)}:${remaining}` : `${minutes}:${remaining}`;
 }
 
 // musicTrack completes a track known only in part, such as one rebuilt from a

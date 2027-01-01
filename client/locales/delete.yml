@@ -8,15 +8,9 @@ _version: 2
 "delete.confirmTitle":
   en: "Move asset to Trash"
   zh: "将资源移入回收站"
-"delete.deleting":
-  en: "Moving..."
-  zh: "正在移动..."
 "delete.error":
   en: "Failed to move asset to Trash"
   zh: "移入回收站失败"
-"delete.success":
-  en: "Asset moved to Trash"
-  zh: "资源已移入回收站"
 "delete.thisAsset":
   en: "this asset"
   zh: "这个资源"

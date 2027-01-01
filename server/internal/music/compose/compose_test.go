@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/music"
@@ -186,6 +187,45 @@ func TestPlaylistCover(t *testing.T) {
 	}
 	must(w, musicstore.Playlists{}.Reorder(sc, pl, order, 0))
 	cover("position order after a reorder", second.Asset, 5)
+}
+
+// A playlist lasts as long as the tracks that are there to play; one with no
+// duration recorded leaves it unknown. It says when it last changed.
+func TestPlaylistDurationAndChange(t *testing.T) {
+	w := newWorld(t)
+	sc := owner.Of(w.alice)
+	pl := must(w, musicstore.Playlists{}.Create(sc, "P", "")).ID
+	duration := func(track id.ID, seconds any) {
+		w.run(func(tx db.Tx) error {
+			_, err := tx.Exec("UPDATE assets SET duration = ?2 WHERE asset_id = ?1", track.String(), seconds)
+			return err
+		})
+	}
+	lasts := func(step string, want *float64) {
+		t.Helper()
+		for _, got := range []compose.Playlist{view(w, playlists.Get(sc, pl)), view(w, playlists.List(sc, 50, 0)).Items[0]} {
+			if (got.Duration == nil) != (want == nil) || want != nil && *got.Duration != *want {
+				t.Errorf("%s: %v, want %v", step, got.Duration, want)
+			}
+		}
+	}
+	f := func(v float64) *float64 { return &v }
+	lasts("empty", f(0))
+	a, b, c := w.audio(w.alice), w.audio(w.alice), w.audio(w.alice)
+	created := view(w, playlists.Get(sc, pl)).UpdatedAt
+	w.tick(time.Second)
+	for _, in := range []id.ID{a.Asset, a.Asset, b.Asset, c.Asset} {
+		must(w, musicstore.Playlists{}.AddEntry(sc, pl, in, "", nil, 0))
+	}
+	if at := view(w, playlists.Get(sc, pl)).UpdatedAt; created.IsZero() || !at.After(created) {
+		t.Errorf("changed at %v, created at %v", at, created)
+	}
+	duration(a.Asset, 60.5)
+	duration(b.Asset, 100)
+	duration(c.Asset, nil)
+	lasts("a track of unknown length", nil)
+	w.trash(c)
+	lasts("the unknown one trashed", f(221))
 }
 
 // The playlist list is the owner's playlists, newest change first, then by

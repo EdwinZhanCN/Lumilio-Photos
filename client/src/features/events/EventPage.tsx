@@ -1,7 +1,7 @@
 // web/'s Event page (EventDetailFlow): the Event's wall (the Assets page in
 // its Event variant) under web/'s PageHeader: the title (the name a person
 // gave it, else its dates), its count, one line of facts (its dates when
-// named, hidden, rebuilding, too large to share), Add assets, and More
+// named, its places, hidden, rebuilding, too large to share), Add assets, and More
 // actions: Share (a frozen snapshot), Edit name and visibility, Merge Events.
 // The route strip leads the wall; a selection can set the cover, split,
 // move or remove. Until the Event is read the page shows web/'s skeleton, or
@@ -23,7 +23,7 @@ import { ShareDialog } from "../share";
 import { getEvent, patchEvent, removeFromEvent, splitEvent } from "./api";
 import { AddToEventDialog, MergeEventsDialog, MoveToEventDialog } from "./EventDialogs";
 import { loadEventRoute, RouteStrip, type RoutePoint } from "./RouteStrip";
-import { eventDateRange, eventName, eventTitle, type EventDetail, type EventPatch } from "./model";
+import { eventDateRange, eventName, eventPlaces, eventTitle, type EventDetail, type EventPatch } from "./model";
 
 /** web/'s EventEditModal: name and visibility; Save only once something changed, its failure kept inside. */
 function EditDialog(props: { event: EventDetail; onClose: () => void; onSaved: () => void }) {
@@ -146,12 +146,15 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
   const shareTooLarge = () => (event()?.displayable_count ?? 0) > 5000;
 
   const named = () => Boolean(event() && eventName(event()!));
-  const hasFacts = () => Boolean(event() && (named() || event()!.is_hidden || event()!.pending_rebuild || shareTooLarge()));
+  const hasFacts = () => Boolean(event() && (named() || eventPlaces(event()!) || event()!.is_hidden || event()!.pending_rebuild || shareTooLarge()));
   // web/'s facts: one wrapping line under the title.
   const facts = () => (
     <View class="flex-row flex-wrap items-center gap-x-4">
       <If when={named()}>
         <Text class="text-sm text-fg-muted">{eventDateRange(event()!, locale())}</Text>
+      </If>
+      <If when={event() && eventPlaces(event()!)}>
+        <Text class="text-sm text-fg-muted">{eventPlaces(event()!)}</Text>
       </If>
       <If when={event()?.is_hidden}>
         <View class="flex-row items-center gap-1">

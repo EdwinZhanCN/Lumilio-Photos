@@ -166,6 +166,12 @@ func TestRefusalsAreTheOldErrors(t *testing.T) {
 			t.Errorf("want ErrNotFound, got %v", err)
 		}
 	}
+	if err := DecideAccess(Deleted); errors.Is(err, ErrExpired) || errors.Is(err, ErrRevoked) {
+		t.Errorf("access of an unknown link: %v", err)
+	}
+	if !errors.Is(DecideAccess(Expired), ErrExpired) || !errors.Is(DecideAccess(Revoked), ErrRevoked) {
+		t.Errorf("access of an expired and a revoked link: %v, %v", DecideAccess(Expired), DecideAccess(Revoked))
+	}
 	if to, err := DecideCreate(); err != nil || to != Active {
 		t.Errorf("create: %v, %v", to, err)
 	}

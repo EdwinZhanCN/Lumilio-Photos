@@ -13,6 +13,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/httpapi"
 )
 
@@ -46,6 +47,9 @@ type AssetDTO struct {
 	Metadata           json.RawMessage                     `json:"specific_metadata"`
 	Status             AssetStatusDTO                      `json:"status"`
 	SpeciesPredictions httpapi.List[SpeciesPredictionMeta] `json:"species_predictions,omitempty"`
+	// Colors draw the asset before its thumbnail exists; absent until the
+	// Server has read the picture, and for one with no picture.
+	Colors *AssetColorsDTO `json:"colors,omitempty"`
 	// Stack fields (populated when stack mode is enabled)
 	Stack *StackPreviewDTO `json:"stack,omitempty"`
 }
@@ -70,6 +74,22 @@ func specificMetadataSchema(r huma.Registry) *huma.Schema {
 			r.Schema(reflect.TypeFor[AudioSpecificMetadata](), true, ""),
 		},
 	}
+}
+
+// AssetColorsDTO is the average colour of an asset's picture, and of its top
+// and its bottom third, as sRGB.
+type AssetColorsDTO struct {
+	Average string `json:"average" example:"#8a7f6b"`
+	Top     string `json:"top" example:"#9db4c8"`
+	Bottom  string `json:"bottom" example:"#4c4a33"`
+}
+
+// ColorsOf is the contract's form of an Asset's colours; nil for none.
+func ColorsOf(c *asset.Colors) *AssetColorsDTO {
+	if c == nil {
+		return nil
+	}
+	return &AssetColorsDTO{Average: c.Average, Top: c.Top, Bottom: c.Bottom}
 }
 
 // AssetStatusDTO is an asset's processing state as the product shows it

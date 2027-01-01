@@ -1,7 +1,8 @@
 // The Assets wall (web/'s JustifiedGallery on nsh, D12): a List over the Rust
 // timeline's rows, group headers with their counts, justified tiles at a
-// 220 px target with 2 px gaps and square corners. A tile is a neutral field
-// until its thumbnail is ready: it says Processing while the Server is still
+// 220 px target with 2 px gaps and square corners. A tile is a soft field of
+// the picture's own colours until its thumbnail is ready (a neutral one while
+// the Server has not read them): it says Processing while the Server is still
 // making the thumbnail, and comes up into the picture by itself. An asset whose
 // thumbnail failed stays a neutral tile with a warning mark. Selecting insets
 // the tile and gives it an accent ring.
@@ -58,10 +59,19 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
     const current = asset();
     if (current) lastMissed.set({ id: current.asset_id, misses: (missed()?.misses ?? 0) + 1, phase: current.status.state === "processing" ? "waiting" : "failed" });
   };
+  // The colours lie under the picture until it has faded in, and no longer:
+  // a picture with holes in it stands on the neutral field.
+  const arrived = signal<string | undefined>(undefined);
+  let arrival: ReturnType<typeof setTimeout> | undefined;
+  cleanup(() => clearTimeout(arrival));
   const loaded = () => {
     const current = missed();
     if (current) lastMissed.set({ ...current, phase: "ready" });
+    const id = assetId();
+    clearTimeout(arrival);
+    arrival = setTimeout(() => assetId() === id && arrived.set(id), tileFadeDuration());
   };
+  const colors = () => (phase() === "failed" || arrived() === assetId() ? undefined : asset()?.colors);
   effect(() => {
     const current = missed();
     if (current?.phase !== "waiting" || !shown()) return;
@@ -88,11 +98,13 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
           : props.onOpen(props.tile)
       }
       class="overflow-hidden bg-bg-sunken hover:opacity-90 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      style={{ width: props.width, height: props.height }}
+      style={{ width: props.width, height: props.height, backgroundColor: colors()?.average, backgroundImage: colors() ? `linear-gradient(180deg, ${colors()!.top}, ${colors()!.bottom})` : undefined }}
     >
       <If when={processing()}>
         <View class="absolute inset-0 items-center justify-center">
-          <Text class="text-xs text-fg-muted">{t("assets.mediaThumbnail.processing")}</Text>
+          <View class={colors() ? "rounded-sm bg-scrim px-1.5 py-0.5" : ""}>
+            <Text class={`text-xs ${colors() ? "text-on-media" : "text-fg-muted"}`}>{t("assets.mediaThumbnail.processing")}</Text>
+          </View>
         </View>
       </If>
       <If when={Boolean(asset() && phase() !== "waiting" && phase() !== "failed")}>

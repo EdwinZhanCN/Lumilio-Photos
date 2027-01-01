@@ -123,6 +123,34 @@ test("sharing on the local network restarts the Server and shows its address", a
   expect(starts.at(-1)).toEqual({ lan: false, lumenNodes: [] });
 });
 
+test("Shared links says who can open them", async () => {
+  const link = {
+    share_id: "s1",
+    title: "Trip",
+    status: "active",
+    token: "abc",
+    allow_download: false,
+    asset_count: 1,
+    created_at: "2025-03-01T00:00:00Z",
+    include_originals: false,
+    source_kind: "asset_snapshot",
+    updated_at: "2025-03-01T00:00:00Z",
+    view_count: 0,
+  };
+  for (const [lan, reach] of [
+    [false, "the link opens only on this computer."],
+    [true, "the link opens only on your local network"],
+  ] as const) {
+    const opened = await openApp({ settings: { lan, lumenNodes: [] }, routes: { [`GET ${LOCAL}/api/v1/share-links`]: { body: { items: [link] } } } });
+    if (!opened) return;
+    await opened.app.waitFor("text:No assets yet");
+    await opened.app.press("label:Utilities");
+    await opened.app.press("label:Shared links");
+    await opened.app.waitFor("text:Trip");
+    await opened.app.waitUntil(() => opened.app.texts().some((text) => text.includes(reach)));
+  }
+});
+
 test("what was set is used from the start", async () => {
   const settings = { storage: "/Volumes/Photos", lan: true, lumenNodes: ["jetson.local:50051"] };
   const opened = await openSettings({ settings });

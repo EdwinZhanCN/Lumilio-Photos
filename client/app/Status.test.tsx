@@ -1,5 +1,6 @@
 // The sidebar's status line against stubbed facts: an administrator sees the
-// processing count (a link to Processing); when the health check fails, the
+// processing count (a link to Processing), anyone else their own files' (no
+// link); when the health check fails, the
 // line says the Server is not reachable, whoever is signed in.
 import { expect, open, test } from "nsh/test";
 
@@ -22,6 +23,7 @@ const signedIn = (role: string, healthy: boolean) => ({
   [`GET ${base}/api/v1/auth/me`]: { body: person(role) },
   [`GET ${base}/api/v1/health`]: healthy ? { body: { status: "ok" } } : { status: 503, body: { status: "down" } },
   [`GET ${base}/api/v1/admin/processing`]: { body: { overview: { failed_media: 0, media_in_progress: 12, catalog_pending: 0, running: 2, media_total: 40 }, stages: [] } },
+  [`GET ${base}/api/v1/processing`]: { body: { state: "busy", waiting: 3, failed: 0 } },
 });
 
 test("an administrator sees processing, and opens Processing from the line", async () => {
@@ -31,8 +33,14 @@ test("an administrator sees processing, and opens Processing from the line", asy
   await app.waitFor("text:12 files are in progress.");
 });
 
+test("anyone else sees how their own files stand, and no way to Processing", async () => {
+  const app = await openApp({ platform: "web", width: 1400, height: 900, network: signedIn("user", true) });
+  await app.waitFor("text:Processing 3 assets");
+  expect(app.count("label:Processing 3 assets")).toBe(0);
+});
+
 test("a failed health check says the Server is not reachable", async () => {
   const app = await openApp({ platform: "web", width: 1400, height: 900, network: signedIn("user", false) });
   await app.waitFor("text:Server not reachable");
-  expect(app.count("text:Processing 12 assets")).toBe(0);
+  expect(app.count("text:Processing 3 assets")).toBe(0);
 });

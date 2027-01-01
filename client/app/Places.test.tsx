@@ -49,6 +49,7 @@ test("a named place opens its assets", async () => {
 });
 
 test("the map shows the photographs where it looks, and a marker selects them", async () => {
+  let away = false;
   const boxes: string[] = [];
   const network = {
     [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
@@ -62,11 +63,12 @@ test("the map shows the photographs where it looks, and a marker selects them", 
     [`GET ${base}/api/v1/assets/map-points*`]: (request: { url: string }) => {
       const query = new URL(request.url).searchParams;
       boxes.push(["west", "south", "east", "north"].map((key) => query.get(key)).join(","));
+      if (away) return { body: { points: [], total: 0 } };
       return {
         body: {
           points: [
             { asset_id: "a1", gps_latitude: 35.01, gps_longitude: 135.76, original_filename: "temple.jpg" },
-            { asset_id: "a2", gps_latitude: 35.02, gps_longitude: 135.77, original_filename: "garden.jpg" },
+            { asset_id: "a2", gps_latitude: 35.02, gps_longitude: 135.77, original_filename: "garden.jpg", place_name: "Kyoto" },
           ],
           total: 2,
         },
@@ -103,12 +105,20 @@ test("the map shows the photographs where it looks, and a marker selects them", 
   expect((app.nativeProps("id:places-map")!.props as { photos: { id: string; title: string }[] }).photos.map((p) => p.title)).toEqual(["temple.jpg", "garden.jpg"]);
   await app.waitFor("label:temple.jpg");
   // A marker selects its photographs: the panel lists only those, named by
-  // the place within 0.02° of them.
+  // where they were taken.
   await app.nativeEvent("id:places-map", "select", { ids: ["a2"], south: 35.02, west: 135.77, north: 35.02, east: 135.77, lat: 35.02, lng: 135.77 });
   await app.waitFor("label:garden.jpg");
   await app.waitFor("label:temple.jpg", { state: "gone" });
   await app.waitFor("text:Kyoto");
   expect(app.nativeProps("id:places-map")).toMatchObject({ props: { selection: { ids: ["a2"], lat: 35.02, lng: 135.77 } } });
+  // The name stays when the map is moved off the photographs.
+  away = true;
+  await app.nativeEvent("id:places-map", "viewport", { west: 10, south: 34.5, east: 11, north: 35.5, lat: 35, lng: 10.5, zoom: 10 });
+  await app.waitFor("label:garden.jpg", { state: "gone" });
+  await app.waitFor("text:Kyoto");
+  away = false;
+  await app.nativeEvent("id:places-map", "viewport", { west: 135, south: 34.5, east: 136.5, north: 35.5, lat: 35, lng: 135.75, zoom: 10 });
+  await app.waitFor("label:garden.jpg");
   // A press on the bare map clears it.
   await app.nativeEvent("id:places-map", "select", null);
   await app.waitFor("label:temple.jpg");
