@@ -2,8 +2,10 @@
 // on nsh), with the system status line above the account.
 import logo from "../../src/components/logo.png";
 import { Image, Scroll, Text, View } from "nsh";
+import { titleBar } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { headingFace, Icon, isLumi, LabelText, Link, partClass, type Part } from "lumilio-ui";
+import { TitleBar } from "lumilio-ui/layout";
 import { motion } from "lumilio-ui/motion";
 import { AccountMenu } from "./AccountMenu";
 import { SystemStatusLine } from "./SystemStatusLine";
@@ -75,12 +77,18 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
   // A component body runs once: read the path and the labels where they are
   // shown, so a navigation or a language change updates the rows.
   const row = (key: NavKey) => <NavRow target={key} label={labels()[key]} active={activeNavKey(props.pathname) === key} navigate={props.navigate} />;
+  // macOS's window controls leave room for the name alone.
+  const beside = () => titleBar().left > 0;
   return (
     <View web={{ element: "nav" }} accessibilityLabel={t("shell.nav.label")} class="h-full w-56 border-r border-sidebar-border bg-sidebar">
-      <Link href="/" label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class="h-12 flex-row items-center gap-2 px-4">
-        <Image src={logo} accessibilityElementsHidden class="size-5" />
-        <Text class={`text-sm ${headingFace()} text-fg`}>{t("app.name")}</Text>
-      </Link>
+      <TitleBar>
+        <Link href="/" label={t("app.name")} onPress={() => props.navigate("/")} feedback="none" class={`h-12 min-w-0 flex-1 flex-row items-center gap-2 ${beside() ? "px-2" : "px-4"}`}>
+          <If when={!beside()}>
+            <Image src={logo} accessibilityElementsHidden class="size-5" />
+          </If>
+          <Text class={`truncate text-sm ${headingFace()} text-fg`}>{t("app.name")}</Text>
+        </Link>
+      </TitleBar>
       <Scroll class="flex-1">
         <View class="min-h-full gap-px px-2 pb-2">
           {row("assets")}

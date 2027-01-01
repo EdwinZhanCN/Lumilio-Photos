@@ -9,6 +9,7 @@ import "./fonts";
 import { LoginScreen, loadUser, RegisterScreen } from "../src/features/auth";
 import { effectiveLanguage, loadPreferences } from "../src/lib/preferences";
 import { setupStatus, type SetupStatus } from "../src/features/auth/bootstrap/flow";
+import { WindowStrip } from "../src/components/page/WindowStrip";
 import { Alert, Button, UIStringsContext } from "lumilio-ui";
 import { onSessionExpired, session } from "../src/lib/session";
 import { CredentialError } from "../src/platform/auth";
@@ -185,6 +186,9 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
         <View class="flex-1 bg-bg text-fg">
           {/* <html lang> follows the language shown (frozen language-switch spec). */}
           <Head lang={effectiveLanguage()} />
+          <If when={screen() !== "shell" || setup()?.runtime_state === "degraded"}>
+            <WindowStrip />
+          </If>
           <If when={screen() === "publicShare"}>
             {() => {
               const { PublicSharePage } = publicShareModule()!;

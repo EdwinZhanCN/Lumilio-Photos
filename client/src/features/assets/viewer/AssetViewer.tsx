@@ -37,6 +37,7 @@ import {
 } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import { MediaCarousel, MediaCarouselSlide, MediaCarouselThumbnail, MediaCarouselThumbnails, MediaCarouselTrack } from "lumilio-ui/carousel";
+import { TitleBar } from "lumilio-ui/layout";
 import { Menu, Sheet } from "lumilio-ui/overlays";
 import { toast } from "../../../lib/toast";
 import { download, downloadAuthenticated } from "../../../platform/download";
@@ -328,82 +329,84 @@ export function AssetViewer(props: {
           <WorkbenchPage
             surround="black"
             bar={
-              <View class="h-12 flex-row items-center gap-1 px-3">
-                <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={close} />
-                <View class="ml-1 min-w-0 flex-1">
-                  <Text class="line-clamp-1 text-sm font-medium text-on-media">{title()}</Text>
-                  <If when={typeof total() === "number"}>
-                    <Text class="text-xs text-on-media-muted">{t("assets.viewer.position", { index: numbers.format(index() + 1), total: numbers.format(total()!) })}</Text>
-                  </If>
-                </View>
-                {/* web/'s AssetViewerActions: Ask, favourite, share, edit, download,
+              <TitleBar>
+                <View class="h-12 min-w-0 flex-1 flex-row items-center gap-1 px-3">
+                  <IconButton onMedia label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={close} />
+                  <View class="ml-1 min-w-0 flex-1">
+                    <Text class="line-clamp-1 text-sm font-medium text-on-media">{title()}</Text>
+                    <If when={typeof total() === "number"}>
+                      <Text class="text-xs text-on-media-muted">{t("assets.viewer.position", { index: numbers.format(index() + 1), total: numbers.format(total()!) })}</Text>
+                    </If>
+                  </View>
+                  {/* web/'s AssetViewerActions: Ask, favourite, share, edit, download,
                   info, more. Narrow (web/'s max-width 639) keeps favourite,
                   download, info and more; share and edit move into more. */}
-                <View class="flex-row items-center gap-1">
-                  <If when={!narrow()}>
-                    <IconButton onMedia label={t("lumilio.viewer.ask")} icon={<Icon name="ai" />} disabled={!asset()} onPress={askAbout} />
-                  </If>
-                  <IconButton
-                    onMedia
-                    label={t("assets.mediaViewer.toggleLike")}
-                    icon={
-                      <View style={{ scale: heartScale }}>
-                        <Icon name="lucide/heart" filled={liked()} />
-                      </View>
-                    }
-                    pressed={liked()}
-                    disabled={!asset()}
-                    onPress={() => void toggleLike()}
-                  />
-                  <If when={!narrow()}>
-                    <IconButton onMedia label={t("exportModal.share")} icon={<Icon name="lucide/share-2" />} disabled={!asset()} onPress={() => moreDialog.set("share")} />
-                    <If when={props.onEdit}>
-                      <IconButton onMedia label={t("common.edit")} icon={<Icon name="lucide/pencil" />} disabled={!asset() || !isPhoto(asset()!)} onPress={() => props.onEdit!(asset()!.asset_id)} />
+                  <View class="flex-row items-center gap-1">
+                    <If when={!narrow()}>
+                      <IconButton onMedia label={t("lumilio.viewer.ask")} icon={<Icon name="ai" />} disabled={!asset()} onPress={askAbout} />
                     </If>
-                  </If>
-                  <Menu
-                    align="end"
-                    trigger={<IconButton onMedia label={t("assets.viewer.download")} icon={<Icon name="lucide/download" />} disabled={!asset()} onPress={() => undefined} />}
-                    items={[
-                      { id: "original", label: t("exportModal.downloadOriginal"), icon: "lucide/cloud-download" },
-                      ...(asset() && isPhoto(asset()!) ? [{ id: "export", label: t("photoExport.title"), icon: "lucide/image-down" as const }] : []),
-                    ]}
-                    onSelect={(id) => {
-                      const current = asset();
-                      if (!current) return;
-                      if (id === "export") openExport(current);
-                      else void refreshMediaToken().then(() => download(assetUrls.original(current.asset_id), current.original_filename));
-                    }}
-                  />
-                  <IconButton onMedia label={t("assets.mediaViewer.toggleInfo")} icon={<Icon name="lucide/info" />} pressed={showInfo()} onPress={() => showInfo.set(!showInfo())} />
-                  <Menu
-                    align="end"
-                    trigger={<IconButton onMedia label={t("assets.assetsPageHeader.moreActions")} icon={<Icon name="lucide/ellipsis" />} disabled={!asset()} onPress={() => undefined} />}
-                    items={[
-                      ...(narrow()
-                        ? [
-                            { id: "share", label: t("exportModal.share"), icon: "lucide/share-2" as const },
-                            ...(props.onEdit ? [{ id: "edit", label: t("common.edit"), icon: "lucide/pencil" as const, disabled: !asset() || !isPhoto(asset()!) }] : []),
-                          ]
-                        : []),
-                      { id: "album", label: t("exportModal.addToAlbum"), icon: "lucide/book-plus" },
-                      ...(props.onSimilar ? [{ id: "similar", label: t("assets.mediaViewer.similar"), icon: "lucide/images" as const }] : []),
-                      { id: "original", label: t("exportModal.viewOriginal"), icon: "lucide/square-arrow-out-up-right" },
-                      { id: "retry", label: t("exportModal.retryProcessing"), icon: "lucide/refresh-cw" },
-                      { id: "trash", label: t("delete.confirm"), icon: "lucide/trash-2", destructive: true, separatorBefore: true },
-                    ]}
-                    onSelect={(id) => {
-                      const current = asset();
-                      if (!current) return;
-                      if (id === "trash") confirmDelete.set(true);
-                      else if (id === "similar") showSimilar.set(true);
-                      else if (id === "edit") props.onEdit?.(current.asset_id);
-                      else if (id === "original") void refreshMediaToken().then(() => openExternal(assetUrls.original(current.asset_id)));
-                      else moreDialog.set(id as "share" | "album" | "retry");
-                    }}
-                  />
+                    <IconButton
+                      onMedia
+                      label={t("assets.mediaViewer.toggleLike")}
+                      icon={
+                        <View style={{ scale: heartScale }}>
+                          <Icon name="lucide/heart" filled={liked()} />
+                        </View>
+                      }
+                      pressed={liked()}
+                      disabled={!asset()}
+                      onPress={() => void toggleLike()}
+                    />
+                    <If when={!narrow()}>
+                      <IconButton onMedia label={t("exportModal.share")} icon={<Icon name="lucide/share-2" />} disabled={!asset()} onPress={() => moreDialog.set("share")} />
+                      <If when={props.onEdit}>
+                        <IconButton onMedia label={t("common.edit")} icon={<Icon name="lucide/pencil" />} disabled={!asset() || !isPhoto(asset()!)} onPress={() => props.onEdit!(asset()!.asset_id)} />
+                      </If>
+                    </If>
+                    <Menu
+                      align="end"
+                      trigger={<IconButton onMedia label={t("assets.viewer.download")} icon={<Icon name="lucide/download" />} disabled={!asset()} onPress={() => undefined} />}
+                      items={[
+                        { id: "original", label: t("exportModal.downloadOriginal"), icon: "lucide/cloud-download" },
+                        ...(asset() && isPhoto(asset()!) ? [{ id: "export", label: t("photoExport.title"), icon: "lucide/image-down" as const }] : []),
+                      ]}
+                      onSelect={(id) => {
+                        const current = asset();
+                        if (!current) return;
+                        if (id === "export") openExport(current);
+                        else void refreshMediaToken().then(() => download(assetUrls.original(current.asset_id), current.original_filename));
+                      }}
+                    />
+                    <IconButton onMedia label={t("assets.mediaViewer.toggleInfo")} icon={<Icon name="lucide/info" />} pressed={showInfo()} onPress={() => showInfo.set(!showInfo())} />
+                    <Menu
+                      align="end"
+                      trigger={<IconButton onMedia label={t("assets.assetsPageHeader.moreActions")} icon={<Icon name="lucide/ellipsis" />} disabled={!asset()} onPress={() => undefined} />}
+                      items={[
+                        ...(narrow()
+                          ? [
+                              { id: "share", label: t("exportModal.share"), icon: "lucide/share-2" as const },
+                              ...(props.onEdit ? [{ id: "edit", label: t("common.edit"), icon: "lucide/pencil" as const, disabled: !asset() || !isPhoto(asset()!) }] : []),
+                            ]
+                          : []),
+                        { id: "album", label: t("exportModal.addToAlbum"), icon: "lucide/book-plus" },
+                        ...(props.onSimilar ? [{ id: "similar", label: t("assets.mediaViewer.similar"), icon: "lucide/images" as const }] : []),
+                        { id: "original", label: t("exportModal.viewOriginal"), icon: "lucide/square-arrow-out-up-right" },
+                        { id: "retry", label: t("exportModal.retryProcessing"), icon: "lucide/refresh-cw" },
+                        { id: "trash", label: t("delete.confirm"), icon: "lucide/trash-2", destructive: true, separatorBefore: true },
+                      ]}
+                      onSelect={(id) => {
+                        const current = asset();
+                        if (!current) return;
+                        if (id === "trash") confirmDelete.set(true);
+                        else if (id === "similar") showSimilar.set(true);
+                        else if (id === "edit") props.onEdit?.(current.asset_id);
+                        else if (id === "original") void refreshMediaToken().then(() => openExternal(assetUrls.original(current.asset_id)));
+                        else moreDialog.set(id as "share" | "album" | "retry");
+                      }}
+                    />
+                  </View>
                 </View>
-              </View>
+              </TitleBar>
             }
             panel={
               <>

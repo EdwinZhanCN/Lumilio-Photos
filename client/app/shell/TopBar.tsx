@@ -3,13 +3,15 @@
 // Search / Agent Island: its search follows `?q=` on searchable pages and
 // submits through web/'s searchTarget; its toggle turns it into the Agent's
 // prompt. Below 768 px it is an icon that expands over the bar. The bar
-// stacks above the page so the island can open down over it.
+// stacks above the page so the island can open down over it. In a desktop
+// window it is also the title bar, which moves the window.
 import { linkedSignal, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { breadcrumbs } from "../../src/lib/breadcrumbs";
 import { searchShortcut } from "../../src/platform/keyboard";
 import { Button, Icon, IconButton, Kbd, TextLink } from "lumilio-ui";
 import type { AgentIslandHandle } from "lumilio-ui/agent";
+import { TitleBar } from "lumilio-ui/layout";
 import { uploadDialogOpen } from "../../src/features/upload";
 import { Island, IslandSlot } from "../../src/features/agent";
 import { activeNavKey } from "./navigation";
@@ -63,54 +65,56 @@ export function TopBar(props: { path: string; title: (key: ReturnType<typeof act
   );
   return (
     <View web={{ element: "header" }} class="border-b border-border bg-bg" style={{ zIndex: 1 }}>
-      <View class={`min-h-12 flex-row items-center gap-2 py-1.5 ${props.narrow ? "px-3" : "gap-3 px-6"}`}>
-        <If when={props.narrow && props.onOpenMenu && !searchExpanded()}>
-          <IconButton size="sm" label={t("shell.openMenu")} icon={<Icon name="lucide/menu" />} onPress={() => props.onOpenMenu?.()} />
-        </If>
-        <If when={!islandOpen() || !props.narrow}>
-          <View class="min-w-0 flex-1">
-            {breadcrumbs().length > 0 ? (
-              <View role="navigation" accessibilityLabel={t("shell.breadcrumb.label")} class="flex-row items-center gap-1 overflow-hidden">
-                {(props.narrow ? breadcrumbs().slice(-2) : breadcrumbs()).map((crumb, i, list) => {
-                  const last = i === list.length - 1;
-                  return (
-                    <View class="min-w-0 flex-row items-center gap-1">
-                      {i > 0 ? (
-                        <View accessibilityElementsHidden class="text-fg-subtle">
-                          <Icon name="lucide/chevron-right" size={14} />
-                        </View>
-                      ) : null}
-                      {crumb.to && !last ? (
-                        <TextLink href={crumb.to!} label={crumb.label} tone="subtle" onPress={() => props.navigate(crumb.to!)} />
-                      ) : (
-                        <Text class={`truncate text-sm ${last ? "font-medium text-fg" : "text-fg-subtle"}`}>{crumb.label}</Text>
-                      )}
-                    </View>
-                  );
-                })}
-              </View>
-            ) : (
-              <Text class="truncate text-sm text-fg-muted">{props.title(activeNavKey(pathname()))}</Text>
-            )}
-          </View>
-        </If>
-        <If when={islandOpen()} else={<IconButton size="sm" label={searchLabel()} icon={<Icon name="lucide/search" />} onPress={() => searchExpanded.set(true)} />}>
-          <If when={props.narrow} else={<IslandSlot class="w-90 max-w-full">{renderIsland()}</IslandSlot>}>
-            <View class="min-w-0 flex-1 flex-row items-center gap-1">
-              <IslandSlot class="min-w-0 flex-1">{renderIsland()}</IslandSlot>
-              <IconButton size="sm" label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={() => searchExpanded.set(false)} />
+      <TitleBar>
+        <View class={`min-h-12 min-w-0 flex-1 flex-row items-center gap-2 py-1.5 ${props.narrow ? "px-3" : "gap-3 px-6"}`}>
+          <If when={props.narrow && props.onOpenMenu && !searchExpanded()}>
+            <IconButton size="sm" label={t("shell.openMenu")} icon={<Icon name="lucide/menu" />} onPress={() => props.onOpenMenu?.()} />
+          </If>
+          <If when={!islandOpen() || !props.narrow}>
+            <View class="min-w-0 flex-1">
+              {breadcrumbs().length > 0 ? (
+                <View role="navigation" accessibilityLabel={t("shell.breadcrumb.label")} class="flex-row items-center gap-1 overflow-hidden">
+                  {(props.narrow ? breadcrumbs().slice(-2) : breadcrumbs()).map((crumb, i, list) => {
+                    const last = i === list.length - 1;
+                    return (
+                      <View class="min-w-0 flex-row items-center gap-1">
+                        {i > 0 ? (
+                          <View accessibilityElementsHidden class="text-fg-subtle">
+                            <Icon name="lucide/chevron-right" size={14} />
+                          </View>
+                        ) : null}
+                        {crumb.to && !last ? (
+                          <TextLink href={crumb.to!} label={crumb.label} tone="subtle" onPress={() => props.navigate(crumb.to!)} />
+                        ) : (
+                          <Text class={`truncate text-sm ${last ? "font-medium text-fg" : "text-fg-subtle"}`}>{crumb.label}</Text>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text class="truncate text-sm text-fg-muted">{props.title(activeNavKey(pathname()))}</Text>
+              )}
             </View>
           </If>
-        </If>
-        <If when={!islandOpen() || !props.narrow}>
-          <View class={props.narrow ? "flex-row items-center justify-end gap-1" : "flex-1 flex-row items-center justify-end gap-1"}>
-            <If when={props.narrow} else={<Button label={t("shell.upload")} leadingIcon="lucide/upload" onPress={() => uploadDialogOpen.set(true)} />}>
-              <IconButton label={t("shell.upload")} icon={<Icon name="lucide/upload" />} onPress={() => uploadDialogOpen.set(true)} />
+          <If when={islandOpen()} else={<IconButton size="sm" label={searchLabel()} icon={<Icon name="lucide/search" />} onPress={() => searchExpanded.set(true)} />}>
+            <If when={props.narrow} else={<IslandSlot class="w-90 max-w-full">{renderIsland()}</IslandSlot>}>
+              <View class="min-w-0 flex-1 flex-row items-center gap-1">
+                <IslandSlot class="min-w-0 flex-1">{renderIsland()}</IslandSlot>
+                <IconButton size="sm" label={t("common.close")} icon={<Icon name="lucide/x" />} onPress={() => searchExpanded.set(false)} />
+              </View>
             </If>
-            <MessageCenter navigate={props.navigate} />
-          </View>
-        </If>
-      </View>
+          </If>
+          <If when={!islandOpen() || !props.narrow}>
+            <View class={props.narrow ? "flex-row items-center justify-end gap-1" : "flex-1 flex-row items-center justify-end gap-1"}>
+              <If when={props.narrow} else={<Button label={t("shell.upload")} leadingIcon="lucide/upload" onPress={() => uploadDialogOpen.set(true)} />}>
+                <IconButton label={t("shell.upload")} icon={<Icon name="lucide/upload" />} onPress={() => uploadDialogOpen.set(true)} />
+              </If>
+              <MessageCenter navigate={props.navigate} />
+            </View>
+          </If>
+        </View>
+      </TitleBar>
     </View>
   );
 }
