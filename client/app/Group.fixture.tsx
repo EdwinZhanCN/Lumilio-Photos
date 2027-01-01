@@ -1,4 +1,4 @@
-// Test fixture for the Ledger Group's shared tracks (DesignGeometry.test.tsx):
+// Test fixture for the Ledger Group's shared tracks (GroupGeometry.test.tsx):
 // one row carries a state badge and an action, its siblings neither, and one
 // column has no width (an `auto` track, sized by its widest cell or head).
 import { mount, View } from "nsh";

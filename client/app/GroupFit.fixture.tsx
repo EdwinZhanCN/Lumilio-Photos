@@ -1,4 +1,4 @@
-// Test fixture for a Ledger Group's least name width (DesignGeometry.test.tsx):
+// Test fixture for a Ledger Group's least name width (GroupGeometry.test.tsx):
 // the same backups-like group at two widths. At 720 px its rows give the name
 // column 160 px beside the cells; at 480 px they cannot, and the rows stack.
 import { mount, View } from "nsh";
