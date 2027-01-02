@@ -14,11 +14,12 @@ export const chosenIn = (path: string) => new URLSearchParams(path.split("#")[0]
 export const subjectWall = (id: string) => `${ROOT}/${id}`;
 
 /**
- * An asset opened from the map, in its subject's wall. The address says where
+ * An asset opened from the map, in its subject's wall, or among all assets
+ * when it is in none. The address says where
  * it was opened, so that closing it goes back to the map as it was (`chosen`,
  * none for the whole map).
  */
-export const assetOnMap = (subject: string, asset: string, chosen: string | null) => `${ROOT}/${subject}/${asset}?map=${chosen ?? ""}`;
+export const assetOnMap = (subject: string | null, asset: string, chosen: string | null) => `${subject ? subjectWall(subject) : "/assets"}/${asset}?map=${chosen ?? ""}`;
 /** Where an asset opened from the map goes back to; undefined for one opened in the wall. */
 export function backToMap(path: string): string | undefined {
   const chosen = new URLSearchParams(path.split("#")[0]!.split("?")[1] ?? "").get("map");

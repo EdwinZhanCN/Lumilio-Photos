@@ -64,7 +64,7 @@ export function SubjectsPage(props: { narrow: boolean; path: string; navigate: (
     const region = regions()[chosen()];
     // In the chosen subject, else, as for one of the dimmed assets, in its own.
     const within = region && withInner(regions(), (other) => other === region).has(deepest) ? region : regions()[stepInto(regions(), deepest, -1)];
-    props.navigate(within ? assetOnMap(within.id, asset, region?.id ?? null) : `/assets/${asset}`);
+    props.navigate(assetOnMap(within?.id ?? null, asset, region?.id ?? null));
   }
   /** What is read of the person's own assets, while some are not. */
   const reading = () => {
@@ -79,33 +79,31 @@ export function SubjectsPage(props: { narrow: boolean; path: string; navigate: (
       <If
         when={regions().length > 0}
         else={
-          <NoSubjects assets={assets()} onOpenAsset={openAsset}>
+          <NoSubjects assets={assets().slice(0, ENOUGH)} onOpenAsset={openAsset}>
             {assets().length < ENOUGH ? tn("subjects.few", assets().length) : t("subjects.soon")}
           </NoSubjects>
         }
       >
-        <If when={chosen() >= 0} else={<SubjectList regions={regions()} totals={totals()} cover={coverOf} onChoose={choose} />}>
-          {/* Another subject has an editor of its own: what was typed for one never goes to another. */}
-          <Each of={[regions()[chosen()]!]} key={(region) => region.id}>
-            {(region) => (
-              <SubjectDetail
-                region={region()}
-                parent={regions()[outside(regions(), regions().indexOf(region()))] ?? null}
-                inner={inside(regions(), regions().indexOf(region()))}
-                assets={assets()}
-                correct={map.correct}
-                onChoose={choose}
-                onOpen={() => props.navigate(subjectWall(region().id))}
-                onOpenAsset={openAsset}
-                navigate={props.navigate}
-              />
-            )}
-          </Each>
+        <If when={regions()[chosen()]} else={<SubjectList regions={regions()} totals={totals()} cover={coverOf} onChoose={choose} />}>
+          {(region) => (
+            <SubjectDetail
+              region={region()}
+              parent={regions()[outside(regions(), regions().indexOf(region()))] ?? null}
+              inner={inside(regions(), regions().indexOf(region()), totals())}
+              assets={assets()}
+              correct={map.correct}
+              onChoose={choose}
+              onOpen={() => props.navigate(subjectWall(region().id))}
+              onOpenAsset={openAsset}
+              navigate={props.navigate}
+            />
+          )}
         </If>
       </If>
     </View>
   );
-  // Each choice has a panel of its own, which starts at its top.
+  // Each choice has a panel of its own: it starts at its top, and a name typed
+  // for one subject never goes to another.
   const panel = () => (
     <Each of={[regions()[chosen()]?.id ?? ""]} key={(id) => id}>
       {() => (

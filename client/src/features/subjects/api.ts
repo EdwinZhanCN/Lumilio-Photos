@@ -5,21 +5,30 @@ import { createAlbum } from "../collections/albums/api";
 /** Assets that join a new album at the same time. */
 const AT_ONCE = 6;
 
+/** What became of an album: how many assets are in it, and how many could not be added. */
+export type SavedAlbum = { id: number; joined: number; failed: number };
+
 /**
- * Makes an album of `assets`, the first one its cover, and returns its id.
- * `joined` hears how many are in it; once `signal` says to stop, the album
- * keeps those it has.
+ * Makes an album of `assets`, the first one its cover. `progress` hears how
+ * many are in it. One that cannot be added (it went to the Trash meanwhile) is
+ * counted, and the rest go on; once `signal` says to stop, the album keeps
+ * those it has.
  */
-export async function saveAsAlbum(name: string, assets: string[], joined: (count: number) => void, signal: AbortSignal): Promise<number> {
+export async function saveAsAlbum(name: string, assets: string[], progress: (count: number) => void, signal: AbortSignal): Promise<SavedAlbum> {
   const album = await createAlbum({ album_name: name, description: "", cover_asset_id: assets[0] });
   let next = 0;
-  let count = 0;
+  let joined = 0;
+  let failed = 0;
   const join = async () => {
     while (next < assets.length && !signal.aborted) {
-      await addToAlbum(album.album_id, [assets[next++]!]);
-      joined(++count);
+      try {
+        await addToAlbum(album.album_id, [assets[next++]!]);
+        progress(++joined);
+      } catch {
+        failed++;
+      }
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, join));
-  return album.album_id;
+  return { id: album.album_id, joined, failed };
 }

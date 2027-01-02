@@ -4,6 +4,7 @@ import { batch, signal, untracked } from "nsh";
 import type { components } from "lumilio-api";
 import { refreshMediaToken } from "../../lib/assets";
 import { api } from "../../lib/session";
+import { galleryVersion } from "../assets/lifecycle";
 import { poll } from "../monitor/poll";
 import type { RegionDTO } from "./regions";
 import { MAX_WAITING, Points } from "./scene";
@@ -20,17 +21,21 @@ export type MapStatus = "loading" | "error" | "none" | "ready";
 /** The regions read last, on whichever page. */
 const known = signal<RegionDTO[]>([]);
 
-/** The region `id` names, for a page without the map; undefined until it is read, null when the map has none such. */
+/**
+ * The region `id` names, for a page without the map: null when the map has
+ * none such (any more), undefined until it is read or when it cannot be.
+ */
 export function readRegion(id: string): () => RegionDTO | null | undefined {
   const asked = signal(false);
   const find = () => known().find((region) => region.id === id);
   if (!untracked(find))
     void api.GET("/api/v1/lumen/map", {}).then(
       ({ data }) => {
-        if (data) known.set(data.regions);
+        if (!data) return;
+        known.set(data.regions);
         asked.set(true);
       },
-      () => asked.set(true),
+      () => undefined,
     );
   return () => find() ?? (asked() ? null : undefined);
 }
@@ -38,7 +43,7 @@ export function readRegion(id: string): () => RegionDTO | null | undefined {
 /** Reads the map for as long as the calling component lives. */
 export function readMeaningMap() {
   const status = signal<MapStatus>("loading");
-  /** Null only until the first read: without a map there are still the assets that wait. */
+  /** Null until the first read. */
   const points = signal<Points | null>(null);
   const regions = signal<RegionDTO[]>([]);
   const arrived = signal<Arrival[]>([]);
@@ -49,15 +54,19 @@ export function readMeaningMap() {
   // An asset read again arrives again.
   let onMap = new Set<string>();
   let revision = 0;
+  /** The gallery the map was read of: no arrival tells of an asset that left it. */
+  let gallery = -1;
   let cursor = 0;
 
   async function readMap() {
+    const now = untracked(galleryVersion);
     const { data } = await api.GET("/api/v1/lumen/map", {}).catch(() => ({ data: undefined }));
     if (!data) {
       if (!untracked(points)) status.set("error");
       return;
     }
-    if (untracked(points) && data.revision === revision) return;
+    if (untracked(points) && data.revision === revision && gallery === now) return;
+    gallery = now;
     ({ revision, cursor } = data);
     // The assets' regions are indices into the regions: neither is right without the other.
     batch(() => {
@@ -72,7 +81,7 @@ export function readMeaningMap() {
   poll(5_000, async () => {
     // The pictures' addresses carry it, and a page may be open for longer than it lasts.
     await refreshMediaToken();
-    if (!revision) return readMap();
+    if (!revision || gallery !== untracked(galleryVersion)) return readMap();
     const { data } = await api.GET("/api/v1/lumen/map/arrivals", { params: { query: { revision, after: cursor } } });
     if (!data) return;
     if (data.revision !== revision) return readMap();

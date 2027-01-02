@@ -1,6 +1,6 @@
 // What the map draws for a camera, and which names it puts over it.
 import { expect, test } from "nsh/test";
-import { countsIn, inside, outside, placeNames, readCovers, readRegions, stepInto, subjects, withInner, type Placing, type Region, type RegionDTO } from "./regions";
+import { countsIn, hiddenRegions, inside, outside, placeNames, readCovers, readRegions, stepInto, subjects, withInner, type Placing, type Region, type RegionDTO } from "./regions";
 import { density, nearest, oneByOne, Points, rowsIn, scaleLimits, SIDE, tileEdge, waitingPlaces } from "./scene";
 
 const whole = { left: 0, top: 0, right: SIDE, bottom: SIDE };
@@ -120,7 +120,7 @@ test("a region without a name between two others hides neither", () => {
   const named = (wide: number) => place(points, nested, { width: wide, height: wide }).map(({ name }) => name);
   expect(named(400)).toEqual(["outdoors"]);
   expect(named(1000)).toEqual(["beach", "forest"]);
-  expect(inside(nested, 0).map(({ id }) => id)).toEqual(["beach", "forest"]);
+  expect(inside(nested, 0, []).map(({ id }) => id)).toEqual(["beach", "forest"]);
   expect([outside(nested, 2), outside(nested, 1), outside(nested, 0), outside(nested, -1)]).toEqual([0, 0, -1, -1]);
 });
 
@@ -184,7 +184,9 @@ test("a press goes one region further in, and from elsewhere to the asset's subj
 
 test("subjects are the top-level regions, the largest first, and a region holds those inside it", () => {
   const all = readRegions([...regions(), region("night", [0, 0, 1, 1], 500), region("quiet", [0, 0, 1, 1], 900, { name: undefined })], "en");
-  expect(subjects(all).map(({ id }) => id)).toEqual(["quiet", "night", "outdoors"]);
+  expect(subjects(all, []).map(({ id }) => id)).toEqual(["quiet", "night", "outdoors"]);
+  // What is counted now goes before what the Server counted.
+  expect(subjects(all, [1000, 1, 1, 10, 20]).map(({ id }) => id)).toEqual(["outdoors", "quiet", "night"]);
   expect([...withInner(all, ({ id }) => id === "outdoors")]).toEqual([0, 1, 2]);
 });
 
@@ -195,4 +197,13 @@ test("waiting assets stand in at most three centred rows", () => {
   const many = waitingPlaces(1000, size, 64);
   expect(new Set(many.map(({ y }) => y)).size).toBe(3);
   expect(Math.min(...many.map(({ x }) => x))).toBeGreaterThan(0);
+});
+
+test("what is inside a hidden region is hidden with it, and each hidden one is listed", () => {
+  const points = grid(20);
+  const all = readRegions([region("outdoors", [0, 0, SIDE, SIDE], 400, { hidden: true }), ...regions({ hidden: true }).slice(1)], "en");
+  expect(all.map(({ covered }) => covered)).toEqual([true, true, true]);
+  expect(place(points, all, size, { covers: true })).toEqual([]);
+  expect(subjects(all, [])).toEqual([]);
+  expect(hiddenRegions(all, []).map(({ id }) => id)).toEqual(["outdoors", "beach"]);
 });

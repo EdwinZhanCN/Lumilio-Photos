@@ -125,9 +125,9 @@ test("the list chooses a subject, whose name can be put right, and which can be 
   await app.press("label:Subjects");
   await app.waitFor("label:Map of subjects. Assets that mean the same sit together.");
   // Both subjects, one without a name; what is inside the beach under its name.
-  await app.waitFor("label:Unnamed subject");
+  await app.waitFor("label:/^Unnamed subject, /");
   await app.waitFor("text:Waves");
-  await app.press("label:Beach");
+  await app.press("label:/^Beach, /");
   await app.waitFor("label:All subjects");
   await app.waitFor("text:66");
   await app.press("label:Subject name");
@@ -143,7 +143,7 @@ test("the list chooses a subject, whose name can be put right, and which can be 
   await app.press("label:Hide this subject");
   await app.press("label:All subjects");
   await app.waitFor("text:/^hidden$/i");
-  await app.press("label:Our beach");
+  await app.press("label:/^Our beach, /");
   await app.press("label:More actions");
   await app.press("label:Show this subject");
   await app.waitUntil(() => corrections.length === 3);
@@ -168,7 +168,7 @@ test("a name typed for one subject never goes to another", async () => {
   );
   await app.press("label:Open menu");
   await app.press("label:Subjects");
-  await app.press("label:Beach");
+  await app.press("label:/^Beach, /");
   await app.press("label:Subject name");
   await app.type("label:Subject name", " day");
   await app.keyboard.press("enter");
@@ -200,7 +200,7 @@ test("a subject is saved as an album and opens as a wall", async () => {
     },
   );
   await app.press("label:Subjects");
-  await app.press("label:Beach");
+  await app.press("label:/^Beach, /");
   await app.press("label:More actions");
   await app.press("label:Save as album");
   await app.waitFor("text:Saved as the album “Beach”.");
@@ -215,6 +215,78 @@ test("a subject is saved as an album and opens as a wall", async () => {
   expect(new Set(filters)).toEqual(new Set([id(901)]));
   await app.press("label:Show on the map");
   await app.waitFor("label:All subjects");
+});
+
+test("an album says how much of the subject it holds when some assets cannot be added, or it is stopped", async () => {
+  let asked = 0;
+  let refuse = true;
+  const app = await openMap(
+    meaningMap(),
+    {},
+    {
+      [`POST ${base}/api/v1/albums`]: { body: { album_id: 7, album_name: "Beach" } },
+      [`POST ${base}/api/v1/albums/7/assets/*`]: () => (++asked % 10 === 0 && refuse ? { status: 404, body: {} } : { body: {}, delay: refuse ? 0 : 200 }),
+    },
+  );
+  await app.press("label:Subjects");
+  await app.press("label:/^Beach, /");
+  await app.press("label:More actions");
+  await app.press("label:Save as album");
+  await app.waitFor("text:“Beach” now has 60 of 66 assets.");
+  expect(asked).toBe(66);
+  refuse = false;
+  await app.press("label:More actions");
+  await app.press("label:Save as album");
+  await app.press("label:Cancel");
+  await app.waitFor("text:/now has [1-5]?\\d of 66 assets/");
+  const then = asked;
+  await app.wait(500);
+  expect(asked).toBe(then);
+});
+
+test("a subject inside another that is hidden is found again at the end of the list", async () => {
+  const app = await openMap(
+    meaningMap(),
+    {},
+    { [`PATCH ${base}/api/v1/lumen/map/regions/*`]: ({ url, body }: { url: string; body?: string | null }) => ({ body: { id: url.split("/").at(-1)!, hidden: JSON.parse(body ?? "{}").hidden } }) },
+  );
+  await app.press("label:Subjects");
+  await app.press("label:/^Beach, /");
+  await app.press("label:Waves");
+  await app.press("label:More actions");
+  await app.press("label:Hide this subject");
+  await app.press("label:Beach");
+  expect(app.count("label:Waves")).toBe(0);
+  await app.press("label:All subjects");
+  await app.press("label:/^Waves, /");
+  await app.press("label:More actions");
+  await app.waitFor("label:Show this subject");
+});
+
+test("another revision of the map keeps the list right", async () => {
+  const before = meaningMap();
+  let computed = false;
+  const after = {
+    ...before,
+    revision: 4,
+    regions: [{ ...before.regions[1]!, id: id(904), name: { en: "City", zh: "城市" } }, { ...before.regions[0]!, name: { en: "Seaside", zh: "海边" } }, before.regions[2]!],
+    // The right half is the city, the left the seaside.
+    assets: { ...before.assets, regions: before.assets.regions.map((at) => (at === 1 ? 0 : 1)) },
+  };
+  const app = await openMap(
+    before,
+    {},
+    {
+      [`GET ${base}/api/v1/lumen/map`]: () => ({ body: computed ? after : before }),
+      [`GET ${base}/api/v1/lumen/map/arrivals*`]: () => ({ body: { revision: computed ? 4 : 3, cursor: 121, assets: [] } }),
+    },
+  );
+  await app.press("label:Subjects");
+  await app.waitFor("label:Beach, 66 assets");
+  computed = true;
+  await app.waitFor("label:Seaside, 66 assets", { timeout: 15_000 });
+  await app.waitFor("label:City, 55 assets");
+  expect(app.count("label:/^Beach/")).toBe(0);
 });
 
 test("a press on a cover chooses its subject, one on a picture opens it, and closing goes back to the map", async () => {
@@ -239,9 +311,38 @@ test("a press on a cover chooses its subject, one on a picture opens it, and clo
   expect(new Set(filters)).toEqual(new Set([id(901)]));
   await app.press("label:Close >> nth=0");
   await app.waitFor("label:All subjects");
-  // Beside the map nothing is: the whole map is back.
+  // Between two pictures a press does nothing: the next one still opens what was there.
+  const picture = { x: width / 2 + ((column + 0.5) / side - 0.2725) * 2 * fit, y: height / 2 + ((row + 0.5) / side - 0.5) * 2 * fit };
+  await app.press("id:subjects-map", { position: { x: picture.x + fit / side, y: picture.y + fit / side } });
+  await app.wait(300);
+  expect(app.count("label:All subjects")).toBe(1);
+  await app.press("id:subjects-map", { position: picture });
+  await app.waitFor("id:viewer", { timeout: 8000 });
+  await app.press("label:Close >> nth=0");
   await app.press("label:Show the whole map");
-  await app.waitFor("label:Unnamed subject");
+  await app.waitFor("label:/^Unnamed subject, /");
+});
+
+test("the viewer names the subjects an asset is in, up to one that is hidden, and leads to them", async () => {
+  const beach = { id: id(901), hidden: false, name: { en: "Beach", zh: "海滩" } };
+  const waves = { id: id(903), hidden: false, name: { en: "Waves", zh: "海浪" } };
+  let regions: object[] = [beach, waves];
+  const app = await openMap(meaningMap(), {}, { ...wall([], [0, 1]), [`GET ${base}/api/v1/lumen/map/assets/*/regions`]: () => ({ body: { regions } }) });
+  await app.press("label:Subjects");
+  await app.press("label:/^Beach, /");
+  await app.press("label:Waves");
+  await app.press("label:Open");
+  await app.press("label:Photo: IMG_0.jpg");
+  await app.waitFor("id:viewer", { timeout: 8000 });
+  await app.press("label:Toggle asset information");
+  await app.waitFor("id:viewer-info >> label:Waves");
+  regions = [beach, { ...waves, hidden: true }];
+  await app.press("label:Next");
+  await app.waitFor("text:2 of 2");
+  await app.waitFor("id:viewer-info >> label:Waves", { state: "gone" });
+  await app.press("id:viewer-info >> label:Beach");
+  await app.waitFor("id:subjects-map");
+  await app.waitFor("label:All subjects");
 });
 
 test("assets that are read join the map and the counts", async () => {
@@ -335,9 +436,21 @@ test("a hand, the wheel and the buttons move the map", async () => {
 
 test("too few assets for subjects are still shown, and the page says from when there are some", async () => {
   const map = meaningMap(4);
-  const app = await openMap({ ...map, regions: [], assets: { ...map.assets, regions: map.assets.regions.map(() => -1) } });
+  const app = await openMap(
+    { ...map, regions: [], assets: { ...map.assets, regions: map.assets.regions.map(() => -1) } },
+    {},
+    {
+      [`POST ${base}/api/v1/assets/list`]: { body: { items: Array.from({ length: 16 }, (_, n) => listed(n)), limit: 50, offset: 0, total_visible: 16 } },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
+    },
+  );
   await app.press("label:Subjects");
   await app.waitFor("text:From about 150 assets on, Lumi divides them into subjects. There are 16 now.");
+  await app.waitFor("label:Asset 16");
+  // One in no subject opens among all assets, and closes back to the map too.
+  await app.press("label:Asset 16");
+  await app.waitFor("id:viewer", { timeout: 8000 });
+  await app.press("label:Close >> nth=0");
   await app.waitFor("label:Asset 16");
 });
 

@@ -2,6 +2,7 @@
 // reversible and run at once; deleting permanently and emptying the Trash are
 // irreversible and confirmed by the caller first.
 import type { components } from "lumilio-api";
+import { signal } from "nsh";
 import { api } from "../../lib/session";
 
 type RestoreResponse = components["schemas"]["AssetLifecycleResultDTO"];
@@ -10,14 +11,20 @@ const fail = (error: unknown): never => {
   throw error ?? new Error("lifecycle action failed");
 };
 
+/** Counts the times assets left the gallery or came back to it from here: a page that holds on to them reads them again. */
+export const galleryVersion = signal(0);
+export const galleryChanged = () => galleryVersion.update((version) => version + 1);
+
 export async function trashAssets(assetIds: string[]): Promise<void> {
   const { error, response } = await api.POST("/api/v1/assets/trash", { body: { asset_ids: assetIds } });
   if (!response.ok) fail(error);
+  galleryChanged();
 }
 
 export async function restoreAssets(assetIds: string[]): Promise<RestoreResponse | undefined> {
   const { data, error, response } = await api.POST("/api/v1/assets/restore", { body: { asset_ids: assetIds } });
   if (!response.ok) fail(error);
+  galleryChanged();
   return data as RestoreResponse | undefined;
 }
 

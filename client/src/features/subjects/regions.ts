@@ -16,7 +16,10 @@ export interface Region extends Box {
   name: string | null;
   /** What Lumi called it. */
   given: string | null;
+  /** The person hid it. */
   hidden: boolean;
+  /** It is hidden, or inside one that is: it shows nowhere but in the list of hidden ones. */
+  covered: boolean;
 }
 
 /** A region shows by its name or cover while this many of its assets are in view, or half of a smaller one's. */
@@ -37,28 +40,53 @@ export const NAME_HEIGHT = 24;
 export function readRegions(regions: RegionDTO[], locale: string): Region[] {
   const index = new Map(regions.map((region, at) => [region.id, at]));
   const language = locale.toLowerCase().startsWith("zh") ? "zh" : "en";
-  return regions.map((region) => ({
-    id: region.id,
-    parent: region.parent_id ? (index.get(region.parent_id) ?? -1) : -1,
-    level: region.level,
-    x: region.x,
-    y: region.y,
-    left: region.min_x,
-    top: region.min_y,
-    right: region.max_x,
-    bottom: region.max_y,
-    count: region.count,
-    name: region.custom_name ?? region.name?.[language] ?? null,
-    given: region.name?.[language] ?? null,
-    hidden: region.hidden,
-  }));
+  const read: Region[] = [];
+  for (const region of regions) {
+    const parent = region.parent_id ? (index.get(region.parent_id) ?? -1) : -1;
+    read.push({
+      id: region.id,
+      parent,
+      level: region.level,
+      x: region.x,
+      y: region.y,
+      left: region.min_x,
+      top: region.min_y,
+      right: region.max_x,
+      bottom: region.max_y,
+      count: region.count,
+      name: region.custom_name ?? region.name?.[language] ?? null,
+      given: region.name?.[language] ?? null,
+      hidden: region.hidden,
+      covered: region.hidden || Boolean(read[parent]?.covered),
+    });
+  }
+  return read;
 }
 
+/** The largest first, by `totals` of `all` regions. */
+const bySize = (found: Region[], all: Region[], totals: number[]) => {
+  const size = new Map(all.map((region, at) => [region, totals[at] ?? region.count]));
+  return found.sort((a, b) => size.get(b)! - size.get(a)! || a.id.localeCompare(b.id));
+};
+
 /** The subjects: the top-level regions, the largest first. */
-export const subjects = (regions: Region[]) => regions.filter((region) => region.level === 0).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+export const subjects = (regions: Region[], totals: number[]) =>
+  bySize(
+    regions.filter((region) => region.level === 0 && !region.hidden),
+    regions,
+    totals,
+  );
+
+/** Every region the person hid, on whichever level. */
+export const hiddenRegions = (regions: Region[], totals: number[]) =>
+  bySize(
+    regions.filter((region) => region.hidden),
+    regions,
+    totals,
+  );
 
 /** The named regions right inside the one at `index`, past those without a name; the largest first. */
-export function inside(regions: Region[], index: number): Region[] {
+export function inside(regions: Region[], index: number, totals: number[]): Region[] {
   const open = new Set([index]);
   const found: Region[] = [];
   regions.forEach((region, at) => {
@@ -66,7 +94,7 @@ export function inside(regions: Region[], index: number): Region[] {
     if (region.name) found.push(region);
     else open.add(at);
   });
-  return found.sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  return bySize(found, regions, totals);
 }
 
 /** The nearest region around the one at `index` that has a name; -1 for none. */
@@ -86,7 +114,7 @@ export function stepInto(regions: Region[], deepest: number, chosen: number): nu
   for (let at = deepest; at >= 0; at = regions[at]!.parent) way.unshift(at);
   const reached = chosen < 0 ? -1 : way.indexOf(chosen);
   if (reached < 0) return way[0] ?? -1;
-  return way.slice(reached + 1).find((at) => regions[at]!.name && !regions[at]!.hidden) ?? chosen;
+  return way.slice(reached + 1).find((at) => regions[at]!.name && !regions[at]!.covered) ?? chosen;
 }
 
 /** The regions `seed` says yes to and every one inside them, by index. */
@@ -155,7 +183,7 @@ export function placeNames(regions: Region[], { totals, counts, view, size, foot
   const span = (region: Region) => Math.max(region.right - region.left, region.bottom - region.top) * scale;
   const passes = regions.map((region, at) => {
     const ease = shown.has(region.id) ? KEEP : 1;
-    return Boolean(region.name || (covers && region.level === 0)) && !region.hidden && counts[at]! > 0 && counts[at]! >= Math.min(MIN_VISIBLE, totals[at]! / 2) * ease;
+    return Boolean(region.name || (covers && region.level === 0)) && !region.covered && counts[at]! > 0 && counts[at]! >= Math.min(MIN_VISIBLE, totals[at]! / 2) * ease;
   });
   /** The nearest region around one whose name could show, past those without a name. */
   const outer = regions.map(() => -1);

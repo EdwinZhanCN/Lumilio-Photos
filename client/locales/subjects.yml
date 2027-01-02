@@ -2,6 +2,9 @@ _version: 2
 "subjects.album.error":
   en: "The album could not be made."
   zh: "无法存成相册。"
+"subjects.album.partly":
+  en: "“%{name}” now has %{count} of %{total} assets."
+  zh: "“%{name}”里现在有 %{count} 个资源，共 %{total} 个。"
 "subjects.album.progress":
   en: "%{count} of %{total}"
   zh: "%{count}，共 %{total}"
@@ -44,6 +47,9 @@ _version: 2
 "subjects.few.other":
   en: "From about 150 assets on, Lumi divides them into subjects. There are %{count} now."
   zh: "资源到 150 个左右，Lumi 就会把它们分成主题。现在有 %{count} 个。"
+"subjects.gone":
+  en: "This subject is gone"
+  zh: "这个主题已经不在了"
 "subjects.hidden":
   en: "Hidden"
   zh: "已隐藏"
@@ -86,9 +92,18 @@ _version: 2
 "subjects.reading.other":
   en: "Lumi has read %{read} of your %{total} assets."
   zh: "你的 %{total} 个资源，Lumi 已读 %{read} 个。"
+"subjects.row.one":
+  en: "%{name}, %{total} asset"
+  zh: "%{name}，%{total} 个资源"
+"subjects.row.other":
+  en: "%{name}, %{total} assets"
+  zh: "%{name}，%{total} 个资源"
 "subjects.share":
   en: "Share"
   zh: "分享"
+"subjects.shareLimit":
+  en: "A link can share at most %{limit} assets."
+  zh: "一个链接最多分享 %{limit} 个资源。"
 "subjects.show":
   en: "Show this subject"
   zh: "显示这个主题"

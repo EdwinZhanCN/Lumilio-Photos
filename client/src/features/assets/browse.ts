@@ -20,6 +20,8 @@ type AssetQueryRequest = components["schemas"]["AssetQueryRequestDTO"];
 export type Row = number[];
 
 export const PAGE_SIZE = 50;
+/** The most the Server lists at once: for a page on the way to one asset. */
+export const LONG_PAGE = 100;
 
 /** web/'s groupHasHeader: search and flat groups draw no header. */
 export const groupHasHeader = (key: string) => !key.startsWith("search:") && !key.startsWith("flat:");
@@ -96,13 +98,13 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   }
 
   /** One page; `settle` lets the next go just before this one's state lands. */
-  async function fetchPage(settle: () => void) {
+  async function fetchPage(settle: () => void, limit: number) {
     const mine = generation;
     await refreshMediaToken();
     const search = query.search?.trim();
     const similar = query.similar?.trim();
     const image = query.image;
-    const common = { filter: query.filter, pagination: { limit: PAGE_SIZE, offset }, sort_by: sortBy(), viewer_timezone: getViewerTimeZone() };
+    const common = { filter: query.filter, pagination: { limit, offset }, sort_by: sortBy(), viewer_timezone: getViewerTimeZone() };
     let response;
     try {
       // web/'s useAssetsSearch: a picture is posted as a form (the host sends
@@ -112,7 +114,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
             headers: session.authHeaders(),
             fields: {
               filter: JSON.stringify(query.filter ?? {}),
-              limit: String(PAGE_SIZE),
+              limit: String(limit),
               offset: String(offset),
               top_results_limit: String(TOP_RESULTS_LIMIT),
               viewer_timezone: getViewerTimeZone(),
@@ -169,14 +171,14 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       scales,
     );
     offset += loaded;
-    const hasMore = typeof total === "number" ? offset < total : loaded >= PAGE_SIZE;
+    const hasMore = typeof total === "number" ? offset < total : loaded >= limit;
     // Free before the state lands: what reacts to it may ask for the next page.
     settle();
     state.set({ loading: false, loadingMore: false, hasMore: hasMore && loaded > 0, error: null, total });
   }
 
   /** The next page, once at a time (the List's onLoadMore). */
-  function loadMore(): Promise<void> {
+  function loadMore(limit = PAGE_SIZE): Promise<void> {
     if (inflight || !state().hasMore || state().error) return inflight ?? Promise.resolve();
     if (!state().loading) state.set({ ...state(), loadingMore: true });
     // The page frees the way itself just before its state lands, so a
@@ -186,7 +188,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     const settle = () => {
       if (inflight === run) inflight = null;
     };
-    run = fetchPage(settle).finally(settle);
+    run = fetchPage(settle, limit).finally(settle);
     inflight = run;
     return run;
   }

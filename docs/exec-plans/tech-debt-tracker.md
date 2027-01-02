@@ -66,9 +66,14 @@ deleted; its history is in git.
   served a request, so a request counts only for the one node that could have
   served it; with two nodes of the same model Lumi Intelligence shows a dash
   for both. It needs the node in the SDK's response.
+- **No client asks for `GET /api/v1/lumen/map/assets/{id}`.** Owner:
+  `server/internal/meaning`. The old map page showed what Lumi found in one
+  asset and its neighbours there; Subjects asks only for the regions
+  (`…/{id}/regions`). Taking it out breaks the contract, so it goes with the
+  next major version.
 - **On the web the map of meaning keeps every sheet it drew.** Owner: nsh's
   web canvas (`canvasImage` in `nsh.js`), drawn by
-  `client/src/features/monitor/lumen/map/MeaningMap.tsx`. It holds each image a
+  `client/src/features/subjects/MeaningMap.tsx`. It holds each image a
   canvas drew until the page is closed, so panning all over a map of 100,000
   assets leaves about 1,500 sheets of some 60 KB, and their decoded pixels for
   as long as the browser keeps them. It needs images let go once a drawing no

@@ -26,7 +26,7 @@ import { TopBar } from "./shell/TopBar";
 import { Toaster } from "../src/lib/toast";
 import { desktop } from "../src/platform/desktop";
 import { dropTarget, listenForDrops, UploadDialog, UploadTray } from "../src/features/upload";
-import { canSeeSubjects, SubjectPage, SubjectsPage } from "../src/features/subjects";
+import { backToMap, canSeeSubjects, SubjectPage, SubjectsPage } from "../src/features/subjects";
 
 type Navigate = (path: string, replace?: boolean) => void;
 
@@ -220,7 +220,7 @@ function RoutedPage(props: { kind: string; route: Route | undefined; path: strin
   // oxfmt-ignore
   return (
       kind() === "assets" ? (
-        <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
+        <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} closeTo={backToMap(props.path)} />
       ) : kind().startsWith("trash:") ? (
         <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} lifecycle="trashed" repositoryId={kind().slice(6) || undefined} />
       ) : kind().startsWith("missing:") ? (

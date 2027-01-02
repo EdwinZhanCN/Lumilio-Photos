@@ -411,7 +411,10 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
   });
   const subjects = (): DefinitionListItem[] => {
     const language = effectiveLanguage().startsWith("zh") ? "zh" : "en";
-    const named = around()?.id === props.asset.asset_id ? around()!.regions.flatMap(({ id, hidden, custom_name, name }) => (hidden ? [] : [{ id, name: custom_name ?? name?.[language] ?? "" }])) : [];
+    const regions = around()?.id === props.asset.asset_id ? around()!.regions : [];
+    // What is inside a hidden one is hidden with it.
+    const covered = regions.findIndex(({ hidden }) => hidden);
+    const named = regions.slice(0, covered < 0 ? undefined : covered).map(({ id, custom_name, name }) => ({ id, name: custom_name ?? name?.[language] ?? "" }));
     const links = named.filter(({ name }) => name);
     if (links.length === 0) return [];
     return [

@@ -488,8 +488,8 @@ screens, then delete `ownsLayout` and the legacy `p-4`/`p-6` wrapper from
 - `src/features/studio/StudioPage.tsx` (`WorkbenchPage surround="canvas"`, left
   tool rail, docked right `SidePanel`)
 - `src/features/places/MapPage.tsx` (`WorkbenchPage`, docked right asset grid panel)
-- `src/features/monitor/lumen/LumenPage.tsx` (`WorkbenchPage surround="canvas"`,
-  docked `SidePanel width={240}`, bottom `StatusSentence`)
+- `src/features/subjects/SubjectsPage.tsx` (`WorkbenchPage surround="canvas"`,
+  docked `SidePanel width={320}`, bottom `StatusSentence`)
 - `src/features/collections/duplicates/DuplicatesPage.tsx` (status sentence +
   equal-height side-by-side candidate sets)
 - Entry screens (`LoginScreen`, `RegisterScreen`, `MFAPage`,
@@ -605,7 +605,7 @@ This plan is done when every check below passes:
 - **DESIGN.md §9 checklist:** Across Light & Dark, en & zh, 1280 px & 390 px:
   - Settings & Ledger pages show 240 px two-column `Section`s on wide viewports
     and hairline `rounded-lg` `Group` boxes with aligned `Row`s.
-  - Status pages (`StoragePage`, `ProcessingPage`, `LumenPage`) open with a
+  - Status pages (`StoragePage`, `ProcessingPage`, `AISection`) open with a
     `StatusSentence` and conditionally mount `AttentionGroup` only when items
     need attention.
   - Top bar renders the unified `AgentIsland` (`lumilio-ui/agent`) and the
@@ -784,7 +784,7 @@ failed `nsh check`) is finished on web/'s PasswordStrength and RecoveryCodes.
   the Password dialog, passkey support messages, Group/Row dialogs, link
   actions in About, pending and disabled states, savedFlag.
 - **Monitor and Lumen** (ProcessingPage, PipelineTable, FailedStage,
-  Diagnostics/QueueList, LumenPage and its bar/panel/reindex dialog).
+  Diagnostics/QueueList, SubjectsPage and its panel).
   5 s polling as web/'s `refetchInterval`, CollectionState states, header
   buttons, FailedStage on Ledger rows, Lumen frame/bar/foot/panel.
 - **Collections and share** (Albums + form dialog, Tags/Tag page,

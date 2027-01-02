@@ -301,10 +301,11 @@ export function MeaningMap(props: MeaningMapProps) {
     return centred((region.left + region.right) / 2, (region.top + region.bottom) / 2, Math.min(wanted, CLOSEST / tileEdge(props.points.ids.length, 1)));
   };
   const goHome = () => {
+    if (mode === "drag" || mode === "pinch") return;
     moved = false;
     void go(home);
   };
-  /** Chooses a region, and goes back to it when it is chosen already. */
+  /** Chooses a region, or shows it again when it is chosen already. */
   const choose = (region: number) => {
     if (region === props.chosen) goHome();
     else props.onChoose(region);
@@ -519,10 +520,18 @@ export function MeaningMap(props: MeaningMapProps) {
     const rows = now.bright.length ? [...now.others, ...now.bright] : now.others;
     return nearest(now.points, rows, view.left + p.x * k, view.top + p.y * k, Math.max(now.edge / 2, 10, within) * k);
   }
-  /** Opens an asset drawn as its picture, and else chooses the subject it is in; without one nothing stays chosen. */
+  /**
+   * Opens an asset drawn as its picture, else chooses the subject it is in.
+   * Between pictures a press does nothing; beside the squares it lets go of
+   * the chosen subject.
+   */
   function act(row: number) {
-    if (row >= 0 && pictured()) props.onOpen(props.points.ids[row]!);
-    else choose(row < 0 ? -1 : stepInto(props.regions, props.points.regions[row]!, props.chosen));
+    if (pictured()) {
+      if (row >= 0) props.onOpen(props.points.ids[row]!);
+      return;
+    }
+    const region = row < 0 ? -1 : stepInto(props.regions, props.points.regions[row]!, props.chosen);
+    if (region !== props.chosen) props.onChoose(region);
   }
 
   // --- Assets that wait, and those that were just read ---
@@ -618,8 +627,10 @@ export function MeaningMap(props: MeaningMapProps) {
       if (frame && mode === "rest") settle(moved ? bounded(shift) : home());
     });
   });
+  // By its id: another revision may have the same subject at another index.
+  const chosenId = computed(() => props.regions[props.chosen]?.id ?? null);
   effect(() => {
-    void props.chosen;
+    chosenId();
     untracked(goHome);
   });
   const edge = computed(reserved);
@@ -684,12 +695,14 @@ export function MeaningMap(props: MeaningMapProps) {
           // A map on its way has no asset under the press yet.
           if (!e.clickCount || stopping || mode !== "rest") return;
           const name = nameAt(e.position);
-          if (name >= 0) choose(name);
+          // The chosen subject's own name lies over its pictures.
+          if (name >= 0 && !(pictured() && name === props.chosen)) choose(name);
           else act(pick(e.position));
         }}
         onMouseMove={(e) => {
           if (mode !== "rest" || e.pressedButton) return;
-          named.set(nameAt(e.position));
+          const name = nameAt(e.position);
+          named.set(pictured() && name === props.chosen ? -1 : name);
           hovered.set(named() < 0 ? pick(e.position) : -1);
         }}
         onMouseLeave={() => {

@@ -29,7 +29,7 @@ import { ConfirmDialog, Dialog, Lightbox, Menu, type MenuEntry } from "lumilio-u
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { AssetsWall } from "./AssetsWall";
-import type { Browse, BrowseQuery } from "./browse";
+import { LONG_PAGE, type Browse, type BrowseQuery } from "./browse";
 import { mergeAssetFilters, type AssetUserFilter } from "./model/filter";
 import { FilterTool } from "./filtering/FilterTool";
 import { fixedBrowse, loadStackAssets } from "./stack";
@@ -261,7 +261,7 @@ export function AssetsPage(props: {
     const wall = browse()!;
     const state = wall.state();
     if (state.loadingMore || state.error) return;
-    if (state.hasMore) return void untracked(() => wall.loadMore());
+    if (state.hasMore) return void untracked(() => wall.loadMore(LONG_PAGE));
     const timer = setTimeout(() => props.navigate(untracked(closedPath), true), 500);
     return () => clearTimeout(timer);
   });

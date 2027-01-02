@@ -8,21 +8,24 @@ import { Button, Heading, Icon, IconButton, InlineEdit, LabelText, Link, Pressab
 import { Menu } from "lumilio-ui/overlays";
 import { motion } from "lumilio-ui/motion";
 import { assetUrls } from "../../lib/assets";
+import { tn } from "../../lib/i18n";
 import { localizeAPIProblem } from "../../lib/problem";
 import { progressToast, toast } from "../../lib/toast";
 import { ShareDialog } from "../share";
 import { saveAsAlbum } from "./api";
 import type { Correct } from "./data";
-import { inside, subjects, type Region } from "./regions";
+import { hiddenRegions, inside, subjects, type Region } from "./regions";
 
 /** Assets shown of a subject; its wall has them all. */
 const SHOWN = 60;
+/** The most assets a share link holds (the Server's share.MaxAssets). */
+const MAX_SHARED = 5000;
 
 export const nameOf = (region: Region) => region.name ?? t("subjects.unnamed");
 
 export function AssetGrid(props: { assets: string[]; onOpen: (asset: string) => void }) {
   return (
-    <View role="list" accessibilityLabel={t("subjects.assets")} class="-mx-px flex-row flex-wrap">
+    <View role="group" accessibilityLabel={t("subjects.assets")} class="-mx-px flex-row flex-wrap">
       <Each of={props.assets} key={(asset) => asset}>
         {(asset, at) => (
           <View class="w-1/4 p-px" style={{ aspectRatio: 1 }}>
@@ -39,7 +42,11 @@ export function AssetGrid(props: { assets: string[]; onOpen: (asset: string) => 
 function SubjectRow(props: { region: Region; cover: string | undefined; count: number; inner: Region[]; onPress: () => void }) {
   const details = () => props.inner.map((region) => region.name).join(t("subjects.comma"));
   return (
-    <Pressable label={nameOf(props.region)} onPress={props.onPress} class={`-mx-2 flex-row items-center gap-3 rounded-md px-2 py-1.5 ${motion.colors} hover:bg-hover active:bg-active`}>
+    <Pressable
+      label={tn("subjects.row", props.count, { name: nameOf(props.region), total: props.count.toLocaleString() })}
+      onPress={props.onPress}
+      class={`-mx-2 flex-row items-center gap-3 rounded-md px-2 py-1.5 ${motion.colors} hover:bg-hover active:bg-active`}
+    >
       <View class="size-11 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
         <If when={props.cover}>
           <Image src={assetUrls.thumbnail(props.cover!)} style={{ width: "100%", height: "100%", objectFit: "cover" }} accessibilityElementsHidden />
@@ -58,12 +65,13 @@ function SubjectRow(props: { region: Region; cover: string | undefined; count: n
 
 /** Every subject, the largest first; those a person hid at the end. */
 export function SubjectList(props: { regions: Region[]; totals: number[]; cover: (region: Region) => string | undefined; onChoose: (region: Region) => void }) {
-  const row = (region: Region) => {
-    const at = props.regions.indexOf(region);
-    return <SubjectRow region={region} cover={props.cover(region)} count={props.totals[at] ?? 0} inner={inside(props.regions, at)} onPress={() => props.onChoose(region)} />;
+  // A row stays while its subject does: what it shows is read anew for each revision of the map.
+  const row = (region: () => Region) => {
+    const at = () => props.regions.indexOf(region());
+    return <SubjectRow region={region()} cover={props.cover(region())} count={props.totals[at()] ?? 0} inner={inside(props.regions, at(), props.totals)} onPress={() => props.onChoose(region())} />;
   };
-  const shown = () => subjects(props.regions).filter((region) => !region.hidden);
-  const hidden = () => subjects(props.regions).filter((region) => region.hidden);
+  const shown = () => subjects(props.regions, props.totals);
+  const hidden = () => hiddenRegions(props.regions, props.totals);
   return (
     <View class="gap-3">
       <View class="flex-row items-baseline gap-2">
@@ -72,7 +80,7 @@ export function SubjectList(props: { regions: Region[]; totals: number[]; cover:
       </View>
       <View>
         <Each of={shown()} key={(region) => region.id}>
-          {(region) => row(region())}
+          {row}
         </Each>
       </View>
       <If when={hidden().length > 0}>
@@ -81,7 +89,7 @@ export function SubjectList(props: { regions: Region[]; totals: number[]; cover:
             {t("subjects.hidden")}
           </LabelText>
           <Each of={hidden()} key={(region) => region.id}>
-            {(region) => row(region())}
+            {row}
           </Each>
         </View>
       </If>
@@ -124,8 +132,13 @@ export function SubjectDetail(props: {
       () => cancelled.abort(),
     );
     try {
-      const album = await saveAsAlbum(name, assets, count.set, cancelled.signal);
-      toast(t("subjects.album.saved", { name }), { tone: "success", action: { label: t("subjects.open"), onPress: () => navigate(`/collections/${album}`) } });
+      const { id, joined, failed } = await saveAsAlbum(name, assets, count.set, cancelled.signal);
+      const whole = joined === assets.length;
+      const left = { name, count: joined.toLocaleString(), total: assets.length.toLocaleString() };
+      toast(whole ? t("subjects.album.saved", { name }) : t("subjects.album.partly", left), {
+        tone: failed > 0 ? "danger" : "success",
+        action: { label: t("subjects.open"), onPress: () => navigate(`/collections/${id}`) },
+      });
     } catch (error) {
       toast(localizeAPIProblem(error, t("subjects.album.error")), { tone: "danger" });
     } finally {
@@ -168,6 +181,7 @@ export function SubjectDetail(props: {
           ]}
           onSelect={(id) => {
             if (id === "album") void save();
+            else if (id === "share" && props.assets.length > MAX_SHARED) toast(t("subjects.shareLimit", { limit: MAX_SHARED.toLocaleString() }), { tone: "danger" });
             else if (id === "share") sharing.set(true);
             else hide(!props.region.hidden);
           }}

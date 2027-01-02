@@ -14,7 +14,8 @@ export function SubjectPage(props: { subjectId: string; path: string; assetId?: 
   const title = () => {
     const found = region();
     if (found === undefined) return t("shell.nav.subjects");
-    return (found && readRegions([found], locale())[0]!.name) ?? t("subjects.unnamed");
+    if (found === null) return t("subjects.gone");
+    return readRegions([found], locale())[0]!.name ?? t("subjects.unnamed");
   };
   useBreadcrumbs(() => [{ label: t("shell.nav.subjects"), to: subjectOnMap(props.subjectId) }, { label: title() }]);
   return (
