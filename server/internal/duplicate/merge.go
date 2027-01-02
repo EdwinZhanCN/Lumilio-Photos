@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/kernel/id"
 )
 
@@ -65,7 +66,10 @@ type MergePlan struct {
 	Group      id.ID
 	Keeper     id.ID
 	Duplicates []id.ID
-	Policy     Policy
+	// Trashed are the duplicates the Delete will move: those not in the trash
+	// already.
+	Trashed []id.ID
+	Policy  Policy
 	// Faces is true when the policy asks for the faces and the group's method
 	// allows it.
 	Faces bool
@@ -146,9 +150,15 @@ func DecideMerge(f MergeFacts, req MergeRequest) (MergePlan, error) {
 	if !f.KeeperActive {
 		return MergePlan{}, refuse(Pending, EvMerge, reasonKeeperInactive, ErrKeeperInvalid)
 	}
+	var trashed []id.ID
+	for _, m := range f.Members {
+		if m.Lifecycle != asset.LifecycleTrashed && slices.Contains(dups, m.Asset) {
+			trashed = append(trashed, m.Asset)
+		}
+	}
 	policy := req.Policy.OrDefault()
 	return MergePlan{
-		Group: req.Group, Keeper: req.Keeper, Duplicates: dups, Policy: policy,
+		Group: req.Group, Keeper: req.Keeper, Duplicates: dups, Trashed: trashed, Policy: policy,
 		Faces:   policy.Faces && f.Method == MethodExact,
 		Members: slices.Clone(f.Members),
 	}, nil

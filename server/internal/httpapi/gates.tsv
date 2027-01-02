@@ -138,6 +138,7 @@ GET	/api/v1/duplicates/groups	User|Initialized
 GET	/api/v1/duplicates/groups/{id}	User|Initialized
 POST	/api/v1/duplicates/groups/{id}/dismiss	User|Initialized
 POST	/api/v1/duplicates/groups/{id}/merge	User|Initialized
+POST	/api/v1/duplicates/groups/{id}/undo	User|Initialized
 GET	/api/v1/duplicates/summary	User|Initialized
 GET	/api/v1/events	User|Initialized
 POST	/api/v1/events/merge	User|Initialized

@@ -58,6 +58,7 @@ type fake struct {
 	repo    id.ID
 	gid     id.ID
 	mergeIn ops.MergeIn
+	user    owner.UserID
 }
 
 func (f *fake) Groups(r *catalog.Reader, _ wait.Deadline, sc owner.Scope, fl ops.Filter) (ops.Listing, error) {
@@ -87,6 +88,11 @@ func (f *fake) Merge(_ wait.Deadline, sc owner.Scope, in ops.MergeIn) (store.Mer
 
 func (f *fake) Dismiss(_ wait.Deadline, sc owner.Scope, g id.ID) error {
 	f.calls, f.scope, f.gid = append(f.calls, "dismiss"), sc, g
+	return f.err
+}
+
+func (f *fake) Undo(_ wait.Deadline, sc owner.Scope, g id.ID, user owner.UserID) error {
+	f.calls, f.scope, f.gid, f.user = append(f.calls, "undo"), sc, g, user
 	return f.err
 }
 
@@ -186,7 +192,7 @@ func TestRegistrationIsTheContractsFragment(t *testing.T) {
 	httpapitest.Fragment(t, func(a *httpapi.API) { Register(a, &fake{}, &fake{}) })
 }
 
-func TestRegistersTheSixOperationsInTheOldOrder(t *testing.T) {
+func TestRegistersTheSevenOperationsInOrder(t *testing.T) {
 	api := httpapi.NewSpecAPI()
 	Register(api, &fake{}, &fake{})
 	if err := api.Err(); err != nil {
@@ -195,13 +201,14 @@ func TestRegistersTheSixOperationsInTheOldOrder(t *testing.T) {
 	want := []string{
 		"GET /api/v1/duplicates/summary", "GET /api/v1/duplicates/groups", "GET /api/v1/duplicates/groups/{id}",
 		"POST /api/v1/duplicates/detect", "POST /api/v1/duplicates/groups/{id}/merge", "POST /api/v1/duplicates/groups/{id}/dismiss",
+		"POST /api/v1/duplicates/groups/{id}/undo",
 	}
 	if got := api.Operations(); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("operations = %v, want %v", got, want)
 	}
 }
 
-// The three GETs are Read and detect, merge and dismiss are the Writes
+// The three GETs are Read and detect, merge, dismiss and undo are the Writes
 // (DESIGN 9.3). httpapi.Register refuses only a read marked Write, so the
 // access each operation was registered with is read back from what huma
 // recorded.
@@ -215,6 +222,7 @@ func TestTheReadsAreReadAndTheResolutionsWrite(t *testing.T) {
 		"GET /api/v1/duplicates/summary": httpapi.Read, "GET /api/v1/duplicates/groups": httpapi.Read,
 		"GET /api/v1/duplicates/groups/{id}": httpapi.Read, "POST /api/v1/duplicates/detect": httpapi.Write,
 		"POST /api/v1/duplicates/groups/{id}/merge": httpapi.Write, "POST /api/v1/duplicates/groups/{id}/dismiss": httpapi.Write,
+		"POST /api/v1/duplicates/groups/{id}/undo": httpapi.Write,
 	}
 	got := map[string]httpapi.Access{}
 	for path, item := range api.OpenAPI().Paths {
@@ -278,7 +286,7 @@ func TestGates(t *testing.T) {
 	for _, c := range []struct{ method, path, body string }{
 		{"GET", "/api/v1/duplicates/summary", ""}, {"GET", "/api/v1/duplicates/groups", ""}, {"GET", gs, ""},
 		{"POST", "/api/v1/duplicates/detect", `{"repository_id":"` + repo.String() + `"}`},
-		{"POST", gs + "/merge", `{"keeper_asset_id":"` + keep.String() + `"}`}, {"POST", gs + "/dismiss", ""},
+		{"POST", gs + "/merge", `{"keeper_asset_id":"` + keep.String() + `"}`}, {"POST", gs + "/dismiss", ""}, {"POST", gs + "/undo", ""},
 	} {
 		if rec := do(h, c.method, c.path, "", c.body); rec.Code != nethttp.StatusUnauthorized {
 			t.Errorf("%s %s anonymous: %d", c.method, c.path, rec.Code)
@@ -433,6 +441,28 @@ func TestDismiss(t *testing.T) {
 		}
 	}
 	if rec := do(h, "POST", "/api/v1/duplicates/groups/nope/dismiss", "alice", ""); rec.Code != 400 {
+		t.Errorf("malformed group: %d", rec.Code)
+	}
+}
+
+func TestUndo(t *testing.T) {
+	f := &fake{}
+	h := newHandler(t, f)
+	path := "/api/v1/duplicates/groups/" + gid.String() + "/undo"
+	rec := do(h, "POST", path, "alice", "")
+	if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != `{"message":"Duplicate merge undone"}` || f.scope != owner.Of(alice) || f.gid != gid || f.user != alice {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	for err, code := range map[error]int{
+		duplicate.ErrNotFound: 404, duplicate.ErrNotMerged: 409, duplicate.ErrUndoGone: 409, duplicate.ErrSuperseded: 409, errors.New("boom"): 500,
+		duplicate.RefuseRestore(&trash.Rejection{Reason: trash.ReasonRepositoryOffline}): 409,
+	} {
+		f.err = err
+		if rec := do(h, "POST", path, "alice", ""); rec.Code != code {
+			t.Errorf("%v: %d", err, rec.Code)
+		}
+	}
+	if rec := do(h, "POST", "/api/v1/duplicates/groups/nope/undo", "alice", ""); rec.Code != 400 {
 		t.Errorf("malformed group: %d", rec.Code)
 	}
 }

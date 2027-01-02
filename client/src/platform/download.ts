@@ -130,7 +130,7 @@ export async function sampleStudioInk(options: {
 const studioRender = async () => (await import("lumilio-studio")).StudioRender;
 
 /**
- * Studio's export: the original at `url` developed on the CPU, turned,
+ * Studio's export: the photo at `url` (features/studio's exportSource) developed on the CPU, turned,
  * framed and drawn over, then saved. On the web the host's export worker does
  * it and the browser downloads it as `filename`; a desktop app first asks where
  * to save it. Resolves with what was saved, and its path in a desktop app, or
