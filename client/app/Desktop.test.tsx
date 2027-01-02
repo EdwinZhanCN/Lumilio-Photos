@@ -81,12 +81,12 @@ test("registration on the Server in use follows its switch", async () => {
   if (!app) return;
   await app.press("label:Create an account");
   await app.type("label:Admin username", "ana");
-  await app.type("label:Password", "correct horse 1");
-  await app.type("label:Confirm password", "correct horse 1");
+  await app.type("label:Password", "Correct horse 1");
+  await app.type("label:Confirm password", "Correct horse 1");
   expect(app.texts()).toContain(origin);
   await app.press("label:Continue");
   await app.waitUntil(() => registered.length === 1);
-  expect(registered).toEqual(['{"username":"ana","password":"correct horse 1"}']);
+  expect(registered).toEqual(['{"username":"ana","password":"Correct horse 1"}']);
 });
 
 test("closing the window hides it", async () => {

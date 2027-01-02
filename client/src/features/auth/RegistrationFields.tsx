@@ -10,11 +10,13 @@ import { QrCode } from "../../components/QrCode";
 import { copyText } from "../../platform/clipboard";
 import { downloadText } from "../../platform/download";
 import { OneTimeCodeInput } from "./EntryShell";
+import { passwordProblem } from "./policy";
 
-/** web/'s estimate (model/passwordStrength.ts). The Server enforces the policy. */
+/** web/'s estimate (model/passwordStrength.ts); one the Server refuses is never better than weak. */
 function passwordScore(pw: string): number {
   if (!pw) return 0;
-  const checks = [pw.length >= 8, pw.length >= 12, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^A-Za-z0-9]/.test(pw)];
+  if (passwordProblem(pw)) return pw.length < 10 ? 0 : 1;
+  const checks = [pw.length >= 10, pw.length >= 12, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^A-Za-z0-9]/.test(pw)];
   return Math.min(4, checks.filter(Boolean).length);
 }
 

@@ -6,49 +6,30 @@ import { signal, untracked } from "nsh";
 import { t } from "nsh/i18n";
 import { Button } from "lumilio-ui";
 import { PageHeader, TablePage } from "../../components/page";
-import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../components/collection";
+import { CollectionState, CoverTile, EmptyState, TileList } from "../../components/collection";
 import { SegmentedControl } from "lumilio-ui/controls";
 import { tn } from "../../lib/i18n";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { effectiveLanguage } from "../../lib/preferences";
+import { createPagedList } from "../../lib/pagedList";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
-import { listEvents, rebuildEvents } from "./api";
+import { EVENTS_PAGE, listEvents, rebuildEvents } from "./api";
 import { ContactSheet } from "./ContactSheet";
 import { eventPlaces, eventTitle, type EventSummary } from "./model";
 
 export function EventsPage(props: { navigate: (path: string) => void }) {
-  const events = signal<EventSummary[] | null>(null);
-  const cursor = signal<string | undefined>(undefined);
-  const total = signal<number | undefined>(undefined);
-  const failure = signal("");
   const showAll = signal(false);
   const rebuilding = signal(false);
-  const loadingMore = signal(false);
-  const moreFailed = signal(false);
-  // Only the latest list counts: Visible / All supersedes a page in flight.
-  let generation = 0;
-  async function load(more = false) {
-    const mine = more ? generation : ++generation;
-    if (more) loadingMore.set(true);
-    try {
-      const page = await listEvents(showAll(), more ? cursor() : "");
-      if (mine !== generation) return;
-      events.set(more ? [...(events() ?? []), ...page.events] : page.events);
-      cursor.set(page.nextCursor);
-      total.set(page.total);
-      failure.set("");
-      moreFailed.set(false);
-    } catch (error) {
-      if (mine !== generation) return;
-      // A next page that failed waits for Retry at the end of the list; the Events loaded stay.
-      if (more) moreFailed.set(true);
-      else failure.set(localizeAPIProblem(error, t("events.loadError")));
-    } finally {
-      if (mine === generation) loadingMore.set(false);
-    }
-  }
-  // Untracked: the body runs once, and `load` reads Visible / All.
-  untracked(() => void load());
+  const events = createPagedList({
+    size: EVENTS_PAGE,
+    read: (cursor: string | undefined, limit) => listEvents(showAll(), cursor, limit).then((page) => ({ items: page.events, total: page.total, next: page.nextCursor })),
+    key: (event: EventSummary) => event.event_id,
+    failed: (error) => localizeAPIProblem(error, t("events.loadError")),
+  });
+  // Untracked: the body runs once, and the read asks for Visible / All.
+  untracked(() => void events.start());
+  onLibraryChange(() => void events.again());
   async function rebuild() {
     rebuilding.set(true);
     try {
@@ -60,13 +41,12 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
     }
   }
   const undated = () => t("events.undated");
-  const status = (): CollectionStatus => (failure() ? "error" : events() === null ? "loading" : events()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage
       header={
         <PageHeader
           title={t("events.title")}
-          count={status() === "ready" ? total() : undefined}
+          count={events.status() === "ready" ? events.total() : undefined}
           actions={
             <SegmentedControl
               size="sm"
@@ -74,7 +54,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
               value={showAll() ? "all" : "visible"}
               onChange={(value) => {
                 showAll.set(value === "all");
-                void load();
+                void events.start();
               }}
               options={[
                 { value: "visible", title: t("events.visibleTab") },
@@ -86,7 +66,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
       }
     >
       <CollectionState
-        status={status()}
+        status={events.status()}
         empty={
           <EmptyState
             icon="events"
@@ -96,18 +76,18 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
             action={<Button label={t("events.rebuild")} pending={rebuilding()} onPress={() => void rebuild()} />}
           />
         }
-        error={{ message: failure(), onRetry: () => void load() }}
+        error={{ message: events.failure(), onRetry: () => void events.start() }}
       >
         <TileList
           label={t("events.title")}
           testID="events-grid"
           minTile={240}
           itemHeight={(width) => (width * 3) / 4 + 44}
-          each={events() ?? []}
+          each={events.items() ?? []}
           keyOf={(event) => event.event_id}
-          hasMore={Boolean(cursor())}
-          moreStatus={loadingMore() ? "pending" : moreFailed() ? "error" : "idle"}
-          onLoadMore={() => void load(true)}
+          hasMore={events.hasMore()}
+          moreStatus={events.moreStatus()}
+          onLoadMore={() => void events.more()}
         >
           {(event) => (
             <CoverTile

@@ -16,8 +16,8 @@ import { api } from "../../lib/session";
 import { MapView, type MapPhoto, type MapRef, type MapSelection, type MapViewport } from "../../platform/map";
 import { ScopeSelect } from "../repositories";
 import { browseRepositoryId } from "../../lib/preferences";
+import { libraryVersion } from "../../lib/libraryVersion";
 import { PageActive } from "../../lib/pageActive";
-import { libraryVersion } from "../upload/process";
 
 const wrap = (lng: number) => {
   const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;

@@ -12,8 +12,9 @@ import { localizeAPIProblem } from "../../../lib/problem";
 import { effectiveLanguage, region, setLanguagePreference, setRegionPreference, type Language } from "../../../lib/preferences";
 import { PrimarySetupPanel } from "../primary/PrimarySetupPanel";
 import { EntryShell } from "../EntryShell";
+import { passwordProblem, usernameProblem } from "../policy";
 import { PasskeySetup, PasswordStrength, RecoveryCodes, TotpSetup } from "../RegistrationFields";
-import { beginTotp, createAdminPasskey, enableTotp, passkeySupported, registerAdmin, type TotpSetup as TotpSetupData } from "./flow";
+import { beginTotp, createAdminPasskey, enableTotp, isUsernameTaken, passkeySupported, registerAdmin, type TotpSetup as TotpSetupData } from "./flow";
 
 type Step = "credentials" | "storage" | "totp" | "passkey" | "recovery" | "photos";
 const numberOf: Record<Step, number> = { credentials: 1, storage: 2, totp: 3, passkey: 3, recovery: 3, photos: 4 };
@@ -36,7 +37,12 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
   const username = signal("");
   const password = signal("");
   const confirm = signal("");
-  const mismatch = signal(false);
+  // What the Server would refuse is said from the first try to submit on, until it is put right.
+  const checked = signal(false);
+  const taken = signal("");
+  const usernameError = () => (username() && username() === taken() ? t("auth.policy.usernameTaken") : checked() ? usernameProblem(username()) : "") || undefined;
+  const passwordError = () => (checked() && passwordProblem(password())) || undefined;
+  const mismatch = () => checked() && password() !== confirm();
   const error = signal("");
   const busy = signal(false);
   const totp = signal<TotpSetupData | null>(null);
@@ -54,7 +60,8 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
     try {
       await action();
     } catch (failure) {
-      error.set(localizeAPIProblem(failure, fallback));
+      if (isUsernameTaken(failure)) taken.set(username());
+      else error.set(localizeAPIProblem(failure, fallback));
       onFailure?.();
     } finally {
       busy.set(false);
@@ -63,8 +70,9 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
 
   const submitAccount = () => {
     if (!username() || !password()) return;
-    // web/ checks the match on submit (the confirm field's validity).
-    if (password() !== confirm()) return mismatch.set(true);
+    checked.set(true);
+    error.set("");
+    if (mismatch() || usernameError() || passwordError()) return;
     void run(async () => {
       // The account exists once registered: a retry restarts only TOTP setup.
       if (!registered) {
@@ -106,6 +114,7 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
               label={t("auth.register.username")}
               placeholder={t("auth.register.usernamePlaceholder")}
               hint={t("auth.register.usernameHint")}
+              error={usernameError()}
               maxLength={32}
               value={username()}
               autoComplete="username"
@@ -117,6 +126,7 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
                 size="lg"
                 label={t("auth.register.password")}
                 hint={t("auth.register.passwordHint")}
+                error={passwordError()}
                 showPasswordLabel={t("ui.showPassword")}
                 hidePasswordLabel={t("ui.hidePassword")}
                 maxLength={72}
@@ -137,10 +147,7 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
               maxLength={72}
               value={confirm()}
               autoComplete="new-password"
-              onChange={(v) => {
-                mismatch.set(false);
-                confirm.set(v);
-              }}
+              onChange={(v) => confirm.set(v)}
               onSubmit={submitAccount}
             />
             <View class="gap-4">

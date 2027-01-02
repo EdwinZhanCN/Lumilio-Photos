@@ -290,8 +290,8 @@ export function AssetViewer(props: {
   const moreDialog = signal<"share" | "album" | "retry" | null>(null);
   const confirmDelete = signal(false);
   // Liked, shown at once and reverted when the Server refuses (web/'s optimistic like).
-  const likedOverride = signal<{ tile: number; liked: boolean } | null>(null);
-  const liked = () => (likedOverride()?.tile === index() ? likedOverride()!.liked : Boolean(asset()?.liked));
+  const likedOverride = signal<{ assetId: string; liked: boolean } | null>(null);
+  const liked = () => (likedOverride() !== null && likedOverride()!.assetId === asset()?.asset_id ? likedOverride()!.liked : Boolean(asset()?.liked));
   // web/'s like: the heart fills and pops once; unliking only empties it.
   const heartScale = createAnimatedValue(1);
   async function toggleLike() {
@@ -300,7 +300,7 @@ export function AssetViewer(props: {
     const tile = index();
     const next = !liked();
     if (next && !reduceMotion()) void heartScale.keyframes([1, 1.3, 1], { duration: 240, easing: Easing.bezier(0.2, 0, 0, 1) });
-    likedOverride.set({ tile, liked: next });
+    likedOverride.set({ assetId: current.asset_id, liked: next });
     try {
       await setLike(current.asset_id, next);
       props.browse.patch(tile, { ...current, liked: next });
@@ -594,7 +594,6 @@ export function AssetViewer(props: {
             onTrashed={() => {
               confirmDelete.set(false);
               props.onClose();
-              void props.browse.reload();
             }}
           />
         </If>

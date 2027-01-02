@@ -1,6 +1,7 @@
 // The info panel's edits (web/'s useAssetEdits and useAssetTags): rating and
 // description, and the asset's tags (manual ones removable).
 import type { components } from "lumilio-api";
+import { libraryChanged } from "../../../lib/libraryVersion";
 import { api } from "../../../lib/session";
 
 export type AssetTag = components["schemas"]["AssetTagDTO"];
@@ -40,4 +41,5 @@ export async function loadPlacement(id: string): Promise<AssetPlacement | null> 
 /** web/'s deleteAsset: the asset moves to the Trash (`DELETE /api/v1/assets/{id}`). */
 export async function deleteAsset(id: string) {
   ok(await api.DELETE("/api/v1/assets/{id}", { params: { path: { id } } }));
+  libraryChanged();
 }

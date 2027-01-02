@@ -6,7 +6,10 @@ import type { JSX } from "nsh/jsx-runtime";
 import { Window } from "nsh/desktop";
 import { Head } from "nsh/web";
 import "./fonts";
-import { LoginScreen, loadUser, RegisterScreen } from "../src/features/auth";
+// Not the barrel: it would bring the registration, two-step and password pages
+// to the first screen.
+import { LoginScreen } from "../src/features/auth/LoginScreen";
+import { loadUser } from "../src/features/auth/state";
 import { effectiveLanguage, loadPreferences } from "../src/lib/preferences";
 import { setupStatus, type SetupStatus } from "../src/features/auth/bootstrap/flow";
 import { WindowStrip } from "../src/components/page/WindowStrip";
@@ -32,6 +35,10 @@ const loadShell = () =>
 type BootstrapModule = typeof import("../src/features/auth/bootstrap/BootstrapScreen");
 const bootstrapModule = signal<BootstrapModule | null>(null);
 const loadBootstrap = () => import("../src/features/auth/bootstrap/BootstrapScreen").then((m) => bootstrapModule.set(m));
+// Registration, only from the sign-in screen's link or its own address.
+type RegisterModule = typeof import("../src/features/auth/register/RegisterScreen");
+const registerModule = signal<RegisterModule | null>(null);
+const loadRegister = () => import("../src/features/auth/register/RegisterScreen").then((m) => registerModule.set(m));
 // The Primary Repository gate, only when an initialized install lacks one.
 type GateModule = typeof import("../src/features/auth/primary/PrimaryRepositoryGate");
 const gateModule = signal<GateModule | null>(null);
@@ -134,6 +141,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
       if (token) await Promise.all([loadUser().catch(() => null), loadShell(), primaryMissing() ? loadGate() : null]);
       // The restored session may have ended while the user loaded.
       const signedIn = Boolean(token) && session.signedIn();
+      if (!signedIn && onRegister() && registrationOpen()) await loadRegister().catch(() => null);
       status.set(signedIn ? "signedIn" : "signedOut");
       // web/'s /register sits outside ProtectedRoute: it stays where it is
       // while registration is open.
@@ -159,7 +167,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
       return gateModule() ? "primaryGate" : "restoring";
     }
     if (status() === "signedIn" && !onLogin() && shellModule()) return "shell";
-    return onRegister() && registrationOpen() ? "register" : "login";
+    return onRegister() && registrationOpen() && registerModule() ? "register" : "login";
   });
   // Signing out: the administrator may have switched registration since setup
   // was read.
@@ -168,6 +176,10 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
     const next = screen();
     if (shown === "shell" && next === "login") void Promise.resolve().then(refreshSetup);
     shown = next;
+  });
+  // Back to its address after a reload: the page is not there yet.
+  effect(() => {
+    if (status() === "signedOut" && onRegister() && registrationOpen() && !registerModule()) void loadRegister().catch(() => null);
   });
   const signedOut = computed(() => props.signedOutFooter !== undefined && ["bootstrap", "register", "login"].includes(screen()));
   const route = computed(() => parse(path()));
@@ -245,7 +257,15 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
                 else={
                   <LoginScreen
                     notice={notice() || undefined}
-                    onRegister={registrationOpen() ? () => navigate("/register") : undefined}
+                    onRegister={
+                      registrationOpen()
+                        ? () => {
+                            // After signing out too: the address alone would open the shell.
+                            if (!session.signedIn()) status.set("signedOut");
+                            navigate("/register");
+                          }
+                        : undefined
+                    }
                     onSignedIn={() =>
                       void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
                         notice.set("");
@@ -256,15 +276,20 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
                   />
                 }
               >
-                <RegisterScreen
-                  onSignIn={() => navigate("/login")}
-                  onFinished={() =>
-                    void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
-                      status.set("signedIn");
-                      navigate("/", true);
-                    })
-                  }
-                />
+                {() => {
+                  const { RegisterScreen } = registerModule()!;
+                  return (
+                    <RegisterScreen
+                      onSignIn={() => navigate("/login")}
+                      onFinished={() =>
+                        void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
+                          status.set("signedIn");
+                          navigate("/", true);
+                        })
+                      }
+                    />
+                  );
+                }}
               </If>
               <If when={shellModule()}>
                 {(mod) => {

@@ -3,10 +3,12 @@
 // EntryShell (on the EntryColumn), as every entry page.
 import { signal, View } from "nsh";
 import { t } from "nsh/i18n";
+import { getProblemType } from "lumilio-api";
 import { Alert, Button, PasswordInput } from "lumilio-ui";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { signOut } from "../state";
+import { passwordProblem } from "../policy";
 import { EntryShell } from "../EntryShell";
 
 export function ChangePasswordPage(props: { navigate: (path: string) => void }) {
@@ -16,12 +18,22 @@ export function ChangePasswordPage(props: { navigate: (path: string) => void }) 
   const failure = signal("");
   const busy = signal(false);
   const mismatch = () => confirm() !== "" && confirm() !== next();
+  // What the Server would refuse is said from the first try to submit on, until it is put right.
+  const checked = signal(false);
+  const wrong = signal("");
+  const currentError = () => (current() && current() === wrong() ? t("auth.changePassword.currentPasswordWrong") : undefined);
+  const nextError = () => (checked() && passwordProblem(next())) || undefined;
   async function submit() {
-    if (!current() || !next() || mismatch() || busy()) return;
+    if (!current() || !next() || !confirm() || mismatch() || busy()) return;
+    checked.set(true);
+    failure.set("");
+    if (nextError()) return;
     busy.set(true);
     failure.set("");
     try {
       const { error, response } = await api.PATCH("/api/v1/users/me/password", { body: { current_password: current(), new_password: next() } as never });
+      // The Server refuses the current password with a bare 401.
+      if (response.status === 401 && getProblemType(error) === "about:blank") return wrong.set(current());
       if (!response.ok) throw error;
       await signOut();
       props.navigate("/login");
@@ -39,6 +51,7 @@ export function ChangePasswordPage(props: { navigate: (path: string) => void }) 
           hidePasswordLabel={t("ui.hidePassword")}
           label={t("auth.changePassword.currentPassword")}
           hint={t("auth.changePassword.currentPasswordHint")}
+          error={currentError()}
           required
           autoComplete="current-password"
           value={current()}
@@ -49,6 +62,7 @@ export function ChangePasswordPage(props: { navigate: (path: string) => void }) 
           hidePasswordLabel={t("ui.hidePassword")}
           label={t("auth.changePassword.newPassword")}
           hint={t("auth.changePassword.passwordHint")}
+          error={nextError()}
           required
           autoComplete="new-password"
           maxLength={72}
@@ -73,7 +87,7 @@ export function ChangePasswordPage(props: { navigate: (path: string) => void }) 
         <If when={failure()}>
           <Alert tone="danger">{failure()}</Alert>
         </If>
-        <Button variant="primary" fullWidth label={t("auth.changePassword.submit")} pending={busy()} disabled={!current() || !next() || mismatch()} onPress={() => void submit()} />
+        <Button variant="primary" fullWidth label={t("auth.changePassword.submit")} pending={busy()} disabled={!current() || !next() || !confirm() || mismatch()} onPress={() => void submit()} />
       </View>
       <Button variant="ghost" fullWidth label={t("auth.changePassword.backToSettings")} onPress={() => props.navigate("/settings/account")} />
     </EntryShell>

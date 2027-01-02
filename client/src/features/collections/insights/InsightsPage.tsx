@@ -10,6 +10,7 @@ import { Group, Row } from "../../../components/ledger";
 import { CollectionState, type CollectionStatus } from "../../../components/collection";
 import { Progress } from "lumilio-ui/controls";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId, effectiveLanguage } from "../../../lib/preferences";
 import { ScopeSelect } from "../../repositories";
 import { loadCameras, loadFocal, loadHours, loadYears, type InsightRow } from "./insights";
@@ -70,16 +71,22 @@ export function InsightsPage() {
   const inScope = (load: (scope: string | null, signal: AbortSignal) => Promise<InsightRow[]>) =>
     computed(async ({ signal }) => {
       const scope = browseRepositoryId();
-      return load(scope, signal);
+      return { scope, rows: await load(scope, signal) };
     });
   const focal = inScope(loadFocal);
   const cameras = inScope(loadCameras);
   // The hours are named in the language of the load (not a reason to load again).
   const hours = inScope((scope, signal) => loadHours(scope, untracked(effectiveLanguage), signal));
   const years = inScope(loadYears);
-  // A section shows its skeleton while it loads (a new scope, a retry), not
-  // the previous scope's rows the resource keeps meanwhile.
-  const stateOf = (section: Resource<InsightRow[]>): State => (section.loading() ? null : section.state() === "errored" ? { error: true } : { rows: section() ?? [] });
+  onLibraryChange(() => [focal, cameras, hours, years].forEach((section) => section.refetch()));
+  // A section shows its skeleton until its scope's rows are there, not the
+  // previous scope's, which the resource keeps meanwhile; the same scope read
+  // again leaves them, also when that fails.
+  const stateOf = (section: Resource<{ scope: string | null; rows: InsightRow[] }>): State => {
+    const loaded = section();
+    if (loaded && loaded.scope === browseRepositoryId()) return { rows: loaded.rows };
+    return section.state() === "errored" ? { error: true } : null;
+  };
   return (
     <LedgerPage header={<PageHeader title={t("collections.utilities.insights.title")} actions={<ScopeSelect />} />}>
       <InsightSection

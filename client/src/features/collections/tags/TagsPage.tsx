@@ -13,6 +13,7 @@ import { SegmentedControl, Table, TableBody, TableCell, TableHead, TableHeaderCe
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { ScopeSelect } from "../../repositories";
 import { encodeTagKey } from "../model/keys";
@@ -42,23 +43,25 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
   // Only the latest request counts: a faster answer to an older search
   // never replaces a newer one.
   let generation = 0;
+  // What the tags shown answer: a failure to read those again leaves them.
+  let shownFor: string | null = null;
   const load = () => {
     const mine = ++generation;
+    const asked = JSON.stringify([browseRepositoryId(), source(), search().trim()]);
+    const fail = (error: unknown) => {
+      if (mine === generation && asked !== shownFor) failure.set(localizeAPIProblem(error, t("collections.tags.loadError")));
+    };
     void api
       .GET("/api/v1/assets/tag-summaries", {
         params: { query: { limit: TAG_LIMIT, repository_id: browseRepositoryId() ?? undefined, source: source() === "all" ? undefined : source(), q: search().trim() || undefined } },
       } as never)
-      .then(
-        ({ data, error }) => {
-          if (mine !== generation) return;
-          if (!data) return failure.set(localizeAPIProblem(error, t("collections.tags.loadError")));
-          tags.set((data as { tags?: Tag[] }).tags ?? []);
-          failure.set("");
-        },
-        (error) => {
-          if (mine === generation) failure.set(localizeAPIProblem(error, t("collections.tags.loadError")));
-        },
-      );
+      .then(({ data, error }) => {
+        if (mine !== generation) return;
+        if (!data) return fail(error);
+        shownFor = asked;
+        tags.set((data as { tags?: Tag[] }).tags ?? []);
+        failure.set("");
+      }, fail);
   };
   // web/'s useTagSummaries keys on the scope, the source and the deferred
   // search: any of them loads again, a typed search after a short pause.
@@ -73,6 +76,7 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
     const timer = setTimeout(load, pause);
     return () => clearTimeout(timer);
   });
+  onLibraryChange(load);
   const sort = signal<Sort>({ key: "count", direction: "desc" });
   const sorted = computed(() => (tags() ? sortTags(tags()!, sort()) : null));
   const toggle = (key: Sort["key"]) => sort.set(sort().key === key ? { key, direction: sort().direction === "asc" ? "desc" : "asc" } : { key, direction: key === "name" ? "asc" : "desc" });

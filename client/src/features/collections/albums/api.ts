@@ -5,8 +5,8 @@ import { api } from "../../../lib/session";
 export type Album = components["schemas"]["GetAlbumResponseDTO"];
 export const ALBUMS_PAGE = 60;
 
-export async function listAlbums(offset: number, repositoryId?: string): Promise<{ albums: Album[]; total: number }> {
-  const { data, error } = await api.GET("/api/v1/albums", { params: { query: { limit: ALBUMS_PAGE, offset, repository_id: repositoryId } } as never });
+export async function listAlbums(offset: number, repositoryId?: string, limit = ALBUMS_PAGE): Promise<{ albums: Album[]; total: number }> {
+  const { data, error } = await api.GET("/api/v1/albums", { params: { query: { limit: Math.min(limit, 100), offset, repository_id: repositoryId } } as never });
   if (!data) throw error ?? new Error("albums failed");
   const page = data as { albums?: Album[]; total?: number };
   return { albums: page.albums ?? [], total: page.total ?? 0 };

@@ -3,6 +3,7 @@
 // Server's archive).
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
 import { downloadFile, downloadLinks, serverFile, type Downloader, type ServerFile } from "../../lib/download";
+import { libraryChanged } from "../../lib/libraryVersion";
 import { api } from "../../lib/session";
 
 export async function setRating(assetIds: string[], rating: number): Promise<void> {
@@ -59,6 +60,7 @@ export async function addToAlbum(albumId: number, assetIds: string[]): Promise<v
       if (!response.ok) throw error ?? new Error("add to album failed");
     }),
   );
+  libraryChanged();
 }
 
 /** web/'s bulkAddTags: every tag on every asset, names trimmed and unique. */
@@ -72,10 +74,12 @@ export async function addTags(assetIds: string[], tagNames: string[]): Promise<v
       }),
     ),
   );
+  libraryChanged();
 }
 
 /** web/'s createStack: the selected assets become one manual stack. */
 export async function stackAssets(assetIds: string[]): Promise<void> {
   const { response, error } = await api.POST("/api/v1/assets/stacks", { body: { asset_ids: assetIds } });
   if (!response.ok) throw error ?? new Error("stack failed");
+  libraryChanged();
 }

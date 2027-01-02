@@ -15,6 +15,7 @@ import { CollectionState } from "../../components/collection";
 import { PageHeader, TablePage } from "../../components/page";
 import { useBreadcrumbs } from "../../lib/breadcrumbs";
 import { tn } from "../../lib/i18n";
+import { libraryChanged, onLibraryChange } from "../../lib/libraryVersion";
 import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
@@ -113,6 +114,7 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
       () => null,
     );
   };
+  onLibraryChange(reloadAll);
   async function setCover(mediaId: string, done: () => void) {
     try {
       await patchEvent(props.eventId, { cover_media_item_id: mediaId });
@@ -134,7 +136,6 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
         toast(tn("events.removeSuccess", target.mediaIds.length), { tone: "success" });
       }
       target.done();
-      reloadAll();
     } catch (error) {
       const message = localizeAPIProblem(error, t("home.errors.unknown"));
       toast(target.kind === "split" ? t("events.splitError", { message }) : t("events.removeError", { message }), { tone: "danger" });
@@ -254,19 +255,9 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
           )}
         />
       </If>
-      {dialog() === "merge" && event() ? <MergeEventsDialog eventId={props.eventId} title={title()} onClose={() => dialog.set(null)} onMerged={reloadAll} /> : null}
-      {dialog() === "add" ? <AddToEventDialog eventId={props.eventId} onClose={() => dialog.set(null)} onAdded={reloadAll} /> : null}
-      {pending()?.kind === "move" ? (
-        <MoveToEventDialog
-          eventId={props.eventId}
-          assetIds={pending()!.assetIds}
-          onClose={() => pending.set(null)}
-          onMoved={() => {
-            pending()?.done();
-            reloadAll();
-          }}
-        />
-      ) : null}
+      {dialog() === "merge" && event() ? <MergeEventsDialog eventId={props.eventId} title={title()} onClose={() => dialog.set(null)} onMerged={libraryChanged} /> : null}
+      {dialog() === "add" ? <AddToEventDialog eventId={props.eventId} onClose={() => dialog.set(null)} onAdded={libraryChanged} /> : null}
+      {pending()?.kind === "move" ? <MoveToEventDialog eventId={props.eventId} assetIds={pending()!.assetIds} onClose={() => pending.set(null)} onMoved={() => pending()?.done()} /> : null}
       <ConfirmDialog
         open={pending()?.kind === "split" || pending()?.kind === "remove"}
         destructive={pending()?.kind === "remove"}
@@ -277,7 +268,7 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
         onConfirm={() => void confirmPending()}
         onClose={() => pending.set(null)}
       />
-      {dialog() === "edit" && event() ? <EditDialog event={event()!} onClose={() => dialog.set(null)} onSaved={load} /> : null}
+      {dialog() === "edit" && event() ? <EditDialog event={event()!} onClose={() => dialog.set(null)} onSaved={libraryChanged} /> : null}
       {dialog() === "share" && event() ? (
         <ShareDialog source={{ kind: "event", eventId: event()!.event_id }} defaultTitle={title()} errorMessage={t("events.shareError")} onClose={() => dialog.set(null)} />
       ) : null}
