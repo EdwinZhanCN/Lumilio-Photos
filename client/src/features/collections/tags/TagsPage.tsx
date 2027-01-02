@@ -43,23 +43,25 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
   // Only the latest request counts: a faster answer to an older search
   // never replaces a newer one.
   let generation = 0;
+  // What the tags shown answer: a failure to read those again leaves them.
+  let shownFor: string | null = null;
   const load = () => {
     const mine = ++generation;
+    const asked = JSON.stringify([browseRepositoryId(), source(), search().trim()]);
+    const fail = (error: unknown) => {
+      if (mine === generation && asked !== shownFor) failure.set(localizeAPIProblem(error, t("collections.tags.loadError")));
+    };
     void api
       .GET("/api/v1/assets/tag-summaries", {
         params: { query: { limit: TAG_LIMIT, repository_id: browseRepositoryId() ?? undefined, source: source() === "all" ? undefined : source(), q: search().trim() || undefined } },
       } as never)
-      .then(
-        ({ data, error }) => {
-          if (mine !== generation) return;
-          if (!data) return failure.set(localizeAPIProblem(error, t("collections.tags.loadError")));
-          tags.set((data as { tags?: Tag[] }).tags ?? []);
-          failure.set("");
-        },
-        (error) => {
-          if (mine === generation) failure.set(localizeAPIProblem(error, t("collections.tags.loadError")));
-        },
-      );
+      .then(({ data, error }) => {
+        if (mine !== generation) return;
+        if (!data) return fail(error);
+        shownFor = asked;
+        tags.set((data as { tags?: Tag[] }).tags ?? []);
+        failure.set("");
+      }, fail);
   };
   // web/'s useTagSummaries keys on the scope, the source and the deferred
   // search: any of them loads again, a typed search after a short pause.
@@ -82,7 +84,7 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
   // web/'s Source column steps aside below its `sm` container width (384 px).
   const phone = computed(() => windowSize().width < 480);
   const filtering = computed(() => search().trim() !== "" || source() !== "all");
-  const status = computed<CollectionStatus>(() => (failure() && !tags()?.length ? "error" : tags() === null ? "loading" : tags()!.length > 0 ? "ready" : filtering() ? "filtered-empty" : "empty"));
+  const status = computed<CollectionStatus>(() => (failure() ? "error" : tags() === null ? "loading" : tags()!.length > 0 ? "ready" : filtering() ? "filtered-empty" : "empty"));
   return (
     <LedgerPage header={<PageHeader title={t("collections.sections.tags")} count={status() === "ready" && !filtering() ? tags()!.length : undefined} actions={<ScopeSelect />} />}>
       <Section label={t("collections.tags.section")} description={t("collections.tags.sectionSentence")}>

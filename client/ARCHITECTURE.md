@@ -183,10 +183,14 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   moves or groups assets calls `libraryChanged()`, and the sidebar's processing
   poll does when the Server worked (a scan, an import, another device). The
   Server tells an administrator of all its work and anyone else of their own
-  files, so a member sees another's shared photographs after the next change. A page with assets or counts of them passes its load
-  to `onLibraryChange`, which runs it at once on the page shown and when a
-  hidden one shows again. That load leaves what is on screen until the answer,
-  and for good when it fails; a wall's `refresh` also keeps the scroll, the selection and the open photo.
+  files, so a member sees another's shared photographs after the next change.
+  A page with assets or counts of them passes its load to `onLibraryChange`,
+  which runs it at once on the page shown and when a hidden one shows again.
+  That load leaves what is on screen until the answer, and for good when it
+  fails. A list that loads page by page is a `createPagedList`
+  (`src/lib/pagedList.ts`), whose `again` does this; a wall's `refresh` also
+  keeps the scroll, the selection and the open photo, and reads only as far as
+  those reach.
 - **Session** (`src/lib/session.ts`): the web client calls the API on the
   origin it was served from; the desktop app decides its Server before the app
   mounts ([Desktop](#desktop)). A session belongs to one Server for the life

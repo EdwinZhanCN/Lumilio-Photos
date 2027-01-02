@@ -4,53 +4,41 @@ import { user } from "../auth";
 import { ScopeSelect } from "../repositories";
 import { onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId } from "../../lib/preferences";
-import { effect, signal } from "nsh";
+import { effect, signal, untracked } from "nsh";
 import { t } from "nsh/i18n";
 import { Button } from "lumilio-ui";
 import { PageHeader, TablePage } from "../../components/page";
-import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../components/collection";
+import { CollectionState, CoverTile, EmptyState, TileList } from "../../components/collection";
 import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
+import { byOffset, createPagedList } from "../../lib/pagedList";
 import { localizeAPIProblem } from "../../lib/problem";
 import { listPlaces, placeQualifier, type Place } from "./api";
 
 export function PlacesPage(props: { navigate: (path: string) => void }) {
-  const places = signal<Place[] | null>(null);
-  const total = signal(0);
-  const failure = signal("");
   const geocoding = signal(true);
-  const loading = signal(false);
-  let request = 0;
-  /** `again` reads the loaded places again behind those shown, which stay after a failure too. */
-  async function load(offset: number, again = false) {
-    const mine = ++request;
-    loading.set(true);
-    if (!again) failure.set("");
-    if (!offset && !again) places.set(null);
-    try {
-      const page = await listPlaces(offset, again ? Math.min(500, Math.max(60, places()?.length ?? 0)) : 60, browseRepositoryId() ?? undefined);
-      if (mine !== request) return;
+  const places = createPagedList({
+    size: 60,
+    most: 500,
+    read: byOffset(async (offset, limit) => {
+      const page = await listPlaces(offset, limit, browseRepositoryId() ?? undefined);
       geocoding.set(page.geocoding);
-      places.set(offset === 0 ? page.places : [...(places() ?? []), ...page.places]);
-      total.set(page.total);
-      failure.set("");
-    } catch (error) {
-      if (mine === request && !again) failure.set(localizeAPIProblem(error, t("collections.places.clustersError")));
-    } finally {
-      if (mine === request) loading.set(false);
-    }
-  }
-  effect(() => {
-    void load(0);
+      return { items: page.places, total: page.total };
+    }),
+    key: (place: Place) => place.place_key,
+    failed: (error) => localizeAPIProblem(error, t("collections.places.clustersError")),
   });
-  onLibraryChange(() => void load(0, places() !== null));
-  const status = (): CollectionStatus => (failure() && !places()?.length ? "error" : places() === null ? "loading" : places()!.length === 0 ? "empty" : "ready");
+  effect(() => {
+    browseRepositoryId();
+    untracked(() => void places.start());
+  });
+  onLibraryChange(() => void places.again());
   return (
     <TablePage
       header={
         <PageHeader
           title={t("shell.nav.places")}
-          count={places() && places()!.length > 0 ? total() : undefined}
+          count={places.status() === "ready" ? places.total() : undefined}
           actions={
             <>
               <ScopeSelect />
@@ -58,7 +46,7 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
                 variant="ghost"
                 size="sm"
                 leadingIcon="lucide/map"
-                label={status() === "empty" && (geocoding() || user()?.role !== "admin") ? t("shell.nav.map") : t("collections.places.openMap")}
+                label={places.status() === "empty" && (geocoding() || user()?.role !== "admin") ? t("shell.nav.map") : t("collections.places.openMap")}
                 onPress={() => props.navigate("/collections/map")}
               />
             </>
@@ -67,7 +55,7 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
       }
     >
       <CollectionState
-        status={status()}
+        status={places.status()}
         empty={
           <EmptyState
             icon="places"
@@ -83,16 +71,16 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
             }
           />
         }
-        error={{ message: failure(), onRetry: () => void load(0) }}
+        error={{ message: places.failure(), onRetry: () => void places.start() }}
       >
         <TileList
           label={t("shell.nav.places")}
           testID="places-grid"
-          each={places() ?? []}
+          each={places.items() ?? []}
           keyOf={(place) => place.place_key}
-          hasMore={(places()?.length ?? 0) < total()}
-          moreStatus={loading() ? "pending" : failure() ? "error" : "idle"}
-          onLoadMore={() => void load(places()?.length ?? 0)}
+          hasMore={places.hasMore()}
+          moreStatus={places.moreStatus()}
+          onLoadMore={() => void places.more()}
         >
           {(place) => (
             <CoverTile

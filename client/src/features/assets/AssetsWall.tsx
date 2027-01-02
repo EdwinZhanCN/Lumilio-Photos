@@ -332,6 +332,7 @@ export function AssetsWall(props: {
             const first = viewableItems.reduce<number>((least, token) => Math.min(least, token.index), Number.POSITIVE_INFINITY);
             if (!Number.isFinite(first)) return;
             const current = browse()!;
+            current.setOnScreen(viewableItems.map((token) => token.index));
             const row = current.timeline.at(first);
             const group = row[1] === 0 ? row[2] : current.groupOfTile(row[2]);
             const month = current.group(group)?.month ?? null;

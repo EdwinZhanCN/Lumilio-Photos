@@ -148,8 +148,9 @@ test("People pages by 24 as the end nears and shows the total", async () => {
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/people*`]: (request: { url: string }) => {
         const limit = Number(new URL(request.url).searchParams.get("limit"));
-        offsets.push(`${new URL(request.url).searchParams.get("offset")}+${limit}`);
-        return { body: { people: Array.from({ length: Math.min(limit, 30) }, (_, i) => person(i + 1, `P${i + 1}`)), total: 30 } };
+        const offset = Number(new URL(request.url).searchParams.get("offset"));
+        offsets.push(`${offset}+${limit}`);
+        return { body: { people: Array.from({ length: 30 }, (_, i) => person(i + 1, `P${i + 1}`)).slice(offset, offset + limit), total: 30 } };
       },
     },
   });
@@ -166,5 +167,5 @@ test("People pages by 24 as the end nears and shows the total", async () => {
   await app.waitFor("label:P30");
   // All 30 are in, the end shown: nothing more is asked for.
   await app.wait(500);
-  expect(offsets).toEqual(["0+24", "0+48"]);
+  expect(offsets).toEqual(["0+24", "24+24"]);
 });

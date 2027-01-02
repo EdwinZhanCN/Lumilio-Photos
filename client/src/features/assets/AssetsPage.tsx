@@ -211,9 +211,12 @@ export function AssetsPage(props: {
   });
   const histogram = resource(histogramKey, async () => {
     const { startOffset: _jump, startMonth: _month, ...rest } = untracked(query);
-    // A failed histogram hides the time jump, as in web/.
-    const result = await loadTimelineHistogram(rest).catch(() => null);
-    return result?.buckets ?? [];
+    // A failed histogram hides the time jump, as in web/; the same one read
+    // again leaves it.
+    const key = untracked(histogramKey);
+    const result = await loadTimelineHistogram(rest);
+    if (!result) throw new Error("timeline failed");
+    return { key, buckets: result.buckets };
   });
   onLibraryChange(() => {
     loadScopes();
@@ -223,18 +226,21 @@ export function AssetsPage(props: {
   /** The month jumped to has another offset once photographs came or went above it: the wall moves with it. */
   async function followJump() {
     const key = histogramKey();
+    // A search took the wall over, which the jump no longer says where to open.
+    if (!key) return void jumped.set(null);
     const month = jumped()!.month;
     const { startOffset: _jump, startMonth: _month, ...rest } = query();
     const next = (await loadTimelineHistogram(rest).catch(() => null))?.buckets;
     if (key !== untracked(histogramKey) || untracked(jumped)?.month !== month) return;
-    if (!next) return void browse()?.refresh();
-    histogram.mutate(next);
+    // Where the month is now is not known: the wall waits for the next change.
+    if (!next) return;
+    histogram.mutate({ key, buckets: next });
     const found = next.find((bucket) => bucket.month === month);
     const moved = found?.offset !== jumped()!.offset;
     jumped.set(found && found.offset > 0 ? found : null);
     if (!moved) void browse()?.refresh();
   }
-  const buckets = () => (histogramKey() ? (histogram() ?? []) : []);
+  const buckets = () => (histogramKey() && histogram()?.key === histogramKey() ? histogram()!.buckets : []);
   function jumpTo(bucket: TimelineBucket) {
     const current = browse();
     if (!current) return;
@@ -266,6 +272,7 @@ export function AssetsPage(props: {
   };
   // The open photo is URL state (/assets/:assetId), found among the loaded tiles.
   const openTile = computed(() => (props.assetId && browse() ? browse()!.findTile(props.assetId) : -1));
+  effect(() => browse()?.setOpened(props.assetId));
   // The branch follows only open / closed: paging within the viewer replaces
   // the URL and must not remount it.
   const viewerOpen = computed(() => openTile() >= 0 && viewerModule() !== null);

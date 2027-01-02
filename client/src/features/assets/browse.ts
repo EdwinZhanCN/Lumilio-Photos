@@ -22,7 +22,7 @@ export type Row = number[];
 export const PAGE_SIZE = 50;
 /** The most one request may ask for. */
 const MAX_PAGE_SIZE = 100;
-/** How many assets more than before a refresh reads: a long import does not load them all. */
+/** How many new assets above those on screen a refresh looks through to find them again. */
 const MAX_ADDED = 1000;
 
 /** web/'s groupHasHeader: search and flat groups draw no header. */
@@ -89,6 +89,12 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   let refreshing = false;
   /** The List asks once per length: a next page asked for while refreshing is read after it. */
   let wanted = false;
+  /** The library changed again while refreshing: once more after it, so a long import cannot starve the wall. */
+  let stale = false;
+  /** The photographs on screen, in order; none at the wall's top, which shows what is new. */
+  let onScreen: string[] = [];
+  /** The photograph open over the wall. */
+  let opened: string | undefined;
   /** Assets edited while refreshing: the pages may have been read before the edit. */
   const edited = new Map<string, Asset>();
   /** A search ranks its results anew each time it is read. */
@@ -218,7 +224,8 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   function reload(): Promise<void> {
     generation++;
     inflight = null;
-    refreshing = wanted = false;
+    refreshing = wanted = stale = false;
+    onScreen = [];
     timeline.clear();
     items.length = 0;
     groups.length = 0;
@@ -226,6 +233,12 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     state.set({ loading: true, loadingMore: false, hasMore: true, error: null });
     rows.set(snapshot());
     return loadMore();
+  }
+
+  /** The tiles of a row; none for a header. */
+  function tilesOf(index: number): number[] {
+    const row = index < timeline.length ? timeline.at(index) : [0, 0];
+    return row[1] === 1 ? row.slice(3).map((_, i) => row[2]! + i) : [];
   }
 
   /** What each row shows, to tell the rows that stay from the others. */
@@ -236,37 +249,47 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       return [row[0], row[1], ...row.slice(3), ...shown].join(" ");
     });
 
-  /** At most the first `count` assets of a page. */
-  function cut(page: Page, count: number): Page {
-    if (page.loaded <= count) return page;
-    let left = count;
-    const groups = page.groups.flatMap((group) => {
-      const kept = group.items.slice(0, left);
-      left -= kept.length;
-      return kept.length > 0 ? [{ ...group, items: kept }] : [];
+  /** The last loaded tile that has to be there after a refresh: on screen, selected or open. */
+  function lastHeld(): number {
+    const held = new Set(onScreen);
+    let last = timeline.selection().reduce((most, tile) => Math.max(most, tile), -1);
+    items.forEach((item, tile) => {
+      if (held.has(item.id) || (opened && getBrowseItemAsset(item).asset_id === opened)) last = Math.max(last, tile);
     });
-    return { ...page, groups, loaded: count, hasMore: true };
+    return last;
   }
 
   /**
-   * How many of the assets read again to show: up to the last one shown that
-   * is still there, however many came or went above it, since the List keeps
-   * the rows on screen in their place only when those after them are the same.
-   * One that moved up (its date was changed) is not that one.
+   * How many assets to read to have tile `last` again, going by those already
+   * read: as far past the nearest one before it that is still there, and a
+   * page more. Each keeps its place after the ones before it; one that moved
+   * up (its date was changed) tells nothing.
    */
-  function lastShown(read: string[]): number | null {
+  function needed(last: number, read: string[]): number {
+    if (last < 0) return PAGE_SIZE;
+    if (ranked()) return last + 1;
     const now = new Map(read.map((id, index) => [id, index]));
-    const left = items.map((item) => now.get(item.id)).filter((index) => index !== undefined);
-    for (let i = left.length - 1; i >= 0; i--) if (left[i]! >= i) return left[i]! + 1;
-    return null;
+    let still = 0;
+    let found = -1;
+    items.forEach((item, tile) => {
+      const index = now.get(item.id);
+      if (index === undefined) return;
+      if (index >= still++ && (tile <= last || found < 0)) found = index + Math.max(0, last - tile);
+    });
+    return (found < 0 ? last + MAX_ADDED : found) + 1 + PAGE_SIZE;
   }
 
   /**
-   * Reads the loaded pages again after the library changed, and then puts them
-   * in place of the ones shown: the scroll, the selection and the open photo
-   * stay. A failure leaves the wall as it was.
+   * Reads the wall again after the library changed, as far as what is on
+   * screen, selected or open, and then puts that in place of the pages shown:
+   * the scroll, the selection and the open photo stay. A failure leaves the
+   * wall as it was.
    */
-  function refresh(): Promise<void> {
+  function refresh(moved = false): Promise<void> {
+    if (refreshing && inflight && !moved) {
+      stale = true;
+      return inflight;
+    }
     // Nothing to keep: no page is there yet, or the wall shows its error.
     if (state().loading || state().error) return reload();
     const mine = ++generation;
@@ -281,8 +304,13 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       .then(() => {
         if (mine !== generation) return;
         const more = wanted;
-        refreshing = wanted = false;
+        const again = stale;
+        refreshing = wanted = stale = false;
         inflight = null;
+        if (again) {
+          wanted = more;
+          return refresh();
+        }
         if (more) return loadMore();
         if (state().loadingMore) state.set({ ...state(), loadingMore: false });
       });
@@ -293,26 +321,26 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   /** The pages that take the place of the loaded ones. */
   async function readAgain(mine: number): Promise<Page[]> {
     const start = query.startOffset ?? 0;
-    const total = state().total;
-    const last = items[items.length - 1]?.id;
     const pages: Page[] = [];
     const ids: string[] = [];
-    let end = Math.max(offset, start + PAGE_SIZE);
-    let grown: number | null = null;
-    for (let at = start; at < end;) {
-      const page = await readPage(at, Math.min(MAX_PAGE_SIZE, end - at));
+    // No further than loaded at first: what is held is most often still there.
+    let end = Math.max(
+      PAGE_SIZE,
+      Math.min(
+        offset - start,
+        needed(
+          lastHeld(),
+          items.map((item) => item.id),
+        ),
+      ),
+    );
+    while (ids.length < end) {
+      const page = await readPage(start + pages.reduce((sum, { loaded }) => sum + loaded, 0), Math.min(MAX_PAGE_SIZE, end - ids.length));
       if (mine !== generation) return [];
       pages.push(page);
-      at += page.loaded;
-      if (!page.hasMore || (at >= end && grown !== null)) break;
-      if (ranked()) continue;
-      ids.push(...page.groups.flatMap((group) => group.items.map((item) => item.id)));
-      // New ones above push the last one shown further down: as far as the
-      // library grew, and no further.
-      if (at >= end && last && !ids.includes(last)) {
-        grown = Math.min(Math.max(0, (page.total ?? 0) - (total ?? 0)), MAX_ADDED);
-        end += grown;
-      }
+      for (const group of page.groups) ids.push(...group.items.map((item) => item.id));
+      if (!page.hasMore) break;
+      end = Math.max(end, needed(lastHeld(), ids));
     }
     return pages;
   }
@@ -321,34 +349,46 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     const before = rowsShown();
     const previous = rows();
     const chosen = new Set(timeline.selection().map((tile) => items[tile]?.id));
-    let left = ranked() ? null : lastShown(pages.flatMap((page) => page.groups.flatMap((group) => group.items.map((item) => item.id))));
+    const held = onScreen.map((id) => [id, timeline.rowOf(items.findIndex((item) => item.id === id))] as const);
     timeline.clear();
     items.length = 0;
     groups.length = 0;
     offset = query.startOffset ?? 0;
-    for (const page of pages) {
-      if (left === 0) break;
-      add(left === null ? page : cut(page, left));
-      if (left !== null) left = Math.max(0, left - page.loaded);
-    }
+    pages.forEach(add);
     items.forEach((item, tile) => {
       const asset = edited.get(getBrowseItemAsset(item).asset_id);
       if (asset) items[tile] = withAsset(item, asset);
       if (chosen.has(item.id)) timeline.toggle(tile, false);
     });
     const after = rowsShown();
-    let same = 0;
-    while (same < before.length && same < after.length && before[same] === after[same]) same++;
-    let tail = 0;
-    while (tail < before.length - same && tail < after.length - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
     const last = pages[pages.length - 1]!;
-    const read = pages.reduce((sum, page) => sum + page.loaded, query.startOffset ?? 0);
-    batch(() => {
+    const done = () => {
       selection.set(timeline.selection().length);
       version.set(version() + 1);
-      rows.set(snapshot([same, before.length - same - tail, after.length - same - tail], previous));
-      state.set({ loading: false, loadingMore: false, hasMore: last.hasMore || offset < read, error: null, total: last.total });
+      state.set({ loading: false, loadingMore: false, hasMore: last.hasMore, error: null, total: last.total });
+    };
+    // The first photograph on screen that is still there stays where it is:
+    // the rows above it change first and those after it then, as the List
+    // keeps its place only past a change, not within one.
+    const [from, to] = held.map(([id, row]) => [row, timeline.rowOf(items.findIndex((item) => item.id === id))] as const).find(([row, now]) => row >= 0 && now >= 0) ?? [0, 0];
+    // Each change names as few rows as it can: the List measures those anew.
+    const change = (was: string[], now: string[], at: number): [at: number, removed: number, inserted: number] => {
+      let same = 0;
+      while (same < was.length && same < now.length && was[same] === now[same]) same++;
+      let tail = 0;
+      while (tail < was.length - same && tail < now.length - same && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
+      return [at + same, was.length - same - tail, now.length - same - tail];
+    };
+    const halfway: ReadonlyListSource<Row> = {
+      length: to + before.length - from,
+      at: (index) => timeline.at(Math.min(index, timeline.length - 1)),
+      spliceFrom: (prior) => (prior === previous ? change(before.slice(0, from), after.slice(0, to), 0) : undefined),
+    };
+    batch(() => {
+      done();
+      rows.set(timeline.length > 0 ? halfway : snapshot());
     });
+    if (timeline.length > 0) rows.set(snapshot(change(before.slice(from), after.slice(to), to), halfway));
   }
 
   /**
@@ -362,7 +402,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     query = next;
     if (!sameMonth) return void reload();
     offset += moved;
-    void refresh();
+    void refresh(true);
   }
 
   function resize(width: number) {
@@ -376,6 +416,15 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   const selecting = signal(false);
   return {
     activeMonth,
+    /** The rows on screen, which a refresh keeps in place. */
+    setOnScreen(shown: number[]) {
+      const first = Math.min(...shown);
+      onScreen = first <= 0 ? [] : shown.sort((a, b) => a - b).flatMap((index) => tilesOf(index).map((tile) => items[tile]!.id));
+    },
+    /** The photograph open over the wall, which a refresh keeps loaded. */
+    setOpened(assetId: string | undefined) {
+      opened = assetId;
+    },
     /** The wall registers how to scroll its list to an item. */
     setScroller(next: (item: number) => void) {
       scroller = next;

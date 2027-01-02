@@ -154,6 +154,41 @@ test("the wall stays where it is when photographs above are gone, and when the l
   expect(at()).toBe(before);
 });
 
+test("the wall stays where it is when photographs come above while others go", async () => {
+  const { library, network } = server(300);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("text:MARCH 2025");
+  await app.scroll("id:assets-wall", 2500);
+  await app.scroll("id:assets-wall", 1500);
+  const last = library.loaded;
+  const at = () => app.layout("label:Photo: IMG_80.jpg")?.y;
+  const before = at();
+  const change = async (photos: number[]) => {
+    library.photos = photos;
+    await app.wait(6000);
+    await app.waitFor(`text:${photos.length}`);
+    expect(at()).toBe(before);
+  };
+  // One comes and one beyond the pages loaded goes; then two come as the last one loaded goes.
+  await change([1001, ...library.photos.filter((n) => n !== 299)]);
+  await change([1002, 1003, ...library.photos.filter((n) => n !== last)]);
+  // As many come as go.
+  await change([...Array.from({ length: 60 }, (_, i) => 1100 + i), ...library.photos.filter((n) => n < 200 || n > 260)]);
+});
+
+test("a long import does not load it all into a wall at its top", async () => {
+  const { library, network } = server(100);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  const lists = library.lists;
+  for (let cycle = 1; cycle <= 3; cycle++) {
+    library.photos = [...Array.from({ length: 900 }, (_, i) => 1000 * cycle + 1000 - i), ...library.photos];
+    await app.wait(6000);
+    await app.waitFor(`label:Photo: IMG_${1000 * cycle + 1000}.jpg`);
+  }
+  expect(library.lists - lists).toBeLessThan(7);
+});
+
 test("a page asked for while the wall reads again comes after it", async () => {
   const { library, network } = server(100);
   const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });

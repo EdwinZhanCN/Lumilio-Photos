@@ -7,11 +7,12 @@
 import { effect, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { PageHeader, TablePage } from "../../components/page";
-import { CollectionState, EmptyState, PersonTile, TileList, type CollectionStatus } from "../../components/collection";
+import { CollectionState, EmptyState, PersonTile, TileList } from "../../components/collection";
 import { Link } from "lumilio-ui";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
+import { byOffset, createPagedList } from "../../lib/pagedList";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
 import { onLibraryChange } from "../../lib/libraryVersion";
@@ -22,12 +23,15 @@ import { listPeoplePage, type Person } from "./api";
 const PAGE_SIZE = 24;
 
 export function PeoplePage(props: { navigate: (path: string) => void }) {
-  const people = signal<Person[] | null>(null);
-  const failure = signal("");
   const includeHidden = signal(false);
-  const total = signal(0);
-  const limit = signal(PAGE_SIZE);
-  const loadingMore = signal(false);
+  const people = createPagedList({
+    size: PAGE_SIZE,
+    read: byOffset((offset, limit) =>
+      listPeoplePage({ includeHidden: includeHidden(), limit, offset, repositoryId: browseRepositoryId() }).then((page) => ({ items: page.people, total: page.total })),
+    ),
+    key: (person: Person) => person.person_id,
+    failed: (error) => localizeAPIProblem(error, t("people.loadError")),
+  });
   const repositories = signal<RepositoryOption[]>([]);
   const loadScopes = () =>
     void loadRepositoryOptions().then(
@@ -35,37 +39,13 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
       () => null,
     );
   loadScopes();
-  // web/ asks again for the first `limit` (a growing window), so a page
-  // added or hidden meanwhile cannot leave a gap.
-  let loadSeq = 0;
-  const load = () => {
-    const seq = ++loadSeq;
-    void listPeoplePage({ includeHidden: includeHidden(), limit: limit(), repositoryId: browseRepositoryId() }).then(
-      (page) => {
-        if (seq !== loadSeq) return;
-        people.set(page.people);
-        total.set(page.total);
-        failure.set("");
-        loadingMore.set(false);
-      },
-      (error) => {
-        if (seq !== loadSeq) return;
-        failure.set(localizeAPIProblem(error, t("people.loadError")));
-        loadingMore.set(false);
-      },
-    );
-  };
-  const restart = () => {
-    limit.set(PAGE_SIZE);
-    load();
-  };
   effect(() => {
     browseRepositoryId();
-    untracked(restart);
+    untracked(() => void people.start());
   });
   onLibraryChange(() => {
     loadScopes();
-    load();
+    void people.again();
   });
   // web/'s useCapabilities: only an explicit `available: false` says it is off.
   const recognitionOff = signal(false);
@@ -73,13 +53,12 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
     ({ data }: { data?: unknown }) => recognitionOff.set((data as { ml?: { tasks?: { face_recognition?: { available?: boolean } } } } | undefined)?.ml?.tasks?.face_recognition?.available === false),
     () => null,
   );
-  const status = (): CollectionStatus => (failure() && !people()?.length ? "error" : people() === null ? "loading" : people()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage
       header={
         <PageHeader
           title={t("collections.sections.people")}
-          count={people()?.length ? total() : undefined}
+          count={people.status() === "ready" ? people.total() : undefined}
           actions={
             <>
               <If when={repositories().length > 1}>
@@ -99,7 +78,7 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
                 value={includeHidden() ? "all" : "visible"}
                 onChange={(value) => {
                   includeHidden.set(value === "all");
-                  restart();
+                  void people.start();
                 }}
                 options={[
                   { value: "visible", title: t("people.hidden.visibleTab") },
@@ -112,7 +91,7 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
       }
     >
       <CollectionState
-        status={status()}
+        status={people.status()}
         empty={
           <If when={recognitionOff()} else={<EmptyState icon="people" part="explore" title={t("people.empty.title")} sentence={t("people.empty.sentence")} />}>
             <EmptyState
@@ -128,21 +107,17 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
             />
           </If>
         }
-        error={{ message: failure(), onRetry: load }}
+        error={{ message: people.failure(), onRetry: () => void people.start() }}
       >
         <TileList
           label={t("collections.sections.people")}
           testID="people-grid"
           minTile={120}
-          each={people() ?? []}
+          each={people.items() ?? []}
           keyOf={(person) => String(person.person_id)}
-          hasMore={(people()?.length ?? 0) < total()}
-          moreStatus={loadingMore() ? "pending" : "idle"}
-          onLoadMore={() => {
-            loadingMore.set(true);
-            limit.set(limit() + PAGE_SIZE);
-            load();
-          }}
+          hasMore={people.hasMore()}
+          moreStatus={people.moreStatus()}
+          onLoadMore={() => void people.more()}
         >
           {(person) => (
             <PersonTile
