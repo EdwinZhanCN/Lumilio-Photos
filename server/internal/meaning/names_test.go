@@ -161,6 +161,50 @@ func TestNameByTerms(t *testing.T) {
 	}
 }
 
+// share is a region of a number of pictures, some in a hundred of them of the sea.
+func share(n uint64, size, percent int) Subject {
+	pictures := make([]map[int]float32, 100)
+	for i := range pictures {
+		pictures[i] = map[int]float32{9: 0.2}
+		if i < percent {
+			pictures[i] = map[int]float32{0: 0.3}
+		}
+	}
+	s := of(subject(n, 0, id.ID{}, nil), pictures...)
+	s.Size, s.Shown = size, size
+	return s
+}
+
+// A name does not hang on a few pictures in the region beside it, on either side
+// of being mostly of the same thing.
+func TestNamesBesideATwin(t *testing.T) {
+	sea := Title{Kind: KindConcept, Key: "seaside"}
+	for percent := 0; percent <= 100; percent += 2 {
+		a, b, c := share(1, 200, 90), share(2, 150, percent), share(3, 150, 2)
+		a.Old = sea
+		if got := told([]Subject{a, b, c}, wholeOf(a, b, c), few[:6]); got[0].Title.Key != "seaside" {
+			t.Errorf("beside a region with %d in a hundred the sea has the name %q", percent, got[0].Title.Key)
+		}
+	}
+	// A region whose pictures are not known is no evidence.
+	a, b, unknown := share(1, 100, 90), share(2, 100, 25), share(3, 1000, 0)
+	unknown.Near = [][]float32{}
+	if got := told([]Subject{a, b, unknown}, wholeOf(a, b, unknown), few[:6]); got[0].Title.Key != "" || got[2].Title.Key != "" {
+		t.Errorf("names %q", keys(got))
+	}
+}
+
+// Inside a region a name that says more takes the place of its family's.
+func TestNameSaysMoreOnceItCan(t *testing.T) {
+	parent := subject(9, 0, id.ID{}, nil)
+	beach, dull := map[int]float32{0: 0.2, 1: 0.3}, map[int]float32{9: 0.3}
+	one, two := of(subject(1, 1, parent.ID, nil), beach), of(subject(2, 1, parent.ID, nil), dull)
+	one.Old = Title{Kind: KindConcept, Key: "seaside"}
+	if got := told([]Subject{parent, one, two}, wholeOf(parent), few); got[1].Title.Key != "beaches" {
+		t.Errorf("named %+v", got[1].Title)
+	}
+}
+
 // A name changes only when the new one wins by a margin.
 func TestNamesHoldStill(t *testing.T) {
 	food := of(subject(2, 0, id.ID{}, nil), map[int]float32{3: 0.2})

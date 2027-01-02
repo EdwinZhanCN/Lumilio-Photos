@@ -17,8 +17,8 @@ import (
 type made struct {
 	vectors [][]float32
 	// of is the family each picture is of, "" for something the vocabulary has no
-	// word for.
-	of         []string
+	// word for, and kind the child of it.
+	of, kind   []string
 	vocabulary []Learned
 }
 
@@ -30,9 +30,9 @@ const (
 
 // photographed makes n pictures of some subjects, each of a family of its own and
 // the first of them on a share of all the pictures. lean is how much the model's
-// pictures lean to the words for them, and strange how many of the subjects have
-// no word.
-func photographed(seed uint64, n, subjects, strange int, share, lean float64) made {
+// pictures lean to the words for them, and strange how many of the subjects, the
+// last ones, have no word. With alike the first two are of one family.
+func photographed(seed uint64, n, subjects, strange int, share, lean float64, alike bool) made {
 	random := splitmix(seed)
 	direction := func() []float64 {
 		v := make([]float64, madeDims)
@@ -83,30 +83,41 @@ func photographed(seed uint64, n, subjects, strange int, share, lean float64) ma
 			m.vocabulary = append(m.vocabulary, Learned{words.Concept{Slug: child, Family: slug, En: child}, unit(times(0.78, language), times(0.63, word[f][c]))})
 		}
 	}
-	looks := make([][]float64, subjects)
+	looks := make([][madeChildren + 1][]float64, subjects)
 	for s := range looks {
-		looks[s] = direction()
+		for c := range looks[s] {
+			looks[s][c] = direction()
+		}
 	}
 	for range n {
 		s := 0
 		if random.unit() >= share {
 			s = 1 + random.intn(subjects-1)
 		}
-		parts := [][]float64{times(0.7, camera), times(0.45, looks[s]), times(0.45, direction()), times(lean/2, word[random.intn(madeFamilies)][random.intn(madeChildren)])}
-		family := ""
+		c := random.intn(madeChildren)
+		parts := [][]float64{times(0.7, camera), times(0.45, looks[s][madeChildren]), times(0.35, looks[s][c]), times(0.45, direction()), times(lean/2, word[random.intn(madeFamilies)][random.intn(madeChildren)])}
+		family, child := "", ""
 		if s < subjects-strange {
+			if alike && s == 1 {
+				s = 0
+			}
 			family = fmt.Sprintf("family-%d", s)
-			parts = append(parts, times(lean, word[s][random.intn(madeChildren)]))
+			child = fmt.Sprintf("%s-%d", family, c)
+			parts = append(parts, times(lean, word[s][c]))
 		}
-		m.vectors, m.of = append(m.vectors, unit(parts...)), append(m.of, family)
+		m.vectors, m.of, m.kind = append(m.vectors, unit(parts...)), append(m.of, family), append(m.kind, child)
 	}
 	return m
 }
 
-// named divides and names the collection, and tells of the top-level regions that
-// are of one subject how many have its name, another's and none; and of those of a
-// subject that has no word, how many there are and how many have a name.
-func (m made) named(t *testing.T) (right, wrong, empty, strange, invented int) {
+// tally is how the regions of one subject were named: by it, by another, not at
+// all; and how many are of a subject that has no word, and how many of those got a
+// name.
+type tally struct{ right, wrong, empty, strange, invented int }
+
+// name divides and names the collection, and tells how it went with the regions of
+// the top level and with those inside them.
+func (m made) name(t *testing.T) (top, inside tally) {
 	t.Helper()
 	basis := FitBasis(m.vectors)
 	reduced := make([][]float32, len(m.vectors))
@@ -119,6 +130,7 @@ func (m made) named(t *testing.T) (right, wrong, empty, strange, invented int) {
 	}
 	centres := basis.Centres(regions, reduced)
 	subjects := make([]Subject, len(regions))
+	members := map[id.ID][]int{}
 	for i, r := range regions {
 		subjects[i] = Subject{ID: id.Nth(uint64(i + 1)), Level: r.Level, Centre: centres[i], Size: len(r.Members), Shown: len(r.Members)}
 		if r.Parent >= 0 {
@@ -128,39 +140,51 @@ func (m made) named(t *testing.T) (right, wrong, empty, strange, invented int) {
 		for j := range min(Sampled, len(r.Members)) {
 			some = append(some, m.vectors[r.Members[j*len(r.Members)/min(Sampled, len(r.Members))]])
 		}
-		subjects[i].Near = Likeness(some, m.vocabulary)
+		subjects[i].Near, members[subjects[i].ID] = Likeness(some, m.vocabulary), r.Members
 	}
-	_, verdicts, joined := Name(slices.Clone(subjects), Subject{Shown: len(m.vectors)}, m.vocabulary)
-	if joined != nil {
-		return
+	left, verdicts, joined := Name(subjects, Subject{Shown: len(m.vectors)}, m.vocabulary)
+	for _, j := range joined {
+		members[j.Into] = append(slices.Clone(members[j.Into]), members[j.Gone]...)
 	}
-	for i, r := range regions {
-		if r.Level > 0 {
+	// mostly is what nine in ten of the pictures are, if anything.
+	mostly := func(pictures []int, of []string) (string, bool) {
+		count := map[string]int{}
+		for _, p := range pictures {
+			count[of[p]]++
+		}
+		for what, n := range count {
+			if 10*n >= 9*len(pictures) {
+				return what, true
+			}
+		}
+		return "", false
+	}
+	for i, s := range left {
+		family, ok := mostly(members[s.ID], m.of)
+		if !ok {
 			continue
 		}
-		count := map[string]int{}
-		for _, p := range r.Members {
-			count[m.of[p]]++
+		to, name := &top, verdicts[i].Title.Key
+		right := name == family
+		if s.Level > 0 {
+			to = &inside
+			child, one := mostly(members[s.ID], m.kind)
+			right = right || (strings.HasPrefix(name, family+"-") && (!one || name == child))
 		}
-		for family, c := range count {
-			if 10*c < 9*len(r.Members) {
-				continue
+		switch {
+		case family == "":
+			if to.strange++; name != "" {
+				to.invented++
 			}
-			switch key := verdicts[i].Title.Key; {
-			case family == "":
-				if strange++; key != "" {
-					invented++
-				}
-			case key == "":
-				empty++
-			case strings.HasPrefix(key+"-", family+"-"):
-				right++
-			default:
-				wrong++
-			}
+		case name == "":
+			to.empty++
+		case right:
+			to.right++
+		default:
+			to.wrong++
 		}
 	}
-	return right, wrong, empty, strange, invented
+	return top, inside
 }
 
 // The rule for a name holds for a collection of any size and make-up, and for a
@@ -170,28 +194,36 @@ func TestNamesOfAnyCollection(t *testing.T) {
 		name                 string
 		n, subjects, strange int
 		share, lean          float64
+		alike                bool
 		// The least share of the regions of one subject that have its name.
 		least float64
 	}{
-		{"an ordinary one", 600, 8, 2, 0.125, 0.2, 0.8},
-		{"another model, that tells less", 600, 8, 2, 0.125, 0.14, 0.5},
-		{"another model, that tells more", 600, 8, 2, 0.125, 0.4, 0.9},
-		{"as small as a map can be", MinRegions, 6, 2, 0.17, 0.2, 0.6},
-		{"three subjects", 200, 3, 1, 0.34, 0.2, 0},
-		{"mostly one subject", 800, 7, 2, 0.6, 0.2, 0.6},
-		{"many subjects", 1000, 14, 4, 0.07, 0.2, 0.6},
-		{"nothing the vocabulary knows", 400, 6, 6, 0.17, 0.2, 0},
+		{"an ordinary one", 600, 8, 2, 0.125, 0.2, false, 0.8},
+		{"another model, that tells less", 600, 8, 2, 0.125, 0.14, false, 0.5},
+		{"another model, that tells more", 600, 8, 2, 0.125, 0.4, false, 0.9},
+		{"as small as a map can be", MinRegions, 6, 2, 0.17, 0.2, false, 0.6},
+		{"three subjects", 200, 3, 1, 0.34, 0.2, false, 0},
+		{"mostly one subject", 800, 7, 2, 0.6, 0.2, false, 0.6},
+		{"many subjects", 1000, 14, 4, 0.07, 0.2, false, 0.6},
+		{"two subjects of one family", 600, 8, 2, 0.125, 0.2, true, 0.8},
+		{"nothing the vocabulary knows", 400, 6, 6, 0.17, 0.2, false, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			var right, wrong, empty, strange, invented int
+			var top, inside tally
 			for seed := range uint64(4) {
-				r, w, e, s, i := photographed(seed+1, c.n, c.subjects, c.strange, c.share, c.lean).named(t)
-				right, wrong, empty, strange, invented = right+r, wrong+w, empty+e, strange+s, invented+i
+				a, b := photographed(seed+1, c.n, c.subjects, c.strange, c.share, c.lean, c.alike).name(t)
+				for _, x := range []struct{ to, from *tally }{{&top, &a}, {&inside, &b}} {
+					x.to.right, x.to.wrong, x.to.empty = x.to.right+x.from.right, x.to.wrong+x.from.wrong, x.to.empty+x.from.empty
+					x.to.strange, x.to.invented = x.to.strange+x.from.strange, x.to.invented+x.from.invented
+				}
+			}
+			if top.wrong+inside.wrong > 0 || float64(top.right) < c.least*float64(top.right+top.empty) {
+				t.Errorf("named %+v, inside %+v", top, inside)
 			}
 			// What has no word leans to some word by chance, now and then enough.
-			if wrong > 0 || 10*invented > strange || float64(right) < c.least*float64(right+empty) {
-				t.Errorf("%d named right, %d wrong, %d not; of %d that have no word %d named", right, wrong, empty, strange, invented)
+			if 10*top.invented > top.strange || 10*inside.invented > inside.strange {
+				t.Errorf("names for what has no word: %+v, inside %+v", top, inside)
 			}
 		})
 	}

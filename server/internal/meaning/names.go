@@ -1,6 +1,8 @@
 package meaning
 
 import (
+	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -23,7 +25,7 @@ const (
 	// perPicture is how many families a picture is of.
 	perPicture = 2
 	// Sampled is how many of a region's pictures are asked which concepts they
-	// are of, so a share is right to some 6 points.
+	// are of: a share of so many is right to some 6 points.
 	Sampled = 64
 	// A name that was there stays while it holds keep of what it needed, unless
 	// the new one leads it by changeShare.
@@ -144,8 +146,9 @@ type Joined struct{ Gone, Into id.ID }
 // there stays.
 func Name(subjects []Subject, all Subject, vocabulary []Learned) ([]Subject, []Verdict, []Joined) {
 	var joined []Joined
+	known := map[string]weighed{}
 	for {
-		verdicts, siblings := name(subjects, all, vocabulary)
+		verdicts, siblings := name(subjects, all, vocabulary, known)
 		into, gone := twins(subjects, verdicts, siblings, vocabulary)
 		if into < 0 {
 			tellApart(subjects, verdicts, vocabulary)
@@ -156,8 +159,10 @@ func Name(subjects []Subject, all Subject, vocabulary []Learned) ([]Subject, []V
 	}
 }
 
-// name judges each region by itself, and returns the siblings together.
-func name(subjects []Subject, all Subject, vocabulary []Learned) ([]Verdict, [][]int) {
+// name judges each region by itself, and returns the siblings together. known is
+// what siblings were weighed to be before: a join changes those of one or two
+// regions only.
+func name(subjects []Subject, all Subject, vocabulary []Learned, known map[string]weighed) ([]Verdict, [][]int) {
 	out := make([]Verdict, len(subjects))
 	at := make(map[id.ID]int, len(subjects))
 	group := make(map[id.ID]int)
@@ -182,7 +187,16 @@ func name(subjects []Subject, all Subject, vocabulary []Learned) ([]Verdict, [][
 				whole = subjects[at[p]]
 			}
 		}
-		w := weigh(subjects, siblings, vocabulary, above)
+		key := strings.Join(slices.Sorted(maps.Keys(above)), "\n")
+		for _, s := range siblings {
+			// A region that another joined has another size.
+			key += fmt.Sprint("\n", subjects[s].ID, subjects[s].Size)
+		}
+		w, ok := known[key]
+		if !ok {
+			w = weigh(subjects, siblings, vocabulary, above)
+			known[key] = w
+		}
 		for i, s := range siblings {
 			out[s] = judge(subjects[s], whole, w, i, vocabulary, above)
 		}
@@ -266,6 +280,7 @@ func some(rows [][]float32, n int) [][]float32 {
 
 // weighed is what the pictures of some regions are of, by region and concept.
 type weighed struct {
+	// sizes are 0 for a region none of whose pictures is known.
 	sizes []float64
 	// share is the share of the region's sample that is of the concept, and of a
 	// broad concept the share that is of any of its family.
@@ -284,13 +299,13 @@ func weigh(subjects []Subject, regions []int, vocabulary []Learned, skip map[str
 	middle := make([]float64, len(vocabulary))
 	known := 0.0
 	for i, r := range regions {
-		w.sizes[i] = float64(subjects[r].Size)
 		w.share[i], w.lean[i] = make([]float64, len(vocabulary)), make([]float64, len(vocabulary))
 		near := subjects[r].Near
 		if len(near) == 0 {
 			continue
 		}
 		known++
+		w.sizes[i] = float64(subjects[r].Size)
 		for _, picture := range near {
 			for k := range vocabulary {
 				w.lean[i][k] += float64(picture[k]) / float64(len(near))
@@ -357,15 +372,18 @@ func nearestOf(picture []float32, middle []float64, family []int, out []bool) []
 	return of
 }
 
-// outside is the share of the pictures beside region i that are of concept k. A
-// region that is mostly of it too is its twin, and not what it has to differ
-// from; 1 when there is no other.
+// outside is the share of the pictures beside region i that are of concept k; 1
+// when there is no other region. One that is mostly of it too is a twin, not
+// what the region has to differ from: the nearer to that a region is, the less it
+// counts, so that no name hangs on a picture or two in another region.
 func (w weighed) outside(i, k int) float64 {
 	var of, all float64
 	for j, size := range w.sizes {
-		if j != i && w.share[j][k] < mostInside {
-			of, all = of+size*w.share[j][k], all+size
+		if j == i {
+			continue
 		}
+		size *= min(1, max(0, (mostInside-w.share[j][k])/(mostInside-rareOutside)))
+		of, all = of+size*w.share[j][k], all+size
 	}
 	if all == 0 {
 		return 1
@@ -414,6 +432,10 @@ func stays(old, fresh string, level int, w weighed, self int, vocabulary []Learn
 		return false
 	}
 	j := indexOf(vocabulary, fresh)
+	if j >= 0 && i != j && level > 0 && vocabulary[j].Family == old {
+		// It says more than its family did.
+		return false
+	}
 	return j < 0 || w.lead(self, j)-w.lead(self, i) < changeShare
 }
 

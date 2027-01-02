@@ -488,8 +488,8 @@ func BenchmarkMap(b *testing.B) {
 // A picture like none of the regions is in none of them, and those that belong
 // stay; inside a region it is in that one only.
 func TestDivideLeavesOutWhatIsLikeNothing(t *testing.T) {
-	m := photographed(1, 600, 8, 0, 0.125, 0.2)
-	stray := photographed(2, 30, 30, 30, 0, 0.2)
+	m := photographed(1, 600, 8, 0, 0.125, 0.2, false)
+	stray := photographed(2, 30, 30, 30, 0, 0.2, false)
 	basis := FitBasis(m.vectors)
 	var vectors [][]float32
 	for _, v := range append(slices.Clone(m.vectors), stray.vectors...) {
@@ -519,5 +519,31 @@ func TestDivideLeavesOutWhatIsLikeNothing(t *testing.T) {
 	}
 	if kept < 594 || out < 15 {
 		t.Errorf("%d of 600 pictures kept, %d of 30 strays left out", kept, out)
+	}
+}
+
+// A part that lies amid the others keeps its pictures: that the middle is near
+// tells nothing there.
+func TestOwnKeepsAPartAmidTheOthers(t *testing.T) {
+	random := splitmix(1)
+	var vectors [][]float32
+	var parts [][]int
+	for _, at := range [][2]float64{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+		var part []int
+		for range 100 {
+			v := make([]float32, Dims)
+			for i := range v {
+				v[i] = float32(0.05 * random.normal())
+			}
+			v[0], v[1] = v[0]+float32(at[0]), v[1]+float32(at[1])
+			part = append(part, len(vectors))
+			vectors = append(vectors, v)
+		}
+		parts = append(parts, part)
+	}
+	for i, part := range own(vectors, parts) {
+		if len(part) != 100 {
+			t.Errorf("part %d keeps %d of 100 pictures", i, len(part))
+		}
 	}
 }

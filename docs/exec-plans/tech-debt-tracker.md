@@ -84,8 +84,11 @@ deleted; its history is in git.
   nothing to fit to one, and the vocabulary loses no concept for never winning on
   one. It was tried on made-up collections only
   (`internal/meaning/collections_test.go`). One thing those cannot tell: a subject
-  the vocabulary has no word for, but that leans to a wrong one as a whole, gets
-  that name. Check on sets of photographs that took no part in any change here;
+  the vocabulary has no word for, but all of which leans to a wrong one, gets that
+  name once it leans some 40 % as much as a true one. Holding a name back while
+  the lean is weak beside the other subjects', or beside the region's leans to
+  other words, was tried there and cost more right names than it held back wrong
+  ones. Check on sets of photographs that took no part in any change here;
   each naming logs at debug level which concept led in every region, with its
   share inside and outside. Until then Subjects is an administrator's page
   (`canSeeSubjects` in `client/src/features/subjects/paths.ts`).

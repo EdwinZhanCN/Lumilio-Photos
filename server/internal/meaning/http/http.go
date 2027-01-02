@@ -61,7 +61,7 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		"What Lumi found in one of the signed-in user's assets, and the assets it sits beside in meaning.", httpapi.Read),
 		func(c *httpapi.Call, in *AssetInput) (*AssetOutput, error) { return asset(reads, c, in) })
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/lumen/map/assets/{id}/regions", "Get the regions an asset is in",
-		"The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map.", httpapi.Read),
+		"The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map, or when it is like none of them.", httpapi.Read),
 		func(c *httpapi.Call, in *AssetInput) (*AssetRegionsOutput, error) { return assetRegions(reads, c, in) })
 	httpapi.Register(api, operation(nethttp.MethodPatch, "/api/v1/lumen/map/regions/{id}", "Correct a region's name",
 		"Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again, for as long as a region much like it is there.", httpapi.Write),

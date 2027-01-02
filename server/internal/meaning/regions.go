@@ -2,13 +2,15 @@ package meaning
 
 import (
 	"math"
+	"slices"
 	"sort"
 
 	"lumilio.dev/server/internal/kernel/id"
 )
 
-// The shape of the region tree: how many regions a level has, how few pictures
-// a region holds, and which share of a cluster's spread a split has to explain.
+// The shape of the region tree: how many regions a level has, how few pictures a
+// split puts in one (some of which own may leave out), and which share of a
+// cluster's spread a split has to explain.
 const (
 	minTop, maxTop = 5, 9
 	maxChildren    = 5
@@ -79,9 +81,10 @@ func Divide(vectors [][]float32, halt func() error) ([]Region, error) {
 }
 
 // own leaves out of each part the pictures that are of none of them: those nearer
-// to the middle between the parts than to the centre of their own. No part loses
-// all it has: in the mean its pictures are nearer to its centre than to any other
-// place.
+// to the middle between the parts than to the centre of their own. A part that
+// lies near the middle itself keeps all it has, since there that tells nothing;
+// no other loses everything: in the mean its pictures are nearer to its centre
+// than to any other place.
 func own(vectors [][]float32, parts [][]int) [][]int {
 	if len(parts) < 2 {
 		return parts
@@ -92,8 +95,18 @@ func own(vectors [][]float32, parts [][]int) [][]int {
 		centres[i], every[i] = centreOf(vectors, members), i
 	}
 	middle := centreOf(centres, every)
+	away := make([]float64, len(parts))
+	for i, c := range centres {
+		away[i] = math.Sqrt(float64(distance2(c, middle)))
+	}
+	sorted := slices.Sorted(slices.Values(away))
+	typical := sorted[len(sorted)/2]
 	out := make([][]int, len(parts))
 	for i, members := range parts {
+		if away[i] < typical/2 {
+			out[i] = members
+			continue
+		}
 		for _, m := range members {
 			if distance2(vectors[m], centres[i]) <= distance2(vectors[m], middle) {
 				out[i] = append(out[i], m)
