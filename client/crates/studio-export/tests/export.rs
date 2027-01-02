@@ -181,6 +181,23 @@ fn turns_by_the_exif_and_carries_it_corrected() {
     assert!(export(&photo, &Edit::default(), &[], &[], Format::Jpeg, 0.9).is_ok());
 }
 
+/// What the Server makes of a HEIC of more than 8 bits.
+#[test]
+fn reads_a_deep_png_with_its_exif() {
+    let photo = DynamicImage::from(quarters(80, 48)).into_rgb16();
+    let bytes: Vec<u8> = photo.as_raw().iter().flat_map(|sample| sample.to_ne_bytes()).collect();
+    let mut file = vec![];
+    let mut encoder = PngEncoder::new(&mut file);
+    encoder.set_exif_metadata(exif(true, 1)).unwrap();
+    encoder.write_image(&bytes, 80, 48, ExtendedColorType::Rgb16).unwrap();
+    let export = export(&file, &Edit::default(), &[], &[], Format::Jpeg, 0.95).unwrap();
+    let mut decoder = ImageReader::new(Cursor::new(&export)).with_guessed_format().unwrap().into_decoder().unwrap();
+    assert!(decoder.exif_metadata().unwrap().expect("the original's EXIF").windows(3).any(|make| make == b"Cam"));
+    let image = DynamicImage::from_decoder(decoder).unwrap().into_rgba8();
+    near(&image, 8, 8, RED, 12);
+    near(&image, 72, 40, GREY, 12);
+}
+
 #[test]
 fn converts_a_wide_gamut_photo_to_srgb() {
     let mut photo = vec![];

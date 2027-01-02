@@ -143,7 +143,9 @@ as the preview's shader: its test runs `develop.wgsl` on the machine's GPU
 (Vulkan on Linux, where Mesa's `mesa-vulkan-drivers` do without one) and
 compares every channel. What surrounds the develop (decoding, the frame, logos,
 text, EXIF, encoding) is drawn on a canvas by `host/src/studio-worker.js` and by
-`crates/studio-export` off the web, so a change to one goes to both. A desktop
+`crates/studio-export` off the web, so a change to one goes to both. Both read
+the original, but for a HEIC, AVIF, JPEG XL or TIFF the Server's PNG of it
+(`src/features/studio/exportSource.ts`). A desktop
 export asks where to save the file; the browser downloads it.
 
 **The map** (`src/platform/map.tsx`) has two implementations of one

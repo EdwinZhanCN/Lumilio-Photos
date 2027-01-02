@@ -60,6 +60,8 @@ async function check(name, file) {
   } while (asset?.status.state !== "completed");
   const at = `/api/v1/assets/${asset.asset_id}`;
   const views = { PHOTO: ["thumbnail"], VIDEO: ["thumbnail", "video/web"], AUDIO: ["audio/web"] }[asset.type];
+  // What Studio exports these from.
+  if (/\.(heic|avif|jxl)$/i.test(name)) views.push("export?format=png");
   for (const view of views) {
     const { size } = await (await request(`${at}/${view}`)).blob();
     if (size === 0) throw new Error(`${name}: an empty ${view}`);
