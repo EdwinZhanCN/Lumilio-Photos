@@ -181,7 +181,7 @@ fn turns_by_the_exif_and_carries_it_corrected() {
     assert!(export(&photo, &Edit::default(), &[], &[], Format::Jpeg, 0.9).is_ok());
 }
 
-/// What the Server makes of a HEIC of more than 8 bits.
+/// As the Server's PNG of a HEIC of more than 8 bits is.
 #[test]
 fn reads_a_deep_png_with_its_exif() {
     let photo = DynamicImage::from(quarters(80, 48)).into_rgb16();
