@@ -209,6 +209,10 @@ test("a subject is saved as an album and opens as a wall", async () => {
   // The asset nearest the middle of the subject stands for it.
   expect(joined).toContain(album.cover_asset_id!);
 
+  // The message lies over the end of the panel until it is closed.
+  await app.waitFor("text:Saving “Beach” as an album", { state: "gone" });
+  await app.press("label:Close");
+  await app.waitFor("text:Saved as the album “Beach”.", { state: "gone" });
   await app.press("label:All 66");
   await app.waitFor("label:Show on the map");
   await app.waitUntil(() => filters.length > 0);
