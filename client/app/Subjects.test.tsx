@@ -220,12 +220,14 @@ test("a subject is saved as an album and opens as a wall", async () => {
 test("an album says how much of the subject it holds when some assets cannot be added, or it is stopped", async () => {
   let asked = 0;
   let refuse = true;
+  let away = false;
   const app = await openMap(
     meaningMap(),
     {},
     {
       [`POST ${base}/api/v1/albums`]: { body: { album_id: 7, album_name: "Beach" } },
-      [`POST ${base}/api/v1/albums/7/assets/*`]: () => (++asked % 10 === 0 && refuse ? { status: 404, body: {} } : { body: {}, delay: refuse ? 0 : 200 }),
+      [`POST ${base}/api/v1/albums/7/assets/*`]: () =>
+        ++asked && away ? { status: 503, body: { status: 503 } } : asked % 10 === 0 && refuse ? { status: 404, body: { status: 404 } } : { body: {}, delay: refuse ? 0 : 200 },
     },
   );
   await app.press("label:Subjects");
@@ -242,6 +244,13 @@ test("an album says how much of the subject it holds when some assets cannot be 
   const then = asked;
   await app.wait(500);
   expect(asked).toBe(then);
+  // With the Server away it does not ask for each of them.
+  away = true;
+  asked = 0;
+  await app.press("label:More actions");
+  await app.press("label:Save as album");
+  await app.waitFor("text:“Beach” now has 0 of 66 assets.");
+  expect(asked < 10).toBe(true);
 });
 
 test("a subject inside another that is hidden is found again at the end of the list", async () => {
@@ -345,6 +354,29 @@ test("the viewer names the subjects an asset is in, up to one that is hidden, an
   await app.waitFor("label:All subjects");
 });
 
+test("a subject named in a stack's viewer opens over it", async () => {
+  const cover = listed(0).media_item;
+  const stack = { id: "stack:s1", type: "stack", stack: { stack_id: "s1", stack_kind: "burst", cover, members: [0, 1].map((n) => ({ media_item_id: id(n), primary_asset_id: id(n) })) } };
+  const app = await openMap(
+    meaningMap(),
+    {},
+    {
+      [`POST ${base}/api/v1/assets/list`]: { body: { items: [stack], limit: 50, offset: 0, total_visible: 1 } },
+      [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [], total_visible: 0 } },
+      [`GET ${base}/api/v1/assets/*/stack`]: { body: { stack: { stack_id: "s1", members: [0, 1].map((n) => ({ media_item_id: id(n), primary_asset_id: id(n), position: n })) } } },
+      [`GET ${base}/api/v1/assets/*`]: ({ url }: { url: string }) => ({ body: listed(Number(url.split("/").at(-1)!.slice(-3))).media_item.primary_asset }),
+      [`GET ${base}/api/v1/lumen/map/assets/*/regions`]: { body: { regions: [{ id: id(901), hidden: false, name: { en: "Beach", zh: "海滩" } }] } },
+    },
+  );
+  await app.press("label:View 2 related assets");
+  await app.waitFor("id:viewer", { timeout: 8000 });
+  await app.press("label:Toggle asset information");
+  await app.press("id:viewer-info >> label:Beach");
+  await app.waitFor("id:viewer", { state: "gone" });
+  await app.waitFor("id:subjects-map");
+  await app.waitFor("label:All subjects");
+});
+
 test("assets that are read join the map and the counts", async () => {
   const looks: string[] = [];
   let read = false;
@@ -432,6 +464,17 @@ test("a hand, the wheel and the buttons move the map", async () => {
   await opens(81);
   await app.press("label:Show the whole map");
   await opens(72, cell, cell);
+});
+
+test("the squares of a hidden subject choose nothing", async () => {
+  const map = meaningMap(41);
+  const app = await openMap({ ...map, regions: map.regions.map((region) => ({ ...region, hidden: region.id === id(901) })) });
+  await app.press("label:Subjects");
+  await app.waitUntil(() => app.count("id:subject-cover") === 1);
+  const { width, height } = (await app.layout("id:subjects-map"))!;
+  await app.press("id:subjects-map", { position: { x: width / 2 - 0.2275 * 0.86 * Math.min(width, height), y: height / 2 } });
+  await app.wait(300);
+  expect(app.count("label:All subjects")).toBe(0);
 });
 
 test("too few assets for subjects are still shown, and the page says from when there are some", async () => {

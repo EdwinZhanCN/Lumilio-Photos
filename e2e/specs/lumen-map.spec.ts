@@ -31,7 +31,8 @@ test("@library an asset that Lumi has read sits on the map of meaning and opens 
   const viewer = page.getByRole("region", { name: t("assets.viewer.label") });
   // The map draws the asset a moment after it is there.
   await expect(async () => {
-    await map.press("Enter");
-    await expect(viewer).toBeVisible({ timeout: 2000 });
+    // Once it opens, the map is behind the viewer and takes no key.
+    if (page.url().endsWith("/collections/subjects")) await map.press("Enter", { timeout: 1000 });
+    await expect(viewer).toBeVisible({ timeout: 5000 });
   }).toPass();
 });

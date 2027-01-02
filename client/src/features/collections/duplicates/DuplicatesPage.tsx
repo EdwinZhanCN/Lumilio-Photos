@@ -20,6 +20,7 @@ import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
 import { browseRepositoryId, effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
+import { galleryChanged } from "../../assets/lifecycle";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
 import { loadRepositoryOptions, repositoryDisplayName, ScopeSelect } from "../../repositories";
@@ -252,6 +253,7 @@ function DuplicatesContent() {
     try {
       const { data, error, response } = await api.POST("/api/v1/duplicates/groups/{id}/merge", { params: { path: { id: target.group.group_id } }, body: { keeper_asset_id: target.assetId } as never });
       if (!response.ok) throw error;
+      galleryChanged();
       toast(tn("duplicates.keep.done", trashed, { size: formatBytes((data as { recovered_bytes?: number } | undefined)?.recovered_bytes ?? 0, 1) }), {
         tone: "success",
         action: { label: t("common.undo"), onPress: () => void undo(target.group.group_id) },
@@ -273,6 +275,7 @@ function DuplicatesContent() {
       // The set or its photos changed since the list was read.
       if (response.status === 409) fallback = t("duplicates.undo.changed");
       if (!response.ok) throw error;
+      galleryChanged();
       toast(t("duplicates.undo.done"), { tone: "success" });
     } catch (problem) {
       toast(t("duplicates.undo.failed", { message: localizeAPIProblem(problem, fallback) }), { tone: "danger" });

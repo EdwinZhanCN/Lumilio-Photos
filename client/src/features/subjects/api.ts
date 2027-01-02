@@ -10,22 +10,24 @@ export type SavedAlbum = { id: number; joined: number; failed: number };
 
 /**
  * Makes an album of `assets`, the first one its cover. `progress` hears how
- * many are in it. One that cannot be added (it went to the Trash meanwhile) is
- * counted, and the rest go on; once `signal` says to stop, the album keeps
- * those it has.
+ * many are in it. One the Server no longer has (it went to the Trash meanwhile)
+ * is counted, and the rest go on. After any other failure, and once `signal`
+ * says to stop, the album keeps those it has.
  */
 export async function saveAsAlbum(name: string, assets: string[], progress: (count: number) => void, signal: AbortSignal): Promise<SavedAlbum> {
   const album = await createAlbum({ album_name: name, description: "", cover_asset_id: assets[0] });
   let next = 0;
   let joined = 0;
   let failed = 0;
+  let broken = false;
   const join = async () => {
-    while (next < assets.length && !signal.aborted) {
+    while (next < assets.length && !signal.aborted && !broken) {
       try {
         await addToAlbum(album.album_id, [assets[next++]!]);
         progress(++joined);
-      } catch {
+      } catch (error) {
         failed++;
+        if ((error as { status?: number }).status !== 404) broken = true;
       }
     }
   };

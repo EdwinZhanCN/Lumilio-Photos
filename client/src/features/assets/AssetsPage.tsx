@@ -179,7 +179,10 @@ export function AssetsPage(props: {
       const filter = mergeAssetFilters(route().filter, { lifecycle_state: missing ? "missing" : "trashed", repository_id: props.repositoryId });
       return { filter, sortBy: route().sort };
     }
-    const scope = album || event || person || place || scoped ? null : browseRepositoryId();
+    // An asset opened from another page may be anywhere: not only in the browse
+    // scope, past a time jump or among the results of a picture.
+    const visiting = Boolean(props.closeTo);
+    const scope = album || event || person || place || scoped || visiting ? null : browseRepositoryId();
     const constraint = album
       ? { album_id: props.albumId }
       : event
@@ -199,8 +202,8 @@ export function AssetsPage(props: {
     const search = route().query.trim() || undefined;
     const similar = route().similarAssetId?.trim() || undefined;
     // A typed query or a similar search replaces the picture (web/'s rule).
-    const image = search || similar ? undefined : (imageQuery() ?? undefined);
-    return { filter, sortBy: route().sort, search, similar, image, startOffset: search || similar || image ? undefined : jumped()?.offset };
+    const image = search || similar || visiting ? undefined : (imageQuery() ?? undefined);
+    return { filter, sortBy: route().sort, search, similar, image, startOffset: search || similar || image || visiting ? undefined : jumped()?.offset };
   });
   // The histogram follows the wall's scope, filter and sort (not the jump).
   const histogramKey = computed(() => {
@@ -746,7 +749,12 @@ export function AssetsPage(props: {
             const { AssetViewer } = viewerModule()!;
             const current = stackView()!;
             const close = () => stackView.set(null);
-            return <ViewerRoute dismiss={close} render={() => <AssetViewer browse={current.browse} tile={current.tile} stack navigate={props.navigate} onShow={() => undefined} onClose={close} />} />;
+            // It is this page's, not the address's: it would stay over the page a link in it leads to.
+            const leave = (path: string, replace?: boolean) => {
+              close();
+              props.navigate(path, replace);
+            };
+            return <ViewerRoute dismiss={close} render={() => <AssetViewer browse={current.browse} tile={current.tile} stack navigate={leave} onShow={() => undefined} onClose={close} />} />;
           })()
         : null}
       {/* web/'s viewer before it knows its slide: black, with what it waits for. */}

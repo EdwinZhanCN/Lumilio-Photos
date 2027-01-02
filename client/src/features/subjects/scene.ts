@@ -134,12 +134,12 @@ export function density(points: Points, rows: number[], box: Box, scale: number,
   }
 }
 
-/** The nearest of `rows` to a place, within `reach` millionths; -1 for none. */
+/** The nearest of `rows` to a place, within a square `reach` millionths around it, as assets are squares; -1 for none. */
 export function nearest(points: Points, rows: number[], x: number, y: number, reach: number): number {
   let found = -1;
   let least = reach;
   for (const row of rows) {
-    const away = Math.hypot(points.x[row]! - x, points.y[row]! - y);
+    const away = Math.max(Math.abs(points.x[row]! - x), Math.abs(points.y[row]! - y));
     if (away > least) continue;
     found = row;
     least = away;

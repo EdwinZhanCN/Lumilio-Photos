@@ -74,6 +74,9 @@ test("the nearest asset in reach is the one pointed at", () => {
     ),
   ).toBe(1);
   expect(nearest(points, [0], 900_000, 900_000, 40_000)).toBe(-1);
+  // An asset is drawn square: its corner is on it.
+  expect(nearest(points, [0], 50_000 + 39_000, 50_000 - 39_000, 40_000)).toBe(0);
+  expect(nearest(points, [0], 50_000 + 41_000, 50_000, 40_000)).toBe(-1);
 });
 
 test("an asset read again moves nobody's row", () => {

@@ -523,7 +523,7 @@ export function MeaningMap(props: MeaningMapProps) {
   /**
    * Opens an asset drawn as its picture, else chooses the subject it is in.
    * Between pictures a press does nothing; beside the squares it lets go of
-   * the chosen subject.
+   * the chosen subject, and so it does on those of a hidden one.
    */
   function act(row: number) {
     if (pictured()) {
@@ -531,7 +531,7 @@ export function MeaningMap(props: MeaningMapProps) {
       return;
     }
     const region = row < 0 ? -1 : stepInto(props.regions, props.points.regions[row]!, props.chosen);
-    if (region !== props.chosen) props.onChoose(region);
+    if (region !== props.chosen) props.onChoose(props.regions[region]?.covered ? -1 : region);
   }
 
   // --- Assets that wait, and those that were just read ---
