@@ -168,11 +168,23 @@ _version: 2
   en: "Name this subject"
   zh: "为此主题命名"
 "monitor.processing.attention.description":
-  en: "Files that did not finish, and what you can do about them."
-  zh: "未能完成的文件，以及你可以采取的操作。"
+  en: "Files that did not finish or cannot go on, and what you can do about them."
+  zh: "未能完成或无法继续的文件，以及你可以采取的操作。"
 "monitor.processing.attention.label":
   en: "Needs attention"
   zh: "需要处理"
+"monitor.processing.awaitingLumi.description":
+  en: "No connected Lumi node offers what is turned on. They go on once one does."
+  zh: "没有已连接的 Lumi 节点提供已开启的能力。有了就会自动继续。"
+"monitor.processing.awaitingLumi.name.one":
+  en: "%{count} file waits for Lumi"
+  zh: "%{count} 个文件在等 Lumi"
+"monitor.processing.awaitingLumi.name.other":
+  en: "%{count} files wait for Lumi"
+  zh: "%{count} 个文件在等 Lumi"
+"monitor.processing.awaitingLumi.open":
+  en: "AI settings"
+  zh: "AI 设置"
 "monitor.processing.checked":
   en: "Checked %{time}"
   zh: "检查于%{time}"
@@ -296,6 +308,12 @@ _version: 2
 "monitor.processing.sentence.attention.other":
   en: "%{what} need attention"
   zh: "%{what}需要处理"
+"monitor.processing.sentence.awaitingLumi.one":
+  en: "%{what} waits for Lumi"
+  zh: "%{what}在等 Lumi"
+"monitor.processing.sentence.awaitingLumi.other":
+  en: "%{what} wait for Lumi"
+  zh: "%{what}在等 Lumi"
 "monitor.processing.sentence.inProgress.one":
   en: "%{what} is in progress"
   zh: "%{what}正在处理中"
@@ -311,6 +329,9 @@ _version: 2
 "monitor.processing.sentence.running":
   en: "Processing is under way."
   zh: "正在处理。"
+"monitor.processing.sentence.three":
+  en: "%{first}, %{second} and %{third}."
+  zh: "%{first}，%{second}，%{third}。"
 "monitor.processing.sentence.two":
   en: "%{first} and %{second}."
   zh: "%{first}，%{second}。"

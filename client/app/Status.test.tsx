@@ -1,5 +1,6 @@
 // The sidebar's status line against stubbed facts: an administrator sees the
-// processing count (a link to Processing), anyone else their own files' (no
+// processing count (a link to Processing) or how many files wait for a Lumi
+// node (a link to the AI settings), anyone else their own files' (no
 // link); when the health check fails, the
 // line says the Server is not reachable, whoever is signed in.
 import { expect, open, test } from "nsh/test";
@@ -31,6 +32,24 @@ test("an administrator sees processing, and opens Processing from the line", asy
   await app.waitFor("label:Processing 12 assets");
   await app.press("label:Processing 12 assets");
   await app.waitFor("text:12 files are in progress.");
+});
+
+test("files that only wait for a Lumi node lead an administrator to the AI settings", async () => {
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 900,
+    network: {
+      ...signedIn("admin", true),
+      [`GET ${base}/api/v1/admin/processing`]: { body: { overview: { failed_media: 0, media_in_progress: 12, awaiting_node: 9, catalog_pending: 0, running: 2, media_total: 40 }, stages: [] } },
+    },
+  });
+  await app.press("label:9 assets wait for Lumi");
+  await app.waitFor("text:What Lumi has read could not be checked."); // the AI settings, whose facts are not stubbed
+  await app.press("label:Processing");
+  await app.waitFor("text:3 files are in progress and 9 files wait for Lumi.");
+  await app.press("label:AI settings");
+  await app.waitFor("text:What Lumi has read could not be checked."); // the AI settings, whose facts are not stubbed
 });
 
 test("anyone else sees how their own files stand, and no way to Processing", async () => {

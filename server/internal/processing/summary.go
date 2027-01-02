@@ -67,6 +67,8 @@ type Facts struct {
 	Now    time.Time
 	Stages map[StageID]StageFacts
 	Media  MediaFacts
+	// AwaitingNode is the Assets in progress that only wait for a Lumi node.
+	AwaitingNode int64
 }
 
 // StageSummary is one stage card. Done and Sources are present only for
@@ -95,7 +97,9 @@ type Overview struct {
 	Running         int64
 	FailedMedia     int64
 	CatalogPending  int64
-	LastActivityAt  *time.Time
+	// AwaitingNode is the Assets in progress that only wait for a Lumi node.
+	AwaitingNode   int64
+	LastActivityAt *time.Time
 }
 
 // Summary is the complete processing snapshot.
@@ -167,5 +171,6 @@ func Summarize(f Facts, l states.LedgerFacts) Summary {
 	s.Overview.MediaTotal = f.Media.Total
 	s.Overview.MediaInProgress = f.Media.InProgress
 	s.Overview.FailedMedia = f.Media.Failed
+	s.Overview.AwaitingNode = f.AwaitingNode
 	return s
 }

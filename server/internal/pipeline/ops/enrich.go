@@ -44,8 +44,9 @@ var ErrNotReady = errors.New("asset enrichment dependency is not ready")
 // enrich is the enrich_asset delivery: the optional enrichment of an Asset in
 // the old order (legacy: queue/enrichment_runner.go Run), committed with the
 // acknowledgement of the stage. Every part is optional; a part the switches
-// of the ML settings turn off, or the client cannot serve, is simply not in
-// the result.
+// of the ML settings turn off, or no connected node offers, is simply not in
+// the result. When nothing that is turned on for the Asset is offered, it waits
+// (errNoNode).
 func (s *Service) enrich(dl wait.Deadline, r run) error {
 	located, err := s.cfg.Catalog.Locate(s.cfg.Stamper, dl, r.Identity)
 	if err != nil {
@@ -57,6 +58,12 @@ func (s *Service) enrich(dl wait.Deadline, r run) error {
 		return fmt.Errorf("load ML settings: %w", err)
 	}
 	e := compose.Enrichment{Identity: r.Identity}
+	served := s.served(cfg)
+	hold := holdOf(cfg, served)
+	if src.Type == asset.Photo && hold.Photos || src.Type == asset.Video && hold.Videos {
+		return errNoNode
+	}
+	cfg = served
 	switch src.Type {
 	case asset.Photo:
 		if err := s.enrichPhoto(dl, r, src, located.Cutover, cfg, &e); err != nil {
@@ -147,7 +154,7 @@ func (s *Service) enrichPhoto(dl wait.Deadline, r run, src compose.Located, cuto
 			var err error
 			emb, err = s.cfg.Lumen.EmbedImage(dl, image, "")
 			if err != nil {
-				return fmt.Errorf("generate semantic embedding: %w", err)
+				return s.unserved(lumen.TaskSemanticImageEmbed, fmt.Errorf("generate semantic embedding: %w", err))
 			}
 			if len(emb.Vector) == 0 {
 				return errors.New("semantic embedding is empty")
@@ -181,7 +188,7 @@ func (s *Service) enrichPhoto(dl wait.Deadline, r run, src compose.Located, cuto
 			}
 			c, err := s.cfg.Lumen.ClassifySpecies(dl, image, SpeciesTopK)
 			if err != nil {
-				return fmt.Errorf("classify species: %w", err)
+				return s.unserved(lumen.TaskSpeciesClassify, fmt.Errorf("classify species: %w", err))
 			}
 			preds = make([]species.Prediction, 0, len(c.Labels))
 			for _, l := range c.Labels {
@@ -211,7 +218,7 @@ func (s *Service) enrichPhoto(dl wait.Deadline, r run, src compose.Located, cuto
 			}
 			regions, err := s.cfg.Lumen.OCR(dl, image)
 			if err != nil {
-				return fmt.Errorf("run OCR: %w", err)
+				return s.unserved(lumen.TaskOCR, fmt.Errorf("run OCR: %w", err))
 			}
 			o = &compose.OCR{Model: regions.Model.ID}
 			for _, t := range regions.Regions {
@@ -314,7 +321,7 @@ func (s *Service) faces(dl wait.Deadline, src compose.Located, cutover repofs.Cu
 	started := s.cfg.Clock.Now()
 	res, err := s.cfg.Lumen.RecognizeFaces(dl, img)
 	if err != nil {
-		return nil, fmt.Errorf("run face recognition: %w", err)
+		return nil, s.unserved(lumen.TaskFaceRecognition, fmt.Errorf("run face recognition: %w", err))
 	}
 	// FaceResult.Ended is filled in the publish step (enrich), at submit time.
 	out := &peoplestore.FaceResult{Model: res.Model.ID, Space: res.Space, Repository: repo.ID}
@@ -387,7 +394,7 @@ func (s *Service) enrichVideo(dl wait.Deadline, r run, src compose.Located, cuto
 			}
 			emb, err := s.cfg.Lumen.EmbedImage(dl, img, model)
 			if err != nil {
-				return fmt.Errorf("embed frame at %dms: %w", ms, err)
+				return s.unserved(lumen.TaskSemanticImageEmbed, fmt.Errorf("embed frame at %dms: %w", ms, err))
 			}
 			if len(emb.Vector) == 0 {
 				return fmt.Errorf("empty embedding for frame at %dms", ms)

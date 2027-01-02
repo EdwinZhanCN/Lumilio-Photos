@@ -29,6 +29,8 @@
  * {@link processingSentence}); a stage's failed items, retries and
  * `/admin/processing/diagnostics` serve {@link FailedStage} and
  * {@link DiagnosticsDialog}, whose copied text is {@link buildDiagnosticText}.
+ * Files that only wait for a Lumi node are counted apart: they are no failure,
+ * and what they need is in Settings, AI.
  * Lumi Intelligence here is the person's own map alone; what each capability
  * has read for the whole Server, and the nodes, are Settings, AI.
  *

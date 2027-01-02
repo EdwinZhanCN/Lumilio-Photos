@@ -40,6 +40,18 @@ JOIN catalog_operation_receipts r ON r.receipt_id = rs.receipt_id
 WHERE s.desired_version > s.applied_version AND s.terminal_error IS NULL
 GROUP BY s.stage, r.kind;
 
+-- name: AwaitingNode :one
+-- The Assets that only wait for a Lumi node: the pending enrichments of the
+-- kinds that are held, with no other stage left to do (AwaitingNode).
+-- param hold_photos: bool
+-- param hold_videos: bool
+SELECT COUNT(*) AS total
+FROM asset_pipeline_state s
+JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
+  AND ((a.type = 'PHOTO' AND sqlc.arg(hold_photos) = 1) OR (a.type = 'VIDEO' AND sqlc.arg(hold_videos) = 1))
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state o WHERE o.asset_id = s.asset_id AND o.stage <> 'enrich' AND o.desired_version > o.applied_version);
+
 -- name: ImportCounts :one
 -- The pending ingest receipts, the failed ones newer than the failure window's
 -- cutoff, and when the oldest pending one was created (Facts; legacy:

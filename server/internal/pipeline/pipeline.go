@@ -73,6 +73,11 @@ const (
 	CodeRetryPending = "processing_retry_pending"
 )
 
+// Hold names the kinds of Asset whose enrichment waits: what is turned on for
+// them is offered by no connected Lumi node, so running it could only fail. A
+// held stage stays pending and spends no failure.
+type Hold struct{ Photos, Videos bool }
+
 const failureDelayBase = 15 * time.Second
 
 // FailureDelay is the cooldown after the nth failure of a generation: 15s,

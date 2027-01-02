@@ -29,6 +29,8 @@ flowchart LR
 [processingSentence](./processing.ts)); a stage's failed items, retries and
 `/admin/processing/diagnostics` serve [FailedStage](./FailedStage.tsx) and
 [DiagnosticsDialog](./DiagnosticsDialog.tsx), whose copied text is [buildDiagnosticText](./queues.ts).
+Files that only wait for a Lumi node are counted apart: they are no failure,
+and what they need is in Settings, AI.
 Lumi Intelligence here is the person's own map alone; what each capability
 has read for the whole Server, and the nodes, are Settings, AI.
 

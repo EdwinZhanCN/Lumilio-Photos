@@ -39,10 +39,18 @@ func (s *Service) Registrations() []work.Registration {
 
 // Sources is the deriver's one read: the stages that may run now, in the order
 // they are taken, and the earliest instant a cooling stage becomes due (DESIGN
-// 7.3, amendment 445; legacy: ingest/queue/scheduler.go derive).
+// 7.3, amendment 445; legacy: ingest/queue/scheduler.go derive). An enrichment
+// that no connected Lumi node could do any of waits until one can: the deriver
+// looks again at least every DeriverIdle.
 func (s *Service) Sources() []work.Source {
 	return []work.Source{{Name: "asset-stages", Read: func(now time.Time) db.Read[states.Plan] {
-		return compose.Map(stages.Due(now, DeriveBatch), PlanOf)
+		return func(q db.Query) (states.Plan, error) {
+			hold, err := s.hold(q)
+			if err != nil {
+				return states.Plan{}, err
+			}
+			return compose.Map(stages.Due(now, DeriveBatch, hold), PlanOf)(q)
+		}
 	}}}
 }
 
@@ -120,7 +128,8 @@ func (s *Service) snoozeFor(b wait.Budget) time.Duration {
 // rebuild refuses snoozes BusySnooze without spending an attempt (DESIGN 6.6,
 // amendments 004, 013); a face apply of an Asset whose last file has gone is
 // stale; a failed catalog commit is retried without a failure; a
-// changed original is the snooze of K4; any other error is a failure of the
+// changed original is the snooze of K4; an enrichment whose Lumi node has gone
+// snoozes DeriverIdle and is no failure; any other error is a failure of the
 // Asset's stage, recorded in the catalog, and the delivery is complete: the
 // catalog owns the cooldown, the failure budget and the terminal outcome
 // (INV-68).
@@ -148,6 +157,8 @@ func (s *Service) handler(stage pipeline.Stage, work_ func(dl wait.Deadline, r r
 			return work.Done()
 		case errors.Is(err, people.ErrRebuildRunning):
 			return work.Snooze(s.snoozeFor(wait.BusySnooze))
+		case errors.Is(err, errNoNode):
+			return work.Snooze(s.snoozeFor(wait.DeriverIdle))
 		case errors.Is(err, people.ErrNoActiveLocation):
 			return work.Stale()
 		case errors.As(err, new(commitError)):

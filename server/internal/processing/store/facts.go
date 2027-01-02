@@ -90,6 +90,18 @@ func (Monitor) Facts(now time.Time) db.Read[processing.Facts] {
 	}
 }
 
+// AwaitingNode is how many Assets have nothing left to do but an enrichment
+// that waits for a Lumi node.
+func (Monitor) AwaitingNode(hold pipeline.Hold) db.Read[int64] {
+	return func(q db.Query) (int64, error) {
+		r, err := awaitingNode(q, awaitingNodeParams{HoldPhotos: hold.Photos, HoldVideos: hold.Videos})
+		if err != nil {
+			return 0, fmt.Errorf("read the assets that wait for a node: %w", err)
+		}
+		return r.Total, nil
+	}
+}
+
 // single is the count read of a stage that keeps one table of its own:
 // pending, failed and when the oldest pending row last moved.
 type single struct {

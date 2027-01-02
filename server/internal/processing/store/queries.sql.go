@@ -93,6 +93,32 @@ func assetStageSources(q db.Query) ([]assetStageSourcesRow, error) {
 	return out, nil
 }
 
+const awaitingNodeSQL = `SELECT COUNT(*) AS total
+FROM asset_pipeline_state s
+JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
+  AND ((a.type = 'PHOTO' AND ?1 = 1) OR (a.type = 'VIDEO' AND ?2 = 1))
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state o WHERE o.asset_id = s.asset_id AND o.stage <> 'enrich' AND o.desired_version > o.applied_version)`
+
+type awaitingNodeParams struct {
+	HoldPhotos bool
+	HoldVideos bool
+}
+
+type awaitingNodeRow struct {
+	Total int64
+}
+
+// awaitingNode runs AwaitingNode of queries.sql.
+//
+// The Assets that only wait for a Lumi node: the pending enrichments of the
+// kinds that are held, with no other stage left to do (AwaitingNode).
+func awaitingNode(q db.Query, p awaitingNodeParams) (awaitingNodeRow, error) {
+	var r awaitingNodeRow
+	err := q.Row(awaitingNodeSQL, p.HoldPhotos, p.HoldVideos).Scan(&r.Total)
+	return r, err
+}
+
 const importCountsSQL = `SELECT COALESCE(SUM(state = 'pending'), 0) AS pending,
   COALESCE(SUM(state = 'failed' AND updated_at > ?1), 0) AS failed,
   MIN(CASE WHEN state = 'pending' THEN created_at END) AS oldest

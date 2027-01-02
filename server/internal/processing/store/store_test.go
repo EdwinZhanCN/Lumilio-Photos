@@ -77,6 +77,25 @@ func TestFactsCountPendingFailedAndCoolingAssetStages(t *testing.T) {
 	}
 }
 
+func TestAwaitingNodeCountsThePendingEnrichmentsThatAreHeld(t *testing.T) {
+	w := newWorld(t)
+	waiting, failed, read, trashed, early := w.asset(w.alice, "a.jpg"), w.asset(w.alice, "b.jpg"), w.asset(w.bob, "c.jpg"), w.asset(w.bob, "d.jpg"), w.asset(w.bob, "e.jpg")
+	for _, a := range []assetstoretest.Inserted{waiting, failed, read, trashed, early} {
+		w.request(a, id.ID{}, pipeline.Analyze, pipeline.Enrich)
+		if a != early { // which has other work to do first
+			w.apply(a, pipeline.Analyze)
+		}
+	}
+	w.failTerminal(failed, pipeline.Enrich)
+	w.apply(read, pipeline.Enrich)
+	w.trash(trashed)
+	for hold, want := range map[pipeline.Hold]int64{{}: 0, {Videos: true}: 0, {Photos: true}: 1, {Photos: true, Videos: true}: 1} {
+		if got := view(w, monitor.AwaitingNode(hold)); got != want {
+			t.Errorf("%+v: %d assets wait, want %d", hold, got, want)
+		}
+	}
+}
+
 func TestDoneCountsAppliedRowsOfActiveAssetsOnly(t *testing.T) {
 	w := newWorld(t)
 	a, b, c := w.asset(w.alice, "a.jpg"), w.asset(w.alice, "b.jpg"), w.asset(w.alice, "c.jpg")

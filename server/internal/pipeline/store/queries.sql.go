@@ -307,17 +307,21 @@ const dueCandidatesSQL = `SELECT s.asset_id, s.stage, s.source_content_id, s.pip
 	LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
 		JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
 		WHERE s.desired_version > s.applied_version AND s.terminal_error IS NULL
+		  AND (s.stage <> 'enrich' OR a.type <> 'PHOTO' OR ?1 = 0)
+		  AND (s.stage <> 'enrich' OR a.type <> 'VIDEO' OR ?2 = 0)
 		  AND EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present')
 		  AND 0 = EXISTS (SELECT 1 FROM asset_pipeline_failures f
 			WHERE f.asset_id = s.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
-			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?1)
+			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?3)
 		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.updated_at, s.asset_id, s.stage
-		LIMIT ?2 OFFSET ?3`
+		LIMIT ?5 OFFSET ?4`
 
 type dueCandidatesParams struct {
+	HoldPhotos bool
+	HoldVideos bool
 	RetryAfter db.Time
-	Limit      int64
 	Offset     int64
+	Limit      int64
 }
 
 type dueCandidatesRow struct {
@@ -345,11 +349,11 @@ type dueCandidatesRow struct {
 // dueCandidates runs DueCandidates of queries.sql.
 //
 // One page of the stages the prefilter lets through, with the facts of their
-// Asset (dueCandidates). The cooldown test is `0 = EXISTS`, the old `NOT
+// Asset (dueCandidates), less the enrichments that wait for a Lumi node. The cooldown test is `0 = EXISTS`, the old `NOT
 // EXISTS` (EXISTS is 0 or 1, never NULL): sqlc v1.30.0 drops a parameter that
 // only a NOT EXISTS holds, which the generator refuses (amendment 498).
 func dueCandidates(q db.Query, p dueCandidatesParams) ([]dueCandidatesRow, error) {
-	rows := q.Rows(dueCandidatesSQL, p.RetryAfter, p.Limit, p.Offset)
+	rows := q.Rows(dueCandidatesSQL, p.HoldPhotos, p.HoldVideos, p.RetryAfter, p.Offset, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []dueCandidatesRow
 	for rows.Next() {

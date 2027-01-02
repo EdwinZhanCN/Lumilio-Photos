@@ -29,6 +29,7 @@ import (
 type ReadCatalog interface {
 	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error)
 	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error)
+	AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold) (int64, error)
 	Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error)
 	Items(r *catalog.Reader, dl wait.Deadline, id processing.StageID, state processing.ItemState, limit int, cursor *processing.Cursor, now time.Time) ([]processing.Item, error)
 }
@@ -57,6 +58,10 @@ func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (pro
 	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user))
 }
 
+func (liveReads) AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold) (int64, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.AwaitingNode(hold))
+}
+
 func (liveReads) Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error) {
 	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Done())
 }
@@ -72,9 +77,11 @@ func (c liveCatalog) Retry(dl wait.Deadline, id processing.StageID) (processing.
 }
 
 // ReadsConfig is what NewReads needs. Ledger is the method value of the
-// generation's ledger snapshot.
+// generation's ledger snapshot, Hold the pipeline's word on which Assets wait
+// for a Lumi node.
 type ReadsConfig struct {
 	Catalog ReadCatalog
+	Hold    func(r *catalog.Reader, dl wait.Deadline) (pipeline.Hold, error)
 	Ledger  func() states.LedgerFacts
 	Clock   clock.Clock
 }
@@ -122,6 +129,15 @@ func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary
 	facts, err := s.cfg.Catalog.Facts(r, dl, now)
 	if err != nil {
 		return processing.Summary{}, err
+	}
+	hold, err := s.cfg.Hold(r, dl)
+	if err != nil {
+		return processing.Summary{}, err
+	}
+	if hold != (pipeline.Hold{}) {
+		if facts.AwaitingNode, err = s.cfg.Catalog.AwaitingNode(r, dl, hold); err != nil {
+			return processing.Summary{}, err
+		}
 	}
 	if facts.Stages == nil {
 		facts.Stages = map[processing.StageID]processing.StageFacts{}

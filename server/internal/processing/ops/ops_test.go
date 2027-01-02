@@ -27,6 +27,7 @@ type fakeCatalog struct {
 	of         []owner.UserID
 	itemCalls  []itemCall
 	retryCalls []processing.StageID
+	holds      []pipeline.Hold
 }
 
 type itemCall struct {
@@ -51,6 +52,11 @@ func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time) (
 func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
 	f.of = append(f.of, user)
 	return f.facts.Media, f.err
+}
+
+func (f *fakeCatalog) AwaitingNode(_ *catalog.Reader, _ wait.Deadline, hold pipeline.Hold) (int64, error) {
+	f.holds = append(f.holds, hold)
+	return 3, f.err
 }
 
 func (f *fakeCatalog) Done(*catalog.Reader, wait.Deadline) (map[pipeline.Stage]int64, error) {
@@ -79,15 +85,17 @@ type rig struct {
 	svc *ops.Service
 	rd  *ops.Reads
 	cat *fakeCatalog
-	led *fakeLedger
-	clk *clock.Fake
-	dl  wait.Deadline
+	// hold is which Assets wait for a Lumi node.
+	hold pipeline.Hold
+	led  *fakeLedger
+	clk  *clock.Fake
+	dl   wait.Deadline
 }
 
 func newRig() *rig {
 	clk := clock.NewFake(time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC))
 	r := &rig{cat: &fakeCatalog{}, led: &fakeLedger{}, clk: clk}
-	r.rd = ops.NewReads(ops.ReadsConfig{Catalog: r.cat, Ledger: r.led.Snapshot, Clock: clk})
+	r.rd = ops.NewReads(ops.ReadsConfig{Catalog: r.cat, Hold: func(*catalog.Reader, wait.Deadline) (pipeline.Hold, error) { return r.hold, nil }, Ledger: r.led.Snapshot, Clock: clk})
 	r.svc = ops.New(ops.Config{Catalog: r.cat})
 	r.dl = wait.ReadSnapshot.Start(clk)
 	return r
@@ -102,6 +110,17 @@ func stage(t *testing.T, s processing.Summary, id processing.StageID) processing
 	}
 	t.Fatalf("no stage %s", id)
 	return processing.StageSummary{}
+}
+
+func TestSummaryCountsTheAssetsThatWaitForANode(t *testing.T) {
+	r := newRig()
+	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.AwaitingNode != 0 || len(r.cat.holds) != 0 {
+		t.Errorf("nothing held: %+v, %v, counted %v", s.Overview, err, r.cat.holds)
+	}
+	r.hold = pipeline.Hold{Photos: true}
+	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.AwaitingNode != 3 || len(r.cat.holds) != 1 || r.cat.holds[0] != r.hold {
+		t.Errorf("photos held: %+v, %v, counted %v", s.Overview, err, r.cat.holds)
+	}
 }
 
 func TestSummaryFoldsTheCatalogFactsAndTheLedger(t *testing.T) {

@@ -640,6 +640,42 @@ func TestAnInferenceErrorFailsTheStage(t *testing.T) {
 	}
 }
 
+func TestAnEnrichmentNoNodeCanDoWaitsWithoutAFailure(t *testing.T) {
+	deliver := func(set func(w *world)) (*world, work.Outcome) {
+		w := newWorld(t)
+		i := w.put("photo-a.jpg", "photo-a.jpg", asset.Photo, "image/jpeg")
+		w.withDerivatives(t)
+		w.cat.ml = settings.ML{SemanticEnabled: true, OCREnabled: true}
+		w.lum.embed = lumen.Embedding{Vector: []float32{1}, Space: "siglip"}
+		set(w)
+		return w, w.deliver(pipeline.Enrich, i)
+	}
+	waits := work.Snooze(30 * time.Second)
+
+	w, got := deliver(func(w *world) { w.lum.away = lumen.Tasks })
+	if got != waits || len(w.cat.failed)+len(w.cat.enriched)+len(w.lum.calls) != 0 {
+		t.Errorf("no node: outcome %v, failures %d, commits %d, calls %v", got, len(w.cat.failed), len(w.cat.enriched), w.lum.calls)
+	}
+
+	// The last node goes while it is asked.
+	w, got = deliver(func(w *world) { w.lum.leaves, w.lum.embedErr = lumen.TaskSemanticImageEmbed, errors.New("node gone") })
+	if got != waits || len(w.cat.failed)+len(w.cat.enriched) != 0 {
+		t.Errorf("the node went: outcome %v, failures %d, commits %d", got, len(w.cat.failed), len(w.cat.enriched))
+	}
+
+	// A node that does a part of it does that part.
+	w, got = deliver(func(w *world) { w.lum.away = []string{lumen.TaskOCR} })
+	if got != work.Done() || len(w.cat.enriched) != 1 || w.cat.enriched[0].Semantic == nil || w.cat.enriched[0].OCR != nil {
+		t.Errorf("no node for OCR: outcome %v, failures %+v, commits %+v", got, w.cat.failed, w.cat.enriched)
+	}
+
+	// With everything off there is nothing to wait for.
+	w, got = deliver(func(w *world) { w.cat.ml, w.lum.away = settings.ML{}, lumen.Tasks })
+	if got != work.Done() || len(w.cat.enriched) != 1 {
+		t.Errorf("everything off: outcome %v, commits %d", got, len(w.cat.enriched))
+	}
+}
+
 type fixedClassifier struct{ seen []float32 }
 
 func (c *fixedClassifier) Classify(_ wait.Deadline, v []float32, _ string) ([]search.AITag, error) {
