@@ -71,8 +71,8 @@ func TestTrashWiringFillsTheDuplicateAndScanSeams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := dup.RegisterDeleter(fakeDuplicateDeleter{}); !errors.Is(err, duplicateops.ErrDeleter) {
-		t.Fatalf("a further RegisterDeleter: %v", err)
+	if err := dup.RegisterTrash(fakeDuplicateTrash{}); !errors.Is(err, duplicateops.ErrTrash) {
+		t.Fatalf("a further RegisterTrash: %v", err)
 	}
 	sc, err := Provided[*scanops.Service](g)
 	if err != nil {

@@ -5051,6 +5051,12 @@
                         },
                         "type": "array"
                     },
+                    "can_undo": {
+                        "examples": [
+                            false
+                        ],
+                        "type": "boolean"
+                    },
                     "detected_at": {
                         "examples": [
                             "2026-05-12T08:23:45Z"
@@ -5148,6 +5154,7 @@
                     "recoverable_bytes",
                     "detection_version",
                     "detected_at",
+                    "can_undo",
                     "assets"
                 ],
                 "type": "object"
@@ -28812,6 +28819,85 @@
                     }
                 ],
                 "summary": "Merge a duplicate group",
+                "tags": [
+                    "duplicates"
+                ]
+            }
+        },
+        "/api/v1/duplicates/groups/{id}/undo": {
+            "post": {
+                "description": "Restores the assets the merge moved to the trash, takes from the kept asset what the merge gave it and nobody changed since, and makes the group pending again.",
+                "parameters": [
+                    {
+                        "description": "Duplicate group UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "description": "Duplicate group UUID",
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MessageResponseDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Undo the merge of a duplicate group",
                 "tags": [
                     "duplicates"
                 ]
