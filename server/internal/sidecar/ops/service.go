@@ -67,7 +67,7 @@ type Catalog interface {
 	SaveStudioEdit(dl wait.Deadline, e sidecar.StudioEdit, edited bool) error
 	// MirrorStudioEdits makes the list of a Repository say what its records do
 	// (background writer).
-	MirrorStudioEdits(dl wait.Deadline, repository id.ID, asked time.Time, found []sidecar.StudioEdit) error
+	MirrorStudioEdits(dl wait.Deadline, repository id.ID, found store.Found) error
 	// EditedAssets reads a page of the list (the request's reader).
 	EditedAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, q store.EditedQuery) (store.EditedPage, error)
 }
@@ -152,8 +152,8 @@ func (c liveCatalog) SaveStudioEdit(dl wait.Deadline, e sidecar.StudioEdit, edit
 	return err
 }
 
-func (c liveCatalog) MirrorStudioEdits(dl wait.Deadline, repository id.ID, asked time.Time, found []sidecar.StudioEdit) error {
-	_, err := catalog.Transact(c.bg, dl.Within(wait.WriteBackground), studioEdits.Mirror(repository, asked, found))
+func (c liveCatalog) MirrorStudioEdits(dl wait.Deadline, repository id.ID, found store.Found) error {
+	_, err := catalog.Transact(c.bg, dl.Within(wait.WriteBackground), studioEdits.Mirror(repository, found))
 	return err
 }
 

@@ -33,8 +33,10 @@ export function EditedPage(props: { navigate: (path: string) => void }) {
       if (mine !== generation) return;
       const before = offset === 0 ? [] : (edits() ?? []);
       const seen = new Set(before.map((edit) => edit.asset_id));
-      edits.set([...before, ...page.assets.filter((edit) => !seen.has(edit.asset_id))]);
-      total.set(page.assets.length > 0 ? page.total : (edits()?.length ?? 0));
+      const fresh = page.assets.filter((edit) => !seen.has(edit.asset_id));
+      edits.set([...before, ...fresh]);
+      // A page that brings nothing new is the end, whatever moved meanwhile.
+      total.set(fresh.length > 0 ? page.total : before.length);
       failure.set("");
       more.set("idle");
     } catch (error) {
@@ -45,7 +47,11 @@ export function EditedPage(props: { navigate: (path: string) => void }) {
   }
   effect(() => {
     browseRepositoryId();
-    untracked(() => void load(0));
+    untracked(() => {
+      edits.set(null);
+      more.set("idle");
+      void load(0);
+    });
   });
   const when = (iso: string) => {
     const date = toDate(iso);

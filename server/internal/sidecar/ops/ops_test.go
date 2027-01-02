@@ -55,6 +55,7 @@ type fakeCatalog struct {
 	listErr       error
 	mirrored      []sidecar.StudioEdit
 	mirroredRepo  id.ID
+	unread        []id.ID
 	mirroredAsked time.Time
 
 	assets   store.DuePage
@@ -124,8 +125,8 @@ func (f *fakeCatalog) SaveStudioEdit(_ wait.Deadline, e sidecar.StudioEdit, edit
 	return f.listErr
 }
 
-func (f *fakeCatalog) MirrorStudioEdits(_ wait.Deadline, repository id.ID, asked time.Time, found []sidecar.StudioEdit) error {
-	f.mirrored, f.mirroredRepo, f.mirroredAsked = found, repository, asked
+func (f *fakeCatalog) MirrorStudioEdits(_ wait.Deadline, repository id.ID, found store.Found) error {
+	f.mirrored, f.mirroredRepo, f.mirroredAsked, f.unread = found.Edits, repository, found.Asked, found.Unread
 	return nil
 }
 
@@ -1457,6 +1458,7 @@ func TestMirrorStudio(t *testing.T) {
 	write(name(2), `{"adjustments":{"rotation":0}}`)
 	write(name(3), `{`)
 	write(name(4), `{"layers":[{"id":"a"}]}`)
+	write(name(5), `{"adjustments":{"rotation":90}}`+strings.Repeat(" ", 8<<20))
 	write("notes.txt", `{"layers":[{"id":"a"}]}`)
 	if err := w.svc.MirrorStudio(w.dl(), repoID); err != nil {
 		t.Fatal(err)
@@ -1468,6 +1470,9 @@ func TestMirrorStudio(t *testing.T) {
 	slices.SortFunc(w.cat.mirrored, func(a, b sidecar.StudioEdit) int { return strings.Compare(a.Asset.String(), b.Asset.String()) })
 	if len(w.cat.mirrored) != 2 || w.cat.mirrored[0] != want[0] || w.cat.mirrored[1].Asset != want[1].Asset || !w.cat.mirrored[1].EditedAt.Equal(old) {
 		t.Errorf("mirrored %+v, want %+v", w.cat.mirrored, want)
+	}
+	if !slices.Equal(w.cat.unread, []id.ID{id.Nth(5)}) {
+		t.Errorf("unread %v, want the one over the limit", w.cat.unread)
 	}
 	if err := w.svc.MirrorStudio(w.dl(), id.Nth(99)); !errors.Is(err, storage.ErrRepositoryNotFound) {
 		t.Errorf("an unknown Repository: %v", err)

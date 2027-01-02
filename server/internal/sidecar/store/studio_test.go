@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,28 +65,67 @@ func TestStudioListFollowsSaves(t *testing.T) {
 	}
 }
 
-// A mirror takes what the records say, for this Repository alone, and leaves a
-// record saved since it was read.
+// A mirror takes what the records say, for this Repository alone.
 func TestStudioMirror(t *testing.T) {
 	w := newWorld(t)
 	a, b, c, d := w.insertIn(w.r1, "a.jpg", "a"), w.insertIn(w.r1, "b.jpg", "b"), w.insertIn(w.r1, "c.jpg", "c"), w.insertIn(w.r2, "d.jpg", "d")
-	edit := func(in assetstoretest.Inserted, repo id.ID, at time.Time) sidecar.StudioEdit {
-		return sidecar.StudioEdit{Asset: in.Asset, Repository: repo, EditedAt: at}
+	edit := func(in assetstoretest.Inserted, at time.Time) sidecar.StudioEdit {
+		return sidecar.StudioEdit{Asset: in.Asset, EditedAt: at}
 	}
-	before := w.now
-	must(w, studio.Save(edit(b, w.r1, before), true))
-	must(w, studio.Save(edit(d, w.r2, before), true))
+	save := func(in assetstoretest.Inserted, repo id.ID) {
+		must(w, studio.Save(sidecar.StudioEdit{Asset: in.Asset, Repository: repo, EditedAt: w.now}, true))
+	}
+	first := w.now
+	save(b, w.r1)
+	save(c, w.r1)
+	save(d, w.r2)
 	w.tick(time.Minute)
-	asked := w.now
-	w.tick(time.Second)
-	must(w, studio.Save(edit(c, w.r1, w.now), true))
-	gone := sidecar.StudioEdit{Asset: id.Nth(77777), Repository: w.r1, EditedAt: before}
-	must(w, studio.Mirror(w.r1, asked, []sidecar.StudioEdit{edit(a, w.r1, before.Add(-time.Hour)), edit(c, w.r1, before), gone}))
-	if got := w.edited(owner.Everyone(), id.ID{}); !slices.Equal(got, []id.ID{c.Asset, d.Asset, a.Asset}) {
-		t.Errorf("mirrored %v, want c, d and a", got)
+	gone := sidecar.StudioEdit{Asset: id.Nth(77777), EditedAt: first}
+	must(w, studio.Mirror(w.r1, store.Found{Asked: w.now, Edits: []sidecar.StudioEdit{edit(a, first.Add(-time.Hour)), gone}, Unread: []id.ID{c.Asset}}))
+	got := w.edited(owner.Everyone(), id.ID{})
+	slices.SortFunc(got[:2], func(x, y id.ID) int { return strings.Compare(x.String(), y.String()) })
+	if !slices.Equal(got, []id.ID{c.Asset, d.Asset, a.Asset}) {
+		t.Errorf("mirrored %v, want the unread c, d of the other Repository and a", got)
 	}
-	must(w, studio.Mirror(w.r1, asked, nil))
-	if got := w.edited(owner.Everyone(), id.ID{}); !slices.Equal(got, []id.ID{c.Asset, d.Asset}) {
-		t.Errorf("after the records went: %v", got)
+	// Of two Repositories' records of one Asset the last edited is listed.
+	w.tick(time.Minute)
+	must(w, studio.Mirror(w.r1, store.Found{Asked: w.now, Edits: []sidecar.StudioEdit{edit(d, first.Add(-time.Hour))}}))
+	if got := w.edited(owner.Everyone(), id.ID{}); !slices.Equal(got, []id.ID{d.Asset}) {
+		t.Errorf("listed %v", got)
+	}
+	if p := view(w, studio.List(owner.Everyone(), store.EditedQuery{Limit: 5})); !p.Assets[0].EditedAt.Equal(first) {
+		t.Errorf("the older record won: %v", p.Assets[0].EditedAt)
+	}
+}
+
+// A save while the records are read has the last word, whatever the clock of the
+// record says: a mirror neither brings back what was reset nor drops what was
+// saved.
+func TestStudioSaveWinsOverAMirrorThatReadBefore(t *testing.T) {
+	w := newWorld(t)
+	a, b := w.insertIn(w.r1, "a.jpg", "a"), w.insertIn(w.r1, "b.jpg", "b")
+	edit := func(in assetstoretest.Inserted, at time.Time) sidecar.StudioEdit {
+		return sidecar.StudioEdit{Asset: in.Asset, Repository: w.r1, EditedAt: at}
+	}
+	ahead := w.now.Add(24 * time.Hour)
+	must(w, studio.Save(edit(a, ahead), true))
+	w.tick(time.Minute)
+	read := store.Found{Asked: w.now, Edits: []sidecar.StudioEdit{edit(a, ahead)}}
+	stamped := w.now.Add(-time.Second)
+	w.tick(time.Second)
+	must(w, studio.Save(edit(a, w.now), false))
+	must(w, studio.Save(edit(b, stamped), true))
+	must(w, studio.Mirror(w.r1, read))
+	want := []id.ID{b.Asset}
+	if got := w.edited(owner.Everyone(), id.ID{}); !slices.Equal(got, want) {
+		t.Errorf("listed %v, want %v", got, want)
+	}
+	w.tick(time.Minute)
+	must(w, studio.Mirror(w.r1, store.Found{Asked: w.now, Edits: []sidecar.StudioEdit{edit(b, stamped)}}))
+	if got := w.edited(owner.Everyone(), id.ID{}); !slices.Equal(got, want) {
+		t.Errorf("after the next scan %v, want %v", got, want)
+	}
+	if n := w.count("SELECT COUNT(*) FROM studio_edits"); n != 1 {
+		t.Errorf("%d rows after the reset record was read", n)
 	}
 }

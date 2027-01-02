@@ -341,7 +341,7 @@ test("@library Studio previews the photo through the develop shader; Exposure br
   await page.getByRole("button", { name: t("studio.editor.undo"), exact: true }).click();
   await expect(page.getByTestId("studio-frame")).toBeVisible();
 
-  // Utilities' Edited lists the photo opened in Studio, and reopens it there.
+  // Utilities' Edited lists the photo whose edit was saved, and reopens it in Studio.
   await page.goto("/collections/utilities/edited");
   const edited = page.getByRole("link", { name: /^studio-\d+\.jpg$/ });
   await expect(edited).toHaveCount(1);

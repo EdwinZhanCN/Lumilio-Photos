@@ -556,41 +556,62 @@ func deferRemoval(tx db.Tx, p deferRemovalParams) (int64, error) {
 	return res.RowsAffected()
 }
 
-const putStudioEditSQL = `INSERT INTO studio_edits (asset_id, repository_id, edited_at)
-	SELECT a.asset_id, ?1, ?2 FROM assets a WHERE a.asset_id = ?3
-	ON CONFLICT (asset_id) DO UPDATE SET repository_id = excluded.repository_id, edited_at = excluded.edited_at
-	WHERE excluded.edited_at >= studio_edits.edited_at`
+const saveStudioEditSQL = `INSERT INTO studio_edits (asset_id, repository_id, edited, edited_at, written_at)
+	SELECT a.asset_id, ?1, ?2, ?3, ?4 FROM assets a WHERE a.asset_id = ?5
+	ON CONFLICT (asset_id) DO UPDATE SET repository_id = excluded.repository_id, edited = excluded.edited,
+		edited_at = excluded.edited_at, written_at = excluded.written_at`
 
-type putStudioEditParams struct {
+type saveStudioEditParams struct {
 	RepositoryID string
+	Edited       int64
 	EditedAt     db.Time
+	Now          db.Time
 	AssetID      string
 }
 
-// putStudioEdit runs PutStudioEdit of queries.sql.
+// saveStudioEdit runs SaveStudioEdit of queries.sql.
 //
-// A Studio record that holds an edit (Studio.Save, Studio.Mirror). Of the
-// records of an Asset in two Repositories the later one is listed.
-func putStudioEdit(tx db.Tx, p putStudioEditParams) error {
-	_, err := tx.Exec(putStudioEditSQL, p.RepositoryID, p.EditedAt, p.AssetID)
+// What the record of an Asset says (Studio.Save, Studio.Mirror).
+func saveStudioEdit(tx db.Tx, p saveStudioEditParams) error {
+	_, err := tx.Exec(saveStudioEditSQL, p.RepositoryID, p.Edited, p.EditedAt, p.Now, p.AssetID)
 	return err
 }
 
-const dropStudioEditSQL = `DELETE FROM studio_edits WHERE asset_id = ?1 AND repository_id = ?2
-	AND edited_at < ?3`
+const studioEditOfSQL = `SELECT repository_id, edited, edited_at, written_at FROM studio_edits WHERE asset_id = ?1`
+
+type studioEditOfParams struct {
+	AssetID string
+}
+
+type studioEditOfRow struct {
+	RepositoryID string
+	Edited       int64
+	EditedAt     db.Time
+	WrittenAt    db.Time
+}
+
+// studioEditOf runs StudioEditOf of queries.sql.
+//
+// The row of an Asset (Studio.Mirror).
+func studioEditOf(q db.Query, p studioEditOfParams) (studioEditOfRow, error) {
+	var r studioEditOfRow
+	err := q.Row(studioEditOfSQL, p.AssetID).Scan(&r.RepositoryID, &r.Edited, &r.EditedAt, &r.WrittenAt)
+	return r, err
+}
+
+const dropStudioEditSQL = `DELETE FROM studio_edits WHERE asset_id = ?1 AND written_at < ?2`
 
 type dropStudioEditParams struct {
-	AssetID      string
-	RepositoryID string
-	Before       db.Time
+	AssetID string
+	Asked   db.Time
 }
 
 // dropStudioEdit runs DropStudioEdit of queries.sql.
 //
-// A Repository's record of an Asset that holds no edit, or is gone, unless it was
-// saved at or after an instant (Studio.Save, Studio.Mirror).
+// A row whose Repository has no such edit, unless it was written since the
+// instant asked (Studio.Mirror).
 func dropStudioEdit(tx db.Tx, p dropStudioEditParams) error {
-	_, err := tx.Exec(dropStudioEditSQL, p.AssetID, p.RepositoryID, p.Before)
+	_, err := tx.Exec(dropStudioEditSQL, p.AssetID, p.Asked)
 	return err
 }
 
@@ -606,7 +627,7 @@ type studioEditsInRow struct {
 
 // studioEditsIn runs StudioEditsIn of queries.sql.
 //
-// The Assets listed for a Repository (Studio.Mirror).
+// The Assets with a row of a Repository (Studio.Mirror).
 func studioEditsIn(q db.Query, p studioEditsInParams) ([]studioEditsInRow, error) {
 	rows := q.Rows(studioEditsInSQL, p.RepositoryID)
 	defer func() { _ = rows.Close() }()
@@ -624,8 +645,8 @@ func studioEditsIn(q db.Query, p studioEditsInParams) ([]studioEditsInRow, error
 	return out, nil
 }
 
-const countStudioEditsSQL = `SELECT COUNT(*) AS total FROM studio_edits s JOIN assets a ON a.asset_id = s.asset_id
-	WHERE a.lifecycle_state = 'active' AND (?1 IS NULL OR a.owner_id = ?1)
+const countStudioEditsSQL = `SELECT COUNT(*) AS total FROM studio_edits s CROSS JOIN assets a ON a.asset_id = s.asset_id
+	WHERE s.edited = 1 AND a.lifecycle_state = 'active' AND (?1 IS NULL OR a.owner_id = ?1)
 	  AND (?2 IS NULL OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
 	       WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?2))`
 
@@ -641,15 +662,15 @@ type countStudioEditsRow struct {
 // countStudioEdits runs CountStudioEdits of queries.sql.
 //
 // How many edited Assets a list holds (Studio.List). A NULL owner_id or
-// repository_id filters nothing.
+// repository_id filters nothing. The CROSS JOIN keeps SQLite on the few edits.
 func countStudioEdits(q db.Query, p countStudioEditsParams) (countStudioEditsRow, error) {
 	var r countStudioEditsRow
 	err := q.Row(countStudioEditsSQL, p.OwnerID, p.RepositoryID).Scan(&r.Total)
 	return r, err
 }
 
-const listStudioEditsSQL = `SELECT s.asset_id, a.original_filename, s.edited_at FROM studio_edits s JOIN assets a ON a.asset_id = s.asset_id
-	WHERE a.lifecycle_state = 'active' AND (?1 IS NULL OR a.owner_id = ?1)
+const listStudioEditsSQL = `SELECT s.asset_id, a.original_filename, s.edited_at FROM studio_edits s CROSS JOIN assets a ON a.asset_id = s.asset_id
+	WHERE s.edited = 1 AND a.lifecycle_state = 'active' AND (?1 IS NULL OR a.owner_id = ?1)
 	  AND (?2 IS NULL OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
 	       WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?2))
 	ORDER BY s.edited_at DESC, s.asset_id LIMIT ?4 OFFSET ?3`

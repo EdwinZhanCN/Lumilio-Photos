@@ -14,28 +14,57 @@ import (
 // on disk do.
 type Studio struct{}
 
-// Save lists the record a save has just written, or takes it from the list when
-// it holds no edit any more.
+// Save records what a save has just written, whatever was listed: whether the
+// record holds an edit, and when it was saved.
 func (Studio) Save(e sidecar.StudioEdit, edited bool) db.Write[struct{}] {
 	return func(tx db.Tx) (struct{}, error) {
-		if edited {
-			return struct{}{}, put(tx, e)
-		}
-		return struct{}{}, drop(tx, e.Asset, e.Repository, e.EditedAt.Add(time.Microsecond))
+		return struct{}{}, write(tx, e, edited)
 	}
 }
 
-// Mirror makes the list of a Repository say what its records do: found are
-// those that hold an edit, read since the instant asked. A record saved after
-// that stays listed, whatever the read saw; one of an Asset the catalog does not
-// have is left out until it does.
-func (Studio) Mirror(repository id.ID, asked time.Time, found []sidecar.StudioEdit) db.Write[struct{}] {
+func write(tx db.Tx, e sidecar.StudioEdit, edited bool) error {
+	var is int64
+	if edited {
+		is = 1
+	}
+	if err := saveStudioEdit(tx, saveStudioEditParams{
+		AssetID: e.Asset.String(), RepositoryID: e.Repository.String(), Edited: is, EditedAt: micros(e.EditedAt), Now: micros(tx.Now()),
+	}); err != nil {
+		return fmt.Errorf("list the Studio edit of %s: %w", e.Asset, err)
+	}
+	return nil
+}
+
+// Found is what a read of a Repository's Studio records gave.
+type Found struct {
+	// Asked is when the read began: a row written since is newer than the read.
+	Asked time.Time
+	// Edits are the records that hold an edit, and Unread the Assets whose
+	// record could not be read, which keep their row.
+	Edits  []sidecar.StudioEdit
+	Unread []id.ID
+}
+
+// Mirror makes the rows of a Repository say what its records do. A record of an
+// Asset the catalog does not have is left out until it does.
+func (Studio) Mirror(repository id.ID, f Found) db.Write[struct{}] {
 	return func(tx db.Tx) (struct{}, error) {
 		done := struct{}{}
-		keep := make(map[id.ID]bool, len(found))
-		for _, e := range found {
+		keep := make(map[id.ID]bool, len(f.Edits)+len(f.Unread))
+		for _, a := range f.Unread {
+			keep[a] = true
+		}
+		for _, e := range f.Edits {
 			keep[e.Asset] = true
-			if err := put(tx, e); err != nil {
+			e.Repository = repository
+			newer, err := outdates(tx, e, f.Asked)
+			if err != nil {
+				return done, err
+			}
+			if !newer {
+				continue
+			}
+			if err := write(tx, e, true); err != nil {
 				return done, err
 			}
 		}
@@ -51,26 +80,35 @@ func (Studio) Mirror(repository id.ID, asked time.Time, found []sidecar.StudioEd
 			if keep[a] {
 				continue
 			}
-			if err := drop(tx, a, repository, asked); err != nil {
-				return done, err
+			if err := dropStudioEdit(tx, dropStudioEditParams{AssetID: r.AssetID, Asked: micros(f.Asked)}); err != nil {
+				return done, fmt.Errorf("take the Studio edit of %s from the list: %w", a, err)
 			}
 		}
 		return done, nil
 	}
 }
 
-func put(tx db.Tx, e sidecar.StudioEdit) error {
-	if err := putStudioEdit(tx, putStudioEditParams{AssetID: e.Asset.String(), RepositoryID: e.Repository.String(), EditedAt: micros(e.EditedAt)}); err != nil {
-		return fmt.Errorf("list the Studio edit of %s: %w", e.Asset, err)
+// outdates reports whether the row of an edit's Asset is to say what its record,
+// read since the instant asked, does. A row written since then is newer than the
+// read, and a later edit in another Repository stays.
+func outdates(q db.Query, e sidecar.StudioEdit, asked time.Time) (bool, error) {
+	r, err := studioEditOf(q, studioEditOfParams{AssetID: e.Asset.String()})
+	if noRows(err) {
+		return true, nil
 	}
-	return nil
-}
-
-func drop(tx db.Tx, asset, repository id.ID, before time.Time) error {
-	if err := dropStudioEdit(tx, dropStudioEditParams{AssetID: asset.String(), RepositoryID: repository.String(), Before: micros(before)}); err != nil {
-		return fmt.Errorf("take the Studio edit of %s from the list: %w", asset, err)
+	if err != nil {
+		return false, fmt.Errorf("read the Studio edit of %s: %w", e.Asset, err)
 	}
-	return nil
+	at := micros(e.EditedAt)
+	switch {
+	case !instant(r.WrittenAt).Before(instant(micros(asked))):
+		return false, nil
+	case r.Edited == 0:
+		return true, nil
+	case r.RepositoryID == e.Repository.String():
+		return !instant(r.EditedAt).Equal(instant(at)), nil
+	}
+	return instant(r.EditedAt).Before(instant(at)), nil
 }
 
 // EditedQuery is a page of the edited Assets; Repository is the zero id for

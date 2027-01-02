@@ -41,8 +41,8 @@ func wireSidecar(g *Gen) error {
 
 // studioRecovery is the Studio half of a Repository's private recovery: records
 // that lost their Asset are moved to it again, and the list of edited Assets
-// follows the records. The scan reads the list again every time (always), as
-// another server may have saved edits; the maintenance only when records moved.
+// follows the records: after every scan (always), as files may have come or gone
+// outside this server, and in the maintenance only when records moved.
 func studioRecovery(storage *storageops.Service, records *ops.Service, always bool) func(wait.Deadline, id.ID) error {
 	return func(dl wait.Deadline, rid id.ID) error {
 		moved, err := storage.ReassociateStudio(dl, rid)

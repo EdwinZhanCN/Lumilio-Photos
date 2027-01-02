@@ -64,18 +64,23 @@ CREATE TABLE asset_sidecar_removals (
     PRIMARY KEY (repository_id, path)
 ) STRICT;
 
--- The Assets whose Studio record (user/studio/ in the Repository) holds an edit,
--- and when it was saved. The files are the truth: a save writes the row after
--- the file, and a complete scan of the Repository makes the rows say what its
--- files do.
+-- Whether the Studio record of an Asset (user/studio/ in the Repository) holds an
+-- edit, and when it was saved. The files are the truth: a save writes the row
+-- after the file, and a complete scan of the Repository makes the rows say what
+-- its files do. edited is 0 after a save that took every edit back, until the
+-- next scan removes the row. written_at is when the row was written: a scan that
+-- read the files before then leaves it alone. Of the records of an Asset in two
+-- Repositories, the last edited is kept.
 CREATE TABLE studio_edits (
     asset_id TEXT PRIMARY KEY REFERENCES assets(asset_id) ON DELETE CASCADE,
     repository_id TEXT NOT NULL REFERENCES repositories(repo_id) ON DELETE CASCADE,
-    edited_at INTEGER NOT NULL
+    edited INTEGER NOT NULL CHECK (edited IN (0, 1)),
+    edited_at INTEGER NOT NULL,
+    written_at INTEGER NOT NULL
 ) STRICT;
 
 CREATE INDEX idx_studio_edits_repository ON studio_edits (repository_id);
-CREATE INDEX idx_studio_edits_edited_at ON studio_edits (edited_at DESC, asset_id);
+CREATE INDEX idx_studio_edits_edited_at ON studio_edits (edited_at DESC, asset_id) WHERE edited = 1;
 
 CREATE INDEX idx_asset_sidecar_entries_asset ON asset_sidecar_entries (asset_id);
 

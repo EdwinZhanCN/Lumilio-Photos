@@ -2843,7 +2843,7 @@ export interface paths {
         };
         /**
          * List assets edited in Studio
-         * @description Page of the caller's active assets whose Studio record holds an edit, the last edited first. An edit made by another server on the same repository is listed once a scan of the repository has completed.
+         * @description Page of the caller's active assets whose Studio record holds an edit, the last edited first. Edits that came with a repository are listed once a scan of it has completed.
          */
         get: {
             parameters: {

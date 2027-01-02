@@ -206,10 +206,11 @@ func (s *Service) listStudio(dl wait.Deadline, l Located, data []byte) {
 
 // MirrorStudio reads the Studio records of a Repository and makes the list of
 // edited Assets say what they do: after a complete scan, and after records were
-// moved to their Assets, so a Repository that another server edited is listed
-// too. A record that cannot be read is no edit.
+// moved to their Assets, so the edits that came with a Repository are listed
+// too. A record that cannot be read leaves its Asset as it is listed; one that is
+// no Studio record is no edit.
 func (s *Service) MirrorStudio(dl wait.Deadline, repository id.ID) error {
-	asked := s.cfg.Clock.Now()
+	found := store.Found{Asked: s.cfg.Clock.Now()}
 	f, err := s.cfg.Catalog.Repository(s.cfg.Stamper, dl, repository)
 	if err != nil {
 		return fmt.Errorf("read repository %s: %w", repository, err)
@@ -222,7 +223,6 @@ func (s *Service) MirrorStudio(dl wait.Deadline, repository id.ID) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("list the Studio records of %s: %w", repository, err)
 	}
-	var found []sidecar.StudioEdit
 	for _, n := range names {
 		if err := dl.Err(); err != nil {
 			return err
@@ -242,7 +242,8 @@ func (s *Service) MirrorStudio(dl wait.Deadline, repository id.ID) error {
 		case errors.Is(err, repofs.ErrBusy), errors.Is(err, repofs.ErrOffline):
 			return fmt.Errorf("read the Studio records of %s: %w", repository, err)
 		case err != nil:
-			s.log.Warn("studio record not listed", "asset", aid.String(), "err", err)
+			s.log.Warn("studio record not read", "asset", aid.String(), "err", err)
+			found.Unread = append(found.Unread, aid)
 			continue
 		}
 		savedAt, edited, err := sidecar.ReadStudioEdit(data)
@@ -256,9 +257,9 @@ func (s *Service) MirrorStudio(dl wait.Deadline, repository id.ID) error {
 		if savedAt.IsZero() {
 			savedAt = time.Unix(0, n.MtimeNs)
 		}
-		found = append(found, sidecar.StudioEdit{Asset: aid, Repository: repository, EditedAt: savedAt})
+		found.Edits = append(found.Edits, sidecar.StudioEdit{Asset: aid, Repository: repository, EditedAt: savedAt})
 	}
-	return s.cfg.Catalog.MirrorStudioEdits(dl, repository, asked, found)
+	return s.cfg.Catalog.MirrorStudioEdits(dl, repository, found)
 }
 
 // studioAsset is the Asset whose Studio record a directory entry is.
