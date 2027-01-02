@@ -177,7 +177,7 @@ test("the account menu signs out and returns to the login form", async () => {
     width: 1280,
     height: 800,
     network: {
-      [`GET ${base}/api/v1/setup/status`]: initialized,
+      [`GET ${base}/api/v1/setup/status`]: { body: { ...initialized.body, registration_open: true } },
       [`GET ${base}/api/v1/auth/csrf`]: { body: { csrfToken: "p" } },
       [`POST ${base}/api/v1/auth/login/options`]: noPasskey,
       [`POST ${base}/api/v1/auth/refresh`]: { body: { token: "t", csrfToken: "c" } },
@@ -193,6 +193,9 @@ test("the account menu signs out and returns to the login form", async () => {
   await app.press("label:Sign out");
   await app.waitFor("label:Username");
   expect(calls).toEqual(["logout"]);
+  // Somebody else may make an account of their own from there.
+  await app.press("label:Create an account");
+  await app.waitFor("text:Create your username and password first, then secure the account.");
 });
 
 test("Appearance switches the language and keeps the choice", async () => {

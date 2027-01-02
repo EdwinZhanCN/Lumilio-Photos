@@ -81,6 +81,23 @@ test("a next page that failed comes after all is read again, and what moved betw
   expect(list.items()).toEqual(numbers(119));
 });
 
+test("what is added to a list loaded to its end comes too", async () => {
+  const { state, asked, list, answer } = setup(numbers(100));
+  void list.start();
+  await answer();
+  void list.more();
+  await answer();
+  expect(list.hasMore()).toBe(false);
+  asked.length = 0;
+  void list.again();
+  await answer();
+  expect(asked).toEqual(["0+100"]);
+  state.held = numbers(101);
+  void list.again();
+  await answer();
+  expect(list.items()).toEqual(numbers(101));
+});
+
 test("a failure to read again changes nothing; another query's or the next page's says so", async () => {
   const { state, list, answer } = setup(numbers(300));
   void list.start();

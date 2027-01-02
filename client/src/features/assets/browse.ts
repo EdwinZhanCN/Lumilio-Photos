@@ -374,6 +374,8 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     });
     const after = rowShapes();
     const last = pages[pages.length - 1]!;
+    // The List asks for the next page once per length.
+    if (last.hasMore && after.length === before.length) wanted = true;
     const done = () => {
       selection.set(timeline.selection().length);
       version.set(version() + 1);

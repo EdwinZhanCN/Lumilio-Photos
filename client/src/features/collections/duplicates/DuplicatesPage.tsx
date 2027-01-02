@@ -269,7 +269,7 @@ function DuplicatesContent() {
       const { error, response } = await api.POST("/api/v1/duplicates/groups/{id}/dismiss", { params: { path: { id: group.group_id } } });
       if (!response.ok) throw error;
       toast(t("duplicates.dismiss.done"), { tone: "success" });
-      again();
+      libraryChanged();
     } catch (problem) {
       toast(t("duplicates.dismiss.failed", { message: localizeAPIProblem(problem, unknown()) }), { tone: "danger" });
     } finally {

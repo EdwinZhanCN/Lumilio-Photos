@@ -141,7 +141,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
       if (token) await Promise.all([loadUser().catch(() => null), loadShell(), primaryMissing() ? loadGate() : null]);
       // The restored session may have ended while the user loaded.
       const signedIn = Boolean(token) && session.signedIn();
-      if (!signedIn && onRegister() && registrationOpen()) await loadRegister();
+      if (!signedIn && onRegister() && registrationOpen()) await loadRegister().catch(() => null);
       status.set(signedIn ? "signedIn" : "signedOut");
       // web/'s /register sits outside ProtectedRoute: it stays where it is
       // while registration is open.
@@ -176,6 +176,10 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
     const next = screen();
     if (shown === "shell" && next === "login") void Promise.resolve().then(refreshSetup);
     shown = next;
+  });
+  // Back to its address after a reload: the page is not there yet.
+  effect(() => {
+    if (status() === "signedOut" && onRegister() && registrationOpen() && !registerModule()) void loadRegister().catch(() => null);
   });
   const signedOut = computed(() => props.signedOutFooter !== undefined && ["bootstrap", "register", "login"].includes(screen()));
   const route = computed(() => parse(path()));
@@ -253,7 +257,15 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
                 else={
                   <LoginScreen
                     notice={notice() || undefined}
-                    onRegister={registrationOpen() ? () => void loadRegister().then(() => navigate("/register")) : undefined}
+                    onRegister={
+                      registrationOpen()
+                        ? () => {
+                            // After signing out too: the address alone would open the shell.
+                            if (!session.signedIn()) status.set("signedOut");
+                            navigate("/register");
+                          }
+                        : undefined
+                    }
                     onSignedIn={() =>
                       void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
                         notice.set("");

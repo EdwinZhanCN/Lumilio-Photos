@@ -110,8 +110,9 @@ export function createPagedList<T, At>(options: {
   async function again(): Promise<void> {
     if (starting) return start();
     const mine = ++generation;
-    // Also one that failed: the list does not ask for it a second time.
-    if (loadingMore() || moreFailed()) wanted = true;
+    // The list asks for a page once per length: also one that failed, and one
+    // past the end, which more items may have moved.
+    if (loadingMore() || moreFailed() || next() === undefined) wanted = true;
     refreshing = true;
     const page = await read(mine, Math.max(options.size, items()?.length ?? 0)).catch(() => null);
     if (mine !== generation) return;
