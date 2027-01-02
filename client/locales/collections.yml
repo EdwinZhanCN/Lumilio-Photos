@@ -125,27 +125,15 @@ _version: 2
 "collections.createModal.fields.name.placeholder":
   en: "For example, Summer 2024"
   zh: "例如：2024 夏天"
-"collections.edited.clear":
-  en: "Clear list"
-  zh: "清除列表"
-"collections.edited.clearConfirm":
-  en: "Clear list"
-  zh: "清除列表"
-"collections.edited.clearDescription":
-  en: "The list is forgotten by this browser. Your assets and their edits are not changed."
-  zh: "此浏览器将忘记该列表，你的资源及其编辑不会改变。"
-"collections.edited.clearTitle":
-  en: "Clear the list of edits?"
-  zh: "清除编辑列表？"
 "collections.edited.emptySentence":
-  en: "Assets you edit in Studio in this browser appear here."
-  zh: "你在此浏览器中用 Studio 编辑过的资源会显示在这里。"
+  en: "Assets you edit in Studio appear here."
+  zh: "用 Studio 编辑过的资源会显示在这里。"
 "collections.edited.emptyTitle":
   en: "No edits yet"
   zh: "还没有编辑"
 "collections.edited.facts":
-  en: "Edits made in this browser."
-  zh: "在此浏览器中所做的编辑。"
+  en: "Edits saved in Studio on any device."
+  zh: "在任何设备上用 Studio 保存的编辑。"
 "collections.emptyAlbums":
   en: "No albums yet"
   zh: "还没有相册"
@@ -435,8 +423,8 @@ _version: 2
   en: "Duplicates"
   zh: "重复资源"
 "collections.utilities.edited.sentence":
-  en: "Assets you edited in Studio in this browser."
-  zh: "你在此浏览器中用 Studio 编辑过的资源。"
+  en: "Assets you edited in Studio."
+  zh: "你用 Studio 编辑过的资源。"
 "collections.utilities.edited.title":
   en: "Edited"
   zh: "已编辑"

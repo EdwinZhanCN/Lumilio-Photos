@@ -123,8 +123,9 @@ type Config struct {
 	// Studio is the Studio half of the private recovery of a Repository whose
 	// scan delivery ended with nothing left to walk or to hash (legacy:
 	// pipeline_runtime.go:459-470, recovery/service.go:243-256; DESIGN 8.2,
-	// amendment 476): storage/ops.ReassociateStudio, handed in because the
-	// storage unit is built before this one. A failure is logged, never the
+	// amendment 476): storage/ops.ReassociateStudio and then
+	// sidecar/ops.MirrorStudio, handed in because those units are built before
+	// this one. A failure is logged, never the
 	// delivery's. Nil runs none (a test). The adoption half is registered by
 	// trash-svc (RegisterAdoption).
 	Studio func(dl wait.Deadline, rid id.ID) error

@@ -2834,6 +2834,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/edited": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List assets edited in Studio
+         * @description Page of the caller's active assets whose Studio record holds an edit, the last edited first. Edits that came with a repository are listed once a scan of it has completed.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only assets with a present file in this repository */
+                    repository_id?: string;
+                    /** @description Page size (1-100) */
+                    limit?: number;
+                    /** @description Page offset */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Edited assets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditedAssetsResponseDTO"];
+                    };
+                };
+                /** @description Invalid repository ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/empty-trash": {
         parameters: {
             query?: never;
@@ -19670,6 +19734,35 @@ export interface components {
              * @example 68157440
              */
             recoverable_bytes: number;
+        };
+        EditedAssetDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id: string;
+            /**
+             * Format: date-time
+             * @example 2026-05-26T10:00:00Z
+             */
+            edited_at: string;
+            /** @example IMG_0001.jpg */
+            original_filename: string;
+        };
+        EditedAssetsResponseDTO: {
+            assets: components["schemas"]["EditedAssetDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            total: number;
         };
         EffectReceipt: {
             /** Format: int64 */

@@ -4,10 +4,10 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/httpapi"
-	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/wait"
 	scanhttp "lumilio.dev/server/internal/scan/http"
 	"lumilio.dev/server/internal/scan/ops"
+	sidecarops "lumilio.dev/server/internal/sidecar/ops"
 	storageops "lumilio.dev/server/internal/storage/ops"
 )
 
@@ -30,7 +30,11 @@ func wireScan(g *Gen) error {
 	if err != nil {
 		return err
 	}
-	svc := ops.New(scanConfig(g, storage))
+	records, err := Provided[*sidecarops.Service](g)
+	if err != nil {
+		return err
+	}
+	svc := ops.New(scanConfig(g, storage, records))
 	if err := Provide(g, svc); err != nil {
 		return err
 	}
@@ -62,7 +66,7 @@ func wireScan(g *Gen) error {
 // generation's own parts, the Stamper of its Coordinator included, so the
 // walk's and the hash pass's handles carry the sequence their row's read was
 // stamped with (DESIGN 11, amendment 530).
-func scanConfig(g *Gen, storage *storageops.Service) ops.Config {
+func scanConfig(g *Gen, storage *storageops.Service, records *sidecarops.Service) ops.Config {
 	return ops.Config{
 		Reader: g.Catalog.Reader, Catalog: ops.NewCatalog(g.Catalog.Reader, g.Foreground, g.Background),
 		Scan: g.ScanFS, Sidecars: g.FS.Sidecars, Stamper: g.Coordinator.Stamper(), Clock: g.Clock,
@@ -71,6 +75,6 @@ func scanConfig(g *Gen, storage *storageops.Service) ops.Config {
 		Changed:  g.Foreground.Changed(), Admission: g.Governor, Log: g.Logs.Named("scan"),
 		Watch:  ops.StartWatch,
 		Go:     func(name string, f func(stop wait.Deadline)) { g.Group.Go(name, f) },
-		Studio: func(dl wait.Deadline, rid id.ID) error { _, err := storage.ReassociateStudio(dl, rid); return err },
+		Studio: studioRecovery(storage, records, true),
 	}
 }

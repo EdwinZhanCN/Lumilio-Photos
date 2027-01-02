@@ -1,8 +1,8 @@
 // web/'s Utilities (UtilitiesFlow): a LedgerPage with one Group of derived
 // views, each a pressable Row with its tier-one icon and its count where the
 // API has one (a dash otherwise, a faint zero); no tiles. The counts follow
-// the browse scope (web/'s useUtilityCounts(repositoryId)); Edited counts this
-// device's own list of Studio edits (studio/recentEdits).
+// the browse scope (web/'s useUtilityCounts(repositoryId)); Edited counts
+// the Server's list of Studio edits.
 import { effect, signal, Text, untracked } from "nsh";
 import { t } from "nsh/i18n";
 import type { IconName } from "lumilio-ui";
@@ -13,7 +13,7 @@ import { tn } from "../../../lib/i18n";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { api } from "../../../lib/session";
 import { ScopeSelect } from "../../repositories";
-import { readRecentEdits } from "../../studio";
+import { loadEdited } from "./edited";
 import { UTILITY_CLASSIFIERS, type UtilityClassifierSlug } from "./classifiers";
 
 /** `null`: the Server has not told us (loading or unavailable), drawn as a dash. */
@@ -25,7 +25,6 @@ export function UtilitiesPage(props: { navigate: (path: string) => void }) {
   const links = signal<Count>(null);
   const edited = signal<Count>(null);
   const classifiers = signal<Partial<Record<UtilityClassifierSlug, Count>>>({});
-  void readRecentEdits().then((list) => edited.set(list.length));
   void api.GET("/api/v1/share-links", {}).then(
     ({ data }) => links.set(data ? (data.items ?? []).filter((link) => link.status === "active").length : null),
     () => null,
@@ -37,6 +36,12 @@ export function UtilitiesPage(props: { navigate: (path: string) => void }) {
     void api.GET("/api/v1/duplicates/summary", { params: { query: repositoryId ? { repository_id: repositoryId } : {} } } as never).then(
       ({ data }) => {
         if (mine === generation) duplicates.set(data ? ((data as { pending_groups?: number }).pending_groups ?? 0) : null);
+      },
+      () => null,
+    );
+    void loadEdited(repositoryId, 0, 1).then(
+      (page) => {
+        if (mine === generation) edited.set(page.total);
       },
       () => null,
     );

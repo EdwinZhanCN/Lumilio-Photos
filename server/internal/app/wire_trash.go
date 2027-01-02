@@ -3,9 +3,8 @@ package app
 import (
 	duplicateops "lumilio.dev/server/internal/duplicate/ops"
 	"lumilio.dev/server/internal/httpapi"
-	"lumilio.dev/server/internal/kernel/id"
-	"lumilio.dev/server/internal/kernel/wait"
 	scanops "lumilio.dev/server/internal/scan/ops"
+	sidecarops "lumilio.dev/server/internal/sidecar/ops"
 	storageops "lumilio.dev/server/internal/storage/ops"
 	trashhttp "lumilio.dev/server/internal/trash/http"
 	"lumilio.dev/server/internal/trash/ops"
@@ -39,6 +38,10 @@ func wireTrash(g *Gen) error {
 	if err != nil {
 		return err
 	}
+	records, err := Provided[*sidecarops.Service](g)
+	if err != nil {
+		return err
+	}
 	dup, err := Provided[*duplicateops.Service](g)
 	if err != nil {
 		return err
@@ -52,7 +55,7 @@ func wireTrash(g *Gen) error {
 		Catalog: ops.NewCatalog(g.Catalog.Reader, g.Foreground, g.Background), Reader: g.Catalog.Reader,
 		Trash: g.FS.Trash, Scan: g.ScanFS, Reads: g.Reads, Stamper: g.Coordinator.Stamper(),
 		Clock: g.Clock, IDs: g.IDs, RetentionDays: days,
-		Studio: func(dl wait.Deadline, rid id.ID) error { _, err := storage.ReassociateStudio(dl, rid); return err },
+		Studio: studioRecovery(storage, records, false),
 		Log:    g.Logs.Named("trash"),
 	})
 	if err := dup.RegisterTrash(svc.Duplicates()); err != nil {

@@ -15,6 +15,7 @@ import (
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
 	scanops "lumilio.dev/server/internal/scan/ops"
+	sidecarops "lumilio.dev/server/internal/sidecar/ops"
 	storageops "lumilio.dev/server/internal/storage/ops"
 	"lumilio.dev/server/internal/work"
 )
@@ -30,6 +31,9 @@ func TestScanWiringProvidesTheServiceWithOneAdoptionAndAddsItsLoops(t *testing.T
 		Dispatcher: work.NewDispatcher(work.DispatcherConfig{Clock: clk, Ledger: work.NewLedger(clk)}),
 	}
 	if err := Provide(g, &storageops.Service{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Provide(g, &sidecarops.Service{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := wireScan(g); err != nil {
@@ -86,7 +90,7 @@ func TestScanWiringPassesTheGenerationsValuesThrough(t *testing.T) {
 		FS:     repofs.NewGeneration(repofs.NewFence(), repofs.Env{}),
 		ScanFS: repofs.NewScanFS(repofs.Env{}),
 	}
-	cfg := scanConfig(g, &storageops.Service{})
+	cfg := scanConfig(g, &storageops.Service{}, &sidecarops.Service{})
 	if cfg.Stamper == (access.Stamper{}) || cfg.Stamper != coord.Stamper() || cfg.Stamper == access.New(clk).Stamper() {
 		t.Error("the stamper is not the generation's coordinator's")
 	}

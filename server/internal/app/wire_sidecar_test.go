@@ -14,7 +14,7 @@ import (
 // The sidecar unit registers its schema at batch 10 (sidecar-core) and its
 // wiring at batch 11 (sidecar-svc).
 func TestSidecarIsWiredAtItsBatch(t *testing.T) {
-	requireSchema(t, "sidecar", 10, "asset_sidecar_outbox", "asset_sidecar_entries", "asset_sidecar_removals")
+	requireSchema(t, "sidecar", 10, "asset_sidecar_outbox", "asset_sidecar_entries", "asset_sidecar_removals", "studio_edits")
 	found := false
 	for _, w := range sortedWirings() {
 		if w.Unit == "sidecar-svc" {
@@ -55,7 +55,7 @@ func TestSidecarWiringPassesTheGenerationsValuesThrough(t *testing.T) {
 	if cfg.Activities != ops.Activities(coord) {
 		t.Error("the activity registry is not the generation's coordinator")
 	}
-	if cfg.Clock != g.Clock || cfg.Reader != g.Catalog.Reader || cfg.Reads != ops.Originals(g.Reads) || cfg.Catalog == nil {
+	if cfg.Clock != g.Clock || cfg.Reader != g.Catalog.Reader || cfg.Reads != ops.Originals(g.Reads) || cfg.Scan != ops.Directory(g.ScanFS) || cfg.Records != ops.StudioReads(g.Reads) || cfg.Catalog == nil {
 		t.Error("the clock, the reader, the reads or the catalog is not the generation's")
 	}
 }
