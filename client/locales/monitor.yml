@@ -174,8 +174,8 @@ _version: 2
   en: "Needs attention"
   zh: "需要处理"
 "monitor.processing.awaitingLumi.description":
-  en: "No connected Lumi node offers what is turned on. They go on once one does."
-  zh: "没有已连接的 Lumi 节点提供已开启的能力。有了就会自动继续。"
+  en: "No connected Lumi node offers a capability that is turned on. They go on once one does."
+  zh: "已开启的能力中，有的还没有 Lumi 节点提供。有了就会自动继续。"
 "monitor.processing.awaitingLumi.name.one":
   en: "%{count} file waits for Lumi"
   zh: "%{count} 个文件在等 Lumi"

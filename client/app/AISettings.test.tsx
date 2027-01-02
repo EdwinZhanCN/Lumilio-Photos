@@ -21,7 +21,7 @@ const signedIn = {
   [`GET ${base}/api/v1/auth/me`]: { body: { user_id: 1, username: "admin", display_name: "", role: "admin", permissions: [], is_active: true, created_at: "", updated_at: "" } },
   [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
 };
-const task = (indexed: number, total: number) => ({ indexed_count: indexed, total_count: total, coverage: total ? indexed / total : 0 });
+const task = (indexed: number, total: number) => ({ indexed_count: indexed, total_count: total, queued_jobs: 8, coverage: total ? indexed / total : 0 });
 const studio = {
   id: "studio",
   rate_per_minute: 12.5,
@@ -80,7 +80,8 @@ async function openSettings(nodes: object[], options: Options = {}) {
 
 test("the page says what Lumi has read, which node is missing, and reads again", async () => {
   const { app, rebuilds } = await openSettings([studio, garage]);
-  await app.waitFor("text:Lumi is reading. 4 of 10 assets are understood.");
+  // OCR has no node, and an asset is read whole.
+  await app.waitFor("text:8 assets are waiting for Lumi nodes that offer everything turned on here.");
   await app.waitFor("text:garage cannot be reached");
   await app.waitFor("text:4 of 10");
   await app.waitFor("text:All 10");
@@ -109,7 +110,7 @@ test("the page says what Lumi has read, which node is missing, and reads again",
 
 test("a switch applies at once, and Lumi Agent's draft stays its own", async () => {
   const { app, saved } = await openSettings([]);
-  await app.waitFor("text:6 assets are waiting, and no connected Lumi node can read them.");
+  await app.waitFor("text:8 assets are waiting for Lumi nodes that offer everything turned on here.");
   await app.waitFor("text:None connected.");
 
   // Nothing can read them again either.
@@ -120,12 +121,13 @@ test("a switch applies at once, and Lumi Agent's draft stays its own", async () 
   await app.press("label:OCR Text Recognition");
   await app.waitUntil(() => saved.length === 1);
   await app.press("label:Image Semantic Analysis");
+  await app.press("label:Person Recognition");
   await app.waitFor("text:Image Semantic Analysis is off. 4 of 10 assets are understood.");
-  expect(saved).toEqual([{ ml: { ocr_enabled: false } }, { ml: { semantic_enabled: false } }]);
+  expect(saved).toEqual([{ ml: { ocr_enabled: false } }, { ml: { semantic_enabled: false } }, { ml: { face_enabled: false } }]);
 
   await app.type("label:Model name", "-next");
   await app.waitFor("text:You have unsaved changes.");
   await app.press("label:Save");
-  await app.waitUntil(() => saved.length === 3);
-  expect(saved[2]).toEqual({ llm: { agent_enabled: false, provider: "ollama", model_name: "qwen3-next", base_url: "http://ollama:11434" } });
+  await app.waitUntil(() => saved.length === 4);
+  expect(saved[3]).toEqual({ llm: { agent_enabled: false, provider: "ollama", model_name: "qwen3-next", base_url: "http://ollama:11434" } });
 });

@@ -22,7 +22,11 @@ async function everyone(): Promise<ProcessingState> {
   if (!data) return UNKNOWN;
   const facts = processingFacts(data as ProcessingSummary);
   const tone = processingTone(facts);
-  return { state: tone === "ok" ? "idle" : tone, waiting: facts.waitingFiles + facts.waitingUpdates, failed: facts.failedFiles + facts.failedUpdates, awaitingLumi: facts.awaitingLumi };
+  const waiting = facts.waitingFiles + facts.waitingUpdates;
+  const failed = facts.failedFiles + facts.failedUpdates;
+  // Files that wait for Lumi are said once nothing else is being done.
+  if (failed === 0 && waiting > 0) return { state: "busy", waiting, failed };
+  return { state: tone === "ok" ? "idle" : tone, waiting, failed, awaitingLumi: facts.awaitingLumi };
 }
 
 const own = async (): Promise<ProcessingState> => (await api.GET("/api/v1/processing", {})).data ?? UNKNOWN;

@@ -175,4 +175,4 @@ WHERE al.album_type = 'bio' AND a.type = 'PHOTO' AND a.lifecycle_state = 'active
 -- name: CountPendingEnrich :one
 -- The enrich stages behind their desired generation, the queued_jobs of every
 -- task (legacy: countPendingCatalogEnrichment).
-SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich';
+SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich' AND terminal_error IS NULL;

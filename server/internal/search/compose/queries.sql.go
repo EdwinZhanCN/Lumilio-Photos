@@ -460,7 +460,7 @@ func countBioPhotosPredicted(q db.Query, p countBioPhotosPredictedParams) (count
 	return r, err
 }
 
-const countPendingEnrichSQL = `SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich'`
+const countPendingEnrichSQL = `SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich' AND terminal_error IS NULL`
 
 type countPendingEnrichRow struct {
 	Total int64

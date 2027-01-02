@@ -663,10 +663,16 @@ func TestAnEnrichmentNoNodeCanDoWaitsWithoutAFailure(t *testing.T) {
 		t.Errorf("the node went: outcome %v, failures %d, commits %d", got, len(w.cat.failed), len(w.cat.enriched))
 	}
 
-	// A node that does a part of it does that part.
+	// A node that lacks one part, or is still loading its model: nothing is left out.
 	w, got = deliver(func(w *world) { w.lum.away = []string{lumen.TaskOCR} })
-	if got != work.Done() || len(w.cat.enriched) != 1 || w.cat.enriched[0].Semantic == nil || w.cat.enriched[0].OCR != nil {
-		t.Errorf("no node for OCR: outcome %v, failures %+v, commits %+v", got, w.cat.failed, w.cat.enriched)
+	if got != waits || len(w.cat.failed)+len(w.cat.enriched)+len(w.lum.calls) != 0 {
+		t.Errorf("no node for OCR: outcome %v, failures %d, commits %d, calls %v", got, len(w.cat.failed), len(w.cat.enriched), w.lum.calls)
+	}
+
+	// What is turned off is not waited for.
+	w, got = deliver(func(w *world) { w.cat.ml.OCREnabled, w.lum.away = false, []string{lumen.TaskOCR} })
+	if got != work.Done() || len(w.cat.enriched) != 1 || w.cat.enriched[0].Semantic == nil {
+		t.Errorf("OCR off: outcome %v, failures %+v, commits %+v", got, w.cat.failed, w.cat.enriched)
 	}
 
 	// With everything off there is nothing to wait for.

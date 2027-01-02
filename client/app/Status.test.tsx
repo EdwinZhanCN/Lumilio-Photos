@@ -41,13 +41,13 @@ test("files that only wait for a Lumi node lead an administrator to the AI setti
     height: 900,
     network: {
       ...signedIn("admin", true),
-      [`GET ${base}/api/v1/admin/processing`]: { body: { overview: { failed_media: 0, media_in_progress: 12, awaiting_node: 9, catalog_pending: 0, running: 2, media_total: 40 }, stages: [] } },
+      [`GET ${base}/api/v1/admin/processing`]: { body: { overview: { failed_media: 0, media_in_progress: 9, awaiting_node: 9, catalog_pending: 0, running: 0, media_total: 40 }, stages: [] } },
     },
   });
   await app.press("label:9 assets wait for Lumi");
   await app.waitFor("text:What Lumi has read could not be checked."); // the AI settings, whose facts are not stubbed
   await app.press("label:Processing");
-  await app.waitFor("text:3 files are in progress and 9 files wait for Lumi.");
+  await app.waitFor("text:9 files wait for Lumi.");
   await app.press("label:AI settings");
   await app.waitFor("text:What Lumi has read could not be checked."); // the AI settings, whose facts are not stubbed
 });

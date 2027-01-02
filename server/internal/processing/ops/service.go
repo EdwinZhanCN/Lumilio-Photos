@@ -29,7 +29,7 @@ import (
 type ReadCatalog interface {
 	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error)
 	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error)
-	AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold) (int64, error)
+	AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold, user owner.UserID) (int64, error)
 	Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error)
 	Items(r *catalog.Reader, dl wait.Deadline, id processing.StageID, state processing.ItemState, limit int, cursor *processing.Cursor, now time.Time) ([]processing.Item, error)
 }
@@ -58,8 +58,8 @@ func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (pro
 	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user))
 }
 
-func (liveReads) AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold) (int64, error) {
-	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.AwaitingNode(hold))
+func (liveReads) AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold, user owner.UserID) (int64, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.AwaitingNode(hold, user))
 }
 
 func (liveReads) Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error) {
@@ -130,14 +130,8 @@ func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary
 	if err != nil {
 		return processing.Summary{}, err
 	}
-	hold, err := s.cfg.Hold(r, dl)
-	if err != nil {
+	if facts.AwaitingNode, err = s.awaitingNode(r, dl, 0); err != nil {
 		return processing.Summary{}, err
-	}
-	if hold != (pipeline.Hold{}) {
-		if facts.AwaitingNode, err = s.cfg.Catalog.AwaitingNode(r, dl, hold); err != nil {
-			return processing.Summary{}, err
-		}
 	}
 	if facts.Stages == nil {
 		facts.Stages = map[processing.StageID]processing.StageFacts{}
@@ -159,9 +153,30 @@ func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary
 }
 
 // Of is how the processing of one person's own Assets stands. It is for every
-// signed-in person, so it says nothing of anyone else's.
+// signed-in person, so it says nothing of anyone else's. Assets that only wait
+// for a Lumi node are not being processed, and only an administrator can do
+// something about them, so they are not counted.
 func (s *Reads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
-	return s.cfg.Catalog.Of(r, dl, user)
+	m, err := s.cfg.Catalog.Of(r, dl, user)
+	if err != nil {
+		return processing.MediaFacts{}, err
+	}
+	awaiting, err := s.awaitingNode(r, dl, user)
+	if err != nil {
+		return processing.MediaFacts{}, err
+	}
+	m.InProgress = max(0, m.InProgress-awaiting)
+	return m, nil
+}
+
+// awaitingNode is how many Assets only wait for a Lumi node; it reads the
+// catalog's rows only while some are held.
+func (s *Reads) awaitingNode(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (int64, error) {
+	hold, err := s.cfg.Hold(r, dl)
+	if err != nil || hold == (pipeline.Hold{}) {
+		return 0, err
+	}
+	return s.cfg.Catalog.AwaitingNode(r, dl, hold, user)
 }
 
 // doneCounts returns the cached counts, recomputed at most once per

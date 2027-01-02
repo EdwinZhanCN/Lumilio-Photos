@@ -20,6 +20,6 @@ export interface LumenNodeFact {
 export type LumenFactStatus = "loading" | "error" | "ready";
 
 export interface LumenFacts {
-  coverage: { status: LumenFactStatus; items: readonly LumenCoverage[]; reindexJobs: number };
+  coverage: { status: LumenFactStatus; items: readonly LumenCoverage[]; /** Assets whose reading is asked for and not done. */ queued: number; reindexJobs: number };
   nodes: { status: LumenFactStatus; items: readonly LumenNodeFact[]; discoveryDegraded: boolean };
 }

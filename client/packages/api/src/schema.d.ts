@@ -21122,7 +21122,7 @@ export interface components {
         Overview: {
             /**
              * Format: int64
-             * @description Of media_in_progress, the assets that only wait for Lumi: no connected node offers what is turned on for them
+             * @description Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them
              */
             awaiting_node: number;
             /** Format: int64 */

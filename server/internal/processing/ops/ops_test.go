@@ -54,7 +54,7 @@ func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID) 
 	return f.facts.Media, f.err
 }
 
-func (f *fakeCatalog) AwaitingNode(_ *catalog.Reader, _ wait.Deadline, hold pipeline.Hold) (int64, error) {
+func (f *fakeCatalog) AwaitingNode(_ *catalog.Reader, _ wait.Deadline, hold pipeline.Hold, _ owner.UserID) (int64, error) {
 	f.holds = append(f.holds, hold)
 	return 3, f.err
 }
@@ -120,6 +120,11 @@ func TestSummaryCountsTheAssetsThatWaitForANode(t *testing.T) {
 	r.hold = pipeline.Hold{Photos: true}
 	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.AwaitingNode != 3 || len(r.cat.holds) != 1 || r.cat.holds[0] != r.hold {
 		t.Errorf("photos held: %+v, %v, counted %v", s.Overview, err, r.cat.holds)
+	}
+	// A person's own files that only wait for a node are not being processed.
+	r.cat.facts.Media = processing.MediaFacts{InProgress: 5}
+	if m, err := r.rd.Of(nil, r.dl, 7); err != nil || m.InProgress != 2 {
+		t.Errorf("their own: %+v, %v", m, err)
 	}
 }
 

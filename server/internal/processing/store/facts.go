@@ -91,10 +91,10 @@ func (Monitor) Facts(now time.Time) db.Read[processing.Facts] {
 }
 
 // AwaitingNode is how many Assets have nothing left to do but an enrichment
-// that waits for a Lumi node.
-func (Monitor) AwaitingNode(hold pipeline.Hold) db.Read[int64] {
+// that waits for a Lumi node: one person's, or everyone's for the zero user.
+func (Monitor) AwaitingNode(hold pipeline.Hold, user owner.UserID) db.Read[int64] {
 	return func(q db.Query) (int64, error) {
-		r, err := awaitingNode(q, awaitingNodeParams{HoldPhotos: hold.Photos, HoldVideos: hold.Videos})
+		r, err := awaitingNode(q, awaitingNodeParams{HoldPhotos: hold.Photos, HoldVideos: hold.Videos, OwnerID: int64(user)})
 		if err != nil {
 			return 0, fmt.Errorf("read the assets that wait for a node: %w", err)
 		}

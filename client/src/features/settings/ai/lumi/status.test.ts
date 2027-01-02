@@ -1,5 +1,5 @@
 import { describe, expect, test as it } from "nsh/test";
-import type { LumenCoverage, LumenFacts, LumenNodeFact } from "./types";
+import type { LumenCapability, LumenCoverage, LumenFacts, LumenNodeFact } from "./types";
 import { lumiStatus } from "./status";
 
 const node = (over: Partial<LumenNodeFact> = {}): LumenNodeFact => ({
@@ -13,7 +13,7 @@ const node = (over: Partial<LumenNodeFact> = {}): LumenNodeFact => ({
 function facts(understood: number, total: number, nodes: LumenNodeFact[] | "loading" | "error" = [node()], coverage: "ready" | "loading" | "error" = "ready"): LumenFacts {
   const items: LumenCoverage[] = coverage === "ready" ? [{ capability: "semantic", understood, total }] : [];
   return {
-    coverage: { status: coverage, items, reindexJobs: 0 },
+    coverage: { status: coverage, items, queued: coverage === "ready" ? total - understood : 0, reindexJobs: 0 },
     nodes: {
       status: typeof nodes === "string" ? nodes : "ready",
       items: typeof nodes === "string" ? [] : nodes,
@@ -22,7 +22,7 @@ function facts(understood: number, total: number, nodes: LumenNodeFact[] | "load
   };
 }
 
-const all = { photos: true, videos: true };
+const all: LumenCapability[] = ["semantic", "video_semantic"];
 
 describe("lumiStatus", () => {
   it("says Lumi is reading while a node is connected and assets are unread", () => {
@@ -39,14 +39,22 @@ describe("lumiStatus", () => {
     expect(lumiStatus(facts(133, 133, []), all).kind).toBe("allUnderstood");
   });
 
-  it("says assets wait when something is unread and no active node reads images", () => {
+  it("says assets wait while a capability that is on has no active node", () => {
     for (const nodes of [[], [node({ verdict: "unavailable" })], [node({ verdict: "incompatible" })], [node({ capabilities: ["ocr"] })]])
-      expect(lumiStatus(facts(20, 133, nodes), all)).toMatchObject({ kind: "waiting", tone: "attention" });
+      expect(lumiStatus(facts(20, 133, nodes), all)).toMatchObject({ kind: "waiting", queued: 113, tone: "attention" });
+    // The Server reads an asset whole: a node that only reads images does not do for OCR.
+    expect(lumiStatus(facts(20, 133), ["semantic", "ocr"]).kind).toBe("waiting");
+    expect(lumiStatus(facts(20, 133), ["semantic", "bioclip"]).kind).toBe("reading");
+  });
+
+  it("claims neither reading nor waiting while nothing is asked for", () => {
+    const idle = facts(20, 133);
+    expect(lumiStatus({ ...idle, coverage: { ...idle.coverage, queued: 0 } }, all)).toMatchObject({ kind: "progress", tone: "ok" });
   });
 
   it("asks for nothing while Image Semantic Analysis is off", () => {
-    expect(lumiStatus(facts(20, 133, []), { photos: false, videos: true })).toMatchObject({ kind: "off", tone: "ok" });
-    expect(lumiStatus(facts(133, 133, []), { photos: false, videos: true }).kind).toBe("allUnderstood");
+    expect(lumiStatus(facts(20, 133, []), [])).toMatchObject({ kind: "off", tone: "ok" });
+    expect(lumiStatus(facts(133, 133, []), []).kind).toBe("allUnderstood");
   });
 
   it("says there is nothing to read for an empty collection with a node", () => {
@@ -58,6 +66,7 @@ describe("lumiStatus", () => {
     const both: LumenFacts = {
       coverage: {
         status: "ready",
+        queued: 15,
         reindexJobs: 0,
         items: [
           { capability: "semantic", understood: 10, total: 20 },
@@ -69,7 +78,7 @@ describe("lumiStatus", () => {
     };
     expect(lumiStatus(both, all)).toMatchObject({ understood: 15, total: 30 });
     // Videos wait for nothing while reading them is off.
-    expect(lumiStatus(both, { photos: true, videos: false })).toMatchObject({ understood: 10, total: 20 });
+    expect(lumiStatus(both, ["semantic"])).toMatchObject({ understood: 10, total: 20 });
   });
 
   it("states what it cannot know", () => {

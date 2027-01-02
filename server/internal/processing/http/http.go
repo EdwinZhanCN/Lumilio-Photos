@@ -178,7 +178,7 @@ type Overview struct {
 	Running         int64      `json:"running"`
 	FailedMedia     int64      `json:"failed_media"`
 	CatalogPending  int64      `json:"catalog_pending"`
-	AwaitingNode    int64      `json:"awaiting_node" doc:"Of media_in_progress, the assets that only wait for Lumi: no connected node offers what is turned on for them"`
+	AwaitingNode    int64      `json:"awaiting_node" doc:"Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them"`
 	LastActivityAt  *time.Time `json:"last_activity_at,omitempty"`
 }
 

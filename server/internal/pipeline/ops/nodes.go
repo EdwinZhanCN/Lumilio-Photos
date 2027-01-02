@@ -12,27 +12,22 @@ import (
 	"lumilio.dev/server/internal/settings"
 )
 
-// errNoNode is an enrichment that no connected Lumi node can do: it waits for
-// one and is no failure of the Asset.
-var errNoNode = errors.New("pipeline: no connected node offers what the enrichment needs")
+// errNoNode is an enrichment that something turned on for it has no connected
+// Lumi node for: it waits for one and is no failure of the Asset.
+var errNoNode = errors.New("pipeline: no connected node offers something the enrichment needs")
 
-// served is ml with only the capabilities a connected node offers now.
-func (s *Service) served(ml settings.ML) settings.ML {
-	ml.SemanticEnabled = ml.SemanticEnabled && s.cfg.Lumen.Available(lumen.TaskSemanticImageEmbed)
-	ml.OCREnabled = ml.OCREnabled && s.cfg.Lumen.Available(lumen.TaskOCR)
-	ml.BioCLIPEnabled = ml.BioCLIPEnabled && s.cfg.Lumen.Available(lumen.TaskSpeciesClassify)
-	ml.FaceEnabled = ml.FaceEnabled && s.cfg.Lumen.Available(lumen.TaskFaceRecognition)
-	return ml
-}
-
-// holdOf is which Assets wait: those with something turned on for them of which
-// nothing is served. While a node serves a part, the enrichment does that part,
-// and Reindex reads the rest once there is a node for it. Species are of bio
-// albums only, so they hold no Asset.
-func holdOf(ml, served settings.ML) pipeline.Hold {
-	photos := func(m settings.ML) bool { return m.SemanticEnabled || m.OCREnabled || m.FaceEnabled }
-	videos := func(m settings.ML) bool { return m.SemanticEnabled && m.VideoSemanticEnabled }
-	return pipeline.Hold{Photos: photos(ml) && !photos(served), Videos: videos(ml) && !videos(served)}
+// holdOf is which Assets wait under ml. An enrichment is acknowledged once, so a
+// part left out would never be read: it waits until every capability turned on
+// for the Asset is offered, also while a node is still loading its models.
+// Turning the capability off lets it go on. Species are of bio albums only, so
+// they hold no Asset: a node that lacks them is a failure of the stage.
+func (s *Service) holdOf(ml settings.ML) pipeline.Hold {
+	missing := func(on bool, task string) bool { return on && !s.cfg.Lumen.Available(task) }
+	semantic := missing(ml.SemanticEnabled, lumen.TaskSemanticImageEmbed)
+	return pipeline.Hold{
+		Photos: semantic || missing(ml.OCREnabled, lumen.TaskOCR) || missing(ml.FaceEnabled, lumen.TaskFaceRecognition),
+		Videos: semantic && ml.VideoSemanticEnabled,
+	}
 }
 
 func (s *Service) hold(q db.Query) (pipeline.Hold, error) {
@@ -40,7 +35,7 @@ func (s *Service) hold(q db.Query) (pipeline.Hold, error) {
 	if err != nil {
 		return pipeline.Hold{}, fmt.Errorf("load ML settings: %w", err)
 	}
-	return holdOf(v.Settings.ML, s.served(v.Settings.ML)), nil
+	return s.holdOf(v.Settings.ML), nil
 }
 
 // Hold is which Assets wait for a Lumi node now, for the processing monitor.

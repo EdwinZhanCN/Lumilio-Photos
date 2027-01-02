@@ -42,14 +42,17 @@ GROUP BY s.stage, r.kind;
 
 -- name: AwaitingNode :one
 -- The Assets that only wait for a Lumi node: the pending enrichments of the
--- kinds that are held, with no other stage left to do (AwaitingNode).
+-- kinds that are held, with no other stage left to do; of one owner, or of
+-- everyone for owner 0 (AwaitingNode).
+-- param owner_id: int64
 -- param hold_photos: bool
 -- param hold_videos: bool
 SELECT COUNT(*) AS total
 FROM asset_pipeline_state s
-JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
 WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
   AND ((a.type = 'PHOTO' AND sqlc.arg(hold_photos) = 1) OR (a.type = 'VIDEO' AND sqlc.arg(hold_videos) = 1))
+  AND (sqlc.arg(owner_id) = 0 OR a.owner_id = sqlc.arg(owner_id))
   AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state o WHERE o.asset_id = s.asset_id AND o.stage <> 'enrich' AND o.desired_version > o.applied_version);
 
 -- name: ImportCounts :one

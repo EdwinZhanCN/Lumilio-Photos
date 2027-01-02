@@ -44,9 +44,8 @@ var ErrNotReady = errors.New("asset enrichment dependency is not ready")
 // enrich is the enrich_asset delivery: the optional enrichment of an Asset in
 // the old order (legacy: queue/enrichment_runner.go Run), committed with the
 // acknowledgement of the stage. Every part is optional; a part the switches
-// of the ML settings turn off, or no connected node offers, is simply not in
-// the result. When nothing that is turned on for the Asset is offered, it waits
-// (errNoNode).
+// of the ML settings turn off is simply not in the result. When no connected
+// node offers a part that is turned on, the Asset waits (errNoNode).
 func (s *Service) enrich(dl wait.Deadline, r run) error {
 	located, err := s.cfg.Catalog.Locate(s.cfg.Stamper, dl, r.Identity)
 	if err != nil {
@@ -58,12 +57,10 @@ func (s *Service) enrich(dl wait.Deadline, r run) error {
 		return fmt.Errorf("load ML settings: %w", err)
 	}
 	e := compose.Enrichment{Identity: r.Identity}
-	served := s.served(cfg)
-	hold := holdOf(cfg, served)
+	hold := s.holdOf(cfg)
 	if src.Type == asset.Photo && hold.Photos || src.Type == asset.Video && hold.Videos {
 		return errNoNode
 	}
-	cfg = served
 	switch src.Type {
 	case asset.Photo:
 		if err := s.enrichPhoto(dl, r, src, located.Cutover, cfg, &e); err != nil {
@@ -188,7 +185,7 @@ func (s *Service) enrichPhoto(dl wait.Deadline, r run, src compose.Located, cuto
 			}
 			c, err := s.cfg.Lumen.ClassifySpecies(dl, image, SpeciesTopK)
 			if err != nil {
-				return s.unserved(lumen.TaskSpeciesClassify, fmt.Errorf("classify species: %w", err))
+				return fmt.Errorf("classify species: %w", err)
 			}
 			preds = make([]species.Prediction, 0, len(c.Labels))
 			for _, l := range c.Labels {

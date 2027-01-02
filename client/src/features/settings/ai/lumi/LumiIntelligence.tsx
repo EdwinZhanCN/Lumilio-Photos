@@ -32,11 +32,14 @@ const REINDEXABLE: readonly LumenCapability[] = ["semantic", "video_semantic", "
 
 const number = (value: number) => new Intl.NumberFormat(effectiveLanguage()).format(value);
 
+/** The capabilities turned on; reading videos needs Image Semantic Analysis too. */
+const turnedOn = (ml: ML) => CAPABILITIES.filter(({ capability, key }) => ml[key] && (capability !== "video_semantic" || ml.semantic_enabled)).map(({ capability }) => capability);
+
 /** The sentence that opens the page. */
 export function LumiSentence(props: { facts: LumenFacts; ml: ML | null }) {
-  const status = computed(() => lumiStatus(props.facts, props.ml && { photos: Boolean(props.ml.semantic_enabled), videos: Boolean(props.ml.video_semantic_enabled) }));
+  const status = computed(() => lumiStatus(props.facts, props.ml && turnedOn(props.ml)));
   const text = () => {
-    const { kind, total, understood } = status();
+    const { kind, total, understood, queued } = status();
     switch (kind) {
       case "loading":
         return t("settings.aiSettings.lumi.status.loading");
@@ -51,7 +54,7 @@ export function LumiSentence(props: { facts: LumenFacts; ml: ML | null }) {
       case "empty":
         return t("settings.aiSettings.lumi.status.empty");
       case "waiting":
-        return tn("settings.aiSettings.lumi.status.waiting", total - understood);
+        return tn("settings.aiSettings.lumi.status.waiting", queued);
       case "reading":
         return tn("settings.aiSettings.lumi.status.reading", total, { understood });
       case "progress":

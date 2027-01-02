@@ -40,8 +40,8 @@ func (s *Service) Registrations() []work.Registration {
 // Sources is the deriver's one read: the stages that may run now, in the order
 // they are taken, and the earliest instant a cooling stage becomes due (DESIGN
 // 7.3, amendment 445; legacy: ingest/queue/scheduler.go derive). An enrichment
-// that no connected Lumi node could do any of waits until one can: the deriver
-// looks again at least every DeriverIdle.
+// whose capabilities the connected Lumi nodes do not all offer waits until they
+// do: the deriver looks again at least every DeriverIdle.
 func (s *Service) Sources() []work.Source {
 	return []work.Source{{Name: "asset-stages", Read: func(now time.Time) db.Read[states.Plan] {
 		return func(q db.Query) (states.Plan, error) {

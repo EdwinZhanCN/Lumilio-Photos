@@ -465,11 +465,11 @@ _version: 2
   en: "Lumi is reading. %{understood} of %{count} assets are understood."
   zh: "Lumi 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
 "settings.aiSettings.lumi.status.waiting.one":
-  en: "%{count} asset is waiting, and no connected Lumi node can read it."
-  zh: "%{count} 个资源在等待，但没有已连接的 Lumi 节点能处理。"
+  en: "%{count} asset is waiting for a Lumi node that offers everything turned on here."
+  zh: "%{count} 个资源在等待：已开启的能力，还没有 Lumi 节点全部提供。"
 "settings.aiSettings.lumi.status.waiting.other":
-  en: "%{count} assets are waiting, and no connected Lumi node can read them."
-  zh: "%{count} 个资源在等待，但没有已连接的 Lumi 节点能处理。"
+  en: "%{count} assets are waiting for Lumi nodes that offer everything turned on here."
+  zh: "%{count} 个资源在等待：已开启的能力，还没有 Lumi 节点全部提供。"
 "settings.aiSettings.lumi.switchFailed":
   en: "The switch could not be changed."
   zh: "无法更改此开关。"

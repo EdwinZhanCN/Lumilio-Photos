@@ -58,11 +58,12 @@ function coverageOf(data: Stats): LumenCoverage[] {
   }));
 }
 
-async function loadCoverage(): Promise<{ items: LumenCoverage[]; reindexJobs: number }> {
+async function loadCoverage(): Promise<{ items: LumenCoverage[]; queued: number; reindexJobs: number }> {
   const { data, error } = await api.GET("/api/v1/assets/indexing/stats", { params: { query: {} } });
   if (!data) throw error ?? new Error("indexing stats failed");
   const stats = data as Stats;
-  return { items: coverageOf(stats), reindexJobs: (stats as { reindex_jobs?: number }).reindex_jobs ?? 0 };
+  // Every task carries the one number: an asset is read whole.
+  return { items: coverageOf(stats), queued: stats.tasks?.semantic?.queued_jobs ?? 0, reindexJobs: (stats as { reindex_jobs?: number }).reindex_jobs ?? 0 };
 }
 
 async function loadNodes(): Promise<{ items: LumenNodeFact[]; discoveryDegraded: boolean }> {
@@ -81,7 +82,7 @@ export async function rebuildIndexes(capability: LumenCapability, missingOnly: b
 
 /** Follows the facts for as long as the calling component lives. */
 export function followLumi(): { facts: Accessor<LumenFacts>; readCoverage: () => Promise<void> } {
-  const facts = signal<LumenFacts>({ coverage: { status: "loading", items: [], reindexJobs: 0 }, nodes: { status: "loading", items: [], discoveryDegraded: false } });
+  const facts = signal<LumenFacts>({ coverage: { status: "loading", items: [], queued: 0, reindexJobs: 0 }, nodes: { status: "loading", items: [], discoveryDegraded: false } });
   // A failed read keeps the last facts it had; only a first failure is an error.
   const readCoverage = () =>
     loadCoverage().then(

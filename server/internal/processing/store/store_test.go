@@ -90,8 +90,11 @@ func TestAwaitingNodeCountsThePendingEnrichmentsThatAreHeld(t *testing.T) {
 	w.apply(read, pipeline.Enrich)
 	w.trash(trashed)
 	for hold, want := range map[pipeline.Hold]int64{{}: 0, {Videos: true}: 0, {Photos: true}: 1, {Photos: true, Videos: true}: 1} {
-		if got := view(w, monitor.AwaitingNode(hold)); got != want {
+		if got := view(w, monitor.AwaitingNode(hold, 0)); got != want {
 			t.Errorf("%+v: %d assets wait, want %d", hold, got, want)
+		}
+		if got := view(w, monitor.AwaitingNode(hold, w.bob)); got != 0 {
+			t.Errorf("%+v: %d of bob's assets wait, want none", hold, got)
 		}
 	}
 }

@@ -95,14 +95,16 @@ func assetStageSources(q db.Query) ([]assetStageSourcesRow, error) {
 
 const awaitingNodeSQL = `SELECT COUNT(*) AS total
 FROM asset_pipeline_state s
-JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
 WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
   AND ((a.type = 'PHOTO' AND ?1 = 1) OR (a.type = 'VIDEO' AND ?2 = 1))
+  AND (?3 = 0 OR a.owner_id = ?3)
   AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state o WHERE o.asset_id = s.asset_id AND o.stage <> 'enrich' AND o.desired_version > o.applied_version)`
 
 type awaitingNodeParams struct {
 	HoldPhotos bool
 	HoldVideos bool
+	OwnerID    int64
 }
 
 type awaitingNodeRow struct {
@@ -112,10 +114,11 @@ type awaitingNodeRow struct {
 // awaitingNode runs AwaitingNode of queries.sql.
 //
 // The Assets that only wait for a Lumi node: the pending enrichments of the
-// kinds that are held, with no other stage left to do (AwaitingNode).
+// kinds that are held, with no other stage left to do; of one owner, or of
+// everyone for owner 0 (AwaitingNode).
 func awaitingNode(q db.Query, p awaitingNodeParams) (awaitingNodeRow, error) {
 	var r awaitingNodeRow
-	err := q.Row(awaitingNodeSQL, p.HoldPhotos, p.HoldVideos).Scan(&r.Total)
+	err := q.Row(awaitingNodeSQL, p.HoldPhotos, p.HoldVideos, p.OwnerID).Scan(&r.Total)
 	return r, err
 }
 
