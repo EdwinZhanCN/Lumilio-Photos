@@ -12,7 +12,7 @@ import { effectiveLanguage } from "../../../../lib/preferences";
 import { localizeAPIProblem } from "../../../../lib/problem";
 import { api } from "../../../../lib/session";
 import { desktop } from "../../../../platform/desktop";
-import { capabilityLabel, errorCodeLabel, stateLabel } from "./labels";
+import { capabilityLabel, verdictLabel } from "./labels";
 import { ReindexDialog } from "./ReindexDialog";
 import { lumiStatus } from "./status";
 import type { LumenCapability, LumenCoverage, LumenFacts, LumenNodeFact } from "./types";
@@ -32,9 +32,9 @@ const REINDEXABLE: readonly LumenCapability[] = ["semantic", "video_semantic", "
 
 const number = (value: number) => new Intl.NumberFormat(effectiveLanguage()).format(value);
 
-/** The sentence that opens the page; before the switches are known, only what the facts say. */
+/** The sentence that opens the page. */
 export function LumiSentence(props: { facts: LumenFacts; ml: ML | null }) {
-  const status = computed(() => lumiStatus(props.facts, props.ml?.semantic_enabled ?? true));
+  const status = computed(() => lumiStatus(props.facts, props.ml && { photos: Boolean(props.ml.semantic_enabled), videos: Boolean(props.ml.video_semantic_enabled) }));
   const text = () => {
     const { kind, total, understood } = status();
     switch (kind) {
@@ -112,7 +112,7 @@ function CapabilitySection(props: { facts: LumenFacts; ml: ML; onChange: (ml: ML
   const saving = signal(false);
   const error = signal("");
   // Reading videos uses the model and the space of Image Semantic Analysis, so
-  // it shows only while that is on, and goes off with it.
+  // it shows, and runs, only while that is on.
   const rows = computed(() => CAPABILITIES.filter(({ capability }) => capability !== "video_semantic" || props.ml.semantic_enabled));
   const coverageOf = (capability: LumenCapability) => props.facts.coverage.items.find((item) => item.capability === capability);
   const provided = computed(() => new Set(props.facts.nodes.items.filter((node) => node.verdict === "active").flatMap((node) => node.capabilities)));
@@ -122,8 +122,7 @@ function CapabilitySection(props: { facts: LumenFacts; ml: ML; onChange: (ml: ML
     saving.set(true);
     error.set("");
     try {
-      const ml = key === "semantic_enabled" && !on ? { semantic_enabled: false, video_semantic_enabled: false } : { [key]: on };
-      const { data, error: problem } = await api.PATCH("/api/v1/settings/system", { body: { ml } });
+      const { data, error: problem } = await api.PATCH("/api/v1/settings/system", { body: { ml: { [key]: on } } });
       if (!data) throw problem;
       props.onChange(data.ml);
     } catch (failure) {
@@ -200,15 +199,17 @@ function NodeRow(props: { node: LumenNodeFact }) {
       .filter((capability) => capability !== "video_semantic")
       .map((capability) => capabilityLabel[capability]())
       .join(", ");
+  const badge = () => {
+    const { verdict } = props.node;
+    return verdict === "active" ? null : <Badge tone={verdict === "unavailable" || verdict === "incompatible" ? "warning" : "neutral"}>{verdictLabel[verdict]()}</Badge>;
+  };
   return (
     <Row
       icon="computer"
       name={props.node.id}
-      description={(props.node.errorCode ? errorCodeLabel(props.node.errorCode) : reads()) || undefined}
+      description={reads() || undefined}
       cells={[props.node.ratePerMinute === null ? null : t("settings.aiSettings.lumi.nodes.rate", { value: number(props.node.ratePerMinute) })]}
-      state={
-        props.node.verdict === "active" ? null : <Badge tone={props.node.verdict === "connecting" || props.node.verdict === "pending" ? "neutral" : "warning"}>{stateLabel(props.node.verdict)}</Badge>
-      }
+      state={badge()}
     />
   );
 }

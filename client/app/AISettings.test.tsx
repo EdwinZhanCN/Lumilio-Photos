@@ -119,10 +119,9 @@ test("a switch applies at once, and Lumi Agent's draft stays its own", async () 
 
   await app.press("label:OCR Text Recognition");
   await app.waitUntil(() => saved.length === 1);
-  // Reading videos goes off with Image Semantic Analysis.
   await app.press("label:Image Semantic Analysis");
   await app.waitFor("text:Image Semantic Analysis is off. 4 of 10 assets are understood.");
-  expect(saved).toEqual([{ ml: { ocr_enabled: false } }, { ml: { semantic_enabled: false, video_semantic_enabled: false } }]);
+  expect(saved).toEqual([{ ml: { ocr_enabled: false } }, { ml: { semantic_enabled: false } }]);
 
   await app.type("label:Model name", "-next");
   await app.waitFor("text:You have unsaved changes.");

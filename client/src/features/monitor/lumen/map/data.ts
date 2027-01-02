@@ -24,8 +24,11 @@ export function readMeaningMap() {
   const regions = signal<RegionDTO[]>([]);
   const arrived = signal<Arrival[]>([]);
   const waiting = signal<Waiting>({ total: 0, assets: [] });
-  /** How many of the person's own assets Lumi has read, and how many it has not. */
-  const counts = signal({ read: 0, unread: 0 });
+  /** How many of the person's own assets the map holds, and how many wait; null until both are known. */
+  const placed = signal(0);
+  const unread = signal<number | null>(null);
+  // An asset read again arrives again.
+  let onMap = new Set<string>();
   let revision = 0;
   let cursor = 0;
 
@@ -41,7 +44,8 @@ export function readMeaningMap() {
     batch(() => {
       regions.set(data.regions);
       points.set(new Points(data.assets));
-      counts.set({ ...counts(), read: data.assets.ids.length });
+      onMap = new Set(data.assets.ids);
+      placed.set(onMap.size);
       status.set(revision ? "ready" : "none");
     });
   }
@@ -55,15 +59,17 @@ export function readMeaningMap() {
     cursor = data.cursor;
     if (!data.assets.length) return;
     arrived.set(data.assets);
-    const { read, unread } = counts();
-    counts.set({ read: read + data.assets.length, unread: Math.max(0, unread - data.assets.length) });
+    for (const { asset_id } of data.assets) onMap.add(asset_id);
+    placed.set(onMap.size);
+    void readWaiting();
   });
-  poll(15_000, async () => {
+  async function readWaiting() {
     const { data } = await api.GET("/api/v1/lumen/map/waiting", { params: { query: { limit: MAX_WAITING } } });
     if (!data) return;
     waiting.set(data);
-    counts.set({ ...counts(), unread: data.total });
-  });
+    unread.set(data.total);
+  }
+  poll(15_000, readWaiting);
 
   return {
     status,
@@ -72,7 +78,7 @@ export function readMeaningMap() {
     /** The assets the last look brought: a new list each time. */
     arrived,
     waiting,
-    counts,
+    counts: () => (unread() === null ? null : { read: placed(), unread: unread()! }),
     /** Names a region, or hides its name. */
     async correct(id: string, change: Schemas["UpdateLumenRegionRequestDTO"]): Promise<void> {
       const { data, error } = await api.PATCH("/api/v1/lumen/map/regions/{id}", { params: { path: { id } }, body: change });

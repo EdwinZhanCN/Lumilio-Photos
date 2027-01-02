@@ -57,7 +57,10 @@ test("the map names its regions, lights a subject, opens an asset and takes new 
     network: {
       ...signedIn,
       [`GET ${base}/api/v1/lumen/map`]: { body: meaningMap() },
-      [`GET ${base}/api/v1/lumen/map/waiting*`]: { body: { total: 3, assets: [200, 201, 202].map((n) => ({ asset_id: id(n), color: 0x884422 })) } },
+      [`GET ${base}/api/v1/lumen/map/waiting*`]: () => {
+        const waiting = read ? [201, 202] : [200, 201, 202];
+        return { body: { total: waiting.length, assets: waiting.map((n) => ({ asset_id: id(n), color: 0x884422 })) } };
+      },
       [`GET ${base}/api/v1/lumen/map/arrivals*`]: ({ url }: { url: string }) => {
         looks.push(new URL(url, "http://x").search);
         return {

@@ -7,7 +7,7 @@
 // keeps the photos inside a picked box. Insights counts them by year. Move to
 // Trash shows the deletion preview, then trashes one. Storage's Scan history
 // and Details read the workspace's Repository, the support bundle downloads,
-// and Lumi Intelligence reports its coverage.
+// and Lumi Intelligence says how much of the map there is.
 import { readFile } from "node:fs/promises";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";

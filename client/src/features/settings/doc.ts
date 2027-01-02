@@ -8,7 +8,8 @@
  * ## State
  *
  * Each section loads its facts and keeps a draft; Save sends the draft and
- * reloads. Lumi Intelligence's switches apply at once. Appearance and the health check interval are local preferences.
+ * reloads. Lumi Intelligence's switches apply at once. Appearance and the
+ * health check interval are local preferences.
  * {@link DesktopSection}, which the desktop app alone loads, sets what
  * {@link changeLocalServer} keeps for this computer's Server; each change
  * applies at once. Its {@link LumiSection} keeps nothing: what it shows and

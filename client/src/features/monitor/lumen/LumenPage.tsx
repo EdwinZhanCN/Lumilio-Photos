@@ -81,7 +81,7 @@ export function LumenPage() {
     return regions()[row < 0 ? -1 : points!.regions[row]!] ?? null;
   };
   const sentence = (): string | null => {
-    const { read, unread } = map.counts();
+    const counts = map.counts();
     switch (map.status()) {
       case "loading":
         return null;
@@ -90,7 +90,8 @@ export function LumenPage() {
       case "none":
         return t("monitor.lumen.status.mapUnavailable");
       case "ready":
-        return unread ? tn("monitor.lumen.status.some", read + unread, { read }) : tn("monitor.lumen.status.all", read);
+        if (!counts) return null;
+        return counts.unread ? tn("monitor.lumen.status.some", counts.read + counts.unread, { read: counts.read }) : tn("monitor.lumen.status.all", counts.read);
     }
   };
   // web/'s useWideLayout (640 px) and its `p-3 md:p-4` inset.

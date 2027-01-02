@@ -41,7 +41,7 @@ function nodeFactOf(node: NodeRuntime): LumenNodeFact {
     // The video reading is the same Image Semantic Analysis capability.
     if (capability === "semantic") capabilities.add("video_semantic");
   }
-  return { id: node.id ?? node.endpoint ?? "", verdict: nodeVerdict(node), capabilities: [...capabilities], ratePerMinute: node.rate_per_minute ?? null, errorCode: node.error_code ?? null };
+  return { id: node.id ?? node.endpoint ?? "", verdict: nodeVerdict(node), capabilities: [...capabilities], ratePerMinute: node.rate_per_minute ?? null };
 }
 
 type Stats = Schemas["AssetIndexingStatsResponseDTO"];
@@ -73,11 +73,10 @@ async function loadNodes(): Promise<{ items: LumenNodeFact[]; discoveryDegraded:
 }
 
 /** The capabilities to read again; it names the ones turned off. */
-export async function rebuildIndexes(task: string, missingOnly: boolean): Promise<string[]> {
-  const { data, error } = await api.POST("/api/v1/assets/indexing/rebuild", { body: { tasks: [task], missing_only: missingOnly } });
+export async function rebuildIndexes(capability: LumenCapability, missingOnly: boolean): Promise<string[]> {
+  const { data, error } = await api.POST("/api/v1/assets/indexing/rebuild", { body: { tasks: [capability], missing_only: missingOnly } });
   if (!data) throw error ?? new Error("reindex failed");
-  const result = data as { disabled_tasks?: string[]; data?: { disabled_tasks?: string[] } };
-  return result.disabled_tasks ?? result.data?.disabled_tasks ?? [];
+  return data.disabled_tasks ?? [];
 }
 
 /** Follows the facts for as long as the calling component lives. */

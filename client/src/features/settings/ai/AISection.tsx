@@ -42,7 +42,8 @@ export function AISection(props: { navigate: (path: string) => void }) {
         if (!data) return loadFailed.set(true);
         const next = toServerDraft(data as never)!;
         draft.set(next);
-        ml.set(data.ml);
+        // A switch may have been saved since this read began; it holds the newer answer.
+        if (!ml()) ml.set(data.ml);
         server.set(JSON.stringify(next));
         const llm = (data as unknown as { llm?: { supported_providers?: never; provider?: string; api_key_configured?: boolean } }).llm;
         providers.set(normalizeProviderDescriptors(llm?.supported_providers));

@@ -15,7 +15,6 @@ export interface LumenNodeFact {
   capabilities: readonly LumenCapability[];
   /** Assets finished per minute; `null` when several nodes could have done the work. */
   ratePerMinute: number | null;
-  errorCode: string | null;
 }
 
 export type LumenFactStatus = "loading" | "error" | "ready";

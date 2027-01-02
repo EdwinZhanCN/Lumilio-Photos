@@ -359,42 +359,6 @@ _version: 2
 "settings.aiSettings.lumi.coverage.reindex":
   en: "Reindex"
   zh: "重建索引"
-"settings.aiSettings.lumi.errors.capabilityUnimplemented":
-  en: "Capability exchange is not implemented"
-  zh: "节点未实现能力交换接口"
-"settings.aiSettings.lumi.errors.incompatible":
-  en: "Node is incompatible"
-  zh: "节点不兼容"
-"settings.aiSettings.lumi.errors.protocolIncompatible":
-  en: "Protocol version is incompatible"
-  zh: "协议版本不兼容"
-"settings.aiSettings.lumi.errors.queryFailed":
-  en: "Discovery scan failed"
-  zh: "发现扫描失败"
-"settings.aiSettings.lumi.errors.queryTimedOut":
-  en: "Discovery scan timed out"
-  zh: "发现扫描超时"
-"settings.aiSettings.lumi.errors.resolveFailed":
-  en: "A matching service had no usable address"
-  zh: "匹配的服务没有可用地址"
-"settings.aiSettings.lumi.errors.socketOpenFailed":
-  en: "Discovery socket could not open"
-  zh: "无法打开发现套接字"
-"settings.aiSettings.lumi.errors.socketReadFailed":
-  en: "Discovery replies could not be read"
-  zh: "无法读取发现响应"
-"settings.aiSettings.lumi.errors.socketSendFailed":
-  en: "Discovery query could not be sent"
-  zh: "无法发送发现查询"
-"settings.aiSettings.lumi.errors.transportUnavailable":
-  en: "Transport unavailable"
-  zh: "传输连接不可用"
-"settings.aiSettings.lumi.errors.watchClosed":
-  en: "Discovery backend stopped unexpectedly"
-  zh: "发现后端意外停止"
-"settings.aiSettings.lumi.errors.watchStartFailed":
-  en: "Discovery backend could not start"
-  zh: "发现后端无法启动"
 "settings.aiSettings.lumi.nodes.description":
   en: "The computers that read your assets with Lumi."
   zh: "用 Lumi 处理资源的电脑。"
@@ -464,9 +428,6 @@ _version: 2
 "settings.aiSettings.lumi.states.unavailable":
   en: "unavailable"
   zh: "不可用"
-"settings.aiSettings.lumi.states.unknown":
-  en: "unknown"
-  zh: "未知"
 "settings.aiSettings.lumi.status.allUnderstood.one":
   en: "The asset is understood."
   zh: "全部 1 个资源都已理解。"
