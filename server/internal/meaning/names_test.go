@@ -37,9 +37,20 @@ func subject(n uint64, level int, parent id.ID, centre map[int]float32) Subject 
 	return Subject{ID: id.Nth(n), Parent: parent, Level: level, Centre: axes(centre), Size: 100, Shown: 100, Terms: map[Term]int{}}
 }
 
+// asked gives each subject a picture, which lies at its centre.
+func asked(subjects []Subject, vocabulary []Learned) []Subject {
+	out := slices.Clone(subjects)
+	for i, s := range out {
+		if vocabulary != nil && s.Near == nil {
+			out[i].Near = Likeness([][]float32{s.Centre}, vocabulary)
+		}
+	}
+	return out
+}
+
 // told is the verdicts of Name on subjects of which none become one.
 func told(subjects []Subject, all Subject, vocabulary []Learned) []Verdict {
-	_, verdicts, _ := Name(subjects, all, vocabulary)
+	_, verdicts, _ := Name(asked(subjects, vocabulary), all, vocabulary)
 	return verdicts
 }
 
@@ -89,15 +100,40 @@ func TestNameByConcept(t *testing.T) {
 	}
 }
 
-// Two concepts of one family that are as good give the family's name; two of
-// different families give none.
-func TestNameNeedsALead(t *testing.T) {
-	one := subject(1, 1, id.Nth(9), map[int]float32{0: 0.2})
-	two := subject(2, 1, id.Nth(9), map[int]float32{3: 0.2, 5: 0.2})
-	parent := subject(9, 0, id.ID{}, map[int]float32{})
+// of gives a subject a picture at each of some places; its centre is their mean.
+func of(s Subject, pictures ...map[int]float32) Subject {
+	var vectors [][]float32
+	s.Centre = axes(nil)
+	for _, p := range pictures {
+		v := axes(p)
+		vectors = append(vectors, v)
+		for i, x := range v {
+			s.Centre[i] += x / float32(len(pictures))
+		}
+	}
+	s.Near = Likeness(vectors, few)
+	return s
+}
+
+// A concept names a region when most of its pictures are of it. When they are of
+// several concepts of one family the family does, and of several families none.
+func TestNameNeedsMostOfThePictures(t *testing.T) {
+	beach, wave, night, dull, other := map[int]float32{0: 0.2, 1: 0.3}, map[int]float32{0: 0.2, 2: 0.3}, map[int]float32{5: 0.3}, map[int]float32{9: 0.3}, map[int]float32{10: 0.3}
+	parent := subject(9, 0, id.ID{}, nil)
+	one, two := of(subject(1, 1, parent.ID, nil), beach, beach, beach, wave), of(subject(2, 1, parent.ID, nil), dull, night, other)
 	got := told([]Subject{parent, one, two}, wholeOf(parent), few)
-	if got[1].Title.Key != "seaside" || got[2].Title.Kind != KindNone || got[2].Margin > minMargin || got[2].Rival == "" {
+	if got[1].Title.Key != "beaches" || got[2].Title.Kind != KindNone || got[2].Best == "" || got[2].Inside > 0.4 {
 		t.Errorf("names %+v", got[1:])
+	}
+	// At the top a region has the family's name.
+	sea, rest := of(subject(1, 0, id.ID{}, nil), beach, wave, other), of(subject(2, 0, id.ID{}, nil), other)
+	if got := keys(told([]Subject{sea, rest}, wholeOf(sea, rest), few)); got[0] != "seaside" || got[1] != "" {
+		t.Errorf("names %q", got)
+	}
+	// What is on the pictures beside it as well does not tell it from them.
+	sea, rest = of(subject(1, 0, id.ID{}, nil), beach, wave), of(subject(2, 0, id.ID{}, nil), beach, other, other)
+	if got := keys(told([]Subject{sea, rest}, wholeOf(sea, rest), few[:6])); got[0] != "" {
+		t.Errorf("named %q by what a third of the others are of", got[0])
 	}
 }
 
@@ -125,27 +161,110 @@ func TestNameByTerms(t *testing.T) {
 	}
 }
 
+// share is a region of a number of pictures, some in a hundred of them of the sea.
+func share(n uint64, size, percent int) Subject {
+	pictures := make([]map[int]float32, 100)
+	for i := range pictures {
+		pictures[i] = map[int]float32{9: 0.2}
+		if i < percent {
+			pictures[i] = map[int]float32{0: 0.3}
+		}
+	}
+	s := of(subject(n, 0, id.ID{}, nil), pictures...)
+	s.Size, s.Shown = size, size
+	return s
+}
+
+// A name does not hang on a few pictures in the region beside it, on either side
+// of being mostly of the same thing.
+func TestNamesBesideATwin(t *testing.T) {
+	sea := Title{Kind: KindConcept, Key: "seaside"}
+	for percent := 0; percent <= 100; percent += 2 {
+		a, b, c := share(1, 200, 90), share(2, 150, percent), share(3, 150, 2)
+		a.Old = sea
+		if got := told([]Subject{a, b, c}, wholeOf(a, b, c), few[:6]); got[0].Title.Key != "seaside" {
+			t.Errorf("beside a region with %d in a hundred the sea has the name %q", percent, got[0].Title.Key)
+		}
+	}
+	// A region whose pictures are not known is no evidence.
+	a, b, unknown := share(1, 100, 90), share(2, 100, 25), share(3, 1000, 0)
+	unknown.Near = [][]float32{}
+	if got := told([]Subject{a, b, unknown}, wholeOf(a, b, unknown), few[:6]); got[0].Title.Key != "" || got[2].Title.Key != "" {
+		t.Errorf("names %q", keys(got))
+	}
+}
+
+// Inside a region a name that says more takes the place of its family's.
+func TestNameSaysMoreOnceItCan(t *testing.T) {
+	parent := subject(9, 0, id.ID{}, nil)
+	beach, dull := map[int]float32{0: 0.2, 1: 0.3}, map[int]float32{9: 0.3}
+	one, two := of(subject(1, 1, parent.ID, nil), beach), of(subject(2, 1, parent.ID, nil), dull)
+	one.Old = Title{Kind: KindConcept, Key: "seaside"}
+	if got := told([]Subject{parent, one, two}, wholeOf(parent), few); got[1].Title.Key != "beaches" {
+		t.Errorf("named %+v", got[1].Title)
+	}
+}
+
+// A picture more or less of the child does not change its name and its family's
+// for each other.
+func TestNameOfAChildHolds(t *testing.T) {
+	parent := subject(9, 0, id.ID{}, nil)
+	two := of(subject(2, 1, parent.ID, nil), map[int]float32{9: 0.3})
+	old := Title{}
+	for _, c := range []struct {
+		beaches int
+		want    string
+	}{{9, "seaside"}, {10, "beaches"}, {9, "beaches"}, {10, "beaches"}, {8, "beaches"}, {7, "seaside"}, {9, "seaside"}} {
+		pictures := make([]map[int]float32, 20)
+		for i := range pictures {
+			pictures[i] = map[int]float32{0: 0.3}
+			if i < c.beaches {
+				pictures[i] = map[int]float32{0: 0.2, 1: 0.3}
+			}
+		}
+		one := of(subject(1, 1, parent.ID, nil), pictures...)
+		one.Old = old
+		got := told([]Subject{parent, one, two}, wholeOf(parent), few)
+		if old = got[1].Title; old.Key != c.want {
+			t.Errorf("with %d of 20 pictures of a beach the name is %q, not %q", c.beaches, old.Key, c.want)
+		}
+	}
+}
+
 // A name changes only when the new one wins by a margin.
 func TestNamesHoldStill(t *testing.T) {
-	food := subject(2, 0, id.ID{}, map[int]float32{9: 0.2})
+	food := of(subject(2, 0, id.ID{}, nil), map[int]float32{3: 0.2})
+	food.Terms = map[Term]int{}
+	sea := Title{Kind: KindConcept, Key: "seaside"}
 	for _, c := range []struct {
 		name string
-		at   map[int]float32
-		old  Title
-		want string
+		// Of twenty pictures, how many are of the sea and how many of the night.
+		sea, night int
+		old        Title
+		want       string
 	}{
-		{"a close call", map[int]float32{0: 0.1, 5: 0.106}, Title{Kind: KindConcept, Key: "seaside"}, "seaside"},
-		{"a close call before any name", map[int]float32{0: 0.1, 5: 0.106}, Title{}, "city-at-night"},
-		{"a clear win", map[int]float32{0: 0.1, 5: 0.15}, Title{Kind: KindConcept, Key: "seaside"}, "city-at-night"},
-		{"a little under the threshold", map[int]float32{0: 0.026}, Title{Kind: KindConcept, Key: "seaside"}, "seaside"},
-		{"two better ones that tie", map[int]float32{0: 0.03, 3: 0.3, 5: 0.3}, Title{Kind: KindConcept, Key: "seaside"}, ""},
-		{"far under it", map[int]float32{0: 0.01}, Title{Kind: KindConcept, Key: "seaside"}, ""},
-		{"a concept that is gone", map[int]float32{0: 0.1}, Title{Kind: KindConcept, Key: "gone"}, "seaside"},
-		{"a word nobody uses any more", map[int]float32{0: 0.1}, Title{Kind: KindTag, Key: "Trip"}, "seaside"},
+		{"a close call", 11, 13, sea, "seaside"},
+		{"a close call before any name", 11, 13, Title{}, "city-at-night"},
+		{"a clear win", 11, 16, sea, "city-at-night"},
+		{"a little under what it needs", 9, 0, sea, "seaside"},
+		{"as little before any name", 9, 0, Title{}, ""},
+		{"far under it", 6, 0, sea, ""},
+		{"a concept that is gone", 15, 0, Title{Kind: KindConcept, Key: "gone"}, "seaside"},
+		{"a word nobody uses any more", 15, 0, Title{Kind: KindTag, Key: "Trip"}, "seaside"},
 	} {
-		s := subject(1, 0, id.ID{}, c.at)
+		pictures := make([]map[int]float32, 20)
+		for i := range pictures {
+			pictures[i] = map[int]float32{9: 0.2}
+			if i < c.sea {
+				pictures[i][0] = 0.3
+			}
+			if i >= 20-c.night {
+				pictures[i][5] = 0.3
+			}
+		}
+		s := of(subject(1, 0, id.ID{}, nil), pictures...)
 		s.Old = c.old
-		if got := keys(told([]Subject{s, food}, wholeOf(s, food), few))[0]; got != c.want {
+		if got := keys(told([]Subject{s, food}, wholeOf(s, food), few[:6]))[0]; got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
@@ -207,7 +326,7 @@ func TestNameJoinsTwins(t *testing.T) {
 		return out
 	}
 	all := Subject{Shown: 800, Terms: map[Term]int{}}
-	left, verdicts, joined := Name(make7(), all, few)
+	left, verdicts, joined := Name(asked(make7(), few), all, few)
 	if !slices.Equal(joined, []Joined{{Gone: id.Nth(1), Into: id.Nth(2)}}) || len(left) != 7 {
 		t.Fatalf("joined %v, %d left", joined, len(left))
 	}
@@ -230,7 +349,7 @@ func TestNameJoinsTwins(t *testing.T) {
 		"the fewest there are": func(s []Subject, _ *Subject) []Subject { return append(s[:4:4], s[6:]...) },
 	} {
 		all := Subject{Shown: 800, Terms: map[Term]int{}}
-		if _, _, joined := Name(change(make7(), &all), all, few); joined != nil {
+		if _, _, joined := Name(asked(change(make7(), &all), few), all, few); joined != nil {
 			t.Errorf("%s: joined %v", name, joined)
 		}
 	}

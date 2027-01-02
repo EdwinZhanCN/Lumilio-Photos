@@ -1,7 +1,7 @@
 // Where a subject is in the app, and who may go there.
 import { user } from "../auth/state";
 
-/** Subjects are only an administrator's for now: their names are still being tuned. */
+/** Subjects are only an administrator's for now: their names are not checked on real photographs yet. */
 export const canSeeSubjects = () => user()?.role === "admin";
 
 const ROOT = "/collections/subjects";

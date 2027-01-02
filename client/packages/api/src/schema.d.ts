@@ -10833,7 +10833,7 @@ export interface paths {
         };
         /**
          * Get the regions an asset is in
-         * @description The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map.
+         * @description The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map, or when it is like none of them.
          */
         get: {
             parameters: {

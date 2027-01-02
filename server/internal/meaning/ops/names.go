@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/meaning"
@@ -138,7 +139,7 @@ func (s *Service) name(dl wait.Deadline, space search.Space) error {
 		if (m.With == with && now.Sub(w.named) < refresh) || !w.naming.ready(now) {
 			continue
 		}
-		err := s.nameMap(dl, m.Owner, with)
+		err := s.nameMap(dl, m.Owner, space.ID, with)
 		if err == nil {
 			w.named = now
 		} else if errors.Is(err, store.ErrStale) {
@@ -150,7 +151,7 @@ func (s *Service) name(dl wait.Deadline, space search.Space) error {
 	return failed
 }
 
-func (s *Service) nameMap(dl wait.Deadline, user owner.UserID, with string) error {
+func (s *Service) nameMap(dl wait.Deadline, user owner.UserID, space int64, with string) error {
 	m, err := s.cfg.Catalog.Subjects(dl, user)
 	if err != nil {
 		return err
@@ -167,17 +168,69 @@ func (s *Service) nameMap(dl wait.Deadline, user owner.UserID, with string) erro
 	var vocabulary []meaning.Learned
 	if with != withTerms {
 		vocabulary = s.words.all
+		if err := s.sample(dl, user, space, subjects, vocabulary); err != nil {
+			return err
+		}
 	}
 	left, verdicts, joined := meaning.Name(subjects, all, vocabulary)
 	n := store.Naming{Revision: m.Revision, Before: m.Areas, With: with, Joined: joined, Left: make([]meaning.Area, len(left))}
 	for i, v := range verdicts {
 		n.Left[i] = meaning.Area{ID: left[i].ID, Parent: left[i].Parent, Centroid: left[i].Centre, Size: left[i].Size, Title: v.Title}
 		if v.Best != "" {
-			// What the vocabulary is tuned by. The person's own words are theirs:
-			// that they won is told, not what they are.
+			// The person's own words are theirs: that they won is told, not what
+			// they are.
 			s.log.Debug("region of the map of meaning", "owner", int64(user), "level", left[i].Level, "size", left[i].Size,
-				"named", string(v.Title.Kind), "best", v.Best, "score", v.Score, "margin", v.Margin, "rival", v.Rival, "z", v.Z)
+				"named", string(v.Title.Kind), "best", v.Best, "inside", v.Inside, "outside", v.Outside)
 		}
 	}
 	return s.cfg.Catalog.SaveNames(dl, user, n)
+}
+
+// sample asks an even sample of each region's pictures, those of its children
+// included, how near they are to the vocabulary.
+func (s *Service) sample(dl wait.Deadline, user owner.UserID, space int64, subjects []meaning.Subject, vocabulary []meaning.Learned) error {
+	points, err := s.cfg.Catalog.Points(dl, user)
+	if err != nil {
+		return err
+	}
+	at := make(map[id.ID]int, len(subjects))
+	for i, r := range subjects {
+		at[r.ID] = i
+	}
+	members := make([][]id.ID, len(subjects))
+	for _, p := range points {
+		for i, ok := at[p.Region]; ok; i, ok = at[subjects[i].Parent] {
+			members[i] = append(members[i], p.Asset)
+		}
+	}
+	near := map[id.ID][]float32{}
+	var asked []id.ID
+	for i, all := range members {
+		if n := meaning.Sampled; len(all) > n {
+			some := make([]id.ID, n)
+			for j := range some {
+				some[j] = all[j*len(all)/n]
+			}
+			members[i] = some
+		}
+		for _, a := range members[i] {
+			if _, ok := near[a]; !ok {
+				near[a] = nil
+				asked = append(asked, a)
+			}
+		}
+	}
+	if err := s.pages(dl, space, asked, func(a id.ID, v []float32) {
+		near[a] = meaning.Likeness([][]float32{v}, vocabulary)[0]
+	}); err != nil {
+		return err
+	}
+	for i, all := range members {
+		for _, a := range all {
+			if row := near[a]; row != nil {
+				subjects[i].Near = append(subjects[i].Near, row)
+			}
+		}
+	}
+	return nil
 }

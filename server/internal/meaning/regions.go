@@ -2,14 +2,15 @@ package meaning
 
 import (
 	"math"
+	"slices"
 	"sort"
 
 	"lumilio.dev/server/internal/kernel/id"
 )
 
-// The shape of the region tree: how many regions a level has, how few pictures
-// a region holds, and how much of a cluster's spread a split has to explain.
-// The gains were set on synthetic collections; they are not tuned on real ones.
+// The shape of the region tree: how many regions a level has, how few pictures a
+// split puts in one (some of which own may leave out), and which share of a
+// cluster's spread a split has to explain.
 const (
 	minTop, maxTop = 5, 9
 	maxChildren    = 5
@@ -35,7 +36,9 @@ type Region struct {
 
 // Divide clusters reduced vectors into nested regions: five to nine top-level
 // ones, as many as the collection's spread asks for, each divided again while
-// that explains enough of it. Fewer than MinRegions pictures have no regions.
+// that explains enough of it. A picture that is like none of the regions of a
+// level is in none of them, and in the one around them only. Fewer than MinRegions
+// pictures have no regions.
 // halt is asked now and then; its error ends the work.
 func Divide(vectors [][]float32, halt func() error) ([]Region, error) {
 	if len(vectors) < MinRegions {
@@ -55,7 +58,7 @@ func Divide(vectors [][]float32, halt func() error) ([]Region, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, members := range top {
+	for _, members := range own(vectors, top) {
 		open = append(open, add(members, -1, 0))
 	}
 	for level := 1; level < Levels; level++ {
@@ -68,13 +71,49 @@ func Divide(vectors [][]float32, halt func() error) ([]Region, error) {
 			if len(parts) < 2 {
 				continue
 			}
-			for _, members := range parts {
+			for _, members := range own(vectors, parts) {
 				next = append(next, add(members, parent, level))
 			}
 		}
 		open = next
 	}
 	return out, nil
+}
+
+// own leaves out of each part the pictures that are of none of them: those nearer
+// to the middle between the parts than to the centre of their own. A part that
+// lies near the middle itself keeps all it has, since there that tells nothing;
+// no other loses everything: in the mean its pictures are nearer to its centre
+// than to any other place.
+func own(vectors [][]float32, parts [][]int) [][]int {
+	if len(parts) < 2 {
+		return parts
+	}
+	centres := make([][]float32, len(parts))
+	every := make([]int, len(parts))
+	for i, members := range parts {
+		centres[i], every[i] = centreOf(vectors, members), i
+	}
+	middle := centreOf(centres, every)
+	away := make([]float64, len(parts))
+	for i, c := range centres {
+		away[i] = math.Sqrt(float64(distance2(c, middle)))
+	}
+	sorted := slices.Sorted(slices.Values(away))
+	typical := sorted[len(sorted)/2]
+	out := make([][]int, len(parts))
+	for i, members := range parts {
+		if away[i] < typical/2 {
+			out[i] = members
+			continue
+		}
+		for _, m := range members {
+			if distance2(vectors[m], centres[i]) <= distance2(vectors[m], middle) {
+				out[i] = append(out[i], m)
+			}
+		}
+	}
+	return out
 }
 
 // cluster is a part of a split, with the best way found to divide it.

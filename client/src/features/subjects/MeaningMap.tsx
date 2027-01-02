@@ -523,7 +523,7 @@ export function MeaningMap(props: MeaningMapProps) {
   /**
    * Opens an asset drawn as its picture, else chooses the subject it is in.
    * Between pictures a press does nothing; beside the squares it lets go of
-   * the chosen subject, and so it does on those of a hidden one.
+   * the chosen subject, and so it does on those of a hidden one or of none.
    */
   function act(row: number) {
     if (pictured()) {

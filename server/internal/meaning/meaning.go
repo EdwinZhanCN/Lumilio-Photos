@@ -6,9 +6,11 @@
 // Analysis vectors, and everything here is a pure function of its arguments:
 // equal input gives an equal map (of one processor architecture, whose rounding
 // it shares).
-// A region is named (Name) by what sets its pictures apart from the others: the
-// person's own words, a recognized species, or a concept of the vocabulary
-// (package words).
+// A picture that is like none of them is in no region.
+// A region is named (Name) by what most of its pictures have and few of the
+// others: the person's own words, a recognized species, or a concept of the
+// vocabulary (package words). Nothing here is fitted to a collection or a model;
+// a region that nothing tells apart has no name.
 //
 // A map is computed in four steps: the vectors are reduced to a few dimensions
 // (Basis), the reduced vectors are divided into nested regions by bisecting

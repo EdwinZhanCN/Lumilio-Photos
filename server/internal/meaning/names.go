@@ -1,7 +1,10 @@
 package meaning
 
 import (
+	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -9,24 +12,25 @@ import (
 	"lumilio.dev/server/internal/meaning/words"
 )
 
-// The thresholds of a region's name. They were chosen on synthetic vectors and
-// are not tuned on a real collection; the service logs what each name won by.
+// A name is a term that is on most of a region's pictures and rare on those of
+// the regions beside it. That holds for the person's own words, for a species and
+// for a concept of the vocabulary alike: none of it is a distance in meaning,
+// which would be right for one model and one collection. A picture is of the few
+// families of concepts it is nearest to in the whole vocabulary, as seen from the
+// middle between the regions compared, and in each of the concept it is nearest
+// to (see weigh).
 const (
-	// A term the person or the species recognition gave names a region when it
-	// is on most of its pictures and rare outside it.
 	mostInside  = 0.5
 	rareOutside = 0.15
-	// A concept names a region when the region's pictures are nearer to it than
-	// the pictures compared with by minScore (a difference of cosines), and
-	// nearer than to any concept of another family by minMargin.
-	minScore  = 0.03
-	minMargin = 0.005
+	// perPicture is how many families a picture is of.
+	perPicture = 2
+	// Sampled is how many of a region's pictures are asked which concepts they
+	// are of: a share of so many is right to some 6 points.
+	Sampled = 64
 	// A name that was there stays while it holds keep of what it needed, unless
-	// the new one wins by a margin: changeShare for terms, changeScore for
-	// concepts.
+	// the new one leads it by changeShare.
 	keep        = 0.8
 	changeShare = 0.15
-	changeScore = 0.01
 )
 
 // Kind is where a name comes from, in the order they are tried.
@@ -72,6 +76,9 @@ type Subject struct {
 	// Centre is the mean of its pictures' vectors and Size how many there were.
 	Centre []float32
 	Size   int
+	// Near is how near each of a sample of its pictures is to each concept of the
+	// vocabulary (Likeness), nil while that is not known.
+	Near [][]float32
 	// Shown is how many of its pictures can be seen and Terms on how many of
 	// them each term is, those of its children included.
 	Shown int
@@ -99,16 +106,28 @@ func (t Title) reading(vocabulary []Learned) string {
 	return strings.ToLower(t.Key)
 }
 
-// Verdict is why a region has its name, for the log the vocabulary is tuned by.
+// Likeness is how near each picture is to each concept, by their vectors.
+func Likeness(vectors [][]float32, vocabulary []Learned) [][]float32 {
+	out := make([][]float32, len(vectors))
+	for i, v := range vectors {
+		row := make([]float32, len(vocabulary))
+		for k, c := range vocabulary {
+			if len(c.Vector) == len(v) {
+				row[k] = dot(v, c.Vector)
+			}
+		}
+		out[i] = row
+	}
+	return out
+}
+
+// Verdict is why a region has its name, for the log.
 type Verdict struct {
 	Title Title
-	// Best is the concept that came first, whether or not it won, with its
-	// score, its lead on the best concept of another family, and its score in
-	// standard deviations of that concept's scores over the sibling regions.
-	Best          string
-	Score, Margin float64
-	Z             float64
-	Rival         string
+	// Best is the concept that leads, whether or not it won, with the share of
+	// the region's pictures that are of it and of those beside the region.
+	Best            string
+	Inside, Outside float64
 }
 
 // Joined is a region that became part of another.
@@ -127,8 +146,9 @@ type Joined struct{ Gone, Into id.ID }
 // there stays.
 func Name(subjects []Subject, all Subject, vocabulary []Learned) ([]Subject, []Verdict, []Joined) {
 	var joined []Joined
+	known := map[string]weighed{}
 	for {
-		verdicts, siblings := name(subjects, all, vocabulary)
+		verdicts, siblings := name(subjects, all, vocabulary, known)
 		into, gone := twins(subjects, verdicts, siblings, vocabulary)
 		if into < 0 {
 			tellApart(subjects, verdicts, vocabulary)
@@ -139,8 +159,10 @@ func Name(subjects []Subject, all Subject, vocabulary []Learned) ([]Subject, []V
 	}
 }
 
-// name judges each region by itself, and returns the siblings together.
-func name(subjects []Subject, all Subject, vocabulary []Learned) ([]Verdict, [][]int) {
+// name judges each region by itself, and returns the siblings together. known is
+// what siblings were weighed to be before: a join changes those of one or two
+// regions only.
+func name(subjects []Subject, all Subject, vocabulary []Learned, known map[string]weighed) ([]Verdict, [][]int) {
 	out := make([]Verdict, len(subjects))
 	at := make(map[id.ID]int, len(subjects))
 	group := make(map[id.ID]int)
@@ -165,12 +187,18 @@ func name(subjects []Subject, all Subject, vocabulary []Learned) ([]Verdict, [][
 				whole = subjects[at[p]]
 			}
 		}
-		scores := make([][]float64, len(siblings))
-		for i := range siblings {
-			scores[i] = score(subjects, siblings, i, vocabulary)
+		key := strings.Join(slices.Sorted(maps.Keys(above)), "\n")
+		for _, s := range siblings {
+			// A region that another joined has another size.
+			key += fmt.Sprint("\n", subjects[s].ID, subjects[s].Size)
+		}
+		w, ok := known[key]
+		if !ok {
+			w = weigh(subjects, siblings, vocabulary, above)
+			known[key] = w
 		}
 		for i, s := range siblings {
-			out[s] = judge(subjects[s], whole, scores, i, vocabulary, above)
+			out[s] = judge(subjects[s], whole, w, i, vocabulary, above)
 		}
 	}
 	return out, groups
@@ -221,6 +249,7 @@ func join(subjects []Subject, into, gone int) []Subject {
 	for i := range centre {
 		centre[i] = a.Centre[i]*share + b.Centre[i]*(1-share)
 	}
+	a.Near = append(some(a.Near, int(math.Round(float64(share)*Sampled))), some(b.Near, int(math.Round(float64(1-share)*Sampled)))...)
 	a.Terms, a.Centre, a.Size, a.Shown = terms, centre, a.Size+b.Size, a.Shown+b.Shown
 	out := make([]Subject, 0, len(subjects)-1)
 	for i, s := range subjects {
@@ -237,54 +266,156 @@ func join(subjects []Subject, into, gone int) []Subject {
 	return out
 }
 
-// score is how much nearer one of the siblings is to each concept than the
-// others are, nil when there is nothing to compare.
-func score(subjects []Subject, siblings []int, self int, vocabulary []Learned) []float64 {
-	s := subjects[siblings[self]]
-	rest := make([]float64, len(s.Centre))
-	total := 0.0
-	for i, o := range siblings {
-		other := subjects[o]
-		if i == self || len(other.Centre) != len(s.Centre) {
-			continue
-		}
-		total += float64(other.Size)
-		for j, x := range other.Centre {
-			rest[j] += float64(x) * float64(other.Size)
-		}
+// some is an even sample of at most n rows.
+func some(rows [][]float32, n int) [][]float32 {
+	if len(rows) <= n {
+		return rows[:len(rows):len(rows)]
 	}
-	if total == 0 {
-		return nil
-	}
-	for j := range rest {
-		rest[j] = float64(s.Centre[j]) - rest[j]/total
-	}
-	return along(rest, vocabulary)
-}
-
-// along is how far a direction goes towards each concept.
-func along(direction []float64, vocabulary []Learned) []float64 {
-	out := make([]float64, len(vocabulary))
-	for i, c := range vocabulary {
-		if len(c.Vector) != len(direction) {
-			continue
-		}
-		for j, x := range c.Vector {
-			out[i] += direction[j] * float64(x)
-		}
+	out := make([][]float32, n)
+	for i := range out {
+		out[i] = rows[i*len(rows)/n]
 	}
 	return out
 }
 
-func judge(s, whole Subject, scores [][]float64, self int, vocabulary []Learned, above map[string]bool) Verdict {
-	v := concept(s.Level, scores[self], vocabulary, above)
+// weighed is what the pictures of some regions are of, by region and concept.
+type weighed struct {
+	// sizes are 0 for a region none of whose pictures is known.
+	sizes []float64
+	// share is the share of the region's sample that is of the concept, and of a
+	// broad concept the share that is of any of its family.
+	share [][]float64
+	// lean is how much nearer the region's sample is to the concept than the
+	// middle between the regions, in the mean.
+	lean [][]float64
+}
+
+// weigh asks the sampled pictures of some regions which concepts they are of:
+// the nearest few of the whole vocabulary but what skip names, each of another
+// family, as seen from the middle between the regions. From there a concept that
+// all of them are near to is near to none, however many pictures one of them has.
+func weigh(subjects []Subject, regions []int, vocabulary []Learned, skip map[string]bool) weighed {
+	w := weighed{sizes: make([]float64, len(regions)), share: make([][]float64, len(regions)), lean: make([][]float64, len(regions))}
+	middle := make([]float64, len(vocabulary))
+	known := 0.0
+	for i, r := range regions {
+		w.share[i], w.lean[i] = make([]float64, len(vocabulary)), make([]float64, len(vocabulary))
+		near := subjects[r].Near
+		if len(near) == 0 {
+			continue
+		}
+		known++
+		w.sizes[i] = float64(subjects[r].Size)
+		for _, picture := range near {
+			for k := range vocabulary {
+				w.lean[i][k] += float64(picture[k]) / float64(len(near))
+			}
+		}
+		for k := range vocabulary {
+			middle[k] += w.lean[i][k]
+		}
+	}
+	family, out := make([]int, len(vocabulary)), make([]bool, len(vocabulary))
+	at := make(map[string]int, len(vocabulary))
+	for k, c := range vocabulary {
+		at[c.Slug] = k
+		middle[k] /= max(known, 1)
+	}
+	for k, c := range vocabulary {
+		family[k], out[k] = k, skip[strings.ToLower(c.En)]
+		if head, ok := at[c.Family]; ok {
+			family[k] = head
+		}
+	}
+	for i, r := range regions {
+		near := subjects[r].Near
+		for k := range vocabulary {
+			if len(near) > 0 {
+				w.lean[i][k] -= middle[k]
+			}
+		}
+		for _, picture := range near {
+			for _, k := range nearestOf(picture, middle, family, out) {
+				w.share[i][family[k]]++
+				if k != family[k] {
+					w.share[i][k]++
+				}
+			}
+		}
+		for k := range vocabulary {
+			w.share[i][k] /= float64(max(len(near), 1))
+		}
+	}
+	return w
+}
+
+// nearestOf is the concepts a picture is nearest to, one of each family, of those
+// it is nearer to than the middle is.
+func nearestOf(picture []float32, middle []float64, family []int, out []bool) []int {
+	of := make([]int, 0, perPicture+1)
+	lead := func(k int) float64 { return float64(picture[k]) - middle[k] }
+	for k := range middle {
+		if out[k] || lead(k) <= 0 {
+			continue
+		}
+		if at := slices.IndexFunc(of, func(o int) bool { return family[o] == family[k] }); at >= 0 {
+			if lead(of[at]) >= lead(k) {
+				continue
+			}
+			of = slices.Delete(of, at, at+1)
+		}
+		at := len(of)
+		for at > 0 && lead(of[at-1]) < lead(k) {
+			at--
+		}
+		of = slices.Insert(of, at, k)
+		of = of[:min(len(of), perPicture)]
+	}
+	return of
+}
+
+// outside is the share of the pictures beside region i that are of concept k; 1
+// when there is no other region. One that is mostly of it too is a twin, not
+// what the region has to differ from: the nearer to that a region is, the less it
+// counts.
+func (w weighed) outside(i, k int) float64 {
+	var of, all float64
+	for j, size := range w.sizes {
+		if j == i {
+			continue
+		}
+		size *= min(1, max(0, (mostInside-w.share[j][k])/(mostInside-rareOutside)))
+		of, all = of+size*w.share[j][k], all+size
+	}
+	if all == 0 {
+		return 1
+	}
+	return of / all
+}
+
+func (w weighed) lead(i, k int) float64 { return w.share[i][k] - w.outside(i, k) }
+
+// before reports that concept a tells more of a region than b: it leads by more, or
+// by as much and the pictures lean to it more.
+func (w weighed) before(i, a, b int) bool {
+	if d := w.lead(i, a) - w.lead(i, b); math.Abs(d) > 1e-9 {
+		return d > 0
+	}
+	return w.lean[i][a] > w.lean[i][b]
+}
+
+// names reports that a concept is on most of a region's pictures and rare beside
+// it, or with slack a little less.
+func (w weighed) names(i, k int, slack float64) bool {
+	return w.share[i][k] >= mostInside*slack && w.outside(i, k) <= rareOutside/slack
+}
+
+func judge(s, whole Subject, w weighed, self int, vocabulary []Learned, above map[string]bool) Verdict {
+	v := concept(s.Level, w, self, vocabulary, above)
 	if vocabulary == nil && s.Old.Kind == KindConcept {
 		v.Title = s.Old
 	}
-	if v.Best != "" {
-		v.Z = deviations(scores, self, indexOf(vocabulary, v.Best))
-	}
-	if s.Old.Kind == KindConcept && !above[s.Old.reading(vocabulary)] && stays(s.Old.Key, v, s.Level, scores[self], vocabulary) {
+	if s.Old.Kind == KindConcept && !above[s.Old.reading(vocabulary)] && stays(s.Old.Key, v.Title.Key, s.Level, w, self, vocabulary) {
 		v.Title = Title{Kind: KindConcept, Key: s.Old.Key}
 	}
 	for _, kinds := range []func(Kind) bool{func(k Kind) bool { return k == KindSpecies }, Kind.own} {
@@ -296,13 +427,24 @@ func judge(s, whole Subject, scores [][]float64, self int, vocabulary []Learned,
 }
 
 // stays reports that the concept a region was named by still holds, and that the
-// new one is not clearly better.
-func stays(old string, v Verdict, level int, scores []float64, vocabulary []Learned) bool {
+// new one, "" for none, is not clearly better. Inside a region a name that says
+// more takes the place of its family's as soon as it can, and gives it back only
+// when it no longer holds.
+func stays(old, fresh string, level int, w weighed, self int, vocabulary []Learned) bool {
 	i := indexOf(vocabulary, old)
-	if i < 0 || scores == nil || !allowed(level, vocabulary[i]) {
+	if i < 0 || !allowed(level, vocabulary[i]) || !w.names(self, i, keep) {
 		return false
 	}
-	return scores[i] >= keep*minScore && v.Score-scores[i] < changeScore
+	j := indexOf(vocabulary, fresh)
+	if j >= 0 && i != j && level > 0 {
+		if vocabulary[j].Family == old {
+			return false
+		}
+		if vocabulary[i].Family == fresh {
+			return true
+		}
+	}
+	return j < 0 || w.lead(self, j)-w.lead(self, i) < changeShare
 }
 
 // term is the term of some kinds that is on most of the region's pictures and
@@ -346,64 +488,30 @@ func indexOf(vocabulary []Learned, slug string) int {
 	return -1
 }
 
-// concept is the concept a region is named by. Concepts of one family compete
-// for the same pictures: when two of them are as good, the region has the name
-// of the family.
-func concept(level int, scores []float64, vocabulary []Learned, above map[string]bool) Verdict {
-	best, rival, second := -1, -1, -1
-	for i := range scores {
-		if allowed(level, vocabulary[i]) && !above[strings.ToLower(vocabulary[i].En)] && (best < 0 || scores[i] > scores[best]) {
-			best = i
+// concept is the concept a region is named by: of those that name it the one that
+// leads, and inside a region one that says more than its family does before the
+// family.
+func concept(level int, w weighed, self int, vocabulary []Learned, above map[string]bool) Verdict {
+	best, won, says := -1, -1, false
+	for k, c := range vocabulary {
+		if !allowed(level, c) || above[strings.ToLower(c.En)] {
+			continue
+		}
+		if best < 0 || w.before(self, k, best) {
+			best = k
+		}
+		if more := level > 0 && !c.Broad(); w.names(self, k, 1) && (won < 0 || (more && !says) || (more == says && w.before(self, k, won))) {
+			won, says = k, more
 		}
 	}
 	if best < 0 {
 		return Verdict{}
 	}
-	family := vocabulary[best].Family
-	for i := range scores {
-		if i == best || !allowed(level, vocabulary[i]) || above[strings.ToLower(vocabulary[i].En)] {
-			continue
-		}
-		if vocabulary[i].Family != family {
-			if rival < 0 || scores[i] > scores[rival] {
-				rival = i
-			}
-		} else if second < 0 || scores[i] > scores[second] {
-			second = i
-		}
+	v := Verdict{Best: vocabulary[best].Slug, Inside: w.share[self][best], Outside: w.outside(self, best)}
+	if won >= 0 {
+		v.Title = Title{Kind: KindConcept, Key: vocabulary[won].Slug}
 	}
-	v := Verdict{Best: vocabulary[best].Slug, Score: scores[best], Margin: scores[best]}
-	if rival >= 0 {
-		v.Rival, v.Margin = vocabulary[rival].Slug, scores[best]-scores[rival]
-	}
-	if v.Score < minScore || v.Margin < minMargin {
-		return v
-	}
-	if second >= 0 && scores[best]-scores[second] < minMargin {
-		head := indexOf(vocabulary, family)
-		if head < 0 || above[strings.ToLower(vocabulary[head].En)] || scores[head] < minScore {
-			return v
-		}
-		best = head
-	}
-	v.Title = Title{Kind: KindConcept, Key: vocabulary[best].Slug}
 	return v
-}
-
-// deviations is how far a region's score of a concept is from the mean of its
-// siblings', in their standard deviations.
-func deviations(scores [][]float64, self, concept int) float64 {
-	var n, sum, squares float64
-	for _, s := range scores {
-		if s != nil {
-			n, sum, squares = n+1, sum+s[concept], squares+s[concept]*s[concept]
-		}
-	}
-	spread := math.Sqrt(max(0, squares/n-sum/n*sum/n))
-	if spread == 0 {
-		return 0
-	}
-	return (scores[self][concept] - sum/n) / spread
 }
 
 // tellApart gives regions of one level that read the same a second term each, by
@@ -434,12 +542,11 @@ func tellApart(subjects []Subject, out []Verdict, vocabulary []Learned) {
 		}
 		// The largest is the one that may do without.
 		sort.SliceStable(group, func(a, b int) bool { return subjects[group[a]].Size > subjects[group[b]].Size })
-		taken := map[string]bool{}
+		taken, skip := map[string]bool{}, map[string]bool{k.reading: true}
+		w := weigh(subjects, group, vocabulary, skip)
 		for i, s := range group {
-			scores := score(subjects, group, i, vocabulary)
-			v := concept(1, scores, vocabulary, map[string]bool{k.reading: true})
-			second, old := v.Title.Key, subjects[s].Old
-			if old.Second != "" && old.Key == out[s].Title.Key && stays(old.Second, v, 1, scores, vocabulary) {
+			second, old := concept(1, w, i, vocabulary, skip).Title.Key, subjects[s].Old
+			if old.Second != "" && old.Key == out[s].Title.Key && stays(old.Second, second, 1, w, i, vocabulary) {
 				second = old.Second
 			}
 			switch {
