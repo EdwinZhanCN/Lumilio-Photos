@@ -1657,6 +1657,13 @@
                         "minimum": 0,
                         "type": "integer"
                     },
+                    "region_id": {
+                        "description": "A region of the map of meaning (/lumen/map), those inside it included",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
+                        "type": "string"
+                    },
                     "repository_id": {
                         "examples": [
                             "550e8400-e29b-41d4-a716-446655440000"
@@ -18503,7 +18510,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.10"
+        "version": "1.12"
     },
     "openapi": "3.1.0",
     "paths": {

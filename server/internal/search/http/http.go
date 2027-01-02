@@ -653,7 +653,7 @@ func filterOf(f dto.AssetFilterDTO) browse.Filter {
 	out := browse.Filter{
 		RepositoryID: f.RepositoryID, EventID: f.EventID, AlbumID: int64p(f.AlbumID), Type: f.Type, Types: f.Types,
 		OwnerID: int64p(f.OwnerID), Rating: int64p(f.Rating), Liked: f.Liked, LifecycleState: f.LifecycleState,
-		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, TagName: f.TagName, TagSource: f.TagSource,
+		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, RegionID: f.RegionID, TagName: f.TagName, TagSource: f.TagSource,
 		TagNames: f.TagNames, PersonID: int64p(f.PersonID), FolderPath: f.FolderPath, FolderRecursive: f.FolderRecursive,
 	}
 	if f.MediaItem != nil {

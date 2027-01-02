@@ -18346,6 +18346,11 @@ export interface components {
              * @example 5
              */
             rating?: number;
+            /**
+             * @description A region of the map of meaning (/lumen/map), those inside it included
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            region_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             stack?: components["schemas"]["StackFilterDTO"];

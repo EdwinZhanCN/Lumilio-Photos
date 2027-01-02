@@ -34,8 +34,7 @@ func (Browse) Items(sc owner.Scope, p browse.Params, assets []id.ID) db.Read[Ite
 // g.Link().AssetIDs, whatever their owner. The parameters are fixed: filename
 // search, date_captured, expanded, every filter absent; owner_id is bound NULL
 // by the value builder Items shares, and no owner.Scope is made. A zero grant
-// or a link with no Asset ids is the empty page with no statement (an empty set
-// is no limit to the browse statement).
+// or a link with no Asset ids is the empty page with no statement.
 func (Browse) Shared(g sharestore.Grant, limit, offset int) db.Read[ItemsPage] {
 	return func(q db.Query) (ItemsPage, error) {
 		link := g.Link()

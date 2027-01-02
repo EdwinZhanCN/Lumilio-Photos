@@ -10,6 +10,7 @@ import (
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
+	meaningstore "lumilio.dev/server/internal/meaning/store"
 	"lumilio.dev/server/internal/place"
 	"lumilio.dev/server/internal/search"
 	"lumilio.dev/server/internal/search/compose"
@@ -51,6 +52,7 @@ type Catalog interface {
 	DefaultSpace(r *catalog.Reader, dl wait.Deadline) (*search.Space, error)
 	QueryAsset(r *catalog.Reader, dl wait.Deadline, a id.ID) (owner.UserID, error)
 	EventAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, event string) ([]id.ID, error)
+	RegionAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, region string) ([]id.ID, error)
 	PlaceAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, key place.Key) ([]id.ID, error)
 	Items(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, p browse.Params, assets []id.ID) (browsestore.ItemsPage, error)
 	Admitted(r *catalog.Reader, dl wait.Deadline, f compose.Filter, assets []id.ID) (map[id.ID]bool, error)
@@ -156,6 +158,10 @@ func (liveCatalog) QueryAsset(r *catalog.Reader, dl wait.Deadline, a id.ID) (own
 
 func (liveCatalog) EventAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, event string) ([]id.ID, error) {
 	return view(r, dl, browseRows.EventAssets(sc, event))
+}
+
+func (liveCatalog) RegionAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, region string) ([]id.ID, error) {
+	return view(r, dl, meaningstore.Maps{}.RegionAssets(sc, region))
 }
 
 func (liveCatalog) PlaceAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, key place.Key) ([]id.ID, error) {

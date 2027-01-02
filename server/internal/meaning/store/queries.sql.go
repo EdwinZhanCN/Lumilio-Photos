@@ -1020,3 +1020,41 @@ func saveWord(tx db.Tx, p saveWordParams) error {
 	_, err := tx.Exec(saveWordSQL, p.SpaceID, p.Slug, p.Digest, p.Vector)
 	return err
 }
+
+const regionAssetsSQL = `WITH RECURSIVE inside (region_id) AS (
+    SELECT r.region_id FROM meaning_regions r
+    WHERE r.region_id = ?1 AND (?2 = 0 OR r.owner_id = ?2)
+    UNION ALL
+    SELECT r.region_id FROM meaning_regions r JOIN inside i ON r.parent_id = i.region_id
+)
+SELECT p.asset_id FROM meaning_points p JOIN inside i ON p.region_id = i.region_id ORDER BY p.asset_id`
+
+type regionAssetsParams struct {
+	RegionID string
+	OwnerID  int64
+}
+
+type regionAssetsRow struct {
+	AssetID string
+}
+
+// regionAssets runs RegionAssets of queries.sql.
+//
+// The Assets of a region and of those inside it, for one owner's reads or, with
+// owner 0, for anybody's (RegionAssets).
+func regionAssets(q db.Query, p regionAssetsParams) ([]regionAssetsRow, error) {
+	rows := q.Rows(regionAssetsSQL, p.RegionID, p.OwnerID)
+	defer func() { _ = rows.Close() }()
+	var out []regionAssetsRow
+	for rows.Next() {
+		var r regionAssetsRow
+		if err := rows.Scan(&r.AssetID); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

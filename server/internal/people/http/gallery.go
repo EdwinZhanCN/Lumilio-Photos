@@ -137,7 +137,7 @@ func galleryFilter(f dto.AssetFilterDTO) browse.Filter {
 	out := browse.Filter{
 		RepositoryID: f.RepositoryID, EventID: f.EventID, AlbumID: widen(f.AlbumID), Type: f.Type, Types: f.Types,
 		OwnerID: widen(f.OwnerID), Rating: widen(f.Rating), Liked: f.Liked, LifecycleState: f.LifecycleState,
-		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, TagName: f.TagName, TagSource: f.TagSource,
+		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, RegionID: f.RegionID, TagName: f.TagName, TagSource: f.TagSource,
 		TagNames: f.TagNames, PersonID: widen(f.PersonID), FolderPath: f.FolderPath, FolderRecursive: f.FolderRecursive,
 	}
 	if f.MediaItem != nil {

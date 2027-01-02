@@ -38,8 +38,7 @@ func itemIDs(refs []Ref) []id.ID {
 
 // An Event or place set that holds nothing is a set: the aggregate channels
 // match nothing (legacy: filter_sql.go:30-36 tests AssetIDs != nil), while no
-// set (nil) lets the same candidates through. The fused set's filename
-// channel, a gallery read, takes the empty set as no filter.
+// set (nil) lets the same candidates through.
 func TestEmptyAssetSetMatchesNothing(t *testing.T) {
 	w := newWorld(t)
 	a := w.insert(w.alice, "a.jpg", asset.Photo)

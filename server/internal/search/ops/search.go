@@ -223,7 +223,7 @@ func (s *Service) visible(r *catalog.Reader, dl wait.Deadline, who Caller, a id.
 // resolve plans the filter and resolves its scopes as the gallery's list does
 // (browse/ops resolve; legacy: applyEventScope, applyPlaceScope,
 // validateBrowseFilter): the Event's Assets in the scope that names its owner,
-// the place's, intersected, the contradiction re-checked, the Repository
+// the place's, the region's, intersected, the contradiction re-checked, the Repository
 // parsed. A set the request names stays a set when it is empty (non-nil), as
 // the old Source did (assets/service.go:1173-1186, place_scope.go:79-99): the
 // aggregate channels then match nothing. Search results are flat by media item.
@@ -262,6 +262,17 @@ func (s *Service) resolve(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, r
 			assets = append([]id.ID{}, placed...)
 		} else {
 			assets = intersect(assets, placed)
+		}
+	}
+	if p.Region != nil && strings.TrimSpace(*p.Region) != "" {
+		of, err := s.cfg.Catalog.RegionAssets(r, dl, es, *p.Region)
+		if err != nil {
+			return compose.Filter{}, fmt.Errorf("resolve region scope: %w", err)
+		}
+		if assets == nil {
+			assets = append([]id.ID{}, of...)
+		} else {
+			assets = intersect(assets, of)
 		}
 	}
 	p.StackMode = browse.StackExpanded

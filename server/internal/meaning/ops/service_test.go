@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -264,6 +265,27 @@ func TestMapOfACollection(t *testing.T) {
 	w.look()
 	if again := w.shown(w.alice); !slices.Equal(again.Points, m.Points) || again.Head.Revision != 1 {
 		t.Error("a look with nothing new changed the map")
+	}
+
+	// A region holds its points and those of the regions inside it.
+	for _, a := range m.Areas {
+		inside := map[id.ID]bool{a.ID: true}
+		for _, b := range m.Areas { // parents come first
+			inside[b.ID] = inside[b.ID] || inside[b.Parent]
+		}
+		var want []id.ID
+		for _, p := range m.Points {
+			if inside[p.Region] {
+				want = append(want, p.Asset)
+			}
+		}
+		slices.SortFunc(want, func(x, y id.ID) int { return strings.Compare(x.String(), y.String()) })
+		for sc, want := range map[owner.Scope][]id.ID{owner.Of(w.alice): want, owner.Everyone(): want, owner.Of(w.bob): {}, {}: {}} {
+			got, err := catalogtest.Read(t, w.d, maps.RegionAssets(sc, a.ID.String()))
+			if err != nil || !slices.Equal(got, want) {
+				t.Errorf("region at level %d for %v: %d assets, want %d, %v", a.Level, sc, len(got), len(want), err)
+			}
+		}
 	}
 
 	// A picture sits beside pictures of its subject.

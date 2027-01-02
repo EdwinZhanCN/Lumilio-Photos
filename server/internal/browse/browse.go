@@ -191,6 +191,7 @@ type Filter struct {
 	TagSource       *string
 	TagNames        []string
 	PersonID        *int64
+	RegionID        *string
 	FolderPath      *string
 	FolderRecursive *bool
 }
@@ -216,6 +217,7 @@ type Params struct {
 	Repository               *string
 	Event                    *string
 	Person                   *int64
+	Region                   *string
 	AssetType                *string
 	AssetTypes               []string
 	Owner                    *int64
@@ -267,7 +269,7 @@ func Plan(req Request) (Params, error) {
 	}
 	p := Params{
 		Query: req.Query, SearchType: searchType, ViewerTimezone: req.ViewerTimezone,
-		Repository: f.RepositoryID, Event: f.EventID, Person: f.PersonID,
+		Repository: f.RepositoryID, Event: f.EventID, Person: f.PersonID, Region: f.RegionID,
 		AssetType: f.Type, AssetTypes: f.Types, Owner: f.OwnerID, Album: f.AlbumID,
 		Composition: composition, StackMembership: membership, StackKinds: kinds,
 		Lifecycle: f.LifecycleState, Rating: f.Rating, Liked: f.Liked,

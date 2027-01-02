@@ -52,12 +52,10 @@ var listWeights = map[string]float64{
 }
 
 // Filter is what a read filters by: the scope of the caller, the planned and
-// resolved browse parameters, and the Assets of the Event or place the request
-// names (legacy: QueryAssetsParams.Source). Assets is nil when the request names
-// neither; a non-nil empty set is a set that holds nothing, which the aggregate
-// filter lets nothing through (legacy: filter_sql.go:30-36 tests AssetIDs !=
-// nil), while the gallery's own reads (the filename channel) take it as no
-// filter, as the old NULL parameter was (assets/service.go:1014-1025).
+// resolved browse parameters, and the Assets of the Event, the place or the
+// region the request names (legacy: QueryAssetsParams.Source). Assets is nil
+// when the request names none; a non-nil empty set holds nothing and lets
+// nothing through (legacy: filter_sql.go:30-36 tests AssetIDs != nil).
 type Filter struct {
 	Scope  owner.Scope
 	Params browse.Params
