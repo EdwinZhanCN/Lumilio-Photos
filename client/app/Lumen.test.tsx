@@ -1,8 +1,6 @@
-// Lumi Intelligence against stubbed facts: the foot's sentence from the
-// coverage and the nodes, an unavailable node under Needs attention, and
-// Reindex reading only the missing assets unless asked for all of them; then
-// the map of meaning: its names, the subjects that light it, an asset chosen
-// on it, names put right, and assets that join it.
+// Lumi Intelligence's map of meaning against a stubbed Server: its names, the
+// subjects that light it, an asset chosen on it, names put right, assets that
+// join it, and how many of the person's own assets Lumi has read.
 import { expect, open, test } from "nsh/test";
 
 const base = "*";
@@ -23,71 +21,6 @@ const signedIn = {
   [`GET ${base}/api/v1/auth/me`]: me,
   [`POST ${base}/api/v1/assets/list`]: { body: { items: [], limit: 50, offset: 0, total_visible: 0 } },
 };
-const task = (indexed: number, total: number) => ({ indexed_count: indexed, total_count: total, coverage: total ? indexed / total : 0 });
-
-test("Lumi Intelligence states what Lumi has read and reindexes a capability", async () => {
-  const rebuilds: string[] = [];
-  const app = await openApp({
-    platform: "web",
-    width: 1400,
-    height: 1000,
-    network: {
-      ...signedIn,
-      [`GET ${base}/api/v1/lumen/map`]: { body: { revision: 0, cursor: 0, regions: [], assets: { ids: [], x: [], y: [], colors: [], regions: [] } } },
-      [`GET ${base}/api/v1/lumen/map/waiting*`]: { body: { total: 0, assets: [] } },
-      [`GET ${base}/api/v1/assets/indexing/stats*`]: {
-        body: { photo_total: 10, video_total: 0, reindex_jobs: 0, tasks: { semantic: task(4, 10), video_semantic: task(0, 0), face: task(10, 10), ocr: task(2, 10), bioclip: task(0, 10) } },
-      },
-      [`GET ${base}/api/v1/admin/lumen/runtime`]: {
-        body: {
-          discovery_state: "healthy",
-          nodes: [
-            {
-              id: "studio",
-              rate_per_minute: 12.5,
-              endpoint: "studio:50051",
-              transport: "ready",
-              compatibility: "compatible",
-              sources: [],
-              tasks: [
-                { task: "semantic_image_embed", model: "m" },
-                { task: "face_recognition", model: "f" },
-              ],
-            },
-            { id: "garage", endpoint: "garage:50051", transport: "unavailable", compatibility: "pending", sources: [], tasks: [], error_code: "transport_unavailable" },
-          ],
-        },
-      },
-      [`POST ${base}/api/v1/assets/indexing/rebuild`]: (request: { body?: string | null }) => {
-        rebuilds.push(request.body ?? "");
-        return { body: { disabled_tasks: rebuilds.length === 1 ? ["ocr"] : [] } };
-      },
-    },
-  });
-  await app.press("label:Lumi Intelligence");
-  await app.waitFor("text:Lumi is reading. 4 of 10 assets are understood.");
-  await app.waitFor("text:The map appears once Lumi has read enough assets.");
-  await app.waitFor("text:garage is unavailable.");
-  await app.waitFor("text:4 of 10");
-  await app.waitFor("text:12.5 a minute");
-  // OCR: no active node provides it.
-  await app.waitFor("text:No connected node provides this.");
-
-  await app.press("label:Reindex Image Semantic Analysis");
-  await app.waitFor("text:Lumi will read the 6 assets it has not read yet.");
-  await app.press("label:Start reindexing");
-  await app.waitUntil(() => rebuilds.length === 1);
-  expect(JSON.parse(rebuilds[0])).toEqual({ tasks: ["semantic"], missing_only: true });
-  await app.waitFor("text:These capabilities are turned off in the settings: OCR Text Recognition.");
-
-  await app.press("label:Reindex Image Semantic Analysis");
-  await app.press("label:Read every asset again, not only the missing ones");
-  await app.waitFor("text:Lumi will read all 10 assets again.");
-  await app.press("label:Start reindexing");
-  await app.waitUntil(() => rebuilds.length === 2);
-  expect(JSON.parse(rebuilds[1])).toEqual({ tasks: ["semantic"], missing_only: false });
-});
-
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 /** 121 assets in an 11 by 11 grid: the left of it is the beach, the right has no name. */
@@ -123,8 +56,6 @@ test("the map names its regions, lights a subject, opens an asset and takes new 
     height: 1000,
     network: {
       ...signedIn,
-      [`GET ${base}/api/v1/assets/indexing/stats*`]: { body: { photo_total: 124, video_total: 0, reindex_jobs: 0, tasks: { semantic: task(121, 124) } } },
-      [`GET ${base}/api/v1/admin/lumen/runtime`]: { body: { discovery_state: "healthy", nodes: [] } },
       [`GET ${base}/api/v1/lumen/map`]: { body: meaningMap() },
       [`GET ${base}/api/v1/lumen/map/waiting*`]: { body: { total: 3, assets: [200, 201, 202].map((n) => ({ asset_id: id(n), color: 0x884422 })) } },
       [`GET ${base}/api/v1/lumen/map/arrivals*`]: ({ url }: { url: string }) => {
@@ -158,6 +89,7 @@ test("the map names its regions, lights a subject, opens an asset and takes new 
   await app.press("label:Lumi Intelligence");
   await app.waitFor("label:Map of meaning. Assets that mean the same sit together.");
   await app.waitFor("text:/Not yet understood 3/i");
+  await app.waitFor("text:Lumi has read 121 of your 124 assets.");
   await app.waitFor("text:Choose a subject to rename it or hide its name.");
 
   // The region's name over the map, and its chip, which lights it.
@@ -195,6 +127,7 @@ test("the map names its regions, lights a subject, opens an asset and takes new 
   // An asset that was read leaves the waiting ones and joins the map.
   read = true;
   await app.waitFor("text:/Not yet understood 2/i", { timeout: 15_000 });
+  await app.waitFor("text:Lumi has read 122 of your 124 assets.");
   await app.waitUntil(() => looks.at(-1) === "?revision=3&after=122", { timeout: 15_000 });
 
   await app.press("label:Zoom in");
@@ -211,8 +144,6 @@ const openMap = async (map: object, options: Options = {}, network: Record<strin
     ...options,
     network: {
       ...signedIn,
-      [`GET ${base}/api/v1/assets/indexing/stats*`]: { body: { photo_total: 121, video_total: 0, reindex_jobs: 0, tasks: { semantic: task(100, 121) } } },
-      [`GET ${base}/api/v1/admin/lumen/runtime`]: { body: { discovery_state: "healthy", nodes: [] } },
       [`GET ${base}/api/v1/lumen/map`]: { body: map },
       [`GET ${base}/api/v1/lumen/map/waiting*`]: { body: { total: 0, assets: [] } },
       [`GET ${base}/api/v1/lumen/map/arrivals*`]: { body: { revision: 3, cursor: 121, assets: [] } },
@@ -307,4 +238,11 @@ test("on a phone every subject can be reached, and a name typed for one never go
   await app.wait(300);
   expect(sent).toEqual([id(901)]);
   await app.press("label:Show the whole map");
+});
+
+test("without a map the page says when there will be one", async () => {
+  const app = await openMap({ revision: 0, cursor: 0, regions: [], assets: { ids: [], x: [], y: [], colors: [], regions: [] } });
+  await app.press("label:Lumi Intelligence");
+  await app.waitFor("text:The map appears once Lumi has read enough assets.");
+  await app.waitFor("text:Subjects can be renamed or hidden once there is a map.");
 });

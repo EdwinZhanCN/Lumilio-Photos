@@ -24,6 +24,8 @@ export function readMeaningMap() {
   const regions = signal<RegionDTO[]>([]);
   const arrived = signal<Arrival[]>([]);
   const waiting = signal<Waiting>({ total: 0, assets: [] });
+  /** How many of the person's own assets Lumi has read, and how many it has not. */
+  const counts = signal({ read: 0, unread: 0 });
   let revision = 0;
   let cursor = 0;
 
@@ -39,6 +41,7 @@ export function readMeaningMap() {
     batch(() => {
       regions.set(data.regions);
       points.set(new Points(data.assets));
+      counts.set({ ...counts(), read: data.assets.ids.length });
       status.set(revision ? "ready" : "none");
     });
   }
@@ -50,11 +53,16 @@ export function readMeaningMap() {
     if (!data) return;
     if (data.revision !== revision) return readMap();
     cursor = data.cursor;
-    if (data.assets.length) arrived.set(data.assets);
+    if (!data.assets.length) return;
+    arrived.set(data.assets);
+    const { read, unread } = counts();
+    counts.set({ read: read + data.assets.length, unread: Math.max(0, unread - data.assets.length) });
   });
   poll(15_000, async () => {
     const { data } = await api.GET("/api/v1/lumen/map/waiting", { params: { query: { limit: MAX_WAITING } } });
-    if (data) waiting.set(data);
+    if (!data) return;
+    waiting.set(data);
+    counts.set({ ...counts(), unread: data.total });
   });
 
   return {
@@ -64,6 +72,7 @@ export function readMeaningMap() {
     /** The assets the last look brought: a new list each time. */
     arrived,
     waiting,
+    counts,
     /** Names a region, or hides its name. */
     async correct(id: string, change: Schemas["UpdateLumenRegionRequestDTO"]): Promise<void> {
       const { data, error } = await api.PATCH("/api/v1/lumen/map/regions/{id}", { params: { path: { id } }, body: change });

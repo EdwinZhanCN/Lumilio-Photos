@@ -24,13 +24,6 @@ const draft = (overrides: Partial<AISettingsDraft["llm"]> = {}): AISettingsDraft
     clearStoredKey: false,
     ...overrides,
   },
-  ml: {
-    semanticEnabled: true,
-    videoSemanticEnabled: true,
-    bioclipEnabled: true,
-    ocrEnabled: true,
-    faceEnabled: true,
-  },
 });
 
 describe("buildValidationPayload", () => {

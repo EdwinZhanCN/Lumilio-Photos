@@ -8,7 +8,7 @@
  * ## State
  *
  * Each section loads its facts and keeps a draft; Save sends the draft and
- * reloads. Appearance and the health check interval are local preferences.
+ * reloads. Lumi Intelligence's switches apply at once. Appearance and the health check interval are local preferences.
  * {@link DesktopSection}, which the desktop app alone loads, sets what
  * {@link changeLocalServer} keeps for this computer's Server; each change
  * applies at once. Its {@link LumiSection} keeps nothing: what it shows and
@@ -20,6 +20,9 @@
  * flowchart LR
  *   AccountSection --> PasskeysDialog
  *   AISection --> toServerDraft
+ *   AISection --> followLumi
+ *   AISection --> LumiIntelligence
+ *   LumiIntelligence --> ReindexDialog
  *   ServerSection --> BackupSection
  *   ServerSection --> TailscaleSection
  *   DesktopSection --> changeLocalServer
@@ -32,7 +35,10 @@
  * The sections read and patch `/settings/system`, `/users`, `/cloud/*`,
  * `/auth/mfa*` and the backups ({@link listBackups}, {@link restoreBackup});
  * {@link TailscaleSection} follows `/settings/tailscale`;
- * the AI draft is {@link toServerDraft} and {@link buildPayload}.
+ * Lumi Agent's draft is {@link toServerDraft} and {@link buildPayload}. What
+ * Lumi has read and its nodes come from {@link followLumi}
+ * (`/assets/indexing/stats`, `/admin/lumen/runtime`), and {@link lumiStatus}
+ * picks the sentence over them.
  *
  * @module
  */
@@ -41,6 +47,10 @@ import type { AccountSection } from "./account/AccountSection";
 import type { PasskeysDialog } from "./account/PasskeysDialog";
 import type { AISection } from "./ai/AISection";
 import type { buildPayload, toServerDraft } from "./ai/aiDraft";
+import type { followLumi } from "./ai/lumi/facts";
+import type { LumiIntelligence } from "./ai/lumi/LumiIntelligence";
+import type { ReindexDialog } from "./ai/lumi/ReindexDialog";
+import type { lumiStatus } from "./ai/lumi/status";
 import type { changeLocalServer } from "../connection";
 import type { CloudSection } from "./cloud/CloudSection";
 import type { DesktopSection } from "./desktop/DesktopSection";

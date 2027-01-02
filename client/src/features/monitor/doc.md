@@ -19,7 +19,6 @@ flowchart LR
   ProcessingPage --> FailedStage
   ProcessingPage --> DiagnosticsDialog
   pollProcessing --> processingState
-  LumenPage --> lumenStatus
   LumenPage --> MeaningMap
   LumenPage --> AssetPanel
 ```
@@ -30,9 +29,8 @@ flowchart LR
 [processingSentence](./processing.ts)); a stage's failed items, retries and
 `/admin/processing/diagnostics` serve [FailedStage](./FailedStage.tsx) and
 [DiagnosticsDialog](./DiagnosticsDialog.tsx), whose copied text is [buildDiagnosticText](./queues.ts).
-Lumi Intelligence reads coverage per capability ([loadCoverage](./lumen/facts.ts),
-`/assets/indexing/stats`) and the nodes ([loadNodes](./lumen/facts.ts),
-`/admin/lumen/runtime`), and [lumenStatus](./lumen/lumenStatus.ts) picks the foot's sentence.
+Lumi Intelligence here is the person's own map alone; what each capability
+has read for the whole Server, and the nodes, are Settings, AI.
 
 The map of meaning ([readMeaningMap](./lumen/map/data.ts), `/lumen/map`) is read whole once
 for each revision the Server computes; every 5 s the assets that joined it

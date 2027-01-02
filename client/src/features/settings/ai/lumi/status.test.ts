@@ -1,6 +1,6 @@
 import { describe, expect, test as it } from "nsh/test";
 import type { LumenCoverage, LumenFacts, LumenNodeFact } from "./types";
-import { lumenStatus } from "./lumenStatus";
+import { lumiStatus } from "./status";
 
 const node = (over: Partial<LumenNodeFact> = {}): LumenNodeFact => ({
   id: "studio",
@@ -23,9 +23,9 @@ function facts(understood: number, total: number, nodes: LumenNodeFact[] | "load
   };
 }
 
-describe("lumenStatus", () => {
+describe("lumiStatus", () => {
   it("says Lumi is reading while a node is connected and assets are unread", () => {
-    expect(lumenStatus(facts(104, 133))).toMatchObject({
+    expect(lumiStatus(facts(104, 133), true)).toMatchObject({
       kind: "reading",
       understood: 104,
       total: 133,
@@ -34,24 +34,23 @@ describe("lumenStatus", () => {
   });
 
   it("says everything is understood once coverage is complete, with or without a node", () => {
-    expect(lumenStatus(facts(133, 133)).kind).toBe("allUnderstood");
-    expect(lumenStatus(facts(133, 133, [])).kind).toBe("allUnderstood");
+    expect(lumiStatus(facts(133, 133), true).kind).toBe("allUnderstood");
+    expect(lumiStatus(facts(133, 133, []), true).kind).toBe("allUnderstood");
   });
 
-  it("says no node is connected when none is active and something is unread", () => {
-    expect(lumenStatus(facts(0, 133, [])).kind).toBe("noNode");
-    expect(lumenStatus(facts(20, 133, [node({ verdict: "unavailable" })])).kind).toBe("noNode");
-    expect(lumenStatus(facts(20, 133, [node({ verdict: "incompatible" })])).kind).toBe("noNode");
+  it("says assets wait when something is unread and no active node reads images", () => {
+    for (const nodes of [[], [node({ verdict: "unavailable" })], [node({ verdict: "incompatible" })], [node({ capabilities: ["ocr"] })]])
+      expect(lumiStatus(facts(20, 133, nodes), true)).toMatchObject({ kind: "waiting", tone: "attention" });
+  });
+
+  it("asks for nothing while Image Semantic Analysis is off", () => {
+    expect(lumiStatus(facts(20, 133, []), false)).toMatchObject({ kind: "off", tone: "ok" });
+    expect(lumiStatus(facts(133, 133, []), false).kind).toBe("allUnderstood");
   });
 
   it("says there is nothing to read for an empty collection with a node", () => {
-    expect(lumenStatus(facts(0, 0)).kind).toBe("empty");
-  });
-
-  it("does not claim reading when no connected node reads images", () => {
-    const status = lumenStatus(facts(0, 50, [node({ capabilities: ["ocr"] })]));
-    expect(status.kind).toBe("noSemantic");
-    expect(status.tone).toBe("attention");
+    expect(lumiStatus(facts(0, 0), true).kind).toBe("empty");
+    expect(lumiStatus(facts(0, 0, []), true).kind).toBe("noNode");
   });
 
   it("adds photos and videos together", () => {
@@ -67,13 +66,13 @@ describe("lumenStatus", () => {
       },
       nodes: { status: "ready", items: [node()], discoveryDegraded: false },
     };
-    expect(lumenStatus(both)).toMatchObject({ understood: 15, total: 30 });
+    expect(lumiStatus(both, true)).toMatchObject({ understood: 15, total: 30 });
   });
 
   it("states what it cannot know", () => {
-    expect(lumenStatus(facts(0, 0, [], "loading")).kind).toBe("loading");
-    expect(lumenStatus(facts(0, 0, [], "error")).kind).toBe("error");
-    expect(lumenStatus(facts(10, 20, "loading")).kind).toBe("loading");
-    expect(lumenStatus(facts(10, 20, "error")).kind).toBe("progress");
+    expect(lumiStatus(facts(0, 0, [], "loading"), true).kind).toBe("loading");
+    expect(lumiStatus(facts(0, 0, [], "error"), true).kind).toBe("error");
+    expect(lumiStatus(facts(10, 20, "loading"), true).kind).toBe("loading");
+    expect(lumiStatus(facts(10, 20, "error"), true).kind).toBe("progress");
   });
 });

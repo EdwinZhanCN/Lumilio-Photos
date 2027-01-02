@@ -323,9 +323,198 @@ _version: 2
 "settings.aiSettings.loadError":
   en: "Failed to load AI settings."
   zh: "加载 AI 设置失败。"
+"settings.aiSettings.lumi.attention.degraded":
+  en: "Looking for Lumi nodes is failing"
+  zh: "查找 Lumi 节点时出错"
+"settings.aiSettings.lumi.attention.incompatible":
+  en: "%{node} and this Server do not understand each other"
+  zh: "%{node} 与此服务器版本不兼容"
+"settings.aiSettings.lumi.attention.incompatibleAdvice":
+  en: "One of them is too old. Update it."
+  zh: "请更新其中较旧的一方。"
+"settings.aiSettings.lumi.attention.unavailable":
+  en: "%{node} cannot be reached"
+  zh: "%{node} 连不上"
+"settings.aiSettings.lumi.attention.unavailableAdvice":
+  en: "Check that the computer is on and that Lumi is running."
+  zh: "请确认那台电脑开着，并且 Lumi 在运行。"
+"settings.aiSettings.lumi.coverage.all":
+  en: "All %{total}"
+  zh: "全部 %{total}"
+"settings.aiSettings.lumi.coverage.error":
+  en: "Coverage could not be read. It is tried again every few seconds."
+  zh: "无法读取覆盖率，将每隔几秒重试。"
+"settings.aiSettings.lumi.coverage.label":
+  en: "Understood"
+  zh: "已理解"
+"settings.aiSettings.lumi.coverage.more":
+  en: "More actions for %{capability}"
+  zh: "%{capability}的更多操作"
+"settings.aiSettings.lumi.coverage.noNode":
+  en: "No connected node provides this."
+  zh: "没有已连接的节点提供此能力。"
+"settings.aiSettings.lumi.coverage.numbers":
+  en: "%{understood} of %{total}"
+  zh: "%{understood}，共 %{total}"
+"settings.aiSettings.lumi.coverage.reindex":
+  en: "Reindex"
+  zh: "重建索引"
+"settings.aiSettings.lumi.errors.capabilityUnimplemented":
+  en: "Capability exchange is not implemented"
+  zh: "节点未实现能力交换接口"
+"settings.aiSettings.lumi.errors.incompatible":
+  en: "Node is incompatible"
+  zh: "节点不兼容"
+"settings.aiSettings.lumi.errors.protocolIncompatible":
+  en: "Protocol version is incompatible"
+  zh: "协议版本不兼容"
+"settings.aiSettings.lumi.errors.queryFailed":
+  en: "Discovery scan failed"
+  zh: "发现扫描失败"
+"settings.aiSettings.lumi.errors.queryTimedOut":
+  en: "Discovery scan timed out"
+  zh: "发现扫描超时"
+"settings.aiSettings.lumi.errors.resolveFailed":
+  en: "A matching service had no usable address"
+  zh: "匹配的服务没有可用地址"
+"settings.aiSettings.lumi.errors.socketOpenFailed":
+  en: "Discovery socket could not open"
+  zh: "无法打开发现套接字"
+"settings.aiSettings.lumi.errors.socketReadFailed":
+  en: "Discovery replies could not be read"
+  zh: "无法读取发现响应"
+"settings.aiSettings.lumi.errors.socketSendFailed":
+  en: "Discovery query could not be sent"
+  zh: "无法发送发现查询"
+"settings.aiSettings.lumi.errors.transportUnavailable":
+  en: "Transport unavailable"
+  zh: "传输连接不可用"
+"settings.aiSettings.lumi.errors.watchClosed":
+  en: "Discovery backend stopped unexpectedly"
+  zh: "发现后端意外停止"
+"settings.aiSettings.lumi.errors.watchStartFailed":
+  en: "Discovery backend could not start"
+  zh: "发现后端无法启动"
+"settings.aiSettings.lumi.nodes.description":
+  en: "The computers that read your assets with Lumi."
+  zh: "用 Lumi 处理资源的电脑。"
+"settings.aiSettings.lumi.nodes.error":
+  en: "Nodes could not be read."
+  zh: "无法读取节点。"
+"settings.aiSettings.lumi.nodes.label":
+  en: "Lumi nodes"
+  zh: "Lumi 节点"
+"settings.aiSettings.lumi.nodes.none":
+  en: "None connected."
+  zh: "暂无已连接的节点。"
+"settings.aiSettings.lumi.nodes.rate":
+  en: "%{value} a minute"
+  zh: "每分钟 %{value} 个"
+"settings.aiSettings.lumi.nodes.rateLabel":
+  en: "Speed"
+  zh: "速度"
+"settings.aiSettings.lumi.nodes.thisComputer":
+  en: "This computer"
+  zh: "这台电脑"
+"settings.aiSettings.lumi.nodes.thisComputerDescription":
+  en: "Install Lumi here, or start and stop it, in Desktop app."
+  zh: "在“本机应用”中安装、启动或停止这里的 Lumi。"
+"settings.aiSettings.lumi.reindex.all.one":
+  en: "Lumi will read the asset again."
+  zh: "Lumi 将重新处理全部 1 个资源。"
+"settings.aiSettings.lumi.reindex.all.other":
+  en: "Lumi will read all %{count} assets again."
+  zh: "Lumi 将重新处理全部 %{count} 个资源。"
+"settings.aiSettings.lumi.reindex.confirm":
+  en: "Start reindexing"
+  zh: "开始重建索引"
+"settings.aiSettings.lumi.reindex.disabled":
+  en: "These capabilities are turned off in the settings: %{names}."
+  zh: "以下能力在设置中已关闭：%{names}。"
+"settings.aiSettings.lumi.reindex.everything":
+  en: "Read every asset again, not only the missing ones"
+  zh: "重新处理所有资源，而不仅是缺失的"
+"settings.aiSettings.lumi.reindex.failed":
+  en: "Reindexing could not be started. Try again."
+  zh: "无法开始重建索引，请重试。"
+"settings.aiSettings.lumi.reindex.missing.one":
+  en: "Lumi will read the asset it has not read yet."
+  zh: "Lumi 将处理尚未理解的 1 个资源。"
+"settings.aiSettings.lumi.reindex.missing.other":
+  en: "Lumi will read the %{count} assets it has not read yet."
+  zh: "Lumi 将处理尚未理解的 %{count} 个资源。"
+"settings.aiSettings.lumi.reindex.queued.one":
+  en: "A reindex job is already queued."
+  zh: "已有 1 个重建索引任务在队列中。"
+"settings.aiSettings.lumi.reindex.queued.other":
+  en: "%{count} reindex jobs are already queued."
+  zh: "已有 %{count} 个重建索引任务在队列中。"
+"settings.aiSettings.lumi.reindex.title":
+  en: "Reindex %{capability}"
+  zh: "重建索引：%{capability}"
+"settings.aiSettings.lumi.states.connecting":
+  en: "connecting"
+  zh: "连接中"
+"settings.aiSettings.lumi.states.incompatible":
+  en: "incompatible"
+  zh: "不兼容"
+"settings.aiSettings.lumi.states.pending":
+  en: "pending"
+  zh: "待验证"
+"settings.aiSettings.lumi.states.unavailable":
+  en: "unavailable"
+  zh: "不可用"
+"settings.aiSettings.lumi.states.unknown":
+  en: "unknown"
+  zh: "未知"
+"settings.aiSettings.lumi.status.allUnderstood.one":
+  en: "The asset is understood."
+  zh: "全部 1 个资源都已理解。"
+"settings.aiSettings.lumi.status.allUnderstood.other":
+  en: "All %{count} assets are understood."
+  zh: "全部 %{count} 个资源都已理解。"
+"settings.aiSettings.lumi.status.empty":
+  en: "There are no assets for Lumi to read yet."
+  zh: "还没有可供 Lumi 处理的资源。"
+"settings.aiSettings.lumi.status.error":
+  en: "What Lumi has read could not be checked."
+  zh: "无法确认 Lumi 已处理的进度。"
+"settings.aiSettings.lumi.status.loading":
+  en: "Checking what Lumi has read."
+  zh: "正在确认 Lumi 的处理进度。"
+"settings.aiSettings.lumi.status.noNode":
+  en: "No Lumi node is connected. Everything else works without one."
+  zh: "没有已连接的 Lumi 节点。其他功能无需节点也能使用。"
+"settings.aiSettings.lumi.status.off.one":
+  en: "Image Semantic Analysis is off. %{understood} of %{count} asset is understood."
+  zh: "图像语义分析已关闭。已理解 %{understood} 个，共 %{count} 个资源。"
+"settings.aiSettings.lumi.status.off.other":
+  en: "Image Semantic Analysis is off. %{understood} of %{count} assets are understood."
+  zh: "图像语义分析已关闭。已理解 %{understood} 个，共 %{count} 个资源。"
+"settings.aiSettings.lumi.status.progress.one":
+  en: "%{understood} of %{count} asset is understood."
+  zh: "已理解 %{understood} 个，共 %{count} 个资源。"
+"settings.aiSettings.lumi.status.progress.other":
+  en: "%{understood} of %{count} assets are understood."
+  zh: "已理解 %{understood} 个，共 %{count} 个资源。"
+"settings.aiSettings.lumi.status.reading.one":
+  en: "Lumi is reading. %{understood} of %{count} asset is understood."
+  zh: "Lumi 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
+"settings.aiSettings.lumi.status.reading.other":
+  en: "Lumi is reading. %{understood} of %{count} assets are understood."
+  zh: "Lumi 正在处理。已理解 %{understood} 个，共 %{count} 个资源。"
+"settings.aiSettings.lumi.status.waiting.one":
+  en: "%{count} asset is waiting, and no connected Lumi node can read it."
+  zh: "%{count} 个资源在等待，但没有已连接的 Lumi 节点能处理。"
+"settings.aiSettings.lumi.status.waiting.other":
+  en: "%{count} assets are waiting, and no connected Lumi node can read them."
+  zh: "%{count} 个资源在等待，但没有已连接的 Lumi 节点能处理。"
+"settings.aiSettings.lumi.switchFailed":
+  en: "The switch could not be changed."
+  zh: "无法更改此开关。"
 "settings.aiSettings.mlDescription":
-  en: "What a connected Lumi node may read. Browsing and name search work without one."
-  zh: "已连接的 Lumi 节点可读取的内容。没有节点时，浏览和按名称搜索仍可用。"
+  en: "What Lumi may read. A change applies at once. Browsing and name search work without it."
+  zh: "Lumi 可读取的内容，更改立即生效。没有它，浏览和按名称搜索仍可用。"
 "settings.aiSettings.mlTitle":
   en: "Lumi Intelligence"
   zh: "Lumi Intelligence"

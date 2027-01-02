@@ -8,7 +8,7 @@ Desktop app and About.
 ## State
 
 Each section loads its facts and keeps a draft; Save sends the draft and
-reloads. Appearance and the health check interval are local preferences.
+reloads. Lumi Intelligence's switches apply at once. Appearance and the health check interval are local preferences.
 [DesktopSection](./desktop/DesktopSection.tsx), which the desktop app alone loads, sets what
 [changeLocalServer](../connection) keeps for this computer's Server; each change
 applies at once. Its [LumiSection](./desktop/LumiSection.tsx) keeps nothing: what it shows and
@@ -20,6 +20,9 @@ changes is Lumi's own on this computer.
 flowchart LR
   AccountSection --> PasskeysDialog
   AISection --> toServerDraft
+  AISection --> followLumi
+  AISection --> LumiIntelligence
+  LumiIntelligence --> ReindexDialog
   ServerSection --> BackupSection
   ServerSection --> TailscaleSection
   DesktopSection --> changeLocalServer
@@ -32,4 +35,7 @@ flowchart LR
 The sections read and patch `/settings/system`, `/users`, `/cloud/*`,
 `/auth/mfa*` and the backups ([listBackups](./server/backups.ts), [restoreBackup](./server/backups.ts));
 [TailscaleSection](./server/TailscaleSection.tsx) follows `/settings/tailscale`;
-the AI draft is [toServerDraft](./ai/aiDraft.ts) and [buildPayload](./ai/aiDraft.ts).
+Lumi Agent's draft is [toServerDraft](./ai/aiDraft.ts) and [buildPayload](./ai/aiDraft.ts). What
+Lumi has read and its nodes come from [followLumi](./ai/lumi/facts.ts)
+(`/assets/indexing/stats`, `/admin/lumen/runtime`), and [lumiStatus](./ai/lumi/status.ts)
+picks the sentence over them.
