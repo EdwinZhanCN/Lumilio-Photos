@@ -18509,7 +18509,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.10"
+        "version": "1.11"
     },
     "openapi": "3.1.0",
     "paths": {
