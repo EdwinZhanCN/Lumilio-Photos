@@ -169,12 +169,17 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
     if (status() === "signedIn" && !onLogin() && shellModule()) return "shell";
     return onRegister() && registrationOpen() && registerModule() ? "register" : "login";
   });
-  // Signing out: the administrator may have switched registration since setup
-  // was read.
+  // Signing out: no address opens the shell any more, which would be refused
+  // and read as an expired session. The administrator may have switched
+  // registration since setup was read.
   let shown = untracked(screen);
   effect(() => {
     const next = screen();
-    if (shown === "shell" && next === "login") void Promise.resolve().then(refreshSetup);
+    if (shown === "shell" && next === "login")
+      void Promise.resolve().then(() => {
+        if (!session.signedIn()) status.set("signedOut");
+        return refreshSetup();
+      });
     shown = next;
   });
   // Back to its address after a reload: the page is not there yet.
@@ -257,15 +262,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
                 else={
                   <LoginScreen
                     notice={notice() || undefined}
-                    onRegister={
-                      registrationOpen()
-                        ? () => {
-                            // After signing out too: the address alone would open the shell.
-                            if (!session.signedIn()) status.set("signedOut");
-                            navigate("/register");
-                          }
-                        : undefined
-                    }
+                    onRegister={registrationOpen() ? () => navigate("/register") : undefined}
                     onSignedIn={() =>
                       void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
                         notice.set("");
@@ -283,6 +280,7 @@ function App(props: { signedOutFooter?: () => JSX.Element }) {
                       onSignIn={() => navigate("/login")}
                       onFinished={() =>
                         void Promise.all([loadShell(), primaryMissing() ? loadGate() : null]).then(() => {
+                          notice.set("");
                           status.set("signedIn");
                           navigate("/", true);
                         })
