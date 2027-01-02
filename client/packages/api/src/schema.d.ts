@@ -21205,6 +21205,11 @@ export interface components {
             lenses: string[];
         };
         Overview: {
+            /**
+             * Format: int64
+             * @description Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them
+             */
+            awaiting_node: number;
             /** Format: int64 */
             catalog_pending: number;
             /** Format: int64 */

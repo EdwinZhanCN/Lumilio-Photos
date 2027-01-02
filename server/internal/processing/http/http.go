@@ -178,6 +178,7 @@ type Overview struct {
 	Running         int64      `json:"running"`
 	FailedMedia     int64      `json:"failed_media"`
 	CatalogPending  int64      `json:"catalog_pending"`
+	AwaitingNode    int64      `json:"awaiting_node" doc:"Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them"`
 	LastActivityAt  *time.Time `json:"last_activity_at,omitempty"`
 }
 
@@ -259,7 +260,7 @@ func summaryDTO(s processing.Summary) Summary {
 		GeneratedAt: s.GeneratedAt,
 		Overview: Overview{
 			MediaTotal: s.Overview.MediaTotal, MediaInProgress: s.Overview.MediaInProgress, Running: s.Overview.Running,
-			FailedMedia: s.Overview.FailedMedia, CatalogPending: s.Overview.CatalogPending, LastActivityAt: s.Overview.LastActivityAt,
+			FailedMedia: s.Overview.FailedMedia, CatalogPending: s.Overview.CatalogPending, AwaitingNode: s.Overview.AwaitingNode, LastActivityAt: s.Overview.LastActivityAt,
 		},
 		Stages: make(httpapi.List[StageSummary], 0, len(s.Stages)),
 	}

@@ -1,6 +1,5 @@
-// web/'s AI settings draft (useAISettingsDraft.ts's pure parts, contract 1):
-// the draft from the Server's settings, the save payload, and the validation
-// request. Copied; the Server types come from lumilio-api.
+// Lumi Agent's settings draft: the draft from the Server's settings, the save
+// payload, and the validation request.
 import type { components } from "lumilio-api";
 import { findProviderDescriptor, normalizeProvider, type AgentProvider, type LLMProviderDescriptor } from "./llmProviders";
 
@@ -17,13 +16,6 @@ export interface AISettingsDraft {
     apiKey: string;
     clearStoredKey: boolean;
   };
-  ml: {
-    semanticEnabled: boolean;
-    videoSemanticEnabled: boolean;
-    bioclipEnabled: boolean;
-    ocrEnabled: boolean;
-    faceEnabled: boolean;
-  };
 }
 
 export function buildPayload(draft: AISettingsDraft): UpdateSystemSettings {
@@ -35,13 +27,6 @@ export function buildPayload(draft: AISettingsDraft): UpdateSystemSettings {
       provider: draft.llm.provider,
       model_name: draft.llm.modelName.trim(),
       base_url: draft.llm.baseURL.trim(),
-    },
-    ml: {
-      semantic_enabled: draft.ml.semanticEnabled,
-      video_semantic_enabled: draft.ml.videoSemanticEnabled,
-      bioclip_enabled: draft.ml.bioclipEnabled,
-      ocr_enabled: draft.ml.ocrEnabled,
-      face_enabled: draft.ml.faceEnabled,
     },
   };
 
@@ -92,13 +77,6 @@ export function toServerDraft(data: SystemSettings | undefined): AISettingsDraft
       baseURL: data.llm?.base_url ?? "",
       apiKey: "",
       clearStoredKey: false,
-    },
-    ml: {
-      semanticEnabled: Boolean(data.ml?.semantic_enabled),
-      videoSemanticEnabled: Boolean(data.ml?.video_semantic_enabled),
-      bioclipEnabled: Boolean(data.ml?.bioclip_enabled),
-      ocrEnabled: Boolean(data.ml?.ocr_enabled),
-      faceEnabled: Boolean(data.ml?.face_enabled),
     },
   };
 }

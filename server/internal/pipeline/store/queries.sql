@@ -30,11 +30,26 @@ SELECT DISTINCT r.receipt_id, r.kind FROM catalog_operation_receipts r
 		ORDER BY r.receipt_id;
 
 -- name: ReceiptLinks :many
--- The stage generations a receipt waits for, with their rows (linksOf).
-SELECT link.asset_id, link.stage, link.desired_version, s.applied_version, s.terminal_error, s.updated_at
+-- The stages of an Asset that a receipt waits for, as their rows stand (linksOf).
+SELECT link.stage, s.terminal_error, s.updated_at
 		FROM asset_pipeline_receipt_stages link
 		JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
-		WHERE link.receipt_id = ?1 ORDER BY link.asset_id, link.stage;
+		WHERE link.receipt_id = ?1 AND link.asset_id = ?2 ORDER BY link.stage;
+
+-- name: OutstandingLink :many
+-- One stage generation of a receipt that is still to come, if any is left
+-- (settleReceipts): not one of an Asset that is gone, nor an enrichment whose
+-- derivatives or transcode ended without a result, which never come. A rebuild
+-- links every Asset of a library and asks at the end of each. Stages asked for
+-- together are done in the order of their Assets, so it looks from the other end.
+SELECT link.asset_id FROM asset_pipeline_receipt_stages link
+		CROSS JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
+		CROSS JOIN assets a ON a.asset_id = link.asset_id
+		WHERE link.receipt_id = ?1 AND s.applied_version < link.desired_version AND a.lifecycle_state = 'active'
+		  AND NOT (s.stage = 'enrich' AND EXISTS (SELECT 1 FROM asset_pipeline_state p
+			WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL
+			  AND p.source_content_id = s.source_content_id AND p.pipeline_version = s.pipeline_version))
+		ORDER BY link.asset_id DESC LIMIT 1;
 
 -- name: RecordFailure :exec
 -- The failure row of a generation takes the count and the cooldown (Fail).
@@ -84,9 +99,14 @@ SELECT MIN(f.retry_after) AS next_retry FROM asset_pipeline_state s
 
 -- name: DueCandidates :many
 -- One page of the stages the prefilter lets through, with the facts of their
--- Asset (dueCandidates). The cooldown test is `0 = EXISTS`, the old `NOT
--- EXISTS` (EXISTS is 0 or 1, never NULL): sqlc v1.30.0 drops a parameter that
--- only a NOT EXISTS holds, which the generator refuses (amendment 498).
+-- Asset (dueCandidates), less the enrichments that wait for a Lumi node. The
+-- cooldown test is `0 = EXISTS`, the old `NOT EXISTS` (EXISTS is 0 or 1, never
+-- NULL): sqlc v1.30.0 drops a parameter that only a NOT EXISTS holds, which the
+-- generator refuses (amendment 498). Many enrichments may wait, so it goes from
+-- the pending rows to their Assets, statistics or not, and the filter's
+-- subqueries, which name the Asset, run after the hold.
+-- param hold_photos: bool
+-- param hold_videos: bool
 -- column f_source_content_id: *string
 -- column f_pipeline_version: *string
 -- column f_desired_version: *int64
@@ -95,16 +115,19 @@ SELECT MIN(f.retry_after) AS next_retry FROM asset_pipeline_state s
 -- column f_failure_code: *string
 -- column present: bool
 SELECT s.asset_id, s.stage, s.source_content_id, s.pipeline_version, s.desired_version, s.applied_version, s.priority, s.terminal_error, s.updated_at,
-	f.source_content_id AS f_source_content_id, f.pipeline_version AS f_pipeline_version, f.desired_version AS f_desired_version, f.failure_count AS f_failure_count, f.retry_after AS f_retry_after, f.failure_code AS f_failure_code, a.type, a.lifecycle_state, a.content_id, EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present') AS present FROM asset_pipeline_state s
-	LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
-		JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
+	f.source_content_id AS f_source_content_id, f.pipeline_version AS f_pipeline_version, f.desired_version AS f_desired_version, f.failure_count AS f_failure_count, f.retry_after AS f_retry_after, f.failure_code AS f_failure_code, a.type, a.lifecycle_state, a.content_id, EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present') AS present
+		FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
+		CROSS JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
+		LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
 		WHERE s.desired_version > s.applied_version AND s.terminal_error IS NULL
-		  AND EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present')
+		  AND (s.stage <> 'enrich' OR a.type <> 'PHOTO' OR sqlc.arg(hold_photos) = 0)
+		  AND (s.stage <> 'enrich' OR a.type <> 'VIDEO' OR sqlc.arg(hold_videos) = 0)
+		  AND EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = a.asset_id AND e.kind = 'file' AND e.state = 'present')
 		  AND 0 = EXISTS (SELECT 1 FROM asset_pipeline_failures f
-			WHERE f.asset_id = s.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
-			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?1)
-		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.updated_at, s.asset_id, s.stage
-		LIMIT ?2 OFFSET ?3;
+			WHERE f.asset_id = a.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
+			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > sqlc.arg(retry_after))
+		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.priority, s.updated_at, s.asset_id, s.stage
+		LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
 
 -- name: PutThumbnail :exec
 -- The artifact of an Asset at a size, replacing the one it had (Thumbnails.Put).

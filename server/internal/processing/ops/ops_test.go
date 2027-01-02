@@ -2,6 +2,7 @@ package ops_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -27,6 +28,7 @@ type fakeCatalog struct {
 	of         []owner.UserID
 	itemCalls  []itemCall
 	retryCalls []processing.StageID
+	holds      []pipeline.Hold
 }
 
 type itemCall struct {
@@ -37,7 +39,8 @@ type itemCall struct {
 	now    time.Time
 }
 
-func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time) (processing.Facts, error) {
+func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time, hold pipeline.Hold) (processing.Facts, error) {
+	f.holds = append(f.holds, hold)
 	f.factsCalls++
 	out := f.facts
 	out.Now = now
@@ -48,7 +51,8 @@ func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time) (
 	return out, f.err
 }
 
-func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
+func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID, hold pipeline.Hold) (processing.MediaFacts, error) {
+	f.holds = append(f.holds, hold)
 	f.of = append(f.of, user)
 	return f.facts.Media, f.err
 }
@@ -79,15 +83,17 @@ type rig struct {
 	svc *ops.Service
 	rd  *ops.Reads
 	cat *fakeCatalog
-	led *fakeLedger
-	clk *clock.Fake
-	dl  wait.Deadline
+	// hold is which Assets wait for a Lumi node.
+	hold pipeline.Hold
+	led  *fakeLedger
+	clk  *clock.Fake
+	dl   wait.Deadline
 }
 
 func newRig() *rig {
 	clk := clock.NewFake(time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC))
 	r := &rig{cat: &fakeCatalog{}, led: &fakeLedger{}, clk: clk}
-	r.rd = ops.NewReads(ops.ReadsConfig{Catalog: r.cat, Ledger: r.led.Snapshot, Clock: clk})
+	r.rd = ops.NewReads(ops.ReadsConfig{Catalog: r.cat, Hold: func(*catalog.Reader, wait.Deadline) (pipeline.Hold, error) { return r.hold, nil }, Ledger: r.led.Snapshot, Clock: clk})
 	r.svc = ops.New(ops.Config{Catalog: r.cat})
 	r.dl = wait.ReadSnapshot.Start(clk)
 	return r
@@ -102,6 +108,22 @@ func stage(t *testing.T, s processing.Summary, id processing.StageID) processing
 	}
 	t.Fatalf("no stage %s", id)
 	return processing.StageSummary{}
+}
+
+func TestSummaryCountsTheAssetsThatWaitForANode(t *testing.T) {
+	r := newRig()
+	r.hold = pipeline.Hold{Photos: true}
+	r.cat.facts.Media = processing.MediaFacts{InProgress: 5, AwaitingNode: 3}
+	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.MediaInProgress != 5 || s.Overview.AwaitingNode != 3 {
+		t.Errorf("everyone's: %+v, %v", s.Overview, err)
+	}
+	// A person's own files that only wait for a node are not being processed.
+	if m, err := r.rd.Of(nil, r.dl, 7); err != nil || m != (processing.MediaFacts{InProgress: 2}) {
+		t.Errorf("their own: %+v, %v", m, err)
+	}
+	if !slices.Equal(r.cat.holds, []pipeline.Hold{r.hold, r.hold}) {
+		t.Errorf("counted under %v", r.cat.holds)
+	}
 }
 
 func TestSummaryFoldsTheCatalogFactsAndTheLedger(t *testing.T) {

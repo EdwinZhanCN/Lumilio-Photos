@@ -13,6 +13,7 @@ import (
 	"lumilio.dev/server/internal/catalog/catalogtest"
 	"lumilio.dev/server/internal/kernel/clock"
 	"lumilio.dev/server/internal/kernel/id"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/lumen"
 	"lumilio.dev/server/internal/native/vips"
@@ -20,10 +21,12 @@ import (
 	"lumilio.dev/server/internal/pipeline/compose"
 	"lumilio.dev/server/internal/pipeline/ops"
 	pipelinestore "lumilio.dev/server/internal/pipeline/store"
+	placestore "lumilio.dev/server/internal/place/store"
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
 	"lumilio.dev/server/internal/repofs/repofstest"
 	"lumilio.dev/server/internal/settings"
+	settingsstore "lumilio.dev/server/internal/settings/store"
 	"lumilio.dev/server/internal/storage"
 	storagestore "lumilio.dev/server/internal/storage/store"
 	"lumilio.dev/server/internal/work"
@@ -209,7 +212,7 @@ func newLiveWorld(t *testing.T, src liveSource) *liveWorld {
 	data := fixture(t, src.fixture)
 	w.fx.Write(t, src.name, string(data), 0o644)
 
-	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, assetstore.Schema, pipelinestore.Schema)
+	d := catalogtest.Open(t, authstore.Schema, storagestore.Schema, assetstore.Schema, pipelinestore.Schema, placestore.Schema, settingsstore.Schema)
 	d.SetNow(baseNow)
 	reg, err := catalogtest.Write(t, d, authstore.Users{}.Register(authstore.Registration{Username: "alice", PasswordHash: "h", UserHandle: []byte("handle-alice")}))
 	if err != nil {
@@ -611,4 +614,50 @@ func TestAnEnrichmentOpensItsDerivativesUnderTheirOwnStamp(t *testing.T) {
 			t.Fatalf("%v, failures %+v: want the busy snooze", got, l.cat.failed)
 		}
 	})
+}
+
+// An enrichment is asked for only while the nodes offer all that is turned on
+// for its Asset, and without anybody's doing once they do.
+func TestTheDeriverHoldsAnEnrichmentUntilNodesOfferAllOfIt(t *testing.T) {
+	for _, src := range []liveSource{livePhoto, liveVideo} {
+		l := newLiveWorld(t, src)
+		if _, err := catalogtest.Write(t, l.db, pipelinestore.Stages{}.Request(pipelinestore.Request{
+			Asset: l.id.Asset, Content: l.id.Fence, Version: pipeline.Version, Class: pipeline.Background, Stages: []pipeline.Stage{pipeline.Enrich},
+		})); err != nil {
+			t.Fatal(err)
+		}
+		turn := func(p settings.MLPatch) {
+			if _, err := catalogtest.Write(t, l.db, settingsstore.Settings{}.Update(owner.System(), 1, settings.Patch{ML: &p}, nil)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		due := func() int {
+			plan, err := catalogtest.Read(t, l.db, l.svc.Sources()[0].Read(baseNow.Add(time.Second)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return len(plan.Due)
+		}
+		on, off := true, false
+		turn(settings.MLPatch{SemanticEnabled: &on, VideoSemanticEnabled: &on, OCREnabled: &on})
+		// A node whose models become ready one after the other.
+		ocr := 0 // only photos have their text read
+		if src.typ == asset.Video {
+			ocr = 1
+		}
+		for _, step := range []struct {
+			away []string
+			want int
+		}{{lumen.Tasks, 0}, {[]string{lumen.TaskSemanticImageEmbed}, 0}, {[]string{lumen.TaskOCR}, ocr}, {nil, 1}} {
+			l.lum.away = step.away
+			if got := due(); got != step.want {
+				t.Errorf("%s without %v: %d due, want %d", src.typ, step.away, got, step.want)
+			}
+		}
+		l.lum.away = lumen.Tasks
+		turn(settings.MLPatch{SemanticEnabled: &off, OCREnabled: &off})
+		if got := due(); got != 1 {
+			t.Errorf("%s with everything off: %d due", src.typ, got)
+		}
+	}
 }

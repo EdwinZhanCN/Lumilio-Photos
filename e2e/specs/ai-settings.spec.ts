@@ -1,17 +1,17 @@
 // Settings → AI shows the stored provider and model and asks the Server to
 // validate them. The keyless Agent model fixture (tools/fakeollama) answers
 // only its scenario prompts, so the Server's "Reply with OK only." check fails
-// and the page shows the localized failure. With the Agent off (Save validates
-// first only while it is on), a Lumen toggle saves. The seed's settings are
-// put back through the API afterwards, since the fixture fails validation.
+// and the page shows the localized failure. What Lumi has read on the whole
+// Server shows beside each capability, whose switch applies at once. The seed's
+// settings are put back through the API afterwards.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 
-type SystemSettings = { llm: { agent_enabled: boolean }; ml: { ocr_enabled: boolean } };
+type SystemSettings = { ml: { ocr_enabled: boolean } };
 
-test("@settings AI settings validate the provider and save a Lumen toggle", async ({ page, workspace }) => {
+test("@settings AI settings validate the provider, show what Lumi has read and apply a Lumen toggle", async ({ page, workspace }) => {
   const settings = () => api<SystemSettings>("/api/v1/settings/system", { token: workspace.token });
   const before = await settings();
   try {
@@ -24,16 +24,16 @@ test("@settings AI settings validate the provider and save a Lumen toggle", asyn
     expect((await validated).status()).toBe(400);
     await expect(page.getByText(t("settings.aiSettings.validationError"), { exact: true })).toBeVisible();
 
-    await page.getByRole("switch", { name: t("settings.aiSettings.agentEnabledLabel") }).click();
+    // The stack has assets, so Image Semantic Analysis has something to count.
+    const capabilities = page.getByRole("table", { name: t("settings.aiSettings.mlTitle") });
+    await expect(capabilities.getByText(/^(All [\d,]+|[\d,]+ of [\d,]+)$/).first()).toBeVisible();
     await page.getByRole("switch", { name: t("settings.aiSettings.taskNames.ocr") }).click();
-    await page.getByRole("button", { name: t("settings.section.save"), exact: true }).click();
     await expect.poll(async () => (await settings()).ml.ocr_enabled).toBe(!before.ml.ocr_enabled);
   } finally {
     await api("/api/v1/settings/system", {
       method: "PATCH",
       token: workspace.token,
       body: JSON.stringify({
-        llm: { agent_enabled: before.llm.agent_enabled },
         ml: { ocr_enabled: before.ml.ocr_enabled },
       }),
     });

@@ -9760,6 +9760,11 @@
             "Overview": {
                 "additionalProperties": false,
                 "properties": {
+                    "awaiting_node": {
+                        "description": "Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them",
+                        "format": "int64",
+                        "type": "integer"
+                    },
                     "catalog_pending": {
                         "format": "int64",
                         "type": "integer"
@@ -9790,7 +9795,8 @@
                     "media_in_progress",
                     "running",
                     "failed_media",
-                    "catalog_pending"
+                    "catalog_pending",
+                    "awaiting_node"
                 ],
                 "type": "object"
             },

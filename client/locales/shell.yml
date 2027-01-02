@@ -89,6 +89,12 @@ _version: 2
 "shell.search.music":
   en: "Search music"
   zh: "搜索音乐"
+"shell.status.awaitingLumi.one":
+  en: "%{count} asset waits for Lumi"
+  zh: "%{count} 项资源在等 Lumi"
+"shell.status.awaitingLumi.other":
+  en: "%{count} assets wait for Lumi"
+  zh: "%{count} 项资源在等 Lumi"
 "shell.status.needsAttention.one":
   en: "%{count} asset needs attention"
   zh: "%{count} 项资源需要处理"

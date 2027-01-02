@@ -223,8 +223,8 @@ type DuePlan struct {
 }
 
 // Due lists up to limit stages that may run at now, in the order they are
-// taken: by pipeline.Priority, then by when they were requested, then by Asset
-// and stage (legacy: scheduler.derive). The SQL is a prefilter that narrows the
+// taken: by pipeline.Priority, then by class, then by when they were requested,
+// then by Asset and stage (legacy: scheduler.derive). The SQL is a prefilter that narrows the
 // candidates to the stages that are pending, whose Asset is active with the
 // row's source and whose failure has cooled; each candidate is read again with
 // the facts of its Asset (lifecycle, current content) and of its failure row
@@ -233,8 +233,10 @@ type DuePlan struct {
 // prerequisite is passed over (INV-71, DESIGN 7.3, amendment 440). Next is the
 // earliest end of a cooldown still running on a pending stage of an active
 // Asset (legacy: repository_scan_index.sql:515-516, MIN(retry_after) over
-// asset_pipeline_failures with retry_after after now).
-func (Stages) Due(now time.Time, limit int) db.Read[DuePlan] {
+// asset_pipeline_failures with retry_after after now). The enrichments hold
+// names are passed over in the SQL, so however many of them wait, the batch is
+// filled with stages that can run.
+func (Stages) Due(now time.Time, limit int, hold pipeline.Hold) db.Read[DuePlan] {
 	return func(q db.Query) (DuePlan, error) {
 		var plan DuePlan
 		if limit <= 0 {
@@ -247,7 +249,7 @@ func (Stages) Due(now time.Time, limit int) db.Read[DuePlan] {
 		plan.Next = instant(next.NextRetry)
 		page := max(limit, 64)
 		for offset := 0; len(plan.Stages) < limit; offset += page {
-			cands, err := loadCandidates(q, now, page, offset)
+			cands, err := loadCandidates(q, now, hold, page, offset)
 			if err != nil {
 				return DuePlan{}, err
 			}
@@ -289,8 +291,8 @@ type candidate struct {
 	content id.ID
 }
 
-func loadCandidates(q db.Query, now time.Time, limit, offset int) ([]candidate, error) {
-	rows, err := dueCandidates(q, dueCandidatesParams{RetryAfter: micros(now), Limit: int64(limit), Offset: int64(offset)})
+func loadCandidates(q db.Query, now time.Time, hold pipeline.Hold, limit, offset int) ([]candidate, error) {
+	rows, err := dueCandidates(q, dueCandidatesParams{HoldPhotos: hold.Photos, HoldVideos: hold.Videos, RetryAfter: micros(now), Limit: int64(limit), Offset: int64(offset)})
 	if err != nil {
 		return nil, fmt.Errorf("read due stages: %w", err)
 	}
