@@ -7,7 +7,7 @@ import { signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Alert, Button, Field, PasswordInput, TextLink } from "lumilio-ui";
 import { localizeAPIProblem } from "../../../lib/problem";
-import { beginTotp, createAdminPasskey, enableTotp, passkeySupported, registerAdmin, UsernameTaken, type TotpSetup as TotpSetupData } from "../bootstrap/flow";
+import { beginTotp, createAdminPasskey, enableTotp, isUsernameTaken, passkeySupported, registerAdmin, type TotpSetup as TotpSetupData } from "../bootstrap/flow";
 import { EntryShell } from "../EntryShell";
 import { passwordProblem, usernameProblem } from "../policy";
 import { PasskeySetup, PasswordStrength, RecoveryCodes, TotpSetup } from "../RegistrationFields";
@@ -41,7 +41,7 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
     try {
       await action();
     } catch (failure) {
-      if (failure instanceof UsernameTaken) taken.set(username());
+      if (isUsernameTaken(failure)) taken.set(username());
       else error.set(localizeAPIProblem(failure, fallback));
       onFailure?.();
     } finally {

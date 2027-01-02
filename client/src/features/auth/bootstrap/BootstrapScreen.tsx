@@ -14,7 +14,7 @@ import { PrimarySetupPanel } from "../primary/PrimarySetupPanel";
 import { EntryShell } from "../EntryShell";
 import { passwordProblem, usernameProblem } from "../policy";
 import { PasskeySetup, PasswordStrength, RecoveryCodes, TotpSetup } from "../RegistrationFields";
-import { beginTotp, createAdminPasskey, enableTotp, passkeySupported, registerAdmin, UsernameTaken, type TotpSetup as TotpSetupData } from "./flow";
+import { beginTotp, createAdminPasskey, enableTotp, isUsernameTaken, passkeySupported, registerAdmin, type TotpSetup as TotpSetupData } from "./flow";
 
 type Step = "credentials" | "storage" | "totp" | "passkey" | "recovery" | "photos";
 const numberOf: Record<Step, number> = { credentials: 1, storage: 2, totp: 3, passkey: 3, recovery: 3, photos: 4 };
@@ -60,7 +60,7 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
     try {
       await action();
     } catch (failure) {
-      if (failure instanceof UsernameTaken) taken.set(username());
+      if (isUsernameTaken(failure)) taken.set(username());
       else error.set(localizeAPIProblem(failure, fallback));
       onFailure?.();
     } finally {
