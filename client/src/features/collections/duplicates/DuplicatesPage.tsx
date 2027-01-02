@@ -3,8 +3,9 @@
 // a page at a time. Each set shows its candidates side by side at one height
 // with the facts a person compares (a fact that is the same on every
 // candidate is quiet). Keep this one moves the others to the Trash of their
-// Repository after a confirmation; Dismiss set leaves them all. The sentence
-// says only what the API reports.
+// Repository after a confirmation, and can be undone from its message or later
+// from the merged sets, as long as the Server can; Dismiss set leaves them all.
+// The sentence says only what the API reports.
 import { computed, effect, ErrorBoundary, Image, resource, Scroll, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { WorkbenchPage } from "../../../components/page";
@@ -25,7 +26,16 @@ import { loadRepositoryOptions, repositoryDisplayName, ScopeSelect } from "../..
 import { candidateFacts, differingFacts, type CandidateFactKey, type CandidateFacts, type DuplicateMember } from "./candidateFacts";
 
 type Status = "pending" | "merged" | "dismissed";
-type Group = { group_id: string; method: "exact" | "phash" | "mixed"; assets?: DuplicateMember[]; asset_count: number; recoverable_bytes: number; status: Status; repository_id?: string };
+type Group = {
+  group_id: string;
+  method: "exact" | "phash" | "mixed";
+  assets?: DuplicateMember[];
+  asset_count: number;
+  recoverable_bytes: number;
+  status: Status;
+  can_undo?: boolean;
+  repository_id?: string;
+};
 type Summary = { pending_groups?: number; merged_groups?: number; dismissed_groups?: number; recoverable_bytes?: number; last_detected_at?: string | null };
 
 /** web/'s page size for the review: the next is asked for as the end nears. */
@@ -89,16 +99,31 @@ function Candidate(props: { member: DuplicateMember; facts: CandidateFacts; diff
   );
 }
 
+/**
+ * Counts the undone merges. The Undo of a merge's message may be pressed when
+ * another visit of the page shows, whose lists load again with it.
+ */
+const undone = signal(0);
+
 /** What a set is doing while the Server works on it. */
-type Work = "merge" | "dismiss";
+type Work = "merge" | "undo" | "dismiss";
 
 /**
  * One set (web/'s DuplicateSet): its method and size, its candidates side by
- * side, then keep one or dismiss the set. It is a recycled cell of the sets'
+ * side, then keep one or dismiss the set, or undo its merge. It is a recycled cell of the sets'
  * list, so it keeps no state: what it is doing (`work`) and the confirmation
  * of Keep this one are the page's, keyed by the set's id.
  */
-function DuplicateSet(props: { group: Group; status: Status; first: boolean; repositoryName: string | null; work: Work | undefined; onKeep: (assetId: string) => void; onDismiss: () => void }) {
+function DuplicateSet(props: {
+  group: Group;
+  status: Status;
+  first: boolean;
+  repositoryName: string | null;
+  work: Work | undefined;
+  onKeep: (assetId: string) => void;
+  onUndo: () => void;
+  onDismiss: () => void;
+}) {
   const busy = () => props.work !== undefined;
   const members = () => props.group.assets ?? [];
   const facts = computed(() => members().map((member) => candidateFacts(member, props.repositoryName)));
@@ -112,6 +137,11 @@ function DuplicateSet(props: { group: Group; status: Status; first: boolean; rep
         <If when={props.status === "pending"}>
           <View class="ml-auto">
             <Button variant="ghost" size="sm" label={t("duplicates.dismiss.action")} pending={props.work === "dismiss"} disabled={busy()} onPress={props.onDismiss} />
+          </View>
+        </If>
+        <If when={props.status === "merged" && props.group.can_undo}>
+          <View class="ml-auto">
+            <Button variant="ghost" size="sm" label={t("duplicates.undo.action")} pending={props.work === "undo"} disabled={busy()} onPress={props.onUndo} />
           </View>
         </If>
       </View>
@@ -222,7 +252,10 @@ function DuplicatesContent() {
     try {
       const { data, error, response } = await api.POST("/api/v1/duplicates/groups/{id}/merge", { params: { path: { id: target.group.group_id } }, body: { keeper_asset_id: target.assetId } as never });
       if (!response.ok) throw error;
-      toast(tn("duplicates.keep.done", trashed, { size: formatBytes((data as { recovered_bytes?: number } | undefined)?.recovered_bytes ?? 0, 1) }), { tone: "success" });
+      toast(tn("duplicates.keep.done", trashed, { size: formatBytes((data as { recovered_bytes?: number } | undefined)?.recovered_bytes ?? 0, 1) }), {
+        tone: "success",
+        action: { label: t("common.undo"), onPress: () => void undo(target.group.group_id) },
+      });
       reload();
     } catch (problem) {
       // web/: the failure shows inside the dialog, which stays open for a retry.
@@ -230,6 +263,23 @@ function DuplicatesContent() {
       throw problem;
     } finally {
       setWork(target.group.group_id, null);
+    }
+  }
+  async function undo(groupId: string) {
+    let fallback = unknown();
+    setWork(groupId, "undo");
+    try {
+      const { error, response } = await api.POST("/api/v1/duplicates/groups/{id}/undo", { params: { path: { id: groupId } } });
+      // The set or its photos changed since the list was read.
+      if (response.status === 409) fallback = t("duplicates.undo.changed");
+      if (!response.ok) throw error;
+      toast(t("duplicates.undo.done"), { tone: "success" });
+    } catch (problem) {
+      toast(t("duplicates.undo.failed", { message: localizeAPIProblem(problem, fallback) }), { tone: "danger" });
+    } finally {
+      setWork(groupId, null);
+      // Also after a refusal: the set may have changed, and its Undo with it.
+      undone.set(undone() + 1);
     }
   }
   async function dismiss(group: Group) {
@@ -245,9 +295,11 @@ function DuplicatesContent() {
       setWork(group.group_id, null);
     }
   }
-  // web/'s queries key on the browse scope: a new scope loads both again.
+  // web/'s queries key on the browse scope: a new scope loads both again, and so
+  // does an undone merge.
   effect(() => {
     browseRepositoryId();
+    undone();
     untracked(reload);
   });
 
@@ -351,6 +403,7 @@ function DuplicatesContent() {
                       mergeFailure.set("");
                       keeping.set({ group: group(), assetId });
                     }}
+                    onUndo={() => void undo(group().group_id)}
                     onDismiss={() => void dismiss(group())}
                   />
                 )}

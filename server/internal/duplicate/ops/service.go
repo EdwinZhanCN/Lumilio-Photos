@@ -20,13 +20,13 @@ import (
 // pending x merge's refusal duplicate.ErrNoTrash (legacy: service.go:869-871).
 var ErrNoTrash = duplicate.ErrNoTrash
 
-// DeleteRequest is the Delete a merge asks of the trash: the Assets to move to
-// their Repositories' trash, all or nothing, and who asked.
-type DeleteRequest struct {
+// TrashRequest is the Delete a merge asks of the trash, or the Restore its undo
+// does: the Assets to move, all or nothing, and who asked.
+type TrashRequest struct {
 	Scope  owner.Scope
 	Assets []id.ID
 	// RequestID is the Idempotency-Key of the merge, "" for none: a retried
-	// merge is one trash request.
+	// merge is one trash request. An undo has none.
 	RequestID string
 	// Actor is the audit name ("web:user:1"; "web:user" for none) and User the
 	// signed-in user, 0 for none.
@@ -34,11 +34,14 @@ type DeleteRequest struct {
 	User  owner.UserID
 }
 
-// Deleter is Delete of the trash (trash-svc, DESIGN 6.8): it refuses the whole
-// request, with a *trash.Rejection, when anything blocks a move, and returns nil
-// when every file is in the trash and the catalog says so.
-type Deleter interface {
-	Delete(dl wait.Deadline, req DeleteRequest) error
+// Trash is the trash as a merge and its undo use it (trash-svc, DESIGN 6.8).
+// Both refuse the whole request, with a *trash.Rejection, when anything blocks a
+// move, and return nil when every file was moved and the catalog says so.
+type Trash interface {
+	// Delete moves the files of the Assets into the trash.
+	Delete(dl wait.Deadline, req TrashRequest) error
+	// Restore moves them back and makes the Assets active again.
+	Restore(dl wait.Deadline, req TrashRequest) error
 }
 
 // Catalog is what the commands ask of the catalog: one method for each read and
@@ -58,6 +61,11 @@ type Catalog interface {
 	Merge(dl wait.Deadline, sc owner.Scope, plan duplicate.MergePlan) (store.Merged, error)
 	// Dismiss resolves a group as dismissed (foreground writer).
 	Dismiss(dl wait.Deadline, sc owner.Scope, gid id.ID) error
+	// UndoFacts reads what an undo decides on before the Restore (reader).
+	UndoFacts(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, gid id.ID) (duplicate.UndoFacts, error)
+	// Undo is the catalog write of an undo, which decides again (foreground
+	// writer).
+	Undo(dl wait.Deadline, sc owner.Scope, gid id.ID) error
 }
 
 // NewCatalog is the Catalog over the generation's catalog: reads on the reader,
@@ -94,6 +102,18 @@ func (c liveCatalog) Dismiss(dl wait.Deadline, sc owner.Scope, gid id.ID) error 
 	return err
 }
 
+func (liveCatalog) UndoFacts(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, gid id.ID) (duplicate.UndoFacts, error) {
+	if r == nil {
+		return duplicate.UndoFacts{}, errNoReader
+	}
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), groups.UndoFacts(sc, gid))
+}
+
+func (c liveCatalog) Undo(dl wait.Deadline, sc owner.Scope, gid id.ID) error {
+	_, err := catalog.Transact(c.fg, dl.Within(wait.WriteForeground), groups.Undo(sc, gid))
+	return err
+}
+
 // Config is what New needs.
 type Config struct {
 	Catalog Catalog
@@ -104,41 +124,41 @@ type Config struct {
 	Clock clock.Clock
 }
 
-// ErrDeleter is a registration of the trash's Delete that is refused: nil, or a
+// ErrTrash is a registration of the trash that is refused: nil, or a
 // second one (amendment 473).
-var ErrDeleter = errors.New("duplicate: the trash registration is refused")
+var ErrTrash = errors.New("duplicate: the trash registration is refused")
 
-// Service is the unit's commands. Its Deleter is registered after construction
-// (RegisterDeleter): the trash is built after this unit, and trash-svc's
-// wire_trash.go hands its Delete over, once (amendment 473).
+// Service is the unit's commands. Its Trash is registered after construction
+// (RegisterTrash): the trash is built after this unit, and trash-svc's
+// wire_trash.go hands it over, once (amendment 473).
 type Service struct {
-	cfg     Config
-	deleter *cell.Cell[Deleter]
+	cfg        Config
+	registered *cell.Cell[Trash]
 }
 
-// New returns the service, with no Delete of the trash yet.
-func New(cfg Config) *Service { return &Service{cfg: cfg, deleter: cell.New[Deleter](nil)} }
+// New returns the service, with no trash yet.
+func New(cfg Config) *Service { return &Service{cfg: cfg, registered: cell.New[Trash](nil)} }
 
-// RegisterDeleter registers the Delete of the trash that merges use. Its one
+// RegisterTrash registers the trash that merges and undos use. Its one
 // caller outside tests is trash-svc's wire_trash.go, once, before the
 // generation serves (amendment 473). nil and a second registration are refused
-// with ErrDeleter, and the first registration is kept; there is no other way to
+// with ErrTrash, and the first registration is kept; there is no other way to
 // bind or replace it.
-func (s *Service) RegisterDeleter(d Deleter) error {
+func (s *Service) RegisterTrash(d Trash) error {
 	if d == nil {
-		return fmt.Errorf("%w: nil", ErrDeleter)
+		return fmt.Errorf("%w: nil", ErrTrash)
 	}
-	return cell.Do(s.deleter, func(v *Deleter) error {
+	return cell.Do(s.registered, func(v *Trash) error {
 		if *v != nil {
-			return fmt.Errorf("%w: already registered", ErrDeleter)
+			return fmt.Errorf("%w: already registered", ErrTrash)
 		}
 		*v = d
 		return nil
 	})
 }
 
-func (s *Service) trash() Deleter {
-	return cell.Do(s.deleter, func(v *Deleter) Deleter { return *v })
+func (s *Service) trash() Trash {
+	return cell.Do(s.registered, func(v *Trash) Trash { return *v })
 }
 
 // Detect answers POST /api/v1/duplicates/detect: the photos of the Repository
@@ -197,7 +217,7 @@ func (s *Service) Merge(dl wait.Deadline, sc owner.Scope, in MergeIn) (store.Mer
 	if err != nil {
 		return store.Merged{}, err
 	}
-	if err := duplicate.RefuseDelete(del.Delete(dl, DeleteRequest{
+	if err := duplicate.RefuseDelete(del.Delete(dl, TrashRequest{
 		Scope: sc, Assets: plan.Duplicates, RequestID: in.RequestID, Actor: actorOf(in.User), User: in.User,
 	})); err != nil {
 		return store.Merged{}, err
@@ -217,4 +237,28 @@ func actorOf(user owner.UserID) string {
 // Dismiss answers POST /api/v1/duplicates/groups/{id}/dismiss.
 func (s *Service) Dismiss(dl wait.Deadline, sc owner.Scope, gid id.ID) error {
 	return s.cfg.Catalog.Dismiss(dl, sc, gid)
+}
+
+// Undo answers POST /api/v1/duplicates/groups/{id}/undo: the members in the
+// trash are restored, then the keeper loses what the merge gave it and the group
+// is pending again, in one transaction that decides again. A refusal of the
+// Restore changes nothing. A failure of the transaction leaves the group merged
+// with its members restored, and the undo can be asked again.
+func (s *Service) Undo(dl wait.Deadline, sc owner.Scope, gid id.ID, user owner.UserID) error {
+	facts, err := s.cfg.Catalog.UndoFacts(s.cfg.Reader, dl, sc, gid)
+	if err != nil {
+		return err
+	}
+	trash := s.trash()
+	facts.Trash = trash != nil
+	restore, err := duplicate.DecideUndo(facts)
+	if err != nil {
+		return err
+	}
+	if len(restore) > 0 {
+		if err := duplicate.RefuseRestore(trash.Restore(dl, TrashRequest{Scope: sc, Assets: restore, Actor: actorOf(user), User: user})); err != nil {
+			return err
+		}
+	}
+	return s.cfg.Catalog.Undo(dl, sc, gid)
 }

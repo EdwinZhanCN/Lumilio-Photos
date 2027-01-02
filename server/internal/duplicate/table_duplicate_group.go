@@ -12,9 +12,9 @@ import (
 
 var states = []State{Absent, Pending, Merged, Dismissed}
 
-var events = []Event{EvDetect, EvMerge, EvDismiss, EvRestart, EvRepositoryDelete}
+var events = []Event{EvDetect, EvMerge, EvDismiss, EvUndo, EvRestart, EvRepositoryDelete}
 
-// The refusals of the merge and dismiss columns, by their cell, in the order
+// The refusals of the merge, dismiss and undo columns, by their cell, in the order
 // the machine file names them and the old code makes them (amendment 524). A
 // cell that refuses for more than one reason joins them with " ; "; a decision
 // names the one its facts chose (refuse).
@@ -36,9 +36,15 @@ const (
 	reasonKeeperInactive     = "ErrDuplicateKeeperInvalid -> 400: the keeper is not an active Asset"
 	reasonDeleteRefused      = "the Delete refuses the duplicates: its refusal answered as the trash answers it"
 	reasonWriteFailed        = "the merge's write fails after the Delete: the keeper is no longer active or a duplicate's row is gone, internal error 500"
+	// x undo.
+	reasonNotMerged      = "ErrNotMerged -> 409"
+	reasonUndoGone       = "ErrUndoGone -> 409: a member was purged or the keeper is not active"
+	reasonSuperseded     = "ErrSuperseded -> 409: a later merge of a member stands"
+	reasonUndoNoTrash    = "ErrNoTrash: no Restore registered, internal error 500"
+	reasonRestoreRefused = "the Restore refuses the duplicates: its refusal answered as the trash answers it"
 )
 
-// absentMerge and pendingMerge are the refusals of their merge cells, in
+// absentMerge, pendingMerge and mergedUndo are the refusals of their cells, in
 // order.
 var (
 	absentMerge  = []string{reasonNotFound, reasonReplaced}
@@ -46,6 +52,7 @@ var (
 		reasonKeeperNotMember, reasonDuplicateNotMember, reasonNoDuplicate, reasonNoTrash,
 		reasonKeeperInactive, reasonDeleteRefused, reasonWriteFailed,
 	}
+	mergedUndo = []string{reasonUndoGone, reasonSuperseded, reasonUndoNoTrash, reasonRestoreRefused}
 )
 
 // reasonSep joins the refusals of one cell.
@@ -57,24 +64,28 @@ var Table = table.New("duplicate-group", states, events,
 	table.Go(Absent, EvDetect, Pending),
 	table.Refuse[State, Event](Absent, EvMerge, strings.Join(absentMerge, reasonSep)),
 	table.Refuse[State, Event](Absent, EvDismiss, reasonNotFound),
+	table.Refuse[State, Event](Absent, EvUndo, reasonNotFound),
 	table.Go(Absent, EvRestart, Absent),
 	table.Delete[State, Event](Absent, EvRepositoryDelete),
 	// pending
 	table.Go(Pending, EvDetect, Absent),
 	table.Go(Pending, EvMerge, Merged).OrRefuse(strings.Join(pendingMerge, reasonSep)),
 	table.Go(Pending, EvDismiss, Dismissed),
+	table.Refuse[State, Event](Pending, EvUndo, reasonNotMerged),
 	table.Go(Pending, EvRestart, Pending),
 	table.Delete[State, Event](Pending, EvRepositoryDelete),
 	// merged
 	table.Go(Merged, EvDetect, Merged),
 	table.Refuse[State, Event](Merged, EvMerge, reasonResolved),
 	table.Refuse[State, Event](Merged, EvDismiss, reasonResolved),
+	table.Go(Merged, EvUndo, Pending).OrRefuse(strings.Join(mergedUndo, reasonSep)),
 	table.Go(Merged, EvRestart, Merged),
 	table.Delete[State, Event](Merged, EvRepositoryDelete),
 	// dismissed
 	table.Go(Dismissed, EvDetect, Dismissed),
 	table.Refuse[State, Event](Dismissed, EvMerge, reasonResolved),
 	table.Refuse[State, Event](Dismissed, EvDismiss, reasonResolved),
+	table.Refuse[State, Event](Dismissed, EvUndo, reasonNotMerged),
 	table.Go(Dismissed, EvRestart, Dismissed),
 	table.Delete[State, Event](Dismissed, EvRepositoryDelete),
 )
