@@ -235,8 +235,8 @@ These hold across packages; the code names them by number.
   from sidecars. INV-32 conflicting trash actions are refused at once. INV-33
   one purge boundary. INV-34 unlink before purge; removal touches no user file.
   INV-35 originals are never rewritten. INV-36 duplicates: delete first, merge
-  after. INV-37 inferred signals never destroy. INV-77 export never modifies
-  the original.
+  after; an undo restores first. INV-37 inferred signals never destroy. INV-77
+  export never modifies the original.
 - **Repositories and storage.** INV-40 the full scan is the authority. INV-41
   a Storage Location never gates Repository I/O. INV-42 capacity is a
   Repository fact. INV-43 targets carry no paths; storage is an administrator
