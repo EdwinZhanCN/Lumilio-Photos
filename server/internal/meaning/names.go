@@ -334,14 +334,16 @@ func weigh(subjects []Subject, regions []int, vocabulary []Learned, skip map[str
 				w.lean[i][k] -= middle[k]
 			}
 		}
-		one := 1 / float64(max(len(near), 1))
 		for _, picture := range near {
 			for _, k := range nearestOf(picture, middle, family, out) {
-				w.share[i][family[k]] += one
+				w.share[i][family[k]]++
 				if k != family[k] {
-					w.share[i][k] += one
+					w.share[i][k]++
 				}
 			}
+		}
+		for k := range vocabulary {
+			w.share[i][k] /= float64(max(len(near), 1))
 		}
 	}
 	return w
@@ -375,7 +377,7 @@ func nearestOf(picture []float32, middle []float64, family []int, out []bool) []
 // outside is the share of the pictures beside region i that are of concept k; 1
 // when there is no other region. One that is mostly of it too is a twin, not
 // what the region has to differ from: the nearer to that a region is, the less it
-// counts, so that no name hangs on a picture or two in another region.
+// counts.
 func (w weighed) outside(i, k int) float64 {
 	var of, all float64
 	for j, size := range w.sizes {
@@ -425,16 +427,22 @@ func judge(s, whole Subject, w weighed, self int, vocabulary []Learned, above ma
 }
 
 // stays reports that the concept a region was named by still holds, and that the
-// new one, "" for none, is not clearly better.
+// new one, "" for none, is not clearly better. Inside a region a name that says
+// more takes the place of its family's as soon as it can, and gives it back only
+// when it no longer holds.
 func stays(old, fresh string, level int, w weighed, self int, vocabulary []Learned) bool {
 	i := indexOf(vocabulary, old)
 	if i < 0 || !allowed(level, vocabulary[i]) || !w.names(self, i, keep) {
 		return false
 	}
 	j := indexOf(vocabulary, fresh)
-	if j >= 0 && i != j && level > 0 && vocabulary[j].Family == old {
-		// It says more than its family did.
-		return false
+	if j >= 0 && i != j && level > 0 {
+		if vocabulary[j].Family == old {
+			return false
+		}
+		if vocabulary[i].Family == fresh {
+			return true
+		}
 	}
 	return j < 0 || w.lead(self, j)-w.lead(self, i) < changeShare
 }

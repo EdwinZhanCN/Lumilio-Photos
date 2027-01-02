@@ -205,6 +205,32 @@ func TestNameSaysMoreOnceItCan(t *testing.T) {
 	}
 }
 
+// A picture more or less of the child does not change its name and its family's
+// for each other.
+func TestNameOfAChildHolds(t *testing.T) {
+	parent := subject(9, 0, id.ID{}, nil)
+	two := of(subject(2, 1, parent.ID, nil), map[int]float32{9: 0.3})
+	old := Title{}
+	for _, c := range []struct {
+		beaches int
+		want    string
+	}{{9, "seaside"}, {10, "beaches"}, {9, "beaches"}, {10, "beaches"}, {8, "beaches"}, {7, "seaside"}, {9, "seaside"}} {
+		pictures := make([]map[int]float32, 20)
+		for i := range pictures {
+			pictures[i] = map[int]float32{0: 0.3}
+			if i < c.beaches {
+				pictures[i] = map[int]float32{0: 0.2, 1: 0.3}
+			}
+		}
+		one := of(subject(1, 1, parent.ID, nil), pictures...)
+		one.Old = old
+		got := told([]Subject{parent, one, two}, wholeOf(parent), few)
+		if old = got[1].Title; old.Key != c.want {
+			t.Errorf("with %d of 20 pictures of a beach the name is %q, not %q", c.beaches, old.Key, c.want)
+		}
+	}
+}
+
 // A name changes only when the new one wins by a margin.
 func TestNamesHoldStill(t *testing.T) {
 	food := of(subject(2, 0, id.ID{}, nil), map[int]float32{3: 0.2})
