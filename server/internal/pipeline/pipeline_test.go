@@ -570,34 +570,30 @@ func TestThumbnailSizes(t *testing.T) {
 }
 
 func TestDecideReceipt(t *testing.T) {
-	a, b := id.Nth(1), id.Nth(2)
-	link := func(asset id.ID, stage Stage, desired, applied int64, terminal string, at int) Link {
-		return Link{Asset: asset, Stage: stage, Desired: desired, Applied: applied, Terminal: terminal, UpdatedAt: t0.Add(time.Duration(at) * time.Second)}
+	link := func(stage Stage, terminal string, at int) Link {
+		return Link{Stage: stage, Terminal: terminal, UpdatedAt: t0.Add(time.Duration(at) * time.Second)}
 	}
 	for _, c := range []struct {
 		name  string
 		kind  receipt.Kind
 		links []Link
+		left  bool
 		open  bool
 		want  Settlement
 	}{
-		{"all applied", receipt.KindReprocess, []Link{link(a, Analyze, 2, 2, "", 0), link(a, Enrich, 1, 1, "", 0)}, false, Settlement{Event: receipt.OnE11LinkedStagesApplied}},
-		{"one outstanding", receipt.KindRetry, []Link{link(a, Analyze, 2, 2, "", 0), link(a, Enrich, 2, 1, "", 0)}, false, Settlement{}},
-		{"another Asset outstanding", receipt.KindReprocess, []Link{link(a, Analyze, 2, 2, "", 0), link(b, Analyze, 2, 1, "", 0)}, false, Settlement{}},
-		{"another Asset applied", receipt.KindReprocess, []Link{link(a, Analyze, 2, 2, "", 0), link(b, Analyze, 2, 2, "", 0)}, false, Settlement{Event: receipt.OnE11LinkedStagesApplied}},
-		{"terminal", receipt.KindReprocess, []Link{link(a, Analyze, 2, 1, CodeUnsupportedMedia, 0)}, false, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeUnsupportedMedia}},
-		{"the last terminal code", receipt.KindRetry, []Link{link(a, Analyze, 2, 1, CodeUnsupportedMedia, 1), link(a, Enrich, 2, 1, CodeRetryExhausted, 5)}, false, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeRetryExhausted}},
-		{"a tie takes the first stage name", receipt.KindRetry, []Link{link(a, Enrich, 2, 1, CodeRetryExhausted, 5), link(a, Analyze, 2, 1, CodeUnsupportedMedia, 5)}, false, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeUnsupportedMedia}},
-		{"another Asset's terminal does not fail it", receipt.KindReprocess, []Link{link(a, Analyze, 2, 2, "", 0), link(b, Analyze, 2, 1, CodeUnsupportedMedia, 0)}, false, Settlement{}},
-		{"no link to this Asset", receipt.KindReprocess, []Link{link(b, Analyze, 2, 2, "", 0)}, false, Settlement{}},
-		{"no links", receipt.KindReprocess, nil, false, Settlement{}},
-		{"reindex with a page to do", receipt.KindReindex, []Link{link(a, Enrich, 1, 1, "", 0)}, true, Settlement{}},
-		{"reindex with a page to do, terminal", receipt.KindReindex, []Link{link(a, Enrich, 1, 0, CodeRetryExhausted, 0)}, true, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeRetryExhausted}},
-		{"reindex done", receipt.KindReindex, []Link{link(a, Enrich, 1, 1, "", 0)}, false, Settlement{Event: receipt.OnE11LinkedStagesApplied}},
-		{"an ingest receipt waits for no stage", receipt.KindIngest, []Link{link(a, Enrich, 1, 1, "", 0)}, false, Settlement{}},
-		{"a backup receipt waits for no stage", receipt.KindBackup, []Link{link(a, Enrich, 1, 0, CodeRetryExhausted, 0)}, false, Settlement{}},
+		{"all applied", receipt.KindReprocess, []Link{link(Analyze, "", 0), link(Enrich, "", 0)}, false, false, Settlement{Event: receipt.OnE11LinkedStagesApplied}},
+		{"one outstanding, of whatever Asset", receipt.KindReprocess, []Link{link(Analyze, "", 0)}, true, false, Settlement{}},
+		{"terminal", receipt.KindReprocess, []Link{link(Analyze, CodeUnsupportedMedia, 0)}, true, false, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeUnsupportedMedia}},
+		{"the last terminal code", receipt.KindRetry, []Link{link(Analyze, CodeUnsupportedMedia, 1), link(Enrich, CodeRetryExhausted, 5)}, true, false, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeRetryExhausted}},
+		{"a tie takes the first stage name", receipt.KindRetry, []Link{link(Enrich, CodeRetryExhausted, 5), link(Analyze, CodeUnsupportedMedia, 5)}, false, false, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeUnsupportedMedia}},
+		{"no link to this Asset", receipt.KindReprocess, nil, false, false, Settlement{}},
+		{"reindex with a page to do", receipt.KindReindex, []Link{link(Enrich, "", 0)}, false, true, Settlement{}},
+		{"reindex with a page to do, terminal", receipt.KindReindex, []Link{link(Enrich, CodeRetryExhausted, 0)}, true, true, Settlement{Event: receipt.OnE10LinkedStageTerminal, Code: CodeRetryExhausted}},
+		{"reindex done", receipt.KindReindex, []Link{link(Enrich, "", 0)}, false, false, Settlement{Event: receipt.OnE11LinkedStagesApplied}},
+		{"an ingest receipt waits for no stage", receipt.KindIngest, []Link{link(Enrich, "", 0)}, false, false, Settlement{}},
+		{"a backup receipt waits for no stage", receipt.KindBackup, []Link{link(Enrich, CodeRetryExhausted, 0)}, false, false, Settlement{}},
 	} {
-		got := DecideReceipt(a, c.kind, c.links, c.open)
+		got := DecideReceipt(c.kind, c.links, c.left, c.open)
 		if got != c.want || got.Settles() != (c.want.Event != "") {
 			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
 		}

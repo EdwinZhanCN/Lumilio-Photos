@@ -202,15 +202,19 @@ func settleReceipts(tx db.Tx, asset id.ID) error {
 		waiting = append(waiting, pending{v, receipt.Kind(r.Kind)})
 	}
 	for _, w := range waiting {
-		links, err := linksOf(tx, w.id)
+		links, err := linksOf(tx, w.id, asset)
 		if err != nil {
 			return err
+		}
+		left, err := outstandingLink(tx, outstandingLinkParams{ReceiptID: w.id.String()})
+		if err != nil {
+			return fmt.Errorf("read the outstanding stages of %s: %w", w.id, err)
 		}
 		open, err := reindexOpen(tx, w.id, w.kind)
 		if err != nil {
 			return err
 		}
-		s := pipeline.DecideReceipt(asset, w.kind, links, open)
+		s := pipeline.DecideReceipt(w.kind, links, len(left) > 0, open)
 		if !s.Settles() {
 			continue
 		}
@@ -238,18 +242,14 @@ func reindexOpen(q db.Query, rid id.ID, kind receipt.Kind) (bool, error) {
 	return st == search.ReindexPaging, nil
 }
 
-func linksOf(q db.Query, rid id.ID) ([]pipeline.Link, error) {
-	rows, err := receiptLinks(q, receiptLinksParams{ReceiptID: rid.String()})
+func linksOf(q db.Query, rid, asset id.ID) ([]pipeline.Link, error) {
+	rows, err := receiptLinks(q, receiptLinksParams{ReceiptID: rid.String(), AssetID: asset.String()})
 	if err != nil {
 		return nil, fmt.Errorf("read receipt links of %s: %w", rid, err)
 	}
 	var out []pipeline.Link
 	for _, r := range rows {
-		a, err := parseID(r.AssetID)
-		if err != nil {
-			return nil, err
-		}
-		l := pipeline.Link{Asset: a, Stage: pipeline.Stage(r.Stage), Desired: r.DesiredVersion, Applied: r.AppliedVersion, UpdatedAt: instant(r.UpdatedAt)}
+		l := pipeline.Link{Stage: pipeline.Stage(r.Stage), UpdatedAt: instant(r.UpdatedAt)}
 		if r.TerminalError != nil {
 			l.Terminal = *r.TerminalError
 		}

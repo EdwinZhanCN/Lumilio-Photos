@@ -30,11 +30,21 @@ SELECT DISTINCT r.receipt_id, r.kind FROM catalog_operation_receipts r
 		ORDER BY r.receipt_id;
 
 -- name: ReceiptLinks :many
--- The stage generations a receipt waits for, with their rows (linksOf).
-SELECT link.asset_id, link.stage, link.desired_version, s.applied_version, s.terminal_error, s.updated_at
+-- The stages of an Asset that a receipt waits for, as their rows stand (linksOf).
+SELECT link.stage, s.terminal_error, s.updated_at
 		FROM asset_pipeline_receipt_stages link
 		JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
-		WHERE link.receipt_id = ?1 ORDER BY link.asset_id, link.stage;
+		WHERE link.receipt_id = ?1 AND link.asset_id = ?2 ORDER BY link.stage;
+
+-- name: OutstandingLink :many
+-- One stage generation of a receipt that is not applied, if any is left
+-- (settleReceipts). A rebuild links every Asset of a library and asks at the end
+-- of each: stages are done in the order of their Assets, so it looks from the
+-- other end and finds one at once.
+SELECT link.asset_id FROM asset_pipeline_receipt_stages link
+		CROSS JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
+		WHERE link.receipt_id = ?1 AND s.applied_version < link.desired_version
+		ORDER BY link.asset_id DESC LIMIT 1;
 
 -- name: RecordFailure :exec
 -- The failure row of a generation takes the count and the cooldown (Fail).
@@ -103,7 +113,7 @@ SELECT s.asset_id, s.stage, s.source_content_id, s.pipeline_version, s.desired_v
 		  AND 0 = EXISTS (SELECT 1 FROM asset_pipeline_failures f
 			WHERE f.asset_id = s.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
 			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?1)
-		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.updated_at, s.asset_id, s.stage
+		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.priority, s.updated_at, s.asset_id, s.stage
 		LIMIT ?2 OFFSET ?3;
 
 -- name: PutThumbnail :exec

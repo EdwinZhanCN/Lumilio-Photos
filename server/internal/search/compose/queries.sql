@@ -35,6 +35,10 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
 ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
 LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
 
+-- The four lists of what is missing leave out the Assets whose enrichment is
+-- asked for already and those that could not be prepared for one: asking again
+-- would throw away a reading under way, or wait for one that never comes.
+
 -- name: PhotosMissingSemantic :many
 -- A page, after an Asset, of the active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
 -- param repository_id: *string
@@ -47,6 +51,9 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
   AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: PhotosMissingOCR :many
@@ -61,6 +68,9 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
   AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: PhotosMissingFace :many
@@ -75,6 +85,9 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
   AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: VideosMissingFrames :many
@@ -89,6 +102,9 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
   AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: CountPhotos :one

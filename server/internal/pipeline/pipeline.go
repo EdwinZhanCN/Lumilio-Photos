@@ -309,11 +309,15 @@ type Due struct {
 	Type asset.Type
 }
 
-// Before is the order of deliveries of one class: by Priority, then by when
-// the stage was last requested, then by Asset and stage.
+// Before is the order stages are taken in: by Priority, then by class, so that a
+// rebuild of a whole library keeps no new file waiting, then by when the stage
+// was last requested, then by Asset and stage.
 func Before(a, b Row) bool {
 	if pa, pb := Priority(a.Stage, a.Applied), Priority(b.Stage, b.Applied); pa != pb {
 		return pa < pb
+	}
+	if a.Priority != b.Priority {
+		return a.Priority < b.Priority
 	}
 	if !a.UpdatedAt.Equal(b.UpdatedAt) {
 		return a.UpdatedAt.Before(b.UpdatedAt)

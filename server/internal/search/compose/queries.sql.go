@@ -114,6 +114,9 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
   AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingSemanticParams struct {
@@ -129,6 +132,9 @@ type photosMissingSemanticRow struct {
 
 // photosMissingSemantic runs PhotosMissingSemantic of queries.sql.
 //
+// The four lists of what is missing leave out the Assets whose enrichment is
+// asked for already and those that could not be prepared for one: asking again
+// would throw away a reading under way, or wait for one that never comes.
 // A page, after an Asset, of the active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
 func photosMissingSemantic(q db.Query, p photosMissingSemanticParams) ([]photosMissingSemanticRow, error) {
 	rows := q.Rows(photosMissingSemanticSQL, p.RepositoryID, p.After, p.Limit)
@@ -154,6 +160,9 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
   AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingOCRParams struct {
@@ -194,6 +203,9 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
   AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingFaceParams struct {
@@ -234,6 +246,9 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
   AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type videosMissingFramesParams struct {

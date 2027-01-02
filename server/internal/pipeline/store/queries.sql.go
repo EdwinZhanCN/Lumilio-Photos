@@ -111,34 +111,68 @@ func waitingReceipts(q db.Query, p waitingReceiptsParams) ([]waitingReceiptsRow,
 	return out, nil
 }
 
-const receiptLinksSQL = `SELECT link.asset_id, link.stage, link.desired_version, s.applied_version, s.terminal_error, s.updated_at
+const receiptLinksSQL = `SELECT link.stage, s.terminal_error, s.updated_at
 		FROM asset_pipeline_receipt_stages link
 		JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
-		WHERE link.receipt_id = ?1 ORDER BY link.asset_id, link.stage`
+		WHERE link.receipt_id = ?1 AND link.asset_id = ?2 ORDER BY link.stage`
 
 type receiptLinksParams struct {
 	ReceiptID string
+	AssetID   string
 }
 
 type receiptLinksRow struct {
-	AssetID        string
-	Stage          string
-	DesiredVersion int64
-	AppliedVersion int64
-	TerminalError  *string
-	UpdatedAt      db.Time
+	Stage         string
+	TerminalError *string
+	UpdatedAt     db.Time
 }
 
 // receiptLinks runs ReceiptLinks of queries.sql.
 //
-// The stage generations a receipt waits for, with their rows (linksOf).
+// The stages of an Asset that a receipt waits for, as their rows stand (linksOf).
 func receiptLinks(q db.Query, p receiptLinksParams) ([]receiptLinksRow, error) {
-	rows := q.Rows(receiptLinksSQL, p.ReceiptID)
+	rows := q.Rows(receiptLinksSQL, p.ReceiptID, p.AssetID)
 	defer func() { _ = rows.Close() }()
 	var out []receiptLinksRow
 	for rows.Next() {
 		var r receiptLinksRow
-		if err := rows.Scan(&r.AssetID, &r.Stage, &r.DesiredVersion, &r.AppliedVersion, &r.TerminalError, &r.UpdatedAt); err != nil {
+		if err := rows.Scan(&r.Stage, &r.TerminalError, &r.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const outstandingLinkSQL = `SELECT link.asset_id FROM asset_pipeline_receipt_stages link
+		CROSS JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
+		WHERE link.receipt_id = ?1 AND s.applied_version < link.desired_version
+		ORDER BY link.asset_id DESC LIMIT 1`
+
+type outstandingLinkParams struct {
+	ReceiptID string
+}
+
+type outstandingLinkRow struct {
+	AssetID string
+}
+
+// outstandingLink runs OutstandingLink of queries.sql.
+//
+// One stage generation of a receipt that is not applied, if any is left
+// (settleReceipts). A rebuild links every Asset of a library and asks at the end
+// of each: stages are done in the order of their Assets, so it looks from the
+// other end and finds one at once.
+func outstandingLink(q db.Query, p outstandingLinkParams) ([]outstandingLinkRow, error) {
+	rows := q.Rows(outstandingLinkSQL, p.ReceiptID)
+	defer func() { _ = rows.Close() }()
+	var out []outstandingLinkRow
+	for rows.Next() {
+		var r outstandingLinkRow
+		if err := rows.Scan(&r.AssetID); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -311,7 +345,7 @@ const dueCandidatesSQL = `SELECT s.asset_id, s.stage, s.source_content_id, s.pip
 		  AND 0 = EXISTS (SELECT 1 FROM asset_pipeline_failures f
 			WHERE f.asset_id = s.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
 			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?1)
-		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.updated_at, s.asset_id, s.stage
+		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.priority, s.updated_at, s.asset_id, s.stage
 		LIMIT ?2 OFFSET ?3`
 
 type dueCandidatesParams struct {

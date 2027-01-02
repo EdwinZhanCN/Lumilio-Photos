@@ -390,6 +390,23 @@ func TestReindexMissingOnlyGoesThroughThemAll(t *testing.T) {
 		}))
 	}
 	read(w.insert(w.alice, "read.jpg", asset.Photo).Asset)
+	// One that is asked for already, and one that no derivative could be made of.
+	for name, broken := range map[string]bool{"queued.jpg": false, "broken.jpg": true} {
+		in := w.insert(w.alice, name, asset.Photo)
+		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
+			stage := pipeline.Enrich
+			if broken {
+				stage = pipeline.Derivatives
+			}
+			err := pipelinestore.RequestStages(tx, pipelinestore.Request{
+				Asset: in.Asset, Content: in.Content, Stages: []pipeline.Stage{stage}, Version: pipeline.Version, Class: pipeline.Background,
+			})
+			if err == nil && broken {
+				_, err = tx.Exec(`UPDATE asset_pipeline_state SET terminal_error = 'failed' WHERE asset_id = ?`, in.Asset.String())
+			}
+			return struct{}{}, err
+		}))
+	}
 	receipt := must(w, searchstore.Reindex{}.Request(search.ReindexRequest{
 		Tasks: []search.Task{search.TaskOCR, search.TaskVideoSemantic}, Limit: 2, MissingOnly: true, Priority: 1,
 	}))
