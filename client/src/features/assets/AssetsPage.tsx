@@ -26,7 +26,7 @@ import { PageActive, PageHeader, TablePage } from "../../components/page";
 import { WindowStrip } from "../../components/page/WindowStrip";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog, Lightbox, Menu, type MenuEntry } from "lumilio-ui/overlays";
-import { onLibraryChange } from "../../lib/libraryVersion";
+import { libraryChanged, onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { AssetsWall } from "./AssetsWall";
@@ -202,23 +202,38 @@ export function AssetsPage(props: {
     const similar = route().similarAssetId?.trim() || undefined;
     // A typed query or a similar search replaces the picture (web/'s rule).
     const image = search || similar ? undefined : (imageQuery() ?? undefined);
-    return { filter, sortBy: route().sort, search, similar, image, startOffset: search || similar || image ? undefined : jumped()?.offset };
+    return { filter, sortBy: route().sort, search, similar, image, ...(jumped() && !search && !similar && !image ? { startOffset: jumped()!.offset, startMonth: jumped()!.month } : {}) };
   });
   // The histogram follows the wall's scope, filter and sort (not the jump).
   const histogramKey = computed(() => {
-    const { startOffset: _jump, ...rest } = query();
+    const { startOffset: _jump, startMonth: _month, ...rest } = query();
     return rest.search || rest.similar || rest.image || lifecycleView ? null : JSON.stringify(rest);
   });
   const histogram = resource(histogramKey, async () => {
-    const { startOffset: _jump, ...rest } = untracked(query);
+    const { startOffset: _jump, startMonth: _month, ...rest } = untracked(query);
     // A failed histogram hides the time jump, as in web/.
     const result = await loadTimelineHistogram(rest).catch(() => null);
     return result?.buckets ?? [];
   });
   onLibraryChange(() => {
-    histogram.refetch();
     loadScopes();
+    if (jumped()) void followJump();
+    else histogram.refetch();
   });
+  /** The month jumped to has another offset once photographs came or went above it: the wall moves with it. */
+  async function followJump() {
+    const key = histogramKey();
+    const month = jumped()!.month;
+    const { startOffset: _jump, startMonth: _month, ...rest } = query();
+    const next = (await loadTimelineHistogram(rest).catch(() => null))?.buckets;
+    if (key !== untracked(histogramKey) || untracked(jumped)?.month !== month) return;
+    if (!next) return void browse()?.refresh();
+    histogram.mutate(next);
+    const found = next.find((bucket) => bucket.month === month);
+    const moved = found?.offset !== jumped()!.offset;
+    jumped.set(found && found.offset > 0 ? found : null);
+    if (!moved) void browse()?.refresh();
+  }
   const buckets = () => (histogramKey() ? (histogram() ?? []) : []);
   function jumpTo(bucket: TimelineBucket) {
     const current = browse();
@@ -332,7 +347,7 @@ export function AssetsPage(props: {
     try {
       await run(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
+      libraryChanged();
       toast(tn("bulk.updateSuccess", ids.length), { tone: "success" });
     } catch {
       toast(t("bulk.updateError"), { tone: "danger" });
@@ -562,7 +577,7 @@ export function AssetsPage(props: {
                   selectedAssetIds(),
                   () => {
                     browse()?.setSelecting(false);
-                    void browse()?.reload();
+                    libraryChanged();
                   },
                   selectedLogical(),
                 );

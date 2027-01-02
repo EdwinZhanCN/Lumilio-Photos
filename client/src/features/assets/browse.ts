@@ -3,7 +3,7 @@
 // items, and their aspect ratios go to the Rust timeline (D12), which packs
 // the justified rows the List reads lazily. JS keeps the loaded browse items,
 // one per tile, in load order.
-import { signal, type ReadonlyListSource } from "nsh";
+import { batch, signal, type ReadonlyListSource } from "nsh";
 import { Timeline } from "lumilio-timeline";
 import type { components } from "lumilio-api";
 import { refreshMediaToken, type Asset } from "../../lib/assets";
@@ -53,14 +53,26 @@ export interface BrowseQuery {
   image?: PickedFile;
   /** The list offset the wall opens at (web/'s time jump to an unloaded month). */
   startOffset?: number;
+  /** The month at `startOffset` (`YYYY-MM`): the offset follows it when the library changes. */
+  startMonth?: string;
 }
+
+const withAsset = (item: BrowseItem, asset: Asset): BrowseItem => (item.type === "stack" ? { ...item, representative: asset } : { ...item, asset });
 
 /** web/'s TOP_RESULTS_LIMIT: how many best matches the first search page asks for. */
 export const TOP_RESULTS_LIMIT = 9;
 const TOP_KEY = "search:top_results";
 
 export function createBrowse(options: BrowseQuery & { width: number }) {
-  let query: BrowseQuery = { filter: options.filter, sortBy: options.sortBy, search: options.search, similar: options.similar, image: options.image, startOffset: options.startOffset };
+  let query: BrowseQuery = {
+    filter: options.filter,
+    sortBy: options.sortBy,
+    search: options.search,
+    similar: options.similar,
+    image: options.image,
+    startOffset: options.startOffset,
+    startMonth: options.startMonth,
+  };
   const sortBy = () => query.sortBy ?? "date_captured";
   const timeline = new Timeline(options.width);
   const items: BrowseItem[] = [];
@@ -74,6 +86,13 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   let offset = query.startOffset ?? 0;
   let inflight: Promise<void> | null = null;
   let generation = 0;
+  let refreshing = false;
+  /** The List asks once per length: a next page asked for while refreshing is read after it. */
+  let wanted = false;
+  /** Assets edited while refreshing: the pages may have been read before the edit. */
+  const edited = new Map<string, Asset>();
+  /** A search ranks its results anew each time it is read. */
+  const ranked = () => Boolean(query.search?.trim() || query.similar?.trim() || query.image);
 
   // A new snapshot per change; spliceFrom names the rows that changed so the
   // List keeps the others (nsh's ReadonlyListSource contract).
@@ -180,6 +199,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
 
   /** The next page, once at a time (the List's onLoadMore). */
   function loadMore(): Promise<void> {
+    if (refreshing) wanted = true;
     if (inflight || !state().hasMore || state().error) return inflight ?? Promise.resolve();
     if (!state().loading) state.set({ ...state(), loadingMore: true });
     // The page frees the way itself just before its state lands, so a
@@ -198,6 +218,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   function reload(): Promise<void> {
     generation++;
     inflight = null;
+    refreshing = wanted = false;
     timeline.clear();
     items.length = 0;
     groups.length = 0;
@@ -228,6 +249,19 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   }
 
   /**
+   * How many of the assets read again to show: up to the last one shown that
+   * is still there, however many came or went above it, since the List keeps
+   * the rows on screen in their place only when those after them are the same.
+   * One that moved up (its date was changed) is not that one.
+   */
+  function lastShown(read: string[]): number | null {
+    const now = new Map(read.map((id, index) => [id, index]));
+    const left = items.map((item) => now.get(item.id)).filter((index) => index !== undefined);
+    for (let i = left.length - 1; i >= 0; i--) if (left[i]! >= i) return left[i]! + 1;
+    return null;
+  }
+
+  /**
    * Reads the loaded pages again after the library changed, and then puts them
    * in place of the ones shown: the scroll, the selection and the open photo
    * stay. A failure leaves the wall as it was.
@@ -235,63 +269,100 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   function refresh(): Promise<void> {
     // Nothing to keep: no page is there yet, or the wall shows its error.
     if (state().loading || state().error) return reload();
-    // A next page on its way was asked for at an offset that may have moved.
     const mine = ++generation;
+    // A next page on its way was asked for at an offset that may have moved.
+    if (inflight && !refreshing) wanted = true;
+    refreshing = true;
+    edited.clear();
+    const run = readAgain(mine)
+      .then((pages) => mine === generation && replace(pages))
+      // The wall stays as it was.
+      .catch(() => null)
+      .then(() => {
+        if (mine !== generation) return;
+        const more = wanted;
+        refreshing = wanted = false;
+        inflight = null;
+        if (more) return loadMore();
+        if (state().loadingMore) state.set({ ...state(), loadingMore: false });
+      });
+    inflight = run;
+    return run;
+  }
+
+  /** The pages that take the place of the loaded ones. */
+  async function readAgain(mine: number): Promise<Page[]> {
     const start = query.startOffset ?? 0;
     const total = state().total;
-    let end = offset > start ? offset : start + PAGE_SIZE;
-    const read = async () => {
-      const pages: Page[] = [];
-      try {
-        for (let at = start; at < end;) {
-          const page = await readPage(at, Math.min(MAX_PAGE_SIZE, end - at));
-          if (mine !== generation) return;
-          // The pages end at the same asset as before, however many came or
-          // went above it: the List keeps the rows on screen in their place
-          // only when those after them are the same. A search ranks its
-          // results anew, so there is no such asset.
-          const ranked = Boolean(query.search?.trim() || query.similar?.trim() || query.image);
-          if (!ranked && at === start && offset > start && total !== undefined && page.total !== undefined) end = Math.max(start + 1, offset + Math.min(page.total - total, MAX_ADDED));
-          pages.push(ranked ? page : cut(page, end - at));
-          at += page.loaded;
-          if (!page.hasMore) break;
-        }
-      } catch {
-        if (mine !== generation) return;
-        inflight = null;
-        state.set({ ...state(), loadingMore: false });
-        return;
+    const last = items[items.length - 1]?.id;
+    const pages: Page[] = [];
+    const ids: string[] = [];
+    let end = Math.max(offset, start + PAGE_SIZE);
+    let grown: number | null = null;
+    for (let at = start; at < end;) {
+      const page = await readPage(at, Math.min(MAX_PAGE_SIZE, end - at));
+      if (mine !== generation) return [];
+      pages.push(page);
+      at += page.loaded;
+      if (!page.hasMore || (at >= end && grown !== null)) break;
+      if (ranked()) continue;
+      ids.push(...page.groups.flatMap((group) => group.items.map((item) => item.id)));
+      // New ones above push the last one shown further down: as far as the
+      // library grew, and no further.
+      if (at >= end && last && !ids.includes(last)) {
+        grown = Math.min(Math.max(0, (page.total ?? 0) - (total ?? 0)), MAX_ADDED);
+        end += grown;
       }
-      const before = rowsShown();
-      const previous = rows();
-      const chosen = new Set(timeline.selection().map((tile) => items[tile]?.id));
-      timeline.clear();
-      items.length = 0;
-      groups.length = 0;
-      offset = start;
-      pages.forEach(add);
-      items.forEach((item, tile) => chosen.has(item.id) && timeline.toggle(tile, false));
-      const after = rowsShown();
-      let same = 0;
-      while (same < before.length && same < after.length && before[same] === after[same]) same++;
-      let tail = 0;
-      while (tail < before.length - same && tail < after.length - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
-      inflight = null;
+    }
+    return pages;
+  }
+  /** Puts pages read again in place of the ones shown, all at once for the views. */
+  function replace(pages: Page[]) {
+    const before = rowsShown();
+    const previous = rows();
+    const chosen = new Set(timeline.selection().map((tile) => items[tile]?.id));
+    let left = ranked() ? null : lastShown(pages.flatMap((page) => page.groups.flatMap((group) => group.items.map((item) => item.id))));
+    timeline.clear();
+    items.length = 0;
+    groups.length = 0;
+    offset = query.startOffset ?? 0;
+    for (const page of pages) {
+      if (left === 0) break;
+      add(left === null ? page : cut(page, left));
+      if (left !== null) left = Math.max(0, left - page.loaded);
+    }
+    items.forEach((item, tile) => {
+      const asset = edited.get(getBrowseItemAsset(item).asset_id);
+      if (asset) items[tile] = withAsset(item, asset);
+      if (chosen.has(item.id)) timeline.toggle(tile, false);
+    });
+    const after = rowsShown();
+    let same = 0;
+    while (same < before.length && same < after.length && before[same] === after[same]) same++;
+    let tail = 0;
+    while (tail < before.length - same && tail < after.length - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+    const last = pages[pages.length - 1]!;
+    const read = pages.reduce((sum, page) => sum + page.loaded, query.startOffset ?? 0);
+    batch(() => {
       selection.set(timeline.selection().length);
       version.set(version() + 1);
       rows.set(snapshot([same, before.length - same - tail, after.length - same - tail], previous));
-      const last = pages[pages.length - 1]!;
-      state.set({ loading: false, loadingMore: false, hasMore: last.hasMore, error: null, total: last.total });
-    };
-    inflight = read();
-    return inflight;
+      state.set({ loading: false, loadingMore: false, hasMore: last.hasMore || offset < read, error: null, total: last.total });
+    });
   }
 
-  /** A new filter or sort starts the wall over; the same one does nothing. */
+  /**
+   * A new filter or sort starts the wall over; the same one does nothing. The
+   * month the wall opens at found at another offset only reads it again.
+   */
   function setQuery(next: BrowseQuery) {
     if (JSON.stringify(next) === JSON.stringify(query)) return;
+    const moved = (next.startOffset ?? 0) - (query.startOffset ?? 0);
+    const sameMonth = next.startMonth !== undefined && JSON.stringify({ ...next, startOffset: 0 }) === JSON.stringify({ ...query, startOffset: 0 });
     query = next;
-    void reload();
+    if (!sameMonth) return void reload();
+    offset += moved;
+    void refresh();
   }
 
   function resize(width: number) {
@@ -331,9 +402,11 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     },
     /** Replaces a tile's asset after an edit (liked, rating, description) saved. */
     patch(tile: number, asset: Asset) {
-      const item = items[tile];
-      if (!item) return;
-      items[tile] = item.type === "stack" ? { ...item, representative: asset } : { ...item, asset };
+      if (refreshing) edited.set(asset.asset_id, asset);
+      // The wall may have been read again while the edit was saved.
+      const at = items[tile] && getBrowseItemAsset(items[tile]!).asset_id === asset.asset_id ? tile : items.findIndex((item) => getBrowseItemAsset(item).asset_id === asset.asset_id);
+      if (at < 0) return;
+      items[at] = withAsset(items[at]!, asset);
       version.set(version() + 1);
     },
     /** The loaded tile showing an asset (a stack by any loaded member), or -1. */

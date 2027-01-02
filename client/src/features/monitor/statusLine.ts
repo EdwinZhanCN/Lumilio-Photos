@@ -21,20 +21,21 @@ export const processingState = signal<ProcessingState>(UNKNOWN);
 interface Reading {
   line: ProcessingState;
   working: boolean;
-  /** How many assets the library holds; only an administrator is told. */
-  assets?: number;
+  /** Differs once the Server added an asset or finished any work; only an administrator is told. */
+  mark?: string;
 }
 
 async function everyone(): Promise<Reading | null> {
   const { data } = await api.GET("/api/v1/admin/processing", {});
   if (!data) return null;
   const facts = processingFacts(data as ProcessingSummary);
+  const overview = (data as ProcessingSummary).overview;
   const tone = processingTone(facts);
   const waiting = facts.waitingFiles + facts.waitingUpdates;
   return {
     line: { state: tone === "ok" ? "idle" : tone, waiting, failed: facts.failedFiles + facts.failedUpdates },
     working: waiting + facts.running > 0,
-    assets: (data as ProcessingSummary).overview?.media_total,
+    mark: `${overview?.media_total} ${overview?.last_activity_at}`,
   };
 }
 
@@ -46,13 +47,18 @@ async function own(): Promise<Reading | null> {
 /** While the Server works, the library is read again at most this often. */
 const WHILE_WORKING_MS = 30_000;
 
-/** Tells the app that the library changed: when the number of assets did, and when the Server's work is done, which also names places, people and events. */
+/**
+ * Tells the app that the library changed: when the Server's work is done and,
+ * for an administrator, while it goes on, since it also names places, people
+ * and events. Anyone else is told of their own files alone: another member's
+ * shared photographs show after the next change or visit.
+ */
 function followLibrary(): (now: Reading) => void {
   let last: Reading | null = null;
   let told = -Infinity;
   return (now) => {
     const done = last?.working && !now.working;
-    if (last && (done || now.assets !== last.assets)) {
+    if (last && (done || now.mark !== last.mark)) {
       // The next answers still differ from `last`, so none is missed.
       if (now.working && Date.now() - told < WHILE_WORKING_MS) return;
       told = Date.now();

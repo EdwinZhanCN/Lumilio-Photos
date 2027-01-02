@@ -28,11 +28,18 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
   const moreFailed = signal(false);
   // Only the latest list counts: Visible / All supersedes a page in flight.
   let generation = 0;
-  async function load(more = false, limit = EVENTS_PAGE) {
+  /** One page, or from the start as many as `count`. */
+  async function load(more = false, count = EVENTS_PAGE) {
     const mine = more ? generation : ++generation;
     if (more) loadingMore.set(true);
     try {
-      const page = await listEvents(showAll(), more ? cursor() : "", limit);
+      const all = showAll();
+      const page = await listEvents(all, more ? cursor() : "", count);
+      while (mine === generation && page.events.length < count && page.nextCursor) {
+        const next = await listEvents(all, page.nextCursor, count - page.events.length);
+        page.events.push(...next.events);
+        page.nextCursor = next.nextCursor;
+      }
       if (mine !== generation) return;
       events.set(more ? [...(events() ?? []), ...page.events] : page.events);
       cursor.set(page.nextCursor);
@@ -50,7 +57,8 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
   }
   // Untracked: the body runs once, and `load` reads Visible / All.
   untracked(() => void load());
-  onLibraryChange(() => void load(false, Math.max(EVENTS_PAGE, events()?.length ?? 0)));
+  // The pages loaded, and the next one where it was on its way.
+  onLibraryChange(() => void load(false, Math.max(EVENTS_PAGE, (events()?.length ?? 0) + (loadingMore() ? EVENTS_PAGE : 0))));
   async function rebuild() {
     rebuilding.set(true);
     try {

@@ -12,7 +12,7 @@ import { PageHeader, TablePage } from "../../../components/page";
 import { CollectionState } from "../../../components/collection";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
-import { onLibraryChange } from "../../../lib/libraryVersion";
+import { libraryChanged, onLibraryChange } from "../../../lib/libraryVersion";
 import { effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { toast } from "../../../lib/toast";
@@ -59,7 +59,6 @@ export function AlbumPage(props: { albumId: number; path: string; assetId?: stri
       throw error;
     }
     target.done();
-    load();
     toast(tn("collections.albumDetails.bulkActions.removeFromAlbum.success", target.ids.length), { tone: "success" });
   }
   async function destroy() {
@@ -72,6 +71,7 @@ export function AlbumPage(props: { albumId: number; path: string; assetId?: stri
       throw error;
     }
     toast(t("collections.messages.deleteSuccess"), { tone: "success" });
+    libraryChanged();
     props.navigate("/collections/albums", true);
   }
   async function rebuild() {
@@ -127,7 +127,7 @@ export function AlbumPage(props: { albumId: number; path: string; assetId?: stri
   return (
     <View class="flex-1">
       <If
-        when={failure()}
+        when={failure() && !album()}
         else={
           <AssetsPage
             path={props.path}
@@ -144,12 +144,12 @@ export function AlbumPage(props: { albumId: number; path: string; assetId?: stri
           />
         }
       >
-        {/* web/: the album could not be loaded, so its wall is not shown. */}
+        {/* web/: the album could not be loaded, so its wall is not shown; one that could stays when it cannot be read again. */}
         <TablePage header={header()}>
           <CollectionState status="error" empty={null} error={{ message: failure(), onRetry: load }} />
         </TablePage>
       </If>
-      {dialog() === "edit" && album() ? <AlbumFormDialog album={album()!} onClose={() => dialog.set(null)} onSaved={load} /> : null}
+      {dialog() === "edit" && album() ? <AlbumFormDialog album={album()!} onClose={() => dialog.set(null)} onSaved={libraryChanged} /> : null}
       {dialog() === "share" ? <ShareDialog source={{ kind: "album", ref: String(props.albumId) }} defaultTitle={album()?.album_name} onClose={() => dialog.set(null)} /> : null}
       <ConfirmDialog
         open={dialog() === "delete"}

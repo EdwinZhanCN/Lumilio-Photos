@@ -81,11 +81,11 @@ export function InsightsPage() {
   onLibraryChange(() => [focal, cameras, hours, years].forEach((section) => section.refetch()));
   // A section shows its skeleton until its scope's rows are there, not the
   // previous scope's, which the resource keeps meanwhile; the same scope read
-  // again leaves them.
+  // again leaves them, also when that fails.
   const stateOf = (section: Resource<{ scope: string | null; rows: InsightRow[] }>): State => {
-    if (section.state() === "errored") return { error: true };
     const loaded = section();
-    return loaded && loaded.scope === browseRepositoryId() ? { rows: loaded.rows } : null;
+    if (loaded && loaded.scope === browseRepositoryId()) return { rows: loaded.rows };
+    return section.state() === "errored" ? { error: true } : null;
   };
   return (
     <LedgerPage header={<PageHeader title={t("collections.utilities.insights.title")} actions={<ScopeSelect />} />}>

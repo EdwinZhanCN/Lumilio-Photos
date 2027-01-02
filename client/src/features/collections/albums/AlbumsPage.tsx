@@ -44,12 +44,19 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
   const creating = signal(false);
   // Only the latest load counts: a new scope supersedes a page in flight.
   let generation = 0;
-  async function load(offset: number, limit = ALBUMS_PAGE) {
+  /** One page, or from the start as many as `count`. */
+  async function load(offset: number, count = ALBUMS_PAGE) {
     const mine = offset === 0 ? ++generation : generation;
     // Nothing is written before the first await: the scope effect calls this.
     if (offset > 0) loadingMore.set(true);
     try {
-      const page = await listAlbums(offset, browseRepositoryId() ?? undefined, limit);
+      const scope = browseRepositoryId() ?? undefined;
+      const page = await listAlbums(offset, scope, count);
+      while (mine === generation && page.albums.length < Math.min(count, page.total)) {
+        const next = await listAlbums(offset + page.albums.length, scope, count - page.albums.length);
+        if (next.albums.length === 0) break;
+        page.albums.push(...next.albums);
+      }
       if (mine !== generation) return;
       albums.set(offset === 0 ? page.albums : [...(albums() ?? []), ...page.albums]);
       total.set(page.total);
@@ -68,7 +75,8 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
     browseRepositoryId();
     untracked(() => void load(0));
   });
-  onLibraryChange(() => void load(0, Math.max(ALBUMS_PAGE, albums()?.length ?? 0)));
+  // The pages loaded, and the next one where it was on its way.
+  onLibraryChange(() => void load(0, Math.max(ALBUMS_PAGE, (albums()?.length ?? 0) + (loadingMore() ? ALBUMS_PAGE : 0))));
   const name = (album: Album) => album.album_name?.trim() || t("collections.untitled");
 
   const status = (): CollectionStatus => (failure() && !albums()?.length ? "error" : albums() === null ? "loading" : albums()!.length === 0 ? "empty" : "ready");

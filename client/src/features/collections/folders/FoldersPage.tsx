@@ -66,7 +66,7 @@ function FolderBranch(props: { repositoryId: string; parentPath: string; depth: 
   // Loads when the branch opens; closing it aborts the load.
   const folders = resource(({ signal }) => listFolders(props.repositoryId, props.parentPath, signal));
   onLibraryChange(folders.refetch);
-  const failure = computed(() => (folders.state() === "errored" ? localizeAPIProblem(folders.error(), t("collections.folders.subfoldersError")) : ""));
+  const failure = computed(() => (folders.state() === "errored" && !folders() ? localizeAPIProblem(folders.error(), t("collections.folders.subfoldersError")) : ""));
   // web/ indents a note past the chevron (28 px button + 4 px).
   const indent = () => <View style={{ width: props.depth * INDENT + 32 }} />;
   return (
@@ -105,21 +105,22 @@ export function FoldersPage(props: { navigate: (path: string) => void }) {
     return { scope, list: await listFolders(scope, undefined, signal) };
   });
   onLibraryChange(folders.refetch);
-  const failure = computed(() => (folders.state() === "errored" ? localizeAPIProblem(folders.error(), t("collections.folders.loadError")) : ""));
+  // A new scope shows the loading state, never the previous scope's folders
+  // (the resource keeps them while it loads again); the same scope read again
+  // leaves them, also when that fails.
+  const current = () => (folders()?.scope === (browseRepositoryId() ?? undefined) ? folders()?.list : undefined);
+  const failure = computed(() => (folders.state() === "errored" && !current() ? localizeAPIProblem(folders.error(), t("collections.folders.loadError")) : ""));
   // Grouped by Repository, in the order the Server lists them.
   const groups = computed(() => {
     const map = new Map<string, { id: string; name: string; folders: Folder[] }>();
-    for (const folder of folders()?.list ?? []) {
+    for (const folder of current() ?? []) {
       const group = map.get(folder.repository_id) ?? { id: folder.repository_id, name: folder.repository_name || folder.repository_id, folders: [] };
       group.folders.push(folder);
       map.set(folder.repository_id, group);
     }
     return [...map.values()];
   });
-  // A new scope shows the loading state, never the previous scope's folders
-  // (the resource keeps them while it loads again); the same scope read again
-  // leaves them.
-  const status = (): CollectionStatus => (failure() ? "error" : !folders() || folders()!.scope !== (browseRepositoryId() ?? undefined) ? "loading" : folders()!.list.length === 0 ? "empty" : "ready");
+  const status = (): CollectionStatus => (failure() ? "error" : !current() ? "loading" : current()!.length === 0 ? "empty" : "ready");
   return (
     <LedgerPage header={<PageHeader title={t("collections.sections.folders")} actions={<ScopeSelect />} />}>
       <CollectionState

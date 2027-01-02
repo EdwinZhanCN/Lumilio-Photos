@@ -18,7 +18,7 @@ async function openApp(options: Options) {
 
 const idOf = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const photo = (n: number) => {
-  const taken = n > 1000 ? "2025-04-02T10:00:00Z" : `2025-0${3 - Math.floor((n - 1) / 60)}-10T10:00:00Z`;
+  const taken = (n > 1000 ? new Date("2025-04-02T10:00:00Z") : new Date(Date.UTC(2025, 2 - Math.floor((n - 1) / 60), 10, 10))).toISOString();
   const asset = {
     asset_id: idOf(n),
     content_id: idOf(n),
@@ -44,7 +44,17 @@ const photo = (n: number) => {
 
 /** A Server whose library the test changes: `photos` holds the numbers of its photographs, newest first. */
 function server(count: number) {
-  const library = { photos: Array.from({ length: count }, (_, i) => i + 1), trash: [] as number[], working: false, lists: 0 };
+  const library = {
+    photos: Array.from({ length: count }, (_, i) => i + 1),
+    trash: [] as number[],
+    working: false,
+    lists: 0,
+    loaded: 0,
+    delay: 0,
+    down: false,
+    liked: [] as number[],
+    activity: "2025-04-02T10:00:00Z",
+  };
   const months = () => {
     const buckets: { month: string; count: number; offset: number }[] = [];
     library.photos.forEach((n, offset) => {
@@ -53,6 +63,10 @@ function server(count: number) {
       else buckets.push({ month, count: 1, offset });
     });
     return buckets;
+  };
+  const listed = (n: number) => {
+    const item = photo(n);
+    return { ...item, media_item: { ...item.media_item, primary_asset: { ...item.media_item.primary_asset, liked: library.liked.includes(n) } } };
   };
   const network = {
     [`GET ${base}/api/v1/setup/status`]: { body: { admin_initialized: true, primary_repository_initialized: true, runtime_state: "ready" } },
@@ -64,10 +78,13 @@ function server(count: number) {
     [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
     [`POST ${base}/api/v1/assets/list`]: (request: { body?: string | null }) => {
       library.lists++;
+      if (library.down) return { status: 503, delay: library.delay, body: {} };
       const { filter, pagination } = JSON.parse(request.body ?? "{}");
+      library.loaded = Math.max(library.loaded, pagination.offset + pagination.limit);
       const all = filter.lifecycle_state === "trashed" ? library.trash : library.photos;
-      return { body: { items: all.slice(pagination.offset, pagination.offset + pagination.limit).map(photo), ...pagination, total_visible: all.length } };
+      return { body: { items: all.slice(pagination.offset, pagination.offset + pagination.limit).map(listed), ...pagination, total_visible: all.length }, delay: library.delay };
     },
+    [`PUT ${base}/api/v1/assets/*/like`]: { body: {} },
     [`POST ${base}/api/v1/assets/timeline`]: () => ({ body: { buckets: months(), total_visible: library.photos.length } }),
     [`POST ${base}/api/v1/assets/restore`]: (request: { body?: string | null }) => {
       const ids: string[] = JSON.parse(request.body ?? "{}").asset_ids;
@@ -79,7 +96,7 @@ function server(count: number) {
       body: {
         generated_at: "2025-04-02T10:00:00Z",
         stages: [],
-        overview: { media_total: library.photos.length, media_in_progress: library.working ? 1 : 0, running: 0, failed_media: 0, catalog_pending: 0 },
+        overview: { media_total: library.photos.length, media_in_progress: library.working ? 1 : 0, running: 0, failed_media: 0, catalog_pending: 0, last_activity_at: library.activity },
       },
     }),
   };
@@ -113,6 +130,158 @@ test("a photograph the Server finds shows on the wall, in the month counts and i
   await app.press("id:time-jump-trigger");
   await app.press("label:April 2025, 1 assets");
   await app.waitFor("label:Photo: IMG_1001.jpg");
+});
+
+test("the wall stays where it is when photographs above are gone, and when the last one loaded is", async () => {
+  const { library, network } = server(300);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("text:MARCH 2025");
+  await app.scroll("id:assets-wall", 2500);
+  await app.scroll("id:assets-wall", 1500);
+  await app.waitFor("label:Photo: IMG_80.jpg");
+  // Not everything is loaded: the wall ends at a photograph of its last page.
+  const last = library.loaded;
+  expect(last).toBeLessThan(300);
+  const at = () => app.layout("label:Photo: IMG_80.jpg")!.y;
+  const before = at();
+  library.photos = library.photos.filter((n) => n !== last);
+  await app.wait(6000);
+  await app.waitFor("text:299");
+  expect(at()).toBe(before);
+  library.photos = library.photos.filter((n) => n > 40);
+  await app.wait(6000);
+  await app.waitFor("text:259");
+  expect(at()).toBe(before);
+});
+
+test("a page asked for while the wall reads again comes after it", async () => {
+  const { library, network } = server(100);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("text:MARCH 2025");
+  expect(library.loaded).toBe(50);
+  library.delay = 3000;
+  // Work that leaves every photograph where it was, such as naming a place.
+  library.activity = "2025-04-02T10:05:00Z";
+  const lists = library.lists;
+  await app.waitUntil(() => library.lists > lists, { timeout: 10_000 });
+  await app.scroll("id:assets-wall", 1500);
+  await app.wait(7000);
+  expect(library.loaded).toBe(100);
+  await app.scroll("id:assets-wall", 2500);
+  await app.waitFor("label:Photo: IMG_100.jpg");
+});
+
+test("the wall stays when it cannot be read again", async () => {
+  const { library, network } = server(5);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("label:Photo: IMG_5.jpg");
+  library.down = true;
+  library.photos = [1001, ...library.photos];
+  const lists = library.lists;
+  await app.wait(6000);
+  expect(library.lists).toBeGreaterThan(lists);
+  expect(app.shows("label:Photo: IMG_5.jpg")).toBe(true);
+  library.down = false;
+  library.photos = [1002, ...library.photos];
+  await app.wait(6000);
+  await app.waitFor("label:Photo: IMG_1002.jpg");
+});
+
+test("a month jumped to stays the one on screen when photographs come above it", async () => {
+  const { library, network } = server(170);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("text:MARCH 2025");
+  await app.press("id:time-jump-trigger");
+  await app.press("label:January 2025, 50 assets");
+  await app.waitFor("label:Photo: IMG_121.jpg");
+  const before = app.layout("label:Photo: IMG_125.jpg")!;
+  library.photos = [1001, 1002, ...library.photos];
+  await app.wait(6000);
+  await app.waitFor("text:172");
+  expect(app.layout("label:Photo: IMG_125.jpg")).toEqual(before);
+  expect(app.shows("label:Photo: IMG_120.jpg")).toBe(false);
+  await app.waitFor("id:time-jump-banner");
+});
+
+test("a like stays with its photograph while the library changes under the viewer", async () => {
+  const { library, network } = server(5);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.press("label:Photo: IMG_2.jpg");
+  const liked = () => app.accessibility("label:Toggle liked status")?.pressed === "true";
+  await app.press("label:Toggle liked status");
+  await app.waitUntil(liked);
+  library.liked = [2];
+  library.photos = [1001, ...library.photos];
+  await app.wait(6000);
+  expect(app.texts()).toContain("3 of 6");
+  expect(liked()).toBe(true);
+  await app.keyboard.press("ArrowLeft");
+  await app.waitUntil(() => app.texts().includes("2 of 6"));
+  expect(liked()).toBe(false);
+});
+
+test("an album keeps its name and its wall when it cannot be read again", async () => {
+  const { library, network } = server(3);
+  let down = false;
+  let reads = 0;
+  const album = { album_id: 7, album_name: "Trip", asset_count: 3, created_at: "2025-01-01T00:00:00Z" };
+  const app = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    clock: {},
+    network: {
+      ...network,
+      [`GET ${base}/api/v1/albums*`]: (request: { url: string }) => {
+        if (!request.url.includes("/albums/7")) return { body: { albums: [album], total: 1 } };
+        reads++;
+        return down ? { status: 503, body: {} } : { body: album };
+      },
+    },
+  });
+  await app.press("label:Albums");
+  await app.press("label:Trip");
+  await app.waitFor("label:Photo: IMG_1.jpg");
+  down = true;
+  library.photos = [1001, ...library.photos];
+  const before = reads;
+  await app.wait(6000);
+  expect(reads).toBeGreaterThan(before);
+  await app.waitFor("text:Trip");
+  await app.waitFor("label:Photo: IMG_1001.jpg");
+});
+
+test("every album loaded is still there after the library changed", async () => {
+  const { library, network } = server(3);
+  const albums = Array.from({ length: 130 }, (_, i) => ({ album_id: i + 1, album_name: `Album ${i + 1}`, asset_count: 1, created_at: "2025-01-01T00:00:00Z" }));
+  const asked: string[] = [];
+  const app = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    clock: {},
+    network: {
+      ...network,
+      [`GET ${base}/api/v1/albums*`]: (request: { url: string }) => {
+        const query = new URL(request.url, "http://localhost").searchParams;
+        const offset = Number(query.get("offset"));
+        const limit = Number(query.get("limit"));
+        asked.push(`${offset}+${limit}`);
+        return { body: { albums: albums.slice(offset, offset + limit), total: albums.length } };
+      },
+    },
+  });
+  await app.press("label:Albums");
+  await app.waitFor("text:Album 1");
+  await app.scroll("id:albums-grid", 2500);
+  await app.scroll("id:albums-grid", 2500);
+  await app.scroll("id:albums-grid", 2500);
+  await app.waitFor("text:Album 130");
+  asked.length = 0;
+  library.photos = [1001, ...library.photos];
+  await app.wait(6000);
+  expect(asked).toEqual(["0+100", "100+30"]);
+  await app.waitFor("text:Album 130");
 });
 
 test("an open photograph stays open while the library changes", async () => {

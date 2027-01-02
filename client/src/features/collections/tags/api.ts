@@ -18,8 +18,8 @@ export async function tagAssetCount(tagName: string, source: string | undefined,
 
 /**
  * The count of a tag's page header (a tag's, a classifier's), keyed on the
- * browse scope as web/'s useTagAssetCount: `undefined` while it loads or
- * after it failed. A new scope aborts the load it replaces, so an older
+ * browse scope as web/'s useTagAssetCount: `undefined` while it loads,
+ * or when it could not. A new scope aborts the load it replaces, so an older
  * scope's count never lands over the newer one's. Call it in the page's body.
  */
 export function useTagAssetCount(tagName: string, source: string | undefined): () => number | undefined {
@@ -28,5 +28,5 @@ export function useTagAssetCount(tagName: string, source: string | undefined): (
     return { scope, assets: await tagAssetCount(tagName, source, scope, signal) };
   });
   onLibraryChange(count.refetch);
-  return () => (count.state() !== "errored" && count()?.scope === (browseRepositoryId() ?? undefined) ? count()?.assets : undefined);
+  return () => (count()?.scope === (browseRepositoryId() ?? undefined) ? count()?.assets : undefined);
 }

@@ -60,6 +60,7 @@ export async function addToAlbum(albumId: number, assetIds: string[]): Promise<v
       if (!response.ok) throw error ?? new Error("add to album failed");
     }),
   );
+  libraryChanged();
 }
 
 /** web/'s bulkAddTags: every tag on every asset, names trimmed and unique. */
@@ -73,6 +74,7 @@ export async function addTags(assetIds: string[], tagNames: string[]): Promise<v
       }),
     ),
   );
+  libraryChanged();
 }
 
 /** web/'s createStack: the selected assets become one manual stack. */

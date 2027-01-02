@@ -262,7 +262,10 @@ export function AssetsWall(props: {
     const wall = browse();
     untracked(() => wall?.setQuery(query));
   });
-  onLibraryChange(() => void browse()?.refresh());
+  // A time jump's wall follows its month: the page finds where that is now.
+  onLibraryChange(() => {
+    if (!browse()?.startOffset()) void browse()?.refresh();
+  });
   const open = (tile: number) => props.onOpen?.(browse()!, tile);
 
   // Coarse booleans keep <List> mounted across loadMore() state & row updates,

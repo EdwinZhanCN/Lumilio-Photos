@@ -390,7 +390,8 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
       failed.set(false);
       if (activity) version.set(version() + 1);
     } catch {
-      failed.set(true);
+      // What was read before stays; the page reads again.
+      failed.set(!view());
     }
   }
   void refresh();
