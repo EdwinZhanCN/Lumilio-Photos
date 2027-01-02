@@ -7407,6 +7407,46 @@
                 ],
                 "type": "object"
             },
+            "LumenAssetRegionDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "custom_name": {
+                        "description": "The name the user gave it",
+                        "type": "string"
+                    },
+                    "hidden": {
+                        "description": "The user hid its name",
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "name": {
+                        "$ref": "#/components/schemas/LumenRegionTitleDTO"
+                    }
+                },
+                "required": [
+                    "id",
+                    "hidden"
+                ],
+                "type": "object"
+            },
+            "LumenAssetRegionsDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "regions": {
+                        "items": {
+                            "$ref": "#/components/schemas/LumenAssetRegionDTO"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "regions"
+                ],
+                "type": "object"
+            },
             "LumenBackendStatusDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -18585,7 +18625,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.12"
+        "version": "1.13"
     },
     "openapi": "3.1.0",
     "paths": {
@@ -30152,6 +30192,43 @@
                     }
                 ],
                 "summary": "Get what was found in an asset",
+                "tags": [
+                    "lumen"
+                ]
+            }
+        },
+        "/api/v1/lumen/map/assets/{id}/regions": {
+            "get": {
+                "description": "The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LumenAssetRegionsDTO"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get the regions an asset is in",
                 "tags": [
                     "lumen"
                 ]

@@ -7,6 +7,7 @@ import { t } from "nsh/i18n";
 import { headingFace, Icon, isLumi, LabelText, Link, partClass, type Part } from "lumilio-ui";
 import { TitleBar } from "lumilio-ui/layout";
 import { motion } from "lumilio-ui/motion";
+import { canSeeSubjects } from "../../src/features/subjects";
 import { AccountMenu } from "./AccountMenu";
 import { SystemStatusLine } from "./SystemStatusLine";
 import { activeNavKey, navTargets, type NavKey } from "./navigation";
@@ -16,6 +17,7 @@ export const labels = (): Record<NavKey, string> => ({
   assets: t("shell.nav.assets"),
   events: t("shell.nav.events"),
   people: t("shell.nav.people"),
+  subjects: t("shell.nav.subjects"),
   places: t("shell.nav.places"),
   map: t("shell.nav.map"),
   albums: t("shell.nav.albums"),
@@ -24,7 +26,6 @@ export const labels = (): Record<NavKey, string> => ({
   favourites: t("shell.nav.favourites"),
   pinboard: t("shell.nav.pinboard"),
   music: t("shell.nav.music"),
-  lumen: t("shell.nav.lumen"),
   utilities: t("shell.nav.utilities"),
   trash: t("shell.nav.trash"),
   settings: t("shell.nav.settings"),
@@ -34,6 +35,7 @@ const partOf: Record<NavKey, Part> = {
   assets: "assets",
   events: "explore",
   people: "explore",
+  subjects: "explore",
   places: "explore",
   map: "explore",
   albums: "collections",
@@ -42,7 +44,6 @@ const partOf: Record<NavKey, Part> = {
   favourites: "collections",
   pinboard: "collections",
   music: "music",
-  lumen: "lumi",
   utilities: "system",
   trash: "system",
   settings: "system",
@@ -102,6 +103,7 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
           <NavLabel>{t("shell.nav.explore")}</NavLabel>
           {row("events")}
           {row("people")}
+          <If when={canSeeSubjects()}>{row("subjects")}</If>
           {row("places")}
           {row("map")}
           <NavLabel>{t("shell.nav.collections")}</NavLabel>
@@ -112,7 +114,6 @@ export function SideBar(props: { pathname: string; navigate: (path: string) => v
           {row("pinboard")}
           <View class="pt-2">{row("music")}</View>
           <View class="mt-auto gap-px pt-3">
-            {props.isAdmin ? row("lumen") : null}
             {row("utilities")}
             {row("trash")}
             {row("settings")}

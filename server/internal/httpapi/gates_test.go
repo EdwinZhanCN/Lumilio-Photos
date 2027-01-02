@@ -56,8 +56,8 @@ func TestParseGateKeepsOrder(t *testing.T) {
 
 func TestContractCarriesEveryOperationWithAGate(t *testing.T) {
 	ops := contractOpsOf(t)
-	if len(ops) != 286 {
-		t.Fatalf("%d operations, the contract has 286", len(ops))
+	if len(ops) != 287 {
+		t.Fatalf("%d operations, the contract has 287", len(ops))
 	}
 	streams := map[string]bool{}
 	for _, op := range ops {

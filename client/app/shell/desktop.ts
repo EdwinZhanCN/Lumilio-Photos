@@ -6,9 +6,9 @@ import { cleanup, computed, effect, Notifications, platform, untracked } from "n
 import { t } from "nsh/i18n";
 import { Application, focusedWindow, Menu, Window } from "nsh/desktop";
 import { modalOpen } from "lumilio-ui/overlays";
-import { user } from "../../src/features/auth";
 import { finishedNotice, isActivePhase, offerUpload, onJobFinished, overallProgress, uploadDialogOpen, uploadJobs } from "../../src/features/upload";
 import { REPOSITORY } from "../../src/features/settings";
+import { canSeeSubjects } from "../../src/features/subjects";
 import { shortcuts } from "../../src/lib/shortcuts";
 import { toast } from "../../src/lib/toast";
 import { openExternal } from "../../src/platform/download";
@@ -19,7 +19,7 @@ import { labels } from "./SideBar";
 type Navigate = (path: string) => void;
 
 /** Where the Go menu leads, in the sidebar's order; the first nine have ⌘1 to ⌘9. */
-const PLACES: NavKey[] = ["assets", "events", "people", "places", "map", "albums", "folders", "tags", "favourites", "pinboard", "music", "lumen", "utilities", "trash"];
+const PLACES: NavKey[] = ["assets", "events", "people", "subjects", "places", "map", "albums", "folders", "tags", "favourites", "pinboard", "music", "utilities", "trash"];
 
 /** Call from the Shell's body: everything here ends when the user signs out. */
 export function attachDesktop(navigate: Navigate): void {
@@ -49,7 +49,7 @@ function applicationMenu(navigate: Navigate): void {
     const names = labels();
     // Under a dialog the page waits, as it does for the pointer.
     const disabled = modalOpen();
-    const places = PLACES.filter((key) => key !== "lumen" || user()?.role === "admin");
+    const places = PLACES.filter((key) => key !== "subjects" || canSeeSubjects());
     Menu.setApplicationMenu([
       {
         label: t("app.name"),

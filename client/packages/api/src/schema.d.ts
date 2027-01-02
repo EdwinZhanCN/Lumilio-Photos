@@ -10824,6 +10824,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lumen/map/assets/{id}/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the regions an asset is in
+         * @description The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LumenAssetRegionsDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lumen/map/regions/{id}": {
         parameters: {
             query?: never;
@@ -20469,6 +20510,18 @@ export interface components {
             species: string[];
             /** @description The start of the text read in it */
             text?: string;
+        };
+        LumenAssetRegionDTO: {
+            /** @description The name the user gave it */
+            custom_name?: string;
+            /** @description The user hid its name */
+            hidden: boolean;
+            /** Format: uuid */
+            id: string;
+            name?: components["schemas"]["LumenRegionTitleDTO"];
+        };
+        LumenAssetRegionsDTO: {
+            regions: components["schemas"]["LumenAssetRegionDTO"][];
         };
         LumenBackendStatusDTO: {
             /** Format: int64 */

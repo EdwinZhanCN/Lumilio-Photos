@@ -18,7 +18,7 @@ const CELL = 7;
 /** More assets than this in one drawing are drawn as density, whatever the zoom. */
 const MAX_ITEMS = 8000;
 /** How much of the shorter side the whole map fills. */
-const FIT = 0.86;
+export const FIT = 0.86;
 
 export type Size = { width: number; height: number };
 /** A part of the map, in millionths. */

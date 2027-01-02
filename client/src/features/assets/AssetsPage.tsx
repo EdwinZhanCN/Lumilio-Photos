@@ -81,6 +81,8 @@ export function AssetsPage(props: {
    * folder).
    */
   constraint?: { base: string; filter: NonNullable<BrowseQuery["filter"]> };
+  /** Where an open viewer closes to, for one opened from another page; the wall when absent. */
+  closeTo?: string;
   /** Content between the header and the wall (an Event's route strip, a folder's subfolders). */
   lead?: JSX.Element;
   /** The album or Event page's header: its name and actions in place of the heading. */
@@ -231,6 +233,7 @@ export function AssetsPage(props: {
     const value = next.toString();
     return value ? `?${value}` : "";
   };
+  const closedPath = () => props.closeTo ?? `${base}${searchWithout()}`;
   const assetPath = (tile: number) => {
     const item = browse()?.item(tile);
     if (!item) return null;
@@ -259,7 +262,7 @@ export function AssetsPage(props: {
     const state = wall.state();
     if (state.loadingMore || state.error) return;
     if (state.hasMore) return void untracked(() => wall.loadMore());
-    const timer = setTimeout(() => props.navigate(`${base}${untracked(searchWithout)}`, true), 500);
+    const timer = setTimeout(() => props.navigate(untracked(closedPath), true), 500);
     return () => clearTimeout(timer);
   });
   const commit = (next: ReturnType<typeof route>) => {
@@ -748,7 +751,7 @@ export function AssetsPage(props: {
         : null}
       {/* web/'s viewer before it knows its slide: black, with what it waits for. */}
       <If when={Boolean(props.assetId) && !viewerOpen()}>
-        <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(`${base}${searchWithout()}`)}>
+        <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(closedPath())}>
           <WindowStrip />
           <View testID="viewer-locating" class="flex-1 items-center justify-center p-6">
             <View class="items-start gap-2">
@@ -767,7 +770,7 @@ export function AssetsPage(props: {
         ? (() => {
             const { AssetViewer } = viewerModule()!;
             const current = browse()!;
-            const close = () => props.navigate(`${base}${searchWithout()}`, true);
+            const close = () => props.navigate(closedPath(), true);
             return (
               <ViewerRoute
                 dismiss={close}

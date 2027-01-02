@@ -85,6 +85,8 @@ export const iconSource = {
     }),
     mark(circ(8, 5, 3), { part: "head" }),
   ],
+  // Two subjects that meet, and the pictures that are in neither.
+  subjects: [body(rr(7, 1, 8, 8, 2.5)), rim(ring(7, 1, 8, 8, 2.5)), front(rr(1, 6, 9, 9, 3)), mark(circ(12.5, 12.5, 1.5)), mark(circ(3.5, 3, 1.5))],
   places: [
     body("M8 1C4.5 1 2.5 3.5 2.5 6.5C2.5 9.5 5.5 12.5 7.3 14.7A1 1 0 0 0 8.7 14.7C10.5 12.5 13.5 9.5 13.5 6.5C13.5 3.5 11.5 1 8 1Z", { group: "pin" }),
     rim(

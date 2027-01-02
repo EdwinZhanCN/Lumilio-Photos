@@ -1,6 +1,6 @@
 // What the map draws for a camera, and which names it puts over it.
 import { expect, test } from "nsh/test";
-import { around, countsIn, placeNames, readRegions, searchRegions, subjects, withInner, type Region, type RegionDTO } from "./regions";
+import { countsIn, inside, outside, placeNames, readCovers, readRegions, stepInto, subjects, withInner, type Placing, type Region, type RegionDTO } from "./regions";
 import { density, nearest, oneByOne, Points, rowsIn, scaleLimits, SIDE, tileEdge, waitingPlaces } from "./scene";
 
 const whole = { left: 0, top: 0, right: SIDE, bottom: SIDE };
@@ -91,20 +91,25 @@ test("names follow the language, the user's own before Lumi's", () => {
   expect(readRegions(regions(), "zh-Hans")[2]!.name).toBe("forest中");
 });
 
+/** The names for a view of `points`, as a map of `screen` places them. */
+function place(points: Points, regions: Region[], screen: typeof size, more: Partial<Placing> = {}) {
+  const view = more.view ?? whole;
+  return placeNames(regions, { totals: countsIn(points, regions, whole), counts: countsIn(points, regions, view), view, size: screen, foot: 96, shown: new Set(), covers: false, ...more });
+}
+
 test("a region gives way to the named ones inside it once it is large", () => {
   const points = grid(20);
   const all = readRegions(regions(), "en");
-  const counts = countsIn(points, all, whole);
-  expect(counts).toEqual([400, 200, 200]);
-  const named = (view: typeof whole, screen: typeof size, list: Region[] = all, shown = new Set<string>()) =>
-    placeNames(list, countsIn(points, list, view), view, screen, 96, shown).map(({ name }) => name);
-  expect(named(whole, { width: 400, height: 400 })).toEqual(["outdoors"]);
-  expect(named(whole, size)).toEqual(["beach", "forest"]);
+  expect(countsIn(points, all, whole)).toEqual([400, 200, 200]);
+  const named = (screen: typeof size, list: Region[] = all, more: Partial<Placing> = {}) => place(points, list, screen, more).map(({ name }) => name);
+  expect(named({ width: 400, height: 400 })).toEqual(["outdoors"]);
+  expect(named(size)).toEqual(["beach", "forest"]);
   // With one of them hidden there is nothing to give way to.
-  expect(named(whole, size, readRegions(regions({ hidden: true }), "en"))).toEqual(["outdoors"]);
-  // Too small, unless its name already shows.
-  expect(named(whole, { width: 130, height: 130 })).toEqual([]);
-  expect(named(whole, { width: 130, height: 130 }, all, new Set(["outdoors"]))).toEqual(["outdoors"]);
+  expect(named(size, readRegions(regions({ hidden: true }), "en"))).toEqual(["outdoors"]);
+  // A part with few of a region's assets does not name it, unless its name already shows.
+  const part = { view: { left: 0, top: SIDE * 0.4, right: SIDE * 0.3, bottom: SIDE * 0.55 } };
+  expect(named(size, all, part)).toEqual([]);
+  expect(named(size, all, { ...part, shown: new Set(["beach"]) })).toEqual(["beach"]);
 });
 
 test("a region without a name between two others hides neither", () => {
@@ -112,25 +117,75 @@ test("a region without a name between two others hides neither", () => {
   const inner = ["beach", "forest"].map((id, at) => region(id, at ? [half, 0, SIDE, SIDE] : [0, 0, half, SIDE], 200, { level: 2, parent_id: "quiet" }));
   const nested = readRegions([region("outdoors", [0, 0, SIDE, SIDE], 400), region("quiet", [0, 0, SIDE, SIDE], 400, { level: 1, parent_id: "outdoors", name: undefined }), ...inner], "en");
   points.regions.forEach((at, row) => (points.regions[row] = at + 1));
-  const named = (wide: number) => placeNames(nested, countsIn(points, nested, whole), whole, { width: wide, height: wide }, 96, new Set()).map(({ name }) => name);
+  const named = (wide: number) => place(points, nested, { width: wide, height: wide }).map(({ name }) => name);
   expect(named(400)).toEqual(["outdoors"]);
   expect(named(1000)).toEqual(["beach", "forest"]);
+  expect(inside(nested, 0).map(({ id }) => id)).toEqual(["beach", "forest"]);
+  expect([outside(nested, 2), outside(nested, 1), outside(nested, 0), outside(nested, -1)]).toEqual([0, 0, -1, -1]);
 });
 
-test("names do not lie over one another", () => {
+test("names and covers do not lie over one another", () => {
   const points = grid(20);
   const same = readRegions([region("one", [0, 0, SIDE, SIDE], 300), region("two", [0, 0, SIDE, SIDE], 400)], "en");
-  points.regions.forEach((at, row) => (points.regions[row] = at - 1));
-  expect(placeNames(same, countsIn(points, same, whole), whole, size, 96, new Set()).map(({ name }) => name)).toEqual(["two"]);
+  points.regions.forEach((_, row) => (points.regions[row] = row % 4 ? 1 : 0));
+  expect(place(points, same, size).map(({ name }) => name)).toEqual(["two"]);
+  expect(place(points, same, size, { covers: true }).map(({ name }) => name)).toEqual(["two"]);
 });
 
-test("subjects are the largest named regions; a search finds hidden ones too", () => {
-  const all = readRegions([...regions({ hidden: true }), region("night", [0, 0, 1, 1], 500), region("quiet", [0, 0, 1, 1], 900, { name: undefined })], "en");
-  expect(subjects(all).map(({ id }) => id)).toEqual(["night", "outdoors"]);
-  expect(searchRegions(all, " BEA ").map(({ id }) => id)).toEqual(["beach"]);
-  expect(searchRegions(all, " ")).toEqual([]);
+test("while assets are small each subject has a cover, larger for more assets, a nameless one too", () => {
+  const points = grid(20);
+  const two = readRegions([region("beach", [0, 0, half, SIDE], 200), region("quiet", [half, 0, SIDE, SIDE], 200, { name: undefined })], "en");
+  // The right half has a quarter of what the left has.
+  points.regions.forEach((at, row) => (points.regions[row] = at === 1 || row % 4 === 0 ? 0 : row % 4 === 1 ? 1 : -1));
+  const [beach, quiet] = place(points, two, size, { covers: true });
+  expect([beach!.name, quiet!.name]).toEqual(["beach", ""]);
+  expect(beach!.cover).toBe(92);
+  expect(quiet!.cover).toBeLessThan(beach!.cover);
+  expect(quiet!.cover >= 44).toBe(true);
+  // Without covers only names show.
+  expect(place(points, two, size).map(({ name }) => name)).toEqual(["beach"]);
+  const low = (SIDE * 330) / 390;
+  // All of a cover and its name stay on the map.
+  const edge = place(
+    points,
+    readRegions([region("beach", [0, 0, 1, 1], 200), region("quiet", [SIDE, low, SIDE, low], 200)], "en"),
+    { width: 390, height: 330 },
+    { covers: true, foot: 0, view: { ...whole, bottom: low } },
+  );
+  for (const { x, y, width, cover } of edge) {
+    expect(x - width / 2 >= 0 && x + width / 2 <= 390).toBe(true);
+    expect(y - cover / 2 >= 0 && y + cover / 2 + 24 <= 330).toBe(true);
+  }
+  expect(edge).toHaveLength(2);
+});
+
+test("a region's cover is the asset nearest its middle, one of a region inside it too", () => {
+  const points = grid(20);
+  const all = readRegions([...regions(), region("empty", [0, 0, 1, 1], 0)], "en");
+  const covers = readCovers(points, all);
+  for (const at of [0, 1, 2]) {
+    expect(Math.abs(points.x[covers[at]!]! - all[at]!.x) <= SIDE / 40).toBe(true);
+    expect(Math.abs(points.y[covers[at]!]! - all[at]!.y) <= SIDE / 40).toBe(true);
+  }
+  expect(points.regions[covers[1]!]).toBe(1);
+  expect(covers[3]).toBe(-1);
+});
+
+test("a press goes one region further in, and from elsewhere to the asset's subject", () => {
+  const all = readRegions([...regions(), region("night", [0, 0, 1, 1], 500)], "en");
+  expect(stepInto(all, 1, -1)).toBe(0);
+  expect(stepInto(all, 1, 0)).toBe(1);
+  expect(stepInto(all, 1, 1)).toBe(1);
+  expect(stepInto(all, 1, 3)).toBe(0);
+  expect(stepInto(all, -1, 0)).toBe(-1);
+  // One without a name, or that is hidden, is not gone into.
+  expect(stepInto(readRegions(regions({ hidden: true }), "en"), 1, 0)).toBe(0);
+});
+
+test("subjects are the top-level regions, the largest first, and a region holds those inside it", () => {
+  const all = readRegions([...regions(), region("night", [0, 0, 1, 1], 500), region("quiet", [0, 0, 1, 1], 900, { name: undefined })], "en");
+  expect(subjects(all).map(({ id }) => id)).toEqual(["quiet", "night", "outdoors"]);
   expect([...withInner(all, ({ id }) => id === "outdoors")]).toEqual([0, 1, 2]);
-  expect(around(all.slice(1, 3))).toEqual(whole);
 });
 
 test("waiting assets stand in at most three centred rows", () => {

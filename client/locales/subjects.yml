@@ -1,0 +1,103 @@
+_version: 2
+"subjects.album.error":
+  en: "The album could not be made."
+  zh: "无法存成相册。"
+"subjects.album.progress":
+  en: "%{count} of %{total}"
+  zh: "%{count}，共 %{total}"
+"subjects.album.save":
+  en: "Save as album"
+  zh: "存成相册"
+"subjects.album.saved":
+  en: "Saved as the album “%{name}”."
+  zh: "已存成相册“%{name}”。"
+"subjects.album.saving":
+  en: "Saving “%{name}” as an album"
+  zh: "正在把“%{name}”存成相册"
+"subjects.all":
+  en: "All subjects"
+  zh: "全部主题"
+"subjects.asset":
+  en: "Asset %{number}"
+  zh: "资源 %{number}"
+"subjects.assets":
+  en: "Assets of this subject"
+  zh: "此主题的资源"
+"subjects.comma":
+  en: ", "
+  zh: "、"
+"subjects.correctError":
+  en: "The subject could not be changed."
+  zh: "无法更改此主题。"
+"subjects.emptySentence":
+  en: "Once Lumi has read your assets, alike ones gather here. Everything else works without it."
+  zh: "Lumi 读过你的资源后，相似的会在这里聚成主题。没有 Lumi，其他功能照常可用。"
+"subjects.emptyTitle":
+  en: "No subjects yet"
+  zh: "还没有主题"
+"subjects.error":
+  en: "The subjects could not be read."
+  zh: "无法读取主题。"
+"subjects.few.one":
+  en: "From about 150 assets on, Lumi divides them into subjects. There is %{count} now."
+  zh: "资源到 150 个左右，Lumi 就会把它们分成主题。现在有 %{count} 个。"
+"subjects.few.other":
+  en: "From about 150 assets on, Lumi divides them into subjects. There are %{count} now."
+  zh: "资源到 150 个左右，Lumi 就会把它们分成主题。现在有 %{count} 个。"
+"subjects.hidden":
+  en: "Hidden"
+  zh: "已隐藏"
+"subjects.hiddenToast":
+  en: "Hidden. It is at the end of the list."
+  zh: "已隐藏。它排在列表末尾。"
+"subjects.hide":
+  en: "Hide this subject"
+  zh: "隐藏这个主题"
+"subjects.inner":
+  en: "Inside this subject"
+  zh: "此主题之内"
+"subjects.map.fit":
+  en: "Show the whole map"
+  zh: "显示整张地图"
+"subjects.map.label":
+  en: "Map of subjects. Assets that mean the same sit together."
+  zh: "主题地图。含义相近的资源彼此靠近。"
+"subjects.nameEmpty":
+  en: "A name cannot be empty."
+  zh: "名称不能为空。"
+"subjects.nameLabel":
+  en: "Subject name"
+  zh: "主题名称"
+"subjects.namePlaceholder":
+  en: "Name this subject"
+  zh: "为此主题命名"
+"subjects.open":
+  en: "Open"
+  zh: "打开"
+"subjects.openAll":
+  en: "All %{total}"
+  zh: "查看全部 %{total} 个"
+"subjects.openSettings":
+  en: "Go to Settings, AI"
+  zh: "去设置 → AI"
+"subjects.reading.one":
+  en: "Lumi has read %{read} of your %{total} asset."
+  zh: "你的 %{total} 个资源，Lumi 已读 %{read} 个。"
+"subjects.reading.other":
+  en: "Lumi has read %{read} of your %{total} assets."
+  zh: "你的 %{total} 个资源，Lumi 已读 %{read} 个。"
+"subjects.share":
+  en: "Share"
+  zh: "分享"
+"subjects.show":
+  en: "Show this subject"
+  zh: "显示这个主题"
+"subjects.showOnMap":
+  en: "Show on the map"
+  zh: "在地图上看"
+"subjects.soon":
+  en: "Lumi has not divided your assets into subjects yet."
+  zh: "Lumi 还没有把你的资源分成主题。"
+"subjects.unnamed":
+  en: "Unnamed subject"
+  zh: "未命名的主题"

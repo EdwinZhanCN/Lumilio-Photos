@@ -15,6 +15,7 @@ describe("activeNavKey", () => {
     ["/collections/places", "places"],
     ["/collections/places/kyoto", "places"],
     ["/collections/places/kyoto/asset", "places"],
+    ["/collections/subjects/id/asset", "subjects"],
     ["/collections/map", "map"],
     ["/collections/albums", "albums"],
     ["/collections/some-album-id", "albums"],

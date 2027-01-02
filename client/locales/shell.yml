@@ -50,9 +50,6 @@ _version: 2
 "shell.nav.label":
   en: "Main"
   zh: "主导航"
-"shell.nav.lumen":
-  en: "Lumi Intelligence"
-  zh: "Lumi Intelligence"
 "shell.nav.map":
   en: "Map"
   zh: "地图"
@@ -71,6 +68,9 @@ _version: 2
 "shell.nav.settings":
   en: "Settings"
   zh: "设置"
+"shell.nav.subjects":
+  en: "Subjects"
+  zh: "主题"
 "shell.nav.tags":
   en: "Tags"
   zh: "标签"

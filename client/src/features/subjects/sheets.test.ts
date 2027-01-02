@@ -1,6 +1,6 @@
 // Which sheet each asset's picture is on, and the address it is asked for at.
 import { expect, test } from "nsh/test";
-import { assetUrls } from "../../../../lib/assets";
+import { assetUrls } from "../../lib/assets";
 import { Points, SIDE } from "./scene";
 import { PICTURE, SHEET, Shelf, Sheets } from "./sheets";
 
