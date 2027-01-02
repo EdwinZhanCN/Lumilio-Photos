@@ -257,6 +257,9 @@ func StudioPath(asset id.ID) (Path, error) {
 	return joinSegments(studioDir, asset.String()+studioSuffix)
 }
 
+// StudioDir is `user/studio`, where the Studio records are.
+func StudioDir() Path { return mustJoin(studioDir) }
+
 // StudioAsset reads the Asset of a Studio record path.
 func StudioAsset(p Path) (id.ID, bool) {
 	if !p.IsPrivate() || path.Dir(p.value) != path.Join(PrivateRoot, studioDir) {

@@ -19,6 +19,7 @@ import (
 	"lumilio.dev/server/internal/kernel/problem"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/sidecar/ops"
+	"lumilio.dev/server/internal/sidecar/store"
 )
 
 var now = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
@@ -29,6 +30,10 @@ type fakeAPI struct {
 	stored    []byte
 	readErr   error
 	writeErr  error
+
+	page     store.EditedPage
+	gotScope owner.Scope
+	gotQuery store.EditedQuery
 
 	gotWho   asset.Caller
 	gotAsset id.ID
@@ -68,6 +73,11 @@ func (f *fakeAPI) ReadStudio(reads ops.StudioReads, _ wait.Deadline, _ ops.Locat
 func (f *fakeAPI) WriteStudio(_ wait.Deadline, _ ops.Located, data []byte) error {
 	f.written = append(f.written, data)
 	return f.writeErr
+}
+
+func (f *fakeAPI) EditedAssets(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, q store.EditedQuery) (store.EditedPage, error) {
+	f.gotScope, f.gotQuery = sc, q
+	return f.page, f.readErr
 }
 
 func (f *fakeAPI) Now() time.Time { return now }
@@ -312,5 +322,32 @@ func TestBadRequestsAreTheRecordedProblem(t *testing.T) {
 		if api.located+api.writeLocated != 0 || len(api.written) != 0 {
 			t.Errorf("%s reached the operations", name)
 		}
+	}
+}
+
+func TestEdited(t *testing.T) {
+	api := &fakeAPI{page: store.EditedPage{Total: 3, Assets: []store.Edited{{Asset: asset5, OriginalFilename: "a.jpg", EditedAt: now}}}}
+	h := newHandler(t, api)
+	rec := do(h, "GET", "/api/v1/assets/edited?limit=5&offset=2&repository_id="+id.Nth(9).String(), "alice", "")
+	got := decode[EditedAssetsResponseDTO](t, rec)
+	if rec.Code != 200 || got.Total != 3 || got.Limit != 5 || got.Offset != 2 || len(got.Assets) != 1 ||
+		got.Assets[0] != (EditedAssetDTO{AssetID: asset5.String(), OriginalFilename: "a.jpg", EditedAt: now}) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if api.gotScope != owner.Of(alice) || api.gotQuery != (store.EditedQuery{Repository: id.Nth(9), Limit: 5, Offset: 2}) {
+		t.Errorf("asked %+v in %+v", api.gotQuery, api.gotScope)
+	}
+	if rec := do(h, "GET", "/api/v1/assets/edited?limit=500&offset=-1", "admin", ""); rec.Code != 200 || api.gotScope != owner.Everyone() || api.gotQuery != (store.EditedQuery{Limit: 20}) {
+		t.Errorf("%d, asked %+v in %+v", rec.Code, api.gotQuery, api.gotScope)
+	}
+	if rec := do(h, "GET", "/api/v1/assets/edited?repository_id=x", "alice", ""); rec.Code != 400 && rec.Code != 422 {
+		t.Errorf("a bad Repository: %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/v1/assets/edited", "", ""); rec.Code != 401 {
+		t.Errorf("nobody: %d", rec.Code)
+	}
+	api.page = store.EditedPage{}
+	if rec := do(h, "GET", "/api/v1/assets/edited", "alice", ""); !strings.Contains(rec.Body.String(), `"assets":[]`) {
+		t.Errorf("none: %s", rec.Body.String())
 	}
 }

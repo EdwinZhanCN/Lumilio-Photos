@@ -44,12 +44,12 @@
  *
  * Save is `PUT /assets/{id}/sidecar` ({@link sidecarRequest}) with the text and
  * logo layers ({@link createTextLayer}, {@link createLogoLayer}, read back by
- * {@link normalizeLayers}); export develops the original (in the web host's
- * worker, or in Rust in a desktop app), composites any {@link CanvasScrim} and
+ * {@link normalizeLayers}); export develops the original, or the Server's PNG
+ * of a HEIC and the like ({@link exportSource}), in the web host's worker or in
+ * Rust in a desktop app, composites any {@link CanvasScrim} and
  * rasterized {@link matchBrand} marks ({@link collectExportLogos}), and draws
- * the layers. The crop is {@link createDefaultCropRect}, {@link moveCropRect} and {@link resizeCropRect}. Opening or saving an asset
- * records it with {@link recordRecentEdit}: the device's own list (nsh's
- * Storage) that Utilities' Edited shows. Text is set in web/'s seven bundled
+ * the layers. The crop is {@link createDefaultCropRect}, {@link moveCropRect} and {@link resizeCropRect}. The Server lists
+ * an asset whose saved record holds an edit, which Utilities' Edited shows. Text is set in web/'s seven bundled
  * families ({@link STUDIO_FONTS}, faces in {@link FONT_FACE_SOURCES}),
  * registered when Studio opens ({@link loadStudioFonts}).
  *
@@ -64,6 +64,7 @@ import type { ToolRail } from "./ToolRail";
 import type { TopBar } from "./TopBar";
 import type { ExportDialog } from "../../components/photoExport";
 import type { expandTemplate } from "./expandTemplate";
+import type { exportSource } from "./exportSource";
 import type { extractFrameExif } from "./frameExif";
 import type { FramePanel } from "./FramePanel";
 import type { FRAME_TEMPLATES } from "./frameTemplates";
@@ -71,7 +72,6 @@ import type { LogoOverlay, TextOverlay, TextPanel } from "./TextLayers";
 import type { createLogoLayer, createTextLayer, normalizeLayers } from "./layers";
 import type { collectExportLogos, matchBrand } from "./logoRegistry";
 import type { StudioPage } from "./StudioPage";
-import type { recordRecentEdit } from "./recentEdits";
 import type { STUDIO_FONTS } from "./fonts";
 import type { FONT_FACE_SOURCES } from "./fontFaces";
 import type { loadStudioFonts } from "./loadFonts";
