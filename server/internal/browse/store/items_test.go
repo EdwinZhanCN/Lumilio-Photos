@@ -172,9 +172,12 @@ func TestItemsAssetSet(t *testing.T) {
 	if want := []string{"tokyo.jpg", "song.mp3"}; !equal(names(got), want) {
 		t.Errorf("asset set = %v, want %v", names(got), want)
 	}
-	// An empty set filters nothing (the old parameter was NULL for no ids).
-	if got := view(w, browser.Items(owner.Everyone(), params(nil), []id.ID{})); len(got.Items) != 7 {
+	// An empty set holds nothing; no set is no limit.
+	if got := view(w, browser.Items(owner.Everyone(), params(nil), []id.ID{})); len(got.Items) != 0 || got.TotalMediaItems != 0 {
 		t.Errorf("an empty set = %v", names(got))
+	}
+	if got := view(w, browser.Items(owner.Everyone(), params(nil), nil)); len(got.Items) != 7 {
+		t.Errorf("no set = %v", names(got))
 	}
 }
 

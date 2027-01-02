@@ -24,6 +24,11 @@ export function readMeaningMap() {
   const regions = signal<RegionDTO[]>([]);
   const arrived = signal<Arrival[]>([]);
   const waiting = signal<Waiting>({ total: 0, assets: [] });
+  /** How many of the person's own assets the map holds, and how many wait; null until both are known. */
+  const placed = signal(0);
+  const unread = signal<number | null>(null);
+  // An asset read again arrives again.
+  let onMap = new Set<string>();
   let revision = 0;
   let cursor = 0;
 
@@ -39,6 +44,8 @@ export function readMeaningMap() {
     batch(() => {
       regions.set(data.regions);
       points.set(new Points(data.assets));
+      onMap = new Set(data.assets.ids);
+      placed.set(onMap.size);
       status.set(revision ? "ready" : "none");
     });
   }
@@ -50,12 +57,19 @@ export function readMeaningMap() {
     if (!data) return;
     if (data.revision !== revision) return readMap();
     cursor = data.cursor;
-    if (data.assets.length) arrived.set(data.assets);
+    if (!data.assets.length) return;
+    arrived.set(data.assets);
+    for (const { asset_id } of data.assets) onMap.add(asset_id);
+    placed.set(onMap.size);
+    void readWaiting();
   });
-  poll(15_000, async () => {
+  async function readWaiting() {
     const { data } = await api.GET("/api/v1/lumen/map/waiting", { params: { query: { limit: MAX_WAITING } } });
-    if (data) waiting.set(data);
-  });
+    if (!data) return;
+    waiting.set(data);
+    unread.set(data.total);
+  }
+  poll(15_000, readWaiting);
 
   return {
     status,
@@ -64,6 +78,7 @@ export function readMeaningMap() {
     /** The assets the last look brought: a new list each time. */
     arrived,
     waiting,
+    counts: () => (unread() === null ? null : { read: placed(), unread: unread()! }),
     /** Names a region, or hides its name. */
     async correct(id: string, change: Schemas["UpdateLumenRegionRequestDTO"]): Promise<void> {
       const { data, error } = await api.PATCH("/api/v1/lumen/map/regions/{id}", { params: { path: { id } }, body: change });

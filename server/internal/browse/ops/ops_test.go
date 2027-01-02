@@ -28,6 +28,7 @@ type fake struct {
 	rows      []browse.TimelineRow
 	placed    []id.ID
 	events    []id.ID
+	region    []id.ID
 	eventSc   owner.Scope
 	eventID   string
 	assets    []assetstore.Asset
@@ -80,6 +81,11 @@ func (f *fake) PlaceAssets(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, r
 	f.placeSc = sc
 	f.placeRepo, f.placeKey = repository, key
 	return f.placed, f.err
+}
+
+func (f *fake) RegionAssets(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, _ string) ([]id.ID, error) {
+	f.rec("region", sc)
+	return f.region, f.err
 }
 
 func (f *fake) EventAssets(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, event string) ([]id.ID, error) {
@@ -383,8 +389,8 @@ func TestEventSetIsAMembershipFilter(t *testing.T) {
 		t.Errorf("intersection = %v", f.assetSet)
 	}
 	// Disjoint from the place, and an unknown Event with a place: the empty
-	// intersection, never the place's set (amendment 544; the store reads it as
-	// no filter, TestNamedSetsStayApartFromNoSet has the cases).
+	// intersection, never the place's set (amendment 544;
+	// TestNamedSetsStayApartFromNoSet has the cases).
 	f.placed = ids(8, 9)
 	if _, err := s.List(nil, dl, sc, req); err != nil {
 		t.Fatal(err)
@@ -406,8 +412,8 @@ func TestEventSetIsAMembershipFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls(t, f, "event", "items")
-	if len(f.assetSet) != 0 {
-		t.Errorf("unknown Event = %v, want no filter", f.assetSet)
+	if f.assetSet == nil || len(f.assetSet) != 0 {
+		t.Errorf("unknown Event = %#v, want the empty set", f.assetSet)
 	}
 	// A failed read is not an empty set.
 	f.err = errors.New("boom")
@@ -425,8 +431,8 @@ func set(v []id.ID) string {
 	return fmt.Sprintf("%v", v)
 }
 
-// TestNamedSetsStayApartFromNoSet: the set is nil only when neither an Event
-// nor a place is named; a named set that holds nothing is non-nil and empty,
+// TestNamedSetsStayApartFromNoSet: the set is nil only when no Event,
+// place or region is named; a named set that holds nothing is non-nil and empty,
 // and an empty Event with a place is the empty intersection, never the place's
 // set. The list, the timeline and a registered Semantic each get the set as
 // resolved (DESIGN 6.3 "The set", amendment 544).
@@ -438,6 +444,7 @@ func TestNamedSetsStayApartFromNoSet(t *testing.T) {
 		place  *string
 		events []id.ID
 		placed []id.ID
+		region []id.ID // nil: the request names none
 		want   []id.ID
 	}{
 		"neither":                 {want: nil},
@@ -449,15 +456,21 @@ func TestNamedSetsStayApartFromNoSet(t *testing.T) {
 		"Event read as empty":     {event: str("e"), events: []id.ID{}, want: none},
 		"empty place alone":       {place: &key, placed: nil, want: none},
 		"place alone":             {place: &key, placed: ids(4), want: ids(4)},
+		"region alone":            {region: ids(4, 5), want: ids(4, 5)},
+		"empty region alone":      {region: none, want: none},
+		"place within region":     {place: &key, placed: ids(4, 6), region: ids(4, 5), want: ids(4)},
 		"Event with empty place":  {event: str("e"), place: &key, events: ids(1), placed: nil, want: none},
 	}
 	same := func(got, want []id.ID) bool { return (got == nil) == (want == nil) && slices.Equal(got, want) }
 	sentinel := ids(99)
 	sc := owner.Of(1)
 	for name, c := range cases {
-		f := &fake{events: c.events, placed: c.placed}
+		f := &fake{events: c.events, placed: c.placed, region: c.region}
 		s := ops.New(ops.Config{Catalog: f})
 		filter := browse.Filter{EventID: c.event, PlaceKey: c.place}
+		if c.region != nil {
+			filter.RegionID = str("r")
+		}
 
 		f.assetSet = sentinel
 		if _, err := s.List(nil, dl, sc, browse.Request{Filter: filter}); err != nil {

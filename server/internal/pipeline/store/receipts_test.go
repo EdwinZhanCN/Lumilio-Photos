@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"lumilio.dev/server/internal/asset"
+	"lumilio.dev/server/internal/asset/store/assetstoretest"
+	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/pipeline"
 	"lumilio.dev/server/internal/pipeline/store"
@@ -185,5 +187,23 @@ func TestStaleSuccessOfAnAppliedStageLeavesTheReceipt(t *testing.T) {
 	}
 	if st, code := w.receiptState(rid); st != "completed" || code != "" {
 		t.Errorf("the duplicate settles the receipt: %s %q", st, code)
+	}
+}
+
+// A linked stage that will never run keeps no receipt open: that of an Asset in
+// the trash, and an enrichment whose derivatives ended without a result.
+func TestReceiptDoesNotWaitForWhatNeverComes(t *testing.T) {
+	w := newWorld(t)
+	good, broken, gone := w.asset("a.jpg", asset.Photo), w.asset("b.jpg", asset.Photo), w.asset("c.jpg", asset.Photo)
+	rid := w.receipt(receipt.KindRetry)
+	w.request(broken, pipeline.Background, id.ID{}, pipeline.Derivatives)
+	w.fail(store.Failed{Identity: w.identity(broken, pipeline.Derivatives), Unsupported: true})
+	for _, in := range []assetstoretest.Inserted{good, broken, gone} {
+		w.request(in, pipeline.Maintenance, rid, pipeline.Enrich)
+	}
+	w.run(func(tx db.Tx) error { _, err := assetstoretest.Trash(tx, gone); return err })
+	w.ack(store.Ack{Identity: w.identity(good, pipeline.Enrich)})
+	if st, _ := w.receiptState(rid); st != "completed" {
+		t.Errorf("the receipt is %s", st)
 	}
 }

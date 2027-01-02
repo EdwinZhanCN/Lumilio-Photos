@@ -1,6 +1,8 @@
 package compose
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -303,6 +305,36 @@ func TestReindexPagesRequestStagesAndSettle(t *testing.T) {
 	}
 }
 
+// The enrichments to come are those of active Assets that can still be had: not
+// of one in the trash, nor of one whose derivatives ended without a result.
+func TestPendingEnrichCountsWhatIsStillToCome(t *testing.T) {
+	w := newWorld(t)
+	for i, end := range []string{"", "", "trash", "derivatives", "enrich"} {
+		in := w.insert(w.alice, fmt.Sprintf("p%d.jpg", i), asset.Photo)
+		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
+			if err := pipelinestore.RequestStages(tx, pipelinestore.Request{
+				Asset: in.Asset, Content: in.Content, Stages: []pipeline.Stage{pipeline.Derivatives, pipeline.Enrich}, Version: pipeline.Version, Class: pipeline.Background,
+			}); err != nil {
+				return struct{}{}, err
+			}
+			var err error
+			if end == "trash" {
+				_, err = tx.Exec(`UPDATE assets SET lifecycle_state = 'trashed' WHERE asset_id = ?`, in.Asset.String())
+			} else if end != "" {
+				_, err = tx.Exec(`UPDATE asset_pipeline_state SET terminal_error = 'failed' WHERE asset_id = ? AND stage = ?`, in.Asset.String(), end)
+			}
+			return struct{}{}, err
+		}))
+	}
+	n := view(w, db.Read[int64](func(q db.Query) (int64, error) {
+		r, err := countPendingEnrich(q)
+		return r.Total, err
+	}))
+	if n != 2 {
+		t.Errorf("%d enrichments to come, want 2", n)
+	}
+}
+
 // A rebuild whose tasks are all off finishes on its one page with no stage
 // and settles the receipt completed.
 func TestReindexDisabledPageSettlesCompleted(t *testing.T) {
@@ -368,5 +400,67 @@ func TestPlaceMatches(t *testing.T) {
 	}
 	if hits, err := run(Filter{Scope: owner.Everyone()}, "nowhere"); err != nil || len(hits) != 0 {
 		t.Errorf("a query that names no place: %v, %v", hits, err)
+	}
+}
+
+// A missing-only rebuild takes in every Asset that misses a task, a page at a
+// time and each once, though the Assets of the pages before are read meanwhile
+// and are not missing any more.
+func TestReindexMissingOnlyGoesThroughThemAll(t *testing.T) {
+	w := newWorld(t)
+	want := map[id.ID]bool{}
+	for i := range 5 {
+		want[w.insert(w.alice, fmt.Sprintf("p%d.jpg", i), asset.Photo).Asset] = true
+	}
+	want[w.insert(w.alice, "clip.mp4", asset.Video).Asset] = true
+	read := func(a id.ID) {
+		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
+			_, err := tx.Exec(`INSERT INTO ocr_results (asset_id, model_id, total_count, created_at, updated_at) VALUES (?, 'm', 0, 0, 0)`, a.String())
+			return struct{}{}, err
+		}))
+	}
+	read(w.insert(w.alice, "read.jpg", asset.Photo).Asset)
+	// One that is asked for already, and one that no derivative could be made of.
+	for name, broken := range map[string]bool{"queued.jpg": false, "broken.jpg": true} {
+		in := w.insert(w.alice, name, asset.Photo)
+		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
+			stage := pipeline.Enrich
+			if broken {
+				stage = pipeline.Derivatives
+			}
+			err := pipelinestore.RequestStages(tx, pipelinestore.Request{
+				Asset: in.Asset, Content: in.Content, Stages: []pipeline.Stage{stage}, Version: pipeline.Version, Class: pipeline.Background,
+			})
+			if err == nil && broken {
+				_, err = tx.Exec(`UPDATE asset_pipeline_state SET terminal_error = 'failed' WHERE asset_id = ?`, in.Asset.String())
+			}
+			return struct{}{}, err
+		}))
+	}
+	receipt := must(w, searchstore.Reindex{}.Request(search.ReindexRequest{
+		Tasks: []search.Task{search.TaskOCR, search.TaskVideoSemantic}, Limit: 2, MissingOnly: true, Priority: 1,
+	}))
+	ml := search.ML{SemanticEnabled: true, OCREnabled: true, VideoSemanticEnabled: true}
+	got := map[id.ID]bool{}
+	for pages := 1; ; pages++ {
+		row := view(w, searchstore.Reindex{}.Row(receipt))
+		p := view(w, PlanPage(receipt, row.Requested, ml))
+		if !p.OK || pages > 4 {
+			t.Fatalf("page %d = %+v", pages, p)
+		}
+		dec := must(w, ReindexPage(p.Page))
+		for _, c := range p.Page.Candidates {
+			if got[c.Asset] {
+				t.Errorf("page %d lists %s again", pages, c.Asset)
+			}
+			got[c.Asset] = true
+			read(c.Asset)
+		}
+		if dec.Finish {
+			break
+		}
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("rebuilt %v, want %v", got, want)
 	}
 }

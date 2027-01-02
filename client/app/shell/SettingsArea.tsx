@@ -96,9 +96,9 @@ export function SettingsArea(props: { section: SettingsSection | null; navigate:
     props.section === "cloud-import" ? (
       <CloudSection />
     ) : props.section === "processing" ? (
-      <ProcessingPage />
+      <ProcessingPage navigate={props.navigate} />
     ) : props.section === "ai" ? (
-      <AISection />
+      <AISection navigate={props.navigate} />
     ) : props.section === "about" ? (
       <AboutSection />
     ) : props.section === "users" ? (

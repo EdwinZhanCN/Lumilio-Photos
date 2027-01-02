@@ -18410,6 +18410,11 @@ export interface components {
              * @example 5
              */
             rating?: number;
+            /**
+             * @description A region of the map of meaning (/lumen/map), those inside it included
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            region_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             stack?: components["schemas"]["StackFilterDTO"];
@@ -21293,6 +21298,11 @@ export interface components {
             lenses: string[];
         };
         Overview: {
+            /**
+             * Format: int64
+             * @description Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them
+             */
+            awaiting_node: number;
             /** Format: int64 */
             catalog_pending: number;
             /** Format: int64 */

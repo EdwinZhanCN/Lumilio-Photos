@@ -123,13 +123,19 @@ SELECT COALESCE(SUM(state = 'pending'), 0) AS pending,
 FROM latest WHERE position = 1;
 
 -- name: MediaOverview :one
--- The active Assets, those with a stage pending and none failed, and those with
--- a failed stage (Facts; legacy: summary.go Reader.Summary media overview).
+-- The active Assets, those with a stage pending and none failed, of them those
+-- whose only work is an enrichment that waits for a Lumi node, and those with a
+-- failed stage (Facts; legacy: summary.go Reader.Summary media overview).
+-- param hold_photos: bool
+-- param hold_videos: bool
 -- column total: int64
 -- column in_progress: int64
+-- column awaiting: int64
 -- column failed: int64
 WITH asset_work AS (
-  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
+  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed,
+    MAX(s.stage = 'enrich' AND ((a.type = 'PHOTO' AND sqlc.arg(hold_photos) = 1) OR (a.type = 'VIDEO' AND sqlc.arg(hold_videos) = 1))) AS held,
+    MAX(s.stage <> 'enrich') AS busy
   FROM asset_pipeline_state s
   JOIN assets a ON a.asset_id = s.asset_id
   WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active'
@@ -137,22 +143,29 @@ WITH asset_work AS (
 )
 SELECT (SELECT COUNT(*) FROM assets WHERE lifecycle_state = 'active') AS total,
   COALESCE(SUM(asset_work.failed = 0), 0) AS in_progress,
+  COALESCE(SUM(asset_work.failed = 0 AND asset_work.held = 1 AND asset_work.busy = 0), 0) AS awaiting,
   COALESCE(SUM(asset_work.failed = 1), 0) AS failed
 FROM asset_work;
 
 -- name: OwnerOverview :one
 -- MediaOverview for one owner's Assets (Of). Every client asks every few
 -- seconds, so it reads only the rows with work left, statistics or not.
+-- param hold_photos: bool
+-- param hold_videos: bool
 -- column in_progress: int64
+-- column awaiting: int64
 -- column failed: int64
 WITH asset_work AS (
-  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
+  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed,
+    MAX(s.stage = 'enrich' AND ((a.type = 'PHOTO' AND sqlc.arg(hold_photos) = 1) OR (a.type = 'VIDEO' AND sqlc.arg(hold_videos) = 1))) AS held,
+    MAX(s.stage <> 'enrich') AS busy
   FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
   CROSS JOIN assets a ON a.asset_id = s.asset_id
   WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active' AND a.owner_id = sqlc.arg(owner_id)
   GROUP BY s.asset_id
 )
 SELECT COALESCE(SUM(asset_work.failed = 0), 0) AS in_progress,
+  COALESCE(SUM(asset_work.failed = 0 AND asset_work.held = 1 AND asset_work.busy = 0), 0) AS awaiting,
   COALESCE(SUM(asset_work.failed = 1), 0) AS failed
 FROM asset_work;
 

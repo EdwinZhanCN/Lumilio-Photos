@@ -231,3 +231,18 @@ SELECT slug, digest, vector FROM meaning_words WHERE space_id = ?1;
 -- A concept learned in a space (SaveWords).
 INSERT INTO meaning_words (space_id, slug, digest, vector) VALUES (?1, ?2, ?3, ?4)
 ON CONFLICT (space_id, slug) DO UPDATE SET digest = excluded.digest, vector = excluded.vector;
+
+-- name: RegionAssets :many
+-- The Assets of a region and of those inside it, for one owner's reads or, with
+-- owner 0, for anybody's: as the map shows them, only the face of a media item,
+-- which may be in another region than its other files (RegionAssets).
+-- param owner_id: int64
+WITH RECURSIVE inside (region_id) AS (
+    SELECT r.region_id FROM meaning_regions r
+    WHERE r.region_id = sqlc.arg(region_id) AND (sqlc.arg(owner_id) = 0 OR r.owner_id = sqlc.arg(owner_id))
+    UNION ALL
+    SELECT r.region_id FROM meaning_regions r JOIN inside i ON r.parent_id = i.region_id
+)
+SELECT p.asset_id FROM meaning_points p JOIN inside i ON p.region_id = i.region_id
+WHERE EXISTS (SELECT 1 FROM media_items m WHERE m.primary_asset_id = p.asset_id)
+ORDER BY p.asset_id;

@@ -13,6 +13,8 @@ export interface ProcessingState {
   state: "idle" | "busy" | "attention" | "unknown";
   waiting: number;
   failed: number;
+  /** Files that only wait for a Lumi node: an administrator's to know. */
+  awaitingLumi?: number;
 }
 const UNKNOWN: ProcessingState = { state: "unknown", waiting: 0, failed: 0 };
 export const processingState = signal<ProcessingState>(UNKNOWN);
@@ -32,8 +34,10 @@ async function everyone(): Promise<Reading | null> {
   const overview = (data as ProcessingSummary).overview;
   const tone = processingTone(facts);
   const waiting = facts.waitingFiles + facts.waitingUpdates;
+  const failed = facts.failedFiles + facts.failedUpdates;
   return {
-    line: { state: tone === "ok" ? "idle" : tone, waiting, failed: facts.failedFiles + facts.failedUpdates },
+    // Files that wait for Lumi are said once nothing else is being done.
+    line: failed === 0 && waiting > 0 ? { state: "busy", waiting, failed } : { state: tone === "ok" ? "idle" : tone, waiting, failed, awaitingLumi: facts.awaitingLumi },
     working: waiting + facts.running > 0,
     mark: `${overview?.media_total} ${overview?.last_activity_at}`,
   };

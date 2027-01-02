@@ -52,12 +52,10 @@ var listWeights = map[string]float64{
 }
 
 // Filter is what a read filters by: the scope of the caller, the planned and
-// resolved browse parameters, and the Assets of the Event or place the request
-// names (legacy: QueryAssetsParams.Source). Assets is nil when the request names
-// neither; a non-nil empty set is a set that holds nothing, which the aggregate
-// filter lets nothing through (legacy: filter_sql.go:30-36 tests AssetIDs !=
-// nil), while the gallery's own reads (the filename channel) take it as no
-// filter, as the old NULL parameter was (assets/service.go:1014-1025).
+// resolved browse parameters, and the Assets of the Event, the place or the
+// region the request names (legacy: QueryAssetsParams.Source). Assets is nil
+// when the request names none; a non-nil empty set holds nothing and lets
+// nothing through (legacy: filter_sql.go:30-36 tests AssetIDs != nil).
 type Filter struct {
 	Scope  owner.Scope
 	Params browse.Params
@@ -100,7 +98,7 @@ func (Search) QueryAsset(a id.ID) db.Read[owner.UserID] {
 // eligibility says which candidate Assets the request's filters let through,
 // and the media item each stands for. A channel's candidate is eligible when
 // the Asset itself passes the old aggregate filter (assetFilter: the Asset's
-// own columns, the Event or place set, the owner); the media item of an
+// own columns, the named set, the owner); the media item of an
 // eligible Asset is shown when its primary Asset is in the lifecycle state
 // asked for (legacy: buildAggregateSearchFilter, search/filter_sql.go; then
 // resolveMediaRefsInOrder and browseItemsForMediaRefs, which hydrated the
@@ -298,7 +296,7 @@ func assetConds(f Filter, arg func(any) string) []string {
 
 // assetFilter is the candidates the old aggregate filter lets through (legacy:
 // buildAggregateSearchFilter, buildAssetFilterConditions,
-// search/filter_sql.go:24-181): the lifecycle state, the Event or place set,
+// search/filter_sql.go:24-181): the lifecycle state, the set of the Event, place or region,
 // the type or types, the owner (the scope's user, else the one the request
 // names), the Repository, the person, the album, the tag or tags, the
 // filename, the dates, the rating, the like, the camera and lens, the box.
@@ -752,6 +750,15 @@ type VisualQuery struct {
 	TopK    int
 }
 
+// knnLimit is how many of the nearest vectors are read for topK Assets: of a
+// named set the nearest few of the whole library may hold none.
+func knnLimit(f Filter, topK int) int {
+	if f.Assets != nil {
+		return search.MaxKNN
+	}
+	return search.ExpandedKNN(topK)
+}
+
 // Visual reads the media items nearest the query, nearest first, at most TopK
 // Assets of them above search.ImageQueryCosineFloor. The query Asset's own media
 // item is left out. A query Asset with no vector is search.ErrEmbeddingMissing;
@@ -789,7 +796,7 @@ func (Search) Visual(vq VisualQuery) db.Read[[]Ref] {
 		}
 		hits, err := embeddings.Nearest(vq.Scope, searchstore.NearestQuery{
 			Space: sp.ID, Vector: v.Values, Lifecycle: lifecycleOf(vq.Params), Owner: who, Types: types,
-			Limit: search.ExpandedKNN(vq.TopK),
+			Limit: knnLimit(vq.Filter, vq.TopK),
 		})(q)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", search.ErrSemanticUnavailable, err)
@@ -854,7 +861,7 @@ func (Search) List(lq ListQuery) db.Read[browsestore.ItemsPage] {
 				}
 				if h, err := embeddings.Nearest(lq.Scope, searchstore.NearestQuery{
 					Space: sp.ID, Vector: lq.Semantic.Values, Lifecycle: life, Owner: who, Types: types,
-					Limit: search.ExpandedKNN(lq.TopK),
+					Limit: knnLimit(lq.Filter, lq.TopK),
 				})(q); err == nil {
 					hits, semRan = h, true
 				}

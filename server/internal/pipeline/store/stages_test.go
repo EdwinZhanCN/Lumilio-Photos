@@ -3,6 +3,7 @@ package store_test
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -396,7 +397,7 @@ func TestDueOrderAndFilter(t *testing.T) {
 		asset id.ID
 		stage pipeline.Stage
 	}
-	got := view(w, stages.Due(w.now, 50)).Stages
+	got := view(w, stages.Due(w.now, 50, pipeline.Hold{})).Stages
 	var order []key
 	for _, d := range got {
 		order = append(order, key{d.Identity.Asset, d.Identity.Stage})
@@ -419,26 +420,56 @@ func TestDueOrderAndFilter(t *testing.T) {
 			t.Fatalf("due %v, want %v", order, want)
 		}
 	}
-	if got := view(w, stages.Due(w.now, 2)).Stages; len(got) != 2 || got[0].Rank != 0 || got[1].Rank != 1 {
+	if got := view(w, stages.Due(w.now, 2, pipeline.Hold{})).Stages; len(got) != 2 || got[0].Rank != 0 || got[1].Rank != 1 {
 		t.Errorf("limit: %+v", got)
 	}
-	if got := view(w, stages.Due(w.now, 0)).Stages; len(got) != 0 {
+	if got := view(w, stages.Due(w.now, 0, pipeline.Hold{})).Stages; len(got) != 0 {
 		t.Errorf("limit 0: %+v", got)
 	}
 	// The cooldown ends and the stage is due again; its derivation is the same
 	// pure predicate.
 	w.tick(15 * time.Second)
-	if got := view(w, stages.Due(w.now, 50)).Stages; len(got) != 4 {
+	if got := view(w, stages.Due(w.now, 50, pipeline.Hold{})).Stages; len(got) != 4 {
 		t.Errorf("after the cooldown: %d due", len(got))
 	}
 	// Applying the prerequisite releases the enrich.
 	w.ack(store.Ack{Identity: w.identity(old, pipeline.Derivatives)})
 	found := false
-	for _, d := range view(w, stages.Due(w.now, 50)).Stages {
+	for _, d := range view(w, stages.Due(w.now, 50, pipeline.Hold{})).Stages {
 		found = found || d.Identity.Asset == old.Asset && d.Identity.Stage == pipeline.Enrich
 	}
 	if !found {
 		t.Error("enrich of old is due once its derivatives applied")
+	}
+}
+
+// However many enrichments wait for a Lumi node, they take no room in the batch.
+func TestDuePassesOverTheEnrichmentsThatAreHeld(t *testing.T) {
+	w := newWorld(t)
+	due := func(hold pipeline.Hold) (out []pipeline.Stage) {
+		for _, d := range view(w, stages.Due(w.now, 2, hold)).Stages {
+			out = append(out, d.Identity.Stage)
+		}
+		return out
+	}
+	for _, typ := range []asset.Type{asset.Photo, asset.Video} {
+		in := w.asset(string(typ)+".bin", typ)
+		w.request(in, pipeline.Background, id.ID{}, pipeline.Enrich)
+		w.tick(time.Second)
+	}
+	late := w.asset("late.jpg", asset.Photo)
+	w.request(late, pipeline.Background, id.ID{}, pipeline.Derivatives)
+	for _, tc := range []struct {
+		hold pipeline.Hold
+		want []pipeline.Stage
+	}{
+		{pipeline.Hold{}, []pipeline.Stage{pipeline.Enrich, pipeline.Enrich}},
+		{pipeline.Hold{Photos: true}, []pipeline.Stage{pipeline.Enrich, pipeline.Derivatives}},
+		{pipeline.Hold{Photos: true, Videos: true}, []pipeline.Stage{pipeline.Derivatives}},
+	} {
+		if got := due(tc.hold); !slices.Equal(got, tc.want) {
+			t.Errorf("%+v: due %v, want %v", tc.hold, got, tc.want)
+		}
 	}
 }
 
@@ -496,7 +527,7 @@ func TestDueIsTheModelPredicate(t *testing.T) {
 			}
 		}
 	}
-	got := view(w, stages.Due(w.now, 100)).Stages
+	got := view(w, stages.Due(w.now, 100, pipeline.Hold{})).Stages
 	if len(got) != len(want) || len(want) == 0 {
 		t.Fatalf("due %d, model %d", len(got), len(want))
 	}
@@ -516,7 +547,7 @@ func TestDueSkipsAStageOfOldContent(t *testing.T) {
 	w.request(in, pipeline.Interactive, id.ID{}, pipeline.Analyze)
 	w.fail(store.Failed{Identity: w.identity(in, pipeline.Analyze)})
 	w.tick(time.Minute)
-	if got := view(w, stages.Due(w.now, 10)).Stages; len(got) != 1 {
+	if got := view(w, stages.Due(w.now, 10, pipeline.Hold{})).Stages; len(got) != 1 {
 		t.Fatalf("before the rebind: %+v", got)
 	}
 	var re assetstoretest.Inserted
@@ -528,11 +559,11 @@ func TestDueSkipsAStageOfOldContent(t *testing.T) {
 	if re.Asset != in.Asset || re.Content == in.Content {
 		t.Fatalf("rebind %+v -> %+v", in, re)
 	}
-	if got := view(w, stages.Due(w.now, 10)); len(got.Stages) != 0 || !got.Next.IsZero() {
+	if got := view(w, stages.Due(w.now, 10, pipeline.Hold{})); len(got.Stages) != 0 || !got.Next.IsZero() {
 		t.Errorf("the old generation is due: %+v", got)
 	}
 	w.request(re, pipeline.Interactive, id.ID{}, pipeline.Analyze)
-	got := view(w, stages.Due(w.now, 10)).Stages
+	got := view(w, stages.Due(w.now, 10, pipeline.Hold{})).Stages
 	if len(got) != 1 || got[0].Identity.Fence != re.Content {
 		t.Errorf("the new generation: %+v", got)
 	}
@@ -544,16 +575,16 @@ func TestDueReportsTheNextRetry(t *testing.T) {
 	w := newWorld(t)
 	in := w.asset("a.jpg", asset.Photo)
 	w.request(in, pipeline.Interactive, id.ID{}, pipeline.Analyze)
-	if got := view(w, stages.Due(w.now, 10)); len(got.Stages) != 1 || !got.Next.IsZero() {
+	if got := view(w, stages.Due(w.now, 10, pipeline.Hold{})); len(got.Stages) != 1 || !got.Next.IsZero() {
 		t.Fatalf("nothing is cooling: %+v", got)
 	}
 	w.fail(store.Failed{Identity: w.identity(in, pipeline.Analyze)})
-	got := view(w, stages.Due(w.now, 10))
+	got := view(w, stages.Due(w.now, 10, pipeline.Hold{}))
 	if len(got.Stages) != 0 || !got.Next.Equal(w.now.Add(15*time.Second)) {
 		t.Fatalf("one failure: %+v, want next %v", got, w.now.Add(15*time.Second))
 	}
 	w.tick(15 * time.Second)
-	if got := view(w, stages.Due(w.now, 10)); len(got.Stages) != 1 || !got.Next.IsZero() {
+	if got := view(w, stages.Due(w.now, 10, pipeline.Hold{})); len(got.Stages) != 1 || !got.Next.IsZero() {
 		t.Errorf("cooled: %+v", got)
 	}
 }
@@ -650,7 +681,7 @@ func TestDueNeedsAPresentFile(t *testing.T) {
 		_, err := assetstore.Entries{}.Observe(tx, in.Entry, 0, asset.EntryOnA2TupleChanged, assetstore.Observation{Stat: stat})
 		return err
 	})
-	if got := view(w, stages.Due(w.now, 10)).Stages; len(got) != 0 {
+	if got := view(w, stages.Due(w.now, 10, pipeline.Hold{})).Stages; len(got) != 0 {
 		t.Fatalf("pending_hash entry: due %+v", got)
 	}
 	if n := w.count(`SELECT COUNT(*) FROM repository_entries WHERE asset_id = ?1 AND state = 'pending_hash'`, in.Asset.String()); n != 1 {
@@ -669,7 +700,7 @@ func TestDueNeedsAPresentFile(t *testing.T) {
 		})
 		return err
 	})
-	got := view(w, stages.Due(w.now, 10)).Stages
+	got := view(w, stages.Due(w.now, 10, pipeline.Hold{})).Stages
 	if len(got) != 1 || got[0].Identity.Stage != pipeline.Analyze {
 		t.Fatalf("present entry: due %+v", got)
 	}
@@ -695,11 +726,11 @@ func TestDueReadsTheGenerationOfAFailedStage(t *testing.T) {
 		!f.Failure.RetryAfter.After(w.now) {
 		t.Fatalf("failure row: %+v", f.Failure)
 	}
-	if got := view(w, stages.Due(w.now, 10)).Stages; len(got) != 0 {
+	if got := view(w, stages.Due(w.now, 10, pipeline.Hold{})).Stages; len(got) != 0 {
 		t.Fatalf("a cooling stage is due: %+v", got)
 	}
 	w.request(in, pipeline.Background, id.ID{}, pipeline.Derivatives)
-	got := view(w, stages.Due(w.now, 10)).Stages
+	got := view(w, stages.Due(w.now, 10, pipeline.Hold{})).Stages
 	if len(got) != 1 || got[0].Identity != w.identity(in, pipeline.Derivatives) || got[0].Identity.Desired != 2 {
 		t.Errorf("due after the new request: %+v", got)
 	}
@@ -718,7 +749,7 @@ func TestDuePagesPastPassedOverCandidates(t *testing.T) {
 		w.request(in, pipeline.Background, id.ID{}, pipeline.Derivatives, pipeline.Enrich)
 		w.fail(store.Failed{Identity: w.identity(in, pipeline.Derivatives), Unsupported: true})
 	}
-	if got := view(w, stages.Due(w.now, 3)).Stages; len(got) != 0 {
+	if got := view(w, stages.Due(w.now, 3, pipeline.Hold{})).Stages; len(got) != 0 {
 		t.Fatalf("a blocked enrich is due: %+v", got)
 	}
 	w.tick(time.Second)
@@ -728,7 +759,7 @@ func TestDuePagesPastPassedOverCandidates(t *testing.T) {
 		w.request(in, pipeline.Background, id.ID{}, pipeline.Derivatives)
 		want = append(want, w.identity(in, pipeline.Derivatives))
 	}
-	got := view(w, stages.Due(w.now, 3)).Stages
+	got := view(w, stages.Due(w.now, 3, pipeline.Hold{})).Stages
 	if len(got) != len(want) {
 		t.Fatalf("due %d stages, want %d: %+v", len(got), len(want), got)
 	}

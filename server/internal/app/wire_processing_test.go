@@ -16,6 +16,7 @@ import (
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
+	pipelineops "lumilio.dev/server/internal/pipeline/ops"
 	"lumilio.dev/server/internal/processing"
 	"lumilio.dev/server/internal/work"
 	"lumilio.dev/server/internal/work/states"
@@ -40,6 +41,9 @@ func TestProcessingIsWiredAtItsBatchAndRegistersNoSchema(t *testing.T) {
 
 func TestProcessingWiringRegistersTheRoutes(t *testing.T) {
 	g := &Gen{}
+	if err := Provide(g, pipelineops.New(pipelineops.Config{Clock: clock.NewFake(time.Time{})})); err != nil {
+		t.Fatal(err)
+	}
 	if err := wireProcessing(g); err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +95,9 @@ func TestProcessingWiringServesTheRoutesOverTheGenerationCatalog(t *testing.T) {
 	ledger.Insert(ledger.Mark(), []states.Insert{{Kind: "backup_catalog", Key: "k", Priority: states.Maintenance}})
 
 	g := &Gen{Clock: clk, Catalog: cat, Foreground: cat.Writer, Background: cat.Writer.Background(), Ledger: ledger}
+	if err := Provide(g, pipelineops.New(pipelineops.Config{Clock: clk})); err != nil {
+		t.Fatal(err)
+	}
 	if err := wireProcessing(g); err != nil {
 		t.Fatal(err)
 	}

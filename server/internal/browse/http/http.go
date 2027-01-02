@@ -15,7 +15,6 @@ import (
 	"encoding/json"
 	nethttp "net/http"
 	"reflect"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -435,23 +434,15 @@ func callerOf(c *httpapi.Call) asset.Caller {
 	return asset.Caller{Signed: true, User: c.Principal.User, Admin: c.Principal.IsAdmin()}
 }
 
-// eventOf is the Event the request filters by, "" for none.
-func eventOf(f dto.AssetFilterDTO) string {
-	if f.EventID == nil {
-		return ""
-	}
-	return *f.EventID
-}
-
 // listScope is the scope of the list and the timeline for p, the signed-in
-// caller RequirePrincipal answered (amendments 465, 567): an Event-filtered
-// query is read in the caller's own Assets, an administrator's included
+// caller RequirePrincipal answered (amendments 465, 567): a query by
+// an Event or a region (personal) is read in the caller's own Assets, an administrator's included
 // (legacy: assetquery.ScopeToOwner, browse.go:59-69); any other request in
 // p.Scope(), the scope the gate put in the ReadScope (one user's for a user,
 // everyone's for an administrator). It takes the Principal, not the Call, so
 // it cannot be reached with nobody.
-func listScope(p httpapi.Principal, eventID string) owner.Scope {
-	if strings.TrimSpace(eventID) != "" {
+func listScope(p httpapi.Principal, personal bool) owner.Scope {
+	if personal {
 		return owner.Of(p.User)
 	}
 	return p.Scope()
@@ -607,7 +598,7 @@ func filterOf(f dto.AssetFilterDTO) browse.Filter {
 	out := browse.Filter{
 		RepositoryID: f.RepositoryID, EventID: f.EventID, AlbumID: int64p(f.AlbumID), Type: f.Type, Types: f.Types,
 		OwnerID: int64p(f.OwnerID), Rating: int64p(f.Rating), Liked: f.Liked, LifecycleState: f.LifecycleState,
-		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, TagName: f.TagName, TagSource: f.TagSource,
+		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, RegionID: f.RegionID, TagName: f.TagName, TagSource: f.TagSource,
 		TagNames: f.TagNames, PersonID: int64p(f.PersonID), FolderPath: f.FolderPath, FolderRecursive: f.FolderRecursive,
 	}
 	if f.MediaItem != nil {
@@ -639,7 +630,7 @@ func list(reads Reads, c *httpapi.Call, in *queryInput) (*queryOutput, error) {
 	}
 	body := in.Body
 	limit, offset := browse.NormalizePagination(body.Pagination.Limit, body.Pagination.Offset)
-	res, err := reads.List(c.Read.Reader, c.Deadline(wait.ReadSnapshot), listScope(p, eventOf(body.Filter)), browse.Request{
+	res, err := reads.List(c.Read.Reader, c.Deadline(wait.ReadSnapshot), listScope(p, body.Filter.Personal()), browse.Request{
 		Query: body.Query, SearchType: body.SearchType, Filter: filterOf(body.Filter), SortBy: body.SortBy,
 		ViewerTimezone: body.ViewerTimezone, StackMode: body.StackMode, Limit: limit, Offset: offset,
 	})
@@ -660,7 +651,7 @@ func timeline(reads Reads, c *httpapi.Call, in *timelineInput) (*timelineOutput,
 		return nil, err
 	}
 	body := in.Body
-	tl, err := reads.Timeline(c.Read.Reader, c.Deadline(wait.ReadSnapshot), listScope(p, eventOf(body.Filter)), browse.Request{
+	tl, err := reads.Timeline(c.Read.Reader, c.Deadline(wait.ReadSnapshot), listScope(p, body.Filter.Personal()), browse.Request{
 		Query: body.Query, SearchType: body.SearchType, Filter: filterOf(body.Filter), SortBy: body.SortBy,
 		ViewerTimezone: body.ViewerTimezone, StackMode: body.StackMode, Limit: 1,
 	})

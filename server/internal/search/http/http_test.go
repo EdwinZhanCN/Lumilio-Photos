@@ -197,6 +197,7 @@ func TestSearchScopes(t *testing.T) {
 		{"alice", `{"query":"x","filter":{"event_id":"` + ev + `"}}`, owner.Of(alice), ops.Caller{Signed: true, User: alice}},
 		{"admin", `{"query":"x"}`, owner.Everyone(), ops.Caller{Signed: true, User: admin, Admin: true}},
 		{"admin", `{"query":"x","filter":{"event_id":"` + ev + `"}}`, owner.Of(admin), ops.Caller{Signed: true, User: admin, Admin: true}},
+		{"admin", `{"query":"x","filter":{"region_id":"` + ev + `"}}`, owner.Of(admin), ops.Caller{Signed: true, User: admin, Admin: true}},
 		{"admin", `{"query":"x","filter":{"event_id":"  "}}`, owner.Everyone(), ops.Caller{Signed: true, User: admin, Admin: true}},
 	}
 	for _, c := range cases {
@@ -208,26 +209,26 @@ func TestSearchScopes(t *testing.T) {
 		}
 		if got := f.searches[0]; got.Scope != c.want || got.Caller != c.caller {
 			t.Errorf("%s %s: scope %+v caller %+v, want %+v %+v", c.as, c.body, got.Scope, got.Caller, c.want, c.caller)
+		} else if region := got.Filter.RegionID; strings.Contains(c.body, "region_id") != (region != nil && *region == ev) {
+			t.Errorf("%s: region %v", c.body, region)
 		}
 	}
 }
 
 // scopeOf takes the signed-in caller, never the Call (amendment 567).
 func TestScopeOfTakesThePrincipal(t *testing.T) {
-	ev := id.Nth(8).String()
 	for _, c := range []struct {
-		p     httpapi.Principal
-		event string
-		want  owner.Scope
+		p        httpapi.Principal
+		personal bool
+		want     owner.Scope
 	}{
-		{httpapi.Principal{User: alice}, "", owner.Of(alice)},
-		{httpapi.Principal{User: alice}, ev, owner.Of(alice)},
-		{httpapi.Principal{User: admin, Admin: true}, "", owner.Everyone()},
-		{httpapi.Principal{User: admin, Admin: true}, " ", owner.Everyone()},
-		{httpapi.Principal{User: admin, Admin: true}, ev, owner.Of(admin)},
+		{httpapi.Principal{User: alice}, false, owner.Of(alice)},
+		{httpapi.Principal{User: alice}, true, owner.Of(alice)},
+		{httpapi.Principal{User: admin, Admin: true}, false, owner.Everyone()},
+		{httpapi.Principal{User: admin, Admin: true}, true, owner.Of(admin)},
 	} {
-		if got := scopeOf(c.p, c.event); got != c.want {
-			t.Errorf("%+v %q: %+v, want %+v", c.p, c.event, got, c.want)
+		if got := scopeOf(c.p, c.personal); got != c.want {
+			t.Errorf("%+v %v: %+v, want %+v", c.p, c.personal, got, c.want)
 		}
 	}
 }

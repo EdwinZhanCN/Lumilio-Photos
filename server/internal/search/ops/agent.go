@@ -63,7 +63,7 @@ func (s *Service) TextSet(dl wait.Deadline, sc owner.Scope, query string, limit 
 // route, api/agent/pins.go:316-336): the sort, a stack mode (any refused), the
 // enhancement mode (empty is auto), a non-blank similar_to_asset_id refused,
 // then resolve with search type filename unchanged; the resolved set is then
-// source narrowed by the Event or place the request names (source's order,
+// source narrowed by the Event, place or region the request names (source's order,
 // non-nil), and the text search's remaining steps run unchanged.
 func (s *Service) SearchIn(dl wait.Deadline, req SearchRequest, source []id.ID) (SearchResult, error) {
 	if err := browse.ValidateSortBy(req.SortBy); err != nil {

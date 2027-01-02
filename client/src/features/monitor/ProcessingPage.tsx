@@ -2,7 +2,7 @@
 // a status LedgerPage, read every 5 s while it is open. The StatusSentence
 // says whether anything needs the person, with when it was checked; the
 // AttentionGroup exists only while a stage has failed files (each FailedStage
-// with Retry all and its failed files); the Pipeline is web/'s PipelineTable
+// with Retry all and its failed files) or files wait for a Lumi node; the Pipeline is web/'s PipelineTable
 // of each stage's waiting, running and failed work and its last activity, under
 // CollectionState's loading, empty and error states. Diagnostics opens the
 // background queues.
@@ -11,8 +11,9 @@ import { t } from "nsh/i18n";
 import { Alert, Badge, Button, Skeleton } from "lumilio-ui";
 import { LedgerPage, PageHeader, Section } from "../../components/page";
 import { CollectionState, EmptyState, type CollectionStatus } from "../../components/collection";
-import { AttentionGroup, formatRelativeTime, StatusSentence, Timestamp } from "../../components/ledger";
+import { AttentionGroup, formatRelativeTime, Row, StatusSentence, Timestamp } from "../../components/ledger";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "lumilio-ui/controls";
+import { tn } from "../../lib/i18n";
 import { effectiveLanguage } from "../../lib/preferences";
 import { api } from "../../lib/session";
 import { DiagnosticsDialog } from "./DiagnosticsDialog";
@@ -20,7 +21,7 @@ import { FailedStage } from "./FailedStage";
 import { poll } from "./poll";
 import { processingFacts, processingSentence, processingTone, stageCount, stageLabel, unitLabel, type ProcessingStage, type ProcessingSummary } from "./processing";
 
-export function ProcessingPage() {
+export function ProcessingPage(props: { navigate: (path: string) => void }) {
   const summary = signal<ProcessingSummary | null>(null);
   const failed = signal(false);
   const checkedAt = signal<Date | null>(null);
@@ -58,6 +59,7 @@ export function ProcessingPage() {
   const refresh = () => void read();
 
   const stages = computed(() => summary()?.stages ?? []);
+  const awaitingLumi = computed(() => (summary() ? processingFacts(summary()!).awaitingLumi : 0));
   const failedStages = computed(() => stages().filter((stage) => (stage.failed ?? 0) > 0));
   const collection = computed<CollectionStatus>(() => (summary() ? (stages().length > 0 ? "ready" : "empty") : failed() ? "error" : "loading"));
   const status = () => (
@@ -109,10 +111,18 @@ export function ProcessingPage() {
         }
         status={status()}
         attention={
-          <AttentionGroup show={failedStages().length > 0} label={t("monitor.processing.attention.label")} description={t("monitor.processing.attention.description")}>
+          <AttentionGroup show={failedStages().length > 0 || awaitingLumi() > 0} label={t("monitor.processing.attention.label")} description={t("monitor.processing.attention.description")}>
             <Each of={failedStages()} key={(stage) => stage.id}>
               {(stage) => <FailedStage stage={stage()} onChanged={refresh} />}
             </Each>
+            <If when={awaitingLumi() > 0}>
+              <Row
+                icon="lumen"
+                name={tn("monitor.processing.awaitingLumi.name", awaitingLumi())}
+                description={t("monitor.processing.awaitingLumi.description")}
+                action={<Button size="sm" label={t("monitor.processing.awaitingLumi.open")} onPress={() => props.navigate("/settings/ai")} />}
+              />
+            </If>
           </AttentionGroup>
         }
       >

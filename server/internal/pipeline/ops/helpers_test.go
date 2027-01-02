@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -173,7 +174,8 @@ func (g *governor) Run(_ wait.Deadline, d work.Demand, fn func() error) error {
 	return fn()
 }
 
-// fakeLumen answers every inference call with a script and counts them.
+// fakeLumen answers every inference call with a script and counts them. A node
+// offers every task but those away.
 type fakeLumen struct {
 	lumenops.Disabled
 	embed    lumen.Embedding
@@ -184,12 +186,20 @@ type fakeLumen struct {
 	calls    []string
 	images   [][]byte
 	spaces   []string
+	away     []string
+	// leaves is the task no node offers any more once it has been called.
+	leaves string
 }
+
+func (l *fakeLumen) Available(task string) bool { return !slices.Contains(l.away, task) }
 
 func (l *fakeLumen) EmbedImage(_ wait.Deadline, img lumen.EncodedImage, space string) (lumen.Embedding, error) {
 	l.calls = append(l.calls, "embed")
 	l.images = append(l.images, img.Bytes())
 	l.spaces = append(l.spaces, space)
+	if l.leaves != "" {
+		l.away = append(l.away, l.leaves)
+	}
 	return l.embed, l.embedErr
 }
 

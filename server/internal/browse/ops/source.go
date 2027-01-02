@@ -15,7 +15,7 @@ import (
 // snapshot order (agent-svc's file, DESIGN 6.3 "The pin's asset set in the
 // gallery and the search", amendment 551; legacy: AssetSetSource of kind pin,
 // api/agent/pins.go:413-433). resolve runs unchanged; then the resolved set is
-// source itself when the request named neither an Event nor a place, else the
+// source itself when the request named no Event, place or region, else the
 // members of source the resolved set holds, in source's order, non-nil (the
 // old applyEventScope and applyPlaceScope over a set source,
 // assets/service.go:1170-1186, place_scope.go:79-97); then List's remaining

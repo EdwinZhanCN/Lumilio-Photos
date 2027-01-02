@@ -364,10 +364,10 @@ func ParseCursor(s string) (int, error) {
 }
 
 // NextPage is where the page after one that returned candidates starts, and
-// whether there is one: a missing-only rebuild is one page, and a page shorter
-// than the limit is the last (legacy: nextReindexPageOffset).
-func NextPage(missingOnly bool, candidates, limit, offset int) (next int, more bool) {
-	if missingOnly || limit <= 0 || candidates < limit {
+// whether there is one: a page shorter than the limit is the last (legacy:
+// nextReindexPageOffset).
+func NextPage(candidates, limit, offset int) (next int, more bool) {
+	if limit <= 0 || candidates < limit {
 		return 0, false
 	}
 	return offset + limit, true

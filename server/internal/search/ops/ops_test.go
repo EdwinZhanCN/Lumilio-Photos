@@ -41,6 +41,7 @@ type fakeCatalog struct {
 	// post-filter admits (nil admits every one), the pages it was asked
 	// about, and the queries the fused, visual and list reads were given.
 	events, placed []id.ID
+	region         []id.ID
 	admit          map[id.ID]bool
 	admitted       [][]id.ID
 	text           *compose.TextQuery
@@ -135,6 +136,10 @@ func (f *fakeCatalog) DefaultSpace(*catalog.Reader, wait.Deadline) (*search.Spac
 
 func (f *fakeCatalog) QueryAsset(*catalog.Reader, wait.Deadline, id.ID) (owner.UserID, error) {
 	return 0, nil
+}
+
+func (f *fakeCatalog) RegionAssets(*catalog.Reader, wait.Deadline, owner.Scope, string) ([]id.ID, error) {
+	return f.region, nil
 }
 
 func (f *fakeCatalog) EventAssets(*catalog.Reader, wait.Deadline, owner.Scope, string) ([]id.ID, error) {

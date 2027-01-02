@@ -19,7 +19,6 @@
  *   ProcessingPage --> FailedStage
  *   ProcessingPage --> DiagnosticsDialog
  *   pollProcessing --> processingState
- *   LumenPage --> lumenStatus
  *   LumenPage --> MeaningMap
  *   LumenPage --> AssetPanel
  * ```
@@ -30,9 +29,10 @@
  * {@link processingSentence}); a stage's failed items, retries and
  * `/admin/processing/diagnostics` serve {@link FailedStage} and
  * {@link DiagnosticsDialog}, whose copied text is {@link buildDiagnosticText}.
- * Lumi Intelligence reads coverage per capability ({@link loadCoverage},
- * `/assets/indexing/stats`) and the nodes ({@link loadNodes},
- * `/admin/lumen/runtime`), and {@link lumenStatus} picks the foot's sentence.
+ * Files that only wait for a Lumi node are counted apart: they are no failure,
+ * and what they need is in Settings, AI.
+ * Lumi Intelligence here is the person's own map alone; what each capability
+ * has read for the whole Server, and the nodes, are Settings, AI.
  *
  * The map of meaning ({@link readMeaningMap}, `/lumen/map`) is read whole once
  * for each revision the Server computes; every 5 s the assets that joined it
@@ -52,8 +52,6 @@ import type { processingFacts, processingSentence } from "./processing";
 import type { buildDiagnosticText } from "./queues";
 import type { pollProcessing, processingState } from "./statusLine";
 import type { LumenPage } from "./lumen/LumenPage";
-import type { loadCoverage, loadNodes } from "./lumen/facts";
-import type { lumenStatus } from "./lumen/lumenStatus";
 import type { AssetPanel } from "./lumen/map/AssetPanel";
 import type { readMeaningMap } from "./lumen/map/data";
 import type { MeaningMap } from "./lumen/map/MeaningMap";

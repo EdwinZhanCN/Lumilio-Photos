@@ -1,12 +1,12 @@
-// Settings, AI (mirrors web/src/features/settings/flows/ai/AISection.tsx): a
-// LedgerPage with the Lumi Agent section (what it can do, on or off, the
-// provider, model, base URL and API key, checked against the provider before
-// saving while the Agent is on) and the Lumi Intelligence section (what a
-// Lumi node may read, one row per capability with its tier-one icon).
-// Saved as one draft through the SaveBar, as web/'s useDraftSettings does.
+// Settings → AI, a status LedgerPage. Lumi Intelligence comes first: what it
+// has read, its switches, which apply at once, and its nodes
+// (lumi/LumiIntelligence). Then Lumi Agent: on or off, its provider, model, base
+// URL and API key, one draft saved through the SaveBar and checked against the
+// provider before saving while the Agent is on.
 import { computed, signal, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Alert, Button, Field, Icon, IconButton, Skeleton, type IconName } from "lumilio-ui";
+import type { components } from "lumilio-api";
+import { Alert, Button, Field, Icon, IconButton, Skeleton } from "lumilio-ui";
 import { Select, Switch } from "lumilio-ui/controls";
 import { LedgerPage, PageHeader, Section } from "../../../components/page";
 import { Group, Row } from "../../../components/ledger";
@@ -15,18 +15,15 @@ import { api } from "../../../lib/session";
 import { SaveBar, savedFlag } from "../SaveBar";
 import { refreshAgentAvailability } from "../../agent";
 import { buildPayload, buildValidationPayload, toServerDraft, type AISettingsDraft } from "./aiDraft";
+import { followLumi } from "./lumi/facts";
+import { LumiAttention, LumiIntelligence, LumiSentence } from "./lumi/LumiIntelligence";
 import { findProviderDescriptor, normalizeProvider, normalizeProviderDescriptors, type AgentProvider, type LLMProviderDescriptor } from "./llmProviders";
 
-type MLKey = keyof AISettingsDraft["ml"];
-const ML_TASKS: { key: MLKey; name: "semantic" | "videoSemantic" | "bioclip" | "ocr" | "face"; icon: IconName }[] = [
-  { key: "semanticEnabled", name: "semantic", icon: "semantic" },
-  { key: "videoSemanticEnabled", name: "videoSemantic", icon: "video" },
-  { key: "bioclipEnabled", name: "bioclip", icon: "species" },
-  { key: "ocrEnabled", name: "ocr", icon: "ocr" },
-  { key: "faceEnabled", name: "face", icon: "person" },
-];
+type ML = components["schemas"]["SystemSettingsDTO"]["ml"];
 
-export function AISection() {
+export function AISection(props: { navigate: (path: string) => void }) {
+  const lumi = followLumi();
+  const ml = signal<ML | null>(null);
   const draft = signal<AISettingsDraft | null>(null);
   const server = signal("");
   const providers = signal<LLMProviderDescriptor[]>([]);
@@ -45,6 +42,8 @@ export function AISection() {
         if (!data) return loadFailed.set(true);
         const next = toServerDraft(data as never)!;
         draft.set(next);
+        // A switch may have been saved since this read began; it holds the newer answer.
+        if (!ml()) ml.set(data.ml);
         server.set(JSON.stringify(next));
         const llm = (data as unknown as { llm?: { supported_providers?: never; provider?: string; api_key_configured?: boolean } }).llm;
         providers.set(normalizeProviderDescriptors(llm?.supported_providers));
@@ -105,7 +104,7 @@ export function AISection() {
   };
   const header = <PageHeader title={t("settings.nav.ai")} />;
   return (
-    <LedgerPage header={header}>
+    <LedgerPage kind="status" header={header} status={<LumiSentence facts={lumi.facts()} ml={ml()} />} attention={<LumiAttention nodes={lumi.facts().nodes} />}>
       <If
         when={!loadFailed()}
         else={
@@ -126,6 +125,7 @@ export function AISection() {
         >
           {(current) => (
             <>
+              <If when={ml()}>{(switches) => <LumiIntelligence facts={lumi.facts} ml={switches()} onChange={ml.set} readCoverage={() => void lumi.readCoverage()} navigate={props.navigate} />}</If>
               <Section label={t("settings.aiSettings.agentTitle")} description={t("settings.aiSettings.agentDescription")}>
                 <View class="gap-3">
                   <Group>
@@ -241,38 +241,6 @@ export function AISection() {
                     />
                   </Group>
                   <If when={validation()}>{(result) => <Alert tone={result().tone}>{result().message}</Alert>}</If>
-                </View>
-              </Section>
-              <Section label={t("settings.aiSettings.mlTitle")} description={t("settings.aiSettings.mlDescription")}>
-                <View class="gap-3">
-                  <Group>
-                    {/* Video semantic search reuses semantic search's model and space,
-                        so it shows only while semantic search is on. */}
-                    <Each of={ML_TASKS.filter(({ key }) => key !== "videoSemanticEnabled" || current().ml.semanticEnabled)} key={(task) => task.key}>
-                      {(task) => (
-                        <Row
-                          icon={task().icon}
-                          name={t(`settings.aiSettings.taskNames.${task().name}`)}
-                          description={t(`settings.aiSettings.taskDescriptions.${task().name}`)}
-                          action={
-                            <Switch
-                              hideLabel
-                              label={t(`settings.aiSettings.taskNames.${task().name}`)}
-                              checked={current().ml[task().key]}
-                              onChange={(checked) =>
-                                edit((d) => {
-                                  const ml = { ...d.ml, [task().key]: checked };
-                                  // Turning the parent off turns the hidden video toggle off too.
-                                  if (task().key === "semanticEnabled" && !checked) ml.videoSemanticEnabled = false;
-                                  return { ...d, ml };
-                                })
-                              }
-                            />
-                          }
-                        />
-                      )}
-                    </Each>
-                  </Group>
                   <SaveBar
                     dirty={dirty()}
                     saving={saving()}

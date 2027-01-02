@@ -25,6 +25,7 @@ import (
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/problem"
 	"lumilio.dev/server/internal/kernel/wait"
+	meaningstore "lumilio.dev/server/internal/meaning/store"
 	"lumilio.dev/server/internal/place"
 )
 
@@ -39,6 +40,7 @@ type Catalog interface {
 	Timeline(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, p browse.Params, assets []id.ID) ([]browse.TimelineRow, error)
 	PlaceAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, repository *string, key place.Key) ([]id.ID, error)
 	EventAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, event string) ([]id.ID, error)
+	RegionAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, region string) ([]id.ID, error)
 	Rated(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, rating int64, limit, offset int) ([]assetstore.Asset, error)
 	Liked(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, limit, offset int) ([]assetstore.Asset, error)
 	MapPoints(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, q store.MapQuery) (store.MapPage, error)
@@ -95,6 +97,10 @@ func (liveCatalog) PlaceAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Sco
 
 func (liveCatalog) EventAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, event string) ([]id.ID, error) {
 	return read(r, dl, browser.EventAssets(sc, event))
+}
+
+func (liveCatalog) RegionAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, region string) ([]id.ID, error) {
+	return read(r, dl, meaningstore.Maps{}.RegionAssets(sc, region))
 }
 
 func (liveCatalog) Rated(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, rating int64, limit, offset int) ([]assetstore.Asset, error) {
@@ -241,19 +247,17 @@ type ListResult struct {
 
 // resolved is the request after its scopes are resolved: the parameters and
 // the asset set the media items are limited to. The set is nil when the
-// request names neither an Event nor a place, and non-nil, possibly empty,
-// when it names either (amendment 544; legacy: assets/service.go:1158-1186,
-// place_scope.go:79-99). The gallery list and the timeline read an empty set
-// as no filter, as the old NULL parameter was (the store binds it so); a
-// registered Semantic gets it as it is, and an empty set matches nothing there
-// (legacy: assets/service.go:998-1011, search/filter_sql.go:30-36).
+// request names no Event, place or region of the map of meaning, and non-nil,
+// possibly empty, when it names one (amendment 544; legacy:
+// assets/service.go:1158-1186, place_scope.go:79-99). An empty set matches
+// nothing.
 type resolved struct {
 	params browse.Params
 	assets []id.ID
 }
 
 // resolve is what both the list and the timeline do before they read: the
-// Event scope, the place scope, the stack mode and the contradictions, in the
+// Event scope, the place scope, the region, the stack mode and the contradictions, in the
 // old order (legacy: applyEventScope, applyPlaceScope, normalizeStackMode,
 // validateBrowseFilter).
 func (s *Service) resolve(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, req browse.Request) (resolved, error) {
@@ -298,6 +302,17 @@ func (s *Service) resolve(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, r
 			out.assets = intersect(out.assets, placed)
 		}
 	}
+	if p.Region != nil && strings.TrimSpace(*p.Region) != "" {
+		of, err := s.cfg.Catalog.RegionAssets(r, dl, es, *p.Region)
+		if err != nil {
+			return resolved{}, fmt.Errorf("resolve region scope: %w", err)
+		}
+		if out.assets == nil {
+			out.assets = named(of)
+		} else {
+			out.assets = intersect(out.assets, of)
+		}
+	}
 	p.StackMode = browse.NormalizeStackMode(p.StackMode)
 	if err := p.CheckCombination(); err != nil {
 		return resolved{}, refuse(err)
@@ -311,7 +326,7 @@ func (s *Service) resolve(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, r
 	return out, nil
 }
 
-// named is the set of a named Event or place: non-nil even when it holds no
+// named is the set of a named Event, place or region: non-nil even when it holds no
 // Asset (amendment 544).
 func named(ids []id.ID) []id.ID {
 	if ids == nil {

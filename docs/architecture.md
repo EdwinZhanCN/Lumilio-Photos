@@ -275,7 +275,9 @@ These hold across packages; the code names them by number.
   subprocess succeeds only with valid output. INV-73 native failures stop
   startup; an empty list is `[]`, never `null`.
 - **Inference.** INV-74 the server works without inference. INV-75 Lumi nodes
-  may start in either order; diagnostics are for administrators. INV-76 Home
+  may start in either order, and an asset waits, without failing, until they offer
+  every capability turned on for it (species, which
+  only some albums ask for, fail instead); diagnostics are for administrators. INV-76 Home
   Native v2, with encoded images only.
 - **The edge.** INV-78 every refusal is a registered Problem. INV-79 the
   OpenAPI document is the contract and is served.

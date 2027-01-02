@@ -2,7 +2,6 @@ package http
 
 import (
 	"encoding/json"
-	"strings"
 
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/browse"
@@ -20,12 +19,12 @@ import (
 
 // assetScope is the old ScopeToOwner (legacy: api/assetquery/browse.go:59-69)
 // for p, the signed-in caller RequirePrincipal answered (amendments 564, 567):
-// the caller's own Assets when the trimmed filter names an Event, an
+// the caller's own Assets when the filter names an Event or a region, an
 // administrator's included; else p.Scope(), the scope the gate put in the
 // ReadScope (one user's for a user, everyone's for an administrator). It takes
 // the Principal, not the Call, so it cannot be reached with nobody.
 func assetScope(p httpapi.Principal, f dto.AssetFilterDTO) owner.Scope {
-	if f.EventID != nil && strings.TrimSpace(*f.EventID) != "" {
+	if f.Personal() {
 		return owner.Of(p.User)
 	}
 	return p.Scope()
@@ -137,7 +136,7 @@ func galleryFilter(f dto.AssetFilterDTO) browse.Filter {
 	out := browse.Filter{
 		RepositoryID: f.RepositoryID, EventID: f.EventID, AlbumID: widen(f.AlbumID), Type: f.Type, Types: f.Types,
 		OwnerID: widen(f.OwnerID), Rating: widen(f.Rating), Liked: f.Liked, LifecycleState: f.LifecycleState,
-		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, TagName: f.TagName, TagSource: f.TagSource,
+		CameraModel: f.CameraModel, Lens: f.Lens, PlaceKey: f.PlaceKey, RegionID: f.RegionID, TagName: f.TagName, TagSource: f.TagSource,
 		TagNames: f.TagNames, PersonID: widen(f.PersonID), FolderPath: f.FolderPath, FolderRecursive: f.FolderRecursive,
 	}
 	if f.MediaItem != nil {

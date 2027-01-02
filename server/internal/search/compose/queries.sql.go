@@ -7,7 +7,11 @@ import "lumilio.dev/server/internal/kernel/db"
 const receiptLinkOutstandingSQL = `SELECT EXISTS (
   SELECT 1 FROM asset_pipeline_receipt_stages link
   JOIN asset_pipeline_state stage ON stage.asset_id = link.asset_id AND stage.stage = link.stage
+  JOIN assets a ON a.asset_id = link.asset_id AND a.lifecycle_state = 'active'
   WHERE link.receipt_id = ?1 AND stage.applied_version < link.desired_version
+    AND NOT (stage.stage = 'enrich' AND EXISTS (SELECT 1 FROM asset_pipeline_state p
+      WHERE p.asset_id = stage.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL
+        AND p.source_content_id = stage.source_content_id AND p.pipeline_version = stage.pipeline_version))
 ) AS outstanding`
 
 type receiptLinkOutstandingParams struct {
@@ -20,8 +24,8 @@ type receiptLinkOutstandingRow struct {
 
 // receiptLinkOutstanding runs ReceiptLinkOutstanding of queries.sql.
 //
-// Whether a stage the receipt is linked to has not applied the generation the
-// link asks for (legacy: work/pipeline/catalog.go:252, the NOT EXISTS of
+// Whether a stage the receipt is linked to is still to apply the generation the
+// link asks for, as OutstandingLink of pipeline/store has it (legacy: work/pipeline/catalog.go:252, the NOT EXISTS of
 // FinishReindexTx; amendment 491).
 func receiptLinkOutstanding(q db.Query, p receiptLinkOutstandingParams) (receiptLinkOutstandingRow, error) {
 	var r receiptLinkOutstandingRow
@@ -113,12 +117,15 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingSemanticParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -129,9 +136,12 @@ type photosMissingSemanticRow struct {
 
 // photosMissingSemantic runs PhotosMissingSemantic of queries.sql.
 //
-// The active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
+// The four lists of what is missing leave out the Assets whose enrichment is
+// asked for already and those that could not be prepared for one: asking again
+// would throw away a reading under way, or wait for one that never comes.
+// A page, after an Asset, of the active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
 func photosMissingSemantic(q db.Query, p photosMissingSemanticParams) ([]photosMissingSemanticRow, error) {
-	rows := q.Rows(photosMissingSemanticSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(photosMissingSemanticSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []photosMissingSemanticRow
 	for rows.Next() {
@@ -153,12 +163,15 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingOCRParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -169,9 +182,9 @@ type photosMissingOCRRow struct {
 
 // photosMissingOCR runs PhotosMissingOCR of queries.sql.
 //
-// The active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
+// A page, after an Asset, of the active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
 func photosMissingOCR(q db.Query, p photosMissingOCRParams) ([]photosMissingOCRRow, error) {
-	rows := q.Rows(photosMissingOCRSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(photosMissingOCRSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []photosMissingOCRRow
 	for rows.Next() {
@@ -193,12 +206,15 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingFaceParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -209,9 +225,9 @@ type photosMissingFaceRow struct {
 
 // photosMissingFace runs PhotosMissingFace of queries.sql.
 //
-// The active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
+// A page, after an Asset, of the active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
 func photosMissingFace(q db.Query, p photosMissingFaceParams) ([]photosMissingFaceRow, error) {
-	rows := q.Rows(photosMissingFaceSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(photosMissingFaceSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []photosMissingFaceRow
 	for rows.Next() {
@@ -233,12 +249,15 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT ?3`
 
 type videosMissingFramesParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -249,9 +268,9 @@ type videosMissingFramesRow struct {
 
 // videosMissingFrames runs VideosMissingFrames of queries.sql.
 //
-// The active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
+// A page, after an Asset, of the active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
 func videosMissingFrames(q db.Query, p videosMissingFramesParams) ([]videosMissingFramesRow, error) {
-	rows := q.Rows(videosMissingFramesSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(videosMissingFramesSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []videosMissingFramesRow
 	for rows.Next() {
@@ -460,7 +479,11 @@ func countBioPhotosPredicted(q db.Query, p countBioPhotosPredictedParams) (count
 	return r, err
 }
 
-const countPendingEnrichSQL = `SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich'`
+const countPendingEnrichSQL = `SELECT COUNT(*) AS total FROM asset_pipeline_state s
+JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p
+    WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)`
 
 type countPendingEnrichRow struct {
 	Total int64
@@ -468,8 +491,9 @@ type countPendingEnrichRow struct {
 
 // countPendingEnrich runs CountPendingEnrich of queries.sql.
 //
-// The enrich stages behind their desired generation, the queued_jobs of every
-// task (legacy: countPendingCatalogEnrichment).
+// The active Assets with an enrichment to come, the queued_jobs of every task:
+// not one whose photo or video could not be prepared for it (legacy:
+// countPendingCatalogEnrichment).
 func countPendingEnrich(q db.Query) (countPendingEnrichRow, error) {
 	var r countPendingEnrichRow
 	err := q.Row(countPendingEnrichSQL).Scan(&r.Total)
