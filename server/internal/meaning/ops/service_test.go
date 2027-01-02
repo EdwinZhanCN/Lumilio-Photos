@@ -288,6 +288,28 @@ func TestMapOfACollection(t *testing.T) {
 		}
 	}
 
+	// A file that is not the face of its media item any more is in no region.
+	region := m.Areas[0].ID.String()
+	before, _ := catalogtest.Read(t, w.d, maps.RegionAssets(owner.Of(w.alice), region))
+	face := func(shown bool) {
+		if _, err := catalogtest.Write(t, w.d, func(tx db.Tx) (struct{}, error) {
+			to := any(nil)
+			if shown {
+				to = before[0].String()
+			}
+			_, err := tx.Exec(`UPDATE media_items SET primary_asset_id = ?1 WHERE media_item_id =
+				(SELECT media_item_id FROM media_item_assets WHERE asset_id = ?2)`, to, before[0].String())
+			return struct{}{}, err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	face(false)
+	if got, err := catalogtest.Read(t, w.d, maps.RegionAssets(owner.Of(w.alice), region)); err != nil || !slices.Equal(got, before[1:]) {
+		t.Errorf("%d assets without the file, want %d, %v", len(got), len(before)-1, err)
+	}
+	face(true)
+
 	// A picture sits beside pictures of its subject.
 	d, err := w.detail(all[0].Asset)
 	if err != nil || d.Region.IsZero() || len(d.Beside) != Neighbours {

@@ -2,7 +2,6 @@ package http
 
 import (
 	"encoding/json"
-	"strings"
 
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/browse"
@@ -24,10 +23,10 @@ import (
 // their own.
 
 // pinScope is the old ScopeToOwner (legacy: api/assetquery/browse.go:59-69):
-// the caller's own Assets when the trimmed filter names an Event, an
+// the caller's own Assets when the filter names an Event or a region, an
 // administrator's included; else the caller's scope.
 func pinScope(p httpapi.Principal, f dto.AssetFilterDTO) owner.Scope {
-	if f.EventID != nil && strings.TrimSpace(*f.EventID) != "" {
+	if f.Personal() {
 		return owner.Of(p.User)
 	}
 	return p.Scope()

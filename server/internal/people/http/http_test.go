@@ -401,6 +401,7 @@ func TestPersonGalleryEventScope(t *testing.T) {
 	}{
 		{"alice", `{"filter":{"event_id":"e1"}}`, owner.Of(alice), owner.Of(alice)},
 		{"admin", `{"filter":{"event_id":"e1"}}`, owner.Everyone(), owner.Of(admin)},
+		{"admin", `{"filter":{"region_id":"m1"}}`, owner.Everyone(), owner.Of(admin)},
 		{"admin", `{"filter":{"event_id":"  "}}`, owner.Everyone(), owner.Everyone()},
 	}
 	for _, c := range cases {

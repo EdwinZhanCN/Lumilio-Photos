@@ -3,6 +3,7 @@ package dto
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"lumilio.dev/server/internal/httpapi"
@@ -172,6 +173,14 @@ type AssetFilterDTO struct {
 	FolderPath *string  `json:"folder_path,omitempty" example:"inbox/2026/05"`
 	// FolderRecursive controls whether FolderPath matches descendants (default true) or direct contents only.
 	FolderRecursive *bool `json:"folder_recursive,omitempty" example:"true"`
+}
+
+// Personal is whether the filter names an Event or a region of a map of
+// meaning. Both are one person's: a listing by either reads the caller's own
+// Assets, an administrator's included.
+func (f AssetFilterDTO) Personal() bool {
+	named := func(v *string) bool { return v != nil && strings.TrimSpace(*v) != "" }
+	return named(f.EventID) || named(f.RegionID)
 }
 
 // SearchAssetsRequestDTO represents the request structure for searching

@@ -290,21 +290,14 @@ func searchFailure(err error) error {
 
 // scopeOf is the scope of a search (legacy: assetbrowse scope,
 // assetquery.ScopeToOwner) for the signed-in caller the handler holds
-// (amendment 567, DESIGN 6.3): an Event-filtered search reads the caller's own
+// (amendment 567, DESIGN 6.3): a search by an Event or a region (personal) reads the caller's own
 // Assets, an administrator's included; any other is the caller's scope. It
 // takes the Principal, never the Call, so it cannot be reached with nobody.
-func scopeOf(p httpapi.Principal, event string) owner.Scope {
-	if strings.TrimSpace(event) != "" {
+func scopeOf(p httpapi.Principal, personal bool) owner.Scope {
+	if personal {
 		return owner.Of(p.User)
 	}
 	return p.Scope()
-}
-
-func eventOf(f dto.AssetFilterDTO) string {
-	if f.EventID == nil {
-		return ""
-	}
-	return *f.EventID
 }
 
 func callerOf(p httpapi.Principal) ops.Caller {
@@ -434,7 +427,7 @@ func searchAssets(writes Writes, c *httpapi.Call, in *searchInput) (*searchOutpu
 	body := in.Body
 	limit, offset := browse.NormalizePagination(body.Pagination.Limit, body.Pagination.Offset)
 	res, err := writes.Search(c.Deadline(wait.SearchRequest), ops.SearchRequest{
-		Scope: scopeOf(p, eventOf(body.Filter)), Caller: callerOf(p), Query: body.Query, SimilarTo: body.SimilarToAssetID,
+		Scope: scopeOf(p, body.Filter.Personal()), Caller: callerOf(p), Query: body.Query, SimilarTo: body.SimilarToAssetID,
 		Filter: filterOf(body.Filter), SortBy: body.SortBy, ViewerTimezone: body.ViewerTimezone,
 		EnhancementMode: body.EnhancementMode, StackMode: body.StackMode, TopResultsLimit: body.TopResultsLimit,
 		Limit: limit, Offset: offset,
@@ -502,7 +495,7 @@ func searchByImage(writes Writes, c *httpapi.Call, _ *ImageSearchInput) (*search
 	}
 	limit, offset := browse.NormalizePagination(formInt(r.PostFormValue("limit"), 20), formInt(r.PostFormValue("offset"), 0))
 	res, err := writes.SearchByImage(c.Deadline(wait.SearchRequest), ops.ImageRequest{
-		Scope: scopeOf(p, eventOf(filter)), Image: image, Filename: filename, Filter: filterOf(filter),
+		Scope: scopeOf(p, filter.Personal()), Image: image, Filename: filename, Filter: filterOf(filter),
 		ViewerTimezone: r.PostFormValue("viewer_timezone"), TopResultsLimit: formInt(r.PostFormValue("top_results_limit"), 0),
 		Limit: limit, Offset: offset,
 	})

@@ -351,6 +351,7 @@ func TestListScopeWithAnEvent(t *testing.T) {
 		}{
 			{"alice", event, owner.Of(alice)},
 			{"admin", event, owner.Of(admin)},
+			{"admin", `{"filter":{"region_id":"550e8400-e29b-41d4-a716-446655440000"}}`, owner.Of(admin)},
 			{"admin", blank, owner.Everyone()},
 			{"admin", `{}`, owner.Everyone()},
 		} {
