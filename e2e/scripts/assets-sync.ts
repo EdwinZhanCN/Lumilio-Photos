@@ -342,6 +342,8 @@ export async function syncAssets({
       )}\n`,
     );
 
+    // Git LFS keeps a second copy of every file in there.
+    await rm(path.join(temporary, ".git"), { recursive: true, force: true });
     await rm(target, { recursive: true, force: true });
     await rename(temporary, target);
     return { target, cached: false };

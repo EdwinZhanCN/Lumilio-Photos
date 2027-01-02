@@ -85,8 +85,9 @@ jobs:
 
             # About 210 MB of git-lfs downloads a run otherwise, out of the
             # quota of Lumilio-Assets.
-            - name: Cache the test media
-              uses: actions/cache@v4
+            - name: Restore the test media
+              id: media
+              uses: actions/cache/restore@v4
               with:
                   path: .cache/lumilio-assets
                   key: lumilio-assets-desktop-${{ hashFiles('assets.lock.json', 'client/scripts/desktop-library.mjs') }}
@@ -98,6 +99,15 @@ jobs:
             # git-lfs is Homebrew's.
             - name: Fetch the test media
               run: task desktop:sandbox:media
+
+            # Before Homebrew goes: the compression it brings is part of what a
+            # cache is found by.
+            - name: Save the test media
+              if: steps.media.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: .cache/lumilio-assets
+                  key: ${{ steps.media.outputs.cache-primary-key }}
 
             # Nothing the app loads or runs may come from here.
             - name: Take Homebrew away

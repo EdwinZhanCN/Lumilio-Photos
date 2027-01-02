@@ -94,12 +94,12 @@ Use the root Task targets (`task --list`).
   no file search. `lumilio-server config init --profile <name>` writes one.
 - **No secrets in the repository.** The manifest names secret files; their
   values never appear in TOML, environment variables or commits.
-- **Tests bring their own data.** `task desktop:sandbox` and `task e2e:seed`
-  make the account and the library; when one lacks something, extend it instead
-  of setting it up by hand. Media comes from Lumilio-Assets. Generate a file
-  only when it has none that fits, then consider adding it there
-  ([docs/test-assets.md](docs/test-assets.md)). Never use anyone's personal
-  photos, videos or library.
+- **A tool makes the test data.** `task desktop:sandbox` makes an account and a
+  filled library, `task e2e:seed` the account the browser specs start from; when
+  one lacks something, extend it instead of setting it up by hand. Media comes
+  from Lumilio-Assets. Generate a file only when it has none that fits, then
+  consider adding it there ([docs/test-assets.md](docs/test-assets.md)). Never
+  use anyone's personal photos, videos or library.
 - **Generated files stay generated.** Each has one command (listed in
   `client/ARCHITECTURE.md` and `task generate`); `task verify:generated`
   fails on drift. Format Go with `gofmt` and the client's TypeScript and

@@ -1,10 +1,7 @@
 // The library of the sandbox app (`task desktop:sandbox`): every file of
-// Lumilio-Assets' demo profile up to 10 MB, which is the whole pool but for its
-// large videos, raw files and lossless music.
-//
-//   node client/scripts/desktop-library.mjs            fetches the files (needs git-lfs)
-//   node client/scripts/desktop-library.mjs <origin>   also puts them into the library of a
-//                                                      server that has the sandbox's administrator
+// Lumilio-Assets' demo profile up to 10 MB, which leaves out its largest
+// videos, raw files and music. Run by itself, it only fetches them (needs
+// git-lfs).
 import { openAsBlob, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +26,7 @@ export async function fetchLibrary() {
   return target;
 }
 
-/** Uploads what `fetchLibrary` left in `directory` and waits until the server has processed it. */
+/** Fills the empty library of the server at `origin` with what `fetchLibrary` left in `directory`, and waits until it is processed. */
 export async function fillLibrary(origin, directory) {
   const end = Date.now() + LIMIT_MS;
   const read = (path) => JSON.parse(readFileSync(join(directory, path), "utf8"));
@@ -79,7 +76,7 @@ export async function fillLibrary(origin, directory) {
   const albums = new Map();
   for (const { path, expected, source } of assets) {
     if (!source.albumUrl) continue;
-    const track = tracks.find(({ original_filename, album_title }) => original_filename === basename(path) && album_title === expected.album);
+    const track = tracks.find(({ original_filename }) => original_filename === basename(path));
     if (!track) throw new Error(`no music track: ${path}`);
     let album = albums.get(source.albumUrl);
     if (!album) {
@@ -95,8 +92,4 @@ export async function fillLibrary(origin, directory) {
   console.log(`The library has ${assets.length} files and ${albums.size} music albums`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [origin] = process.argv.slice(2);
-  const directory = await fetchLibrary();
-  if (origin) await fillLibrary(origin, directory);
-}
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(await fetchLibrary());

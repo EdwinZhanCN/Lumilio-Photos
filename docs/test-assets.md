@@ -28,8 +28,8 @@ with the same checks, into `<profile>+selection/`; specs read them through
 
 ## Choosing test media
 
-Look in `assets.json` first: the `demo` profile has photos, raw files, HEIC,
-AVIF, JPEG XL, videos and music, and
+Look in Lumilio-Assets' `assets.json` first: the `demo` profile has photos, raw
+files, HEIC, AVIF, JPEG XL, videos and music, and
 `task e2e:assets:sync -- --profile demo --asset <id>` fetches one file.
 Generate a file only when none of them fits, such as a video of several
 gigabytes, and keep it out of this repository. If other tests would use it too,
@@ -44,13 +44,11 @@ Business endpoints answer
 `409 app_not_initialized` until an administrator and exactly one Primary
 Repository exist.
 
-`client/scripts/desktop-library.mjs` fills the desktop sandbox's library
-(`task desktop:sandbox`), or that of any server with the sandbox's
-administrator, with the files up to 10 MB of the `demo` profile. It waits for
-each returned ingestion receipt, polled in batches of the API limit of 100
-IDs, then until the server has processed every file, and fails when one could
-not be imported or processed. It fills an empty library; run again, it imports
-every file a second time.
+`client/scripts/desktop-library.mjs` fills the empty library of the desktop
+sandbox (`task desktop:sandbox`) with the files up to 10 MB of the `demo`
+profile. It waits for each returned ingestion receipt, polled in batches of the
+API limit of 100 IDs, then until the server has processed every file, and fails
+when one could not be imported or processed.
 
 ## Music corpus
 
