@@ -334,9 +334,11 @@ tasks:
   # its own, so checking it by hand never touches the user's library.
 
   desktop:sandbox:
-    desc: Package the desktop app under its own id, then open it with an empty library and a test administrator (macOS)
+    desc: Package the desktop app under its own id, then open it with a test administrator and a library filled from Lumilio-Assets (macOS, needs git-lfs)
     platforms: [darwin]
     cmds:
+      # First, because packaging takes longer than finding out that it fails.
+      - node client/scripts/desktop-library.mjs
       - task: desktop:package
         vars:
           NAME: Lumilio Photos Sandbox
@@ -345,18 +347,18 @@ tasks:
       - task: desktop:sandbox:reset
 
   desktop:sandbox:reset:
-    desc: Empty the packaged sandbox app, seed its administrator and Primary Repository again and open it (macOS)
+    desc: Empty the packaged sandbox app, seed its administrator and library again and open it (macOS)
     platforms: [darwin]
     cmds:
       - node client/scripts/desktop-sandbox.mjs
 
   desktop:sandbox:media:
-    desc: Fetch the media desktop:sandbox:check and desktop:install:check upload (needs git-lfs)
+    desc: Fetch the media of desktop:sandbox:check and desktop:install:check (needs git-lfs)
     cmds:
       - node e2e/scripts/assets-sync.ts --profile demo {{range splitList " " .DESKTOP_MEDIA}}--asset {{.}} {{end}}
 
   desktop:sandbox:check:
-    desc: Upload test media to the sandbox app and wait until its own tools have read, drawn and transcoded it (macOS; run desktop:sandbox first)
+    desc: Check that the sandbox app's own tools have read, drawn and transcoded test media of its library (macOS; run desktop:sandbox first)
     platforms: [darwin]
     vars:
       ORIGIN:
