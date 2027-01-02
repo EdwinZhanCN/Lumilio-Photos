@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -300,6 +301,36 @@ func TestReindexPagesRequestStagesAndSettle(t *testing.T) {
 	// The stages are outstanding: the receipt waits for them.
 	if s := w.receiptState(receipt); s != "pending" {
 		t.Errorf("receipt state %q with stages outstanding, want pending", s)
+	}
+}
+
+// The enrichments to come are those of active Assets that can still be had: not
+// of one in the trash, nor of one whose derivatives ended without a result.
+func TestPendingEnrichCountsWhatIsStillToCome(t *testing.T) {
+	w := newWorld(t)
+	for i, end := range []string{"", "", "trash", "derivatives", "enrich"} {
+		in := w.insert(w.alice, fmt.Sprintf("p%d.jpg", i), asset.Photo)
+		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
+			if err := pipelinestore.RequestStages(tx, pipelinestore.Request{
+				Asset: in.Asset, Content: in.Content, Stages: []pipeline.Stage{pipeline.Derivatives, pipeline.Enrich}, Version: pipeline.Version, Class: pipeline.Background,
+			}); err != nil {
+				return struct{}{}, err
+			}
+			var err error
+			if end == "trash" {
+				_, err = tx.Exec(`UPDATE assets SET lifecycle_state = 'trashed' WHERE asset_id = ?`, in.Asset.String())
+			} else if end != "" {
+				_, err = tx.Exec(`UPDATE asset_pipeline_state SET terminal_error = 'failed' WHERE asset_id = ? AND stage = ?`, in.Asset.String(), end)
+			}
+			return struct{}{}, err
+		}))
+	}
+	n := view(w, db.Read[int64](func(q db.Query) (int64, error) {
+		r, err := countPendingEnrich(q)
+		return r.Total, err
+	}))
+	if n != 2 {
+		t.Errorf("%d enrichments to come, want 2", n)
 	}
 }
 

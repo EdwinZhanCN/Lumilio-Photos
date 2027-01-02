@@ -87,8 +87,9 @@ SELECT MIN(f.retry_after) AS next_retry FROM asset_pipeline_state s
 -- Asset (dueCandidates), less the enrichments that wait for a Lumi node. The
 -- cooldown test is `0 = EXISTS`, the old `NOT EXISTS` (EXISTS is 0 or 1, never
 -- NULL): sqlc v1.30.0 drops a parameter that only a NOT EXISTS holds, which the
--- generator refuses (amendment 498). The subqueries of the filter name the
--- joined Asset, so they run after the hold: many enrichments may wait.
+-- generator refuses (amendment 498). Many enrichments may wait, so it goes from
+-- the pending rows to their Assets, statistics or not, and the filter's
+-- subqueries, which name the Asset, run after the hold.
 -- param hold_photos: bool
 -- param hold_videos: bool
 -- column f_source_content_id: *string
@@ -99,9 +100,10 @@ SELECT MIN(f.retry_after) AS next_retry FROM asset_pipeline_state s
 -- column f_failure_code: *string
 -- column present: bool
 SELECT s.asset_id, s.stage, s.source_content_id, s.pipeline_version, s.desired_version, s.applied_version, s.priority, s.terminal_error, s.updated_at,
-	f.source_content_id AS f_source_content_id, f.pipeline_version AS f_pipeline_version, f.desired_version AS f_desired_version, f.failure_count AS f_failure_count, f.retry_after AS f_retry_after, f.failure_code AS f_failure_code, a.type, a.lifecycle_state, a.content_id, EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present') AS present FROM asset_pipeline_state s
-	LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
-		JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
+	f.source_content_id AS f_source_content_id, f.pipeline_version AS f_pipeline_version, f.desired_version AS f_desired_version, f.failure_count AS f_failure_count, f.retry_after AS f_retry_after, f.failure_code AS f_failure_code, a.type, a.lifecycle_state, a.content_id, EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present') AS present
+		FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
+		CROSS JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
+		LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
 		WHERE s.desired_version > s.applied_version AND s.terminal_error IS NULL
 		  AND (s.stage <> 'enrich' OR a.type <> 'PHOTO' OR sqlc.arg(hold_photos) = 0)
 		  AND (s.stage <> 'enrich' OR a.type <> 'VIDEO' OR sqlc.arg(hold_videos) = 0)

@@ -19,7 +19,7 @@ import (
 
 func TestFactsOfAnEmptyCatalogAreZero(t *testing.T) {
 	w := newWorld(t)
-	f := view(w, monitor.Facts(w.now))
+	f := view(w, monitor.Facts(w.now, pipeline.Hold{}))
 	if !f.Now.Equal(w.now) || f.Media != (processing.MediaFacts{}) {
 		t.Errorf("facts = %+v", f)
 	}
@@ -47,7 +47,7 @@ func TestFactsCountPendingFailedAndCoolingAssetStages(t *testing.T) {
 	w.apply(d, pipeline.Analyze)        // done
 	w.trash(d)
 
-	f := view(w, monitor.Facts(w.now))
+	f := view(w, monitor.Facts(w.now, pipeline.Hold{}))
 	m := f.Stages[processing.StageMetadata]
 	// a pending, c pending in cooldown; b failed; d is trashed so it counts nowhere.
 	if m.Pending != 2 || m.Failed != 1 || m.Retrying != 1 {
@@ -64,15 +64,15 @@ func TestFactsCountPendingFailedAndCoolingAssetStages(t *testing.T) {
 		t.Errorf("media = %+v", f.Media)
 	}
 	// Each person's own: nothing of the other's is counted.
-	if m := view(w, monitor.Of(w.alice)); m != (processing.MediaFacts{InProgress: 1, Failed: 1}) {
+	if m := view(w, monitor.Of(w.alice, pipeline.Hold{})); m != (processing.MediaFacts{InProgress: 1, Failed: 1}) {
 		t.Errorf("alice's = %+v", m)
 	}
-	if m := view(w, monitor.Of(w.bob)); m != (processing.MediaFacts{InProgress: 1}) {
+	if m := view(w, monitor.Of(w.bob, pipeline.Hold{})); m != (processing.MediaFacts{InProgress: 1}) {
 		t.Errorf("bob's = %+v", m)
 	}
 	// After the cooldown the row waits again.
 	w.tick(24 * time.Hour)
-	if m := view(w, monitor.Facts(w.now)).Stages[processing.StageMetadata]; m.Retrying != 0 || m.Pending != 2 {
+	if m := view(w, monitor.Facts(w.now, pipeline.Hold{})).Stages[processing.StageMetadata]; m.Retrying != 0 || m.Pending != 2 {
 		t.Errorf("metadata after the cooldown = %+v", m)
 	}
 }
@@ -90,11 +90,14 @@ func TestAwaitingNodeCountsThePendingEnrichmentsThatAreHeld(t *testing.T) {
 	w.apply(read, pipeline.Enrich)
 	w.trash(trashed)
 	for hold, want := range map[pipeline.Hold]int64{{}: 0, {Videos: true}: 0, {Photos: true}: 1, {Photos: true, Videos: true}: 1} {
-		if got := view(w, monitor.AwaitingNode(hold, 0)); got != want {
+		if got := view(w, monitor.Facts(w.now, hold)).Media.AwaitingNode; got != want {
 			t.Errorf("%+v: %d assets wait, want %d", hold, got, want)
 		}
-		if got := view(w, monitor.AwaitingNode(hold, w.bob)); got != 0 {
+		if got := view(w, monitor.Of(w.bob, hold)).AwaitingNode; got != 0 {
 			t.Errorf("%+v: %d of bob's assets wait, want none", hold, got)
+		}
+		if got := view(w, monitor.Of(w.alice, hold)).AwaitingNode; got != want {
+			t.Errorf("%+v: %d of alice's assets wait, want %d", hold, got, want)
 		}
 	}
 }
@@ -153,7 +156,7 @@ func TestFactsCountEachCatalogStage(t *testing.T) {
 	_ = a2
 	w.at(t0)
 
-	f := view(w, monitor.Facts(w.now))
+	f := view(w, monitor.Facts(w.now, pipeline.Hold{}))
 	at := func(d time.Duration) *time.Time { v := t0.Add(d); return &v }
 	want := map[processing.StageID]processing.StageFacts{
 		processing.StageImport:     {Pending: 1, Failed: 1, Oldest: at(-50 * time.Second)},
@@ -174,7 +177,7 @@ func TestFactsCountEachCatalogStage(t *testing.T) {
 func TestFactsCountScansThroughTheRepositoryView(t *testing.T) {
 	w := newWorld(t)
 	w.scanQueued()
-	f := view(w, monitor.Facts(w.now))
+	f := view(w, monitor.Facts(w.now, pipeline.Hold{}))
 	if s := f.Stages[processing.StageScan]; s.Pending != 1 || s.Failed != 0 || s.Oldest == nil {
 		t.Errorf("scan = %+v", s)
 	}
@@ -186,7 +189,7 @@ func TestFactsSourcesCountAssetsByReceiptKind(t *testing.T) {
 	rid := w.receipt(receipt.KindReprocess, "s")
 	w.request(a, rid, pipeline.Analyze)
 	w.request(b, id.ID{}, pipeline.Analyze)
-	got := view(w, monitor.Facts(w.now)).Stages[processing.StageMetadata]
+	got := view(w, monitor.Facts(w.now, pipeline.Hold{})).Stages[processing.StageMetadata]
 	if got.Pending != 2 || len(got.Sources) != 1 || got.Sources["reprocess"] != 1 {
 		t.Errorf("metadata = %+v", got)
 	}
@@ -383,7 +386,7 @@ func TestScanItemsComeFromTheRepositoryView(t *testing.T) {
 	if len(p.Items) != 1 || p.Items[0].Label != "primary" || *p.Items[0].ReasonCode != processing.ReasonUnsupportedMedia {
 		t.Errorf("scan failed = %+v", p.Items)
 	}
-	if f := view(w, monitor.Facts(w.now)).Stages[processing.StageScan]; f.Pending != 0 || f.Failed != 1 {
+	if f := view(w, monitor.Facts(w.now, pipeline.Hold{})).Stages[processing.StageScan]; f.Pending != 0 || f.Failed != 1 {
 		t.Errorf("scan facts = %+v", f)
 	}
 }

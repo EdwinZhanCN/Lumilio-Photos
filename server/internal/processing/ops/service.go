@@ -27,9 +27,8 @@ import (
 // the operations a fake, so what is tested is the operations' own decisions and
 // the statements are tested in processing/store.
 type ReadCatalog interface {
-	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error)
-	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error)
-	AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold, user owner.UserID) (int64, error)
+	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time, hold pipeline.Hold) (processing.Facts, error)
+	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID, hold pipeline.Hold) (processing.MediaFacts, error)
 	Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error)
 	Items(r *catalog.Reader, dl wait.Deadline, id processing.StageID, state processing.ItemState, limit int, cursor *processing.Cursor, now time.Time) ([]processing.Item, error)
 }
@@ -50,16 +49,12 @@ var monitor = store.Monitor{}
 
 type liveReads struct{}
 
-func (liveReads) Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error) {
-	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Facts(now))
+func (liveReads) Facts(r *catalog.Reader, dl wait.Deadline, now time.Time, hold pipeline.Hold) (processing.Facts, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Facts(now, hold))
 }
 
-func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
-	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user))
-}
-
-func (liveReads) AwaitingNode(r *catalog.Reader, dl wait.Deadline, hold pipeline.Hold, user owner.UserID) (int64, error) {
-	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.AwaitingNode(hold, user))
+func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID, hold pipeline.Hold) (processing.MediaFacts, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user, hold))
 }
 
 func (liveReads) Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error) {
@@ -126,11 +121,12 @@ func New(cfg Config) *Service { return &Service{cfg: cfg} }
 // (processing.go:21); the reads here take the design's ReadSnapshot budget.
 func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary, error) {
 	now := s.cfg.Clock.Now().UTC()
-	facts, err := s.cfg.Catalog.Facts(r, dl, now)
+	hold, err := s.cfg.Hold(r, dl)
 	if err != nil {
 		return processing.Summary{}, err
 	}
-	if facts.AwaitingNode, err = s.awaitingNode(r, dl, 0); err != nil {
+	facts, err := s.cfg.Catalog.Facts(r, dl, now, hold)
+	if err != nil {
 		return processing.Summary{}, err
 	}
 	if facts.Stages == nil {
@@ -157,26 +153,13 @@ func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary
 // for a Lumi node are not being processed, and only an administrator can do
 // something about them, so they are not counted.
 func (s *Reads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
-	m, err := s.cfg.Catalog.Of(r, dl, user)
-	if err != nil {
-		return processing.MediaFacts{}, err
-	}
-	awaiting, err := s.awaitingNode(r, dl, user)
-	if err != nil {
-		return processing.MediaFacts{}, err
-	}
-	m.InProgress = max(0, m.InProgress-awaiting)
-	return m, nil
-}
-
-// awaitingNode is how many Assets only wait for a Lumi node; it reads the
-// catalog's rows only while some are held.
-func (s *Reads) awaitingNode(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (int64, error) {
 	hold, err := s.cfg.Hold(r, dl)
-	if err != nil || hold == (pipeline.Hold{}) {
-		return 0, err
+	if err != nil {
+		return processing.MediaFacts{}, err
 	}
-	return s.cfg.Catalog.AwaitingNode(r, dl, hold, user)
+	m, err := s.cfg.Catalog.Of(r, dl, user, hold)
+	m.InProgress, m.AwaitingNode = m.InProgress-m.AwaitingNode, 0
+	return m, err
 }
 
 // doneCounts returns the cached counts, recomputed at most once per

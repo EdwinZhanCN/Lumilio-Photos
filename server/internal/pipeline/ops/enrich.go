@@ -45,7 +45,8 @@ var ErrNotReady = errors.New("asset enrichment dependency is not ready")
 // the old order (legacy: queue/enrichment_runner.go Run), committed with the
 // acknowledgement of the stage. Every part is optional; a part the switches
 // of the ML settings turn off is simply not in the result. When no connected
-// node offers a part that is turned on, the Asset waits (errNoNode).
+// node offers a part that is turned on, the Asset waits (errNoNode); but for
+// species, whose absence is a failure of the stage.
 func (s *Service) enrich(dl wait.Deadline, r run) error {
 	located, err := s.cfg.Catalog.Locate(s.cfg.Stamper, dl, r.Identity)
 	if err != nil {

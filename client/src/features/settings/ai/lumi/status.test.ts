@@ -10,10 +10,10 @@ const node = (over: Partial<LumenNodeFact> = {}): LumenNodeFact => ({
   ...over,
 });
 
-function facts(understood: number, total: number, nodes: LumenNodeFact[] | "loading" | "error" = [node()], coverage: "ready" | "loading" | "error" = "ready"): LumenFacts {
+function facts(understood: number, total: number, nodes: LumenNodeFact[] | "loading" | "error" = [node()], coverage: "ready" | "loading" | "error" = "ready", waiting = 0): LumenFacts {
   const items: LumenCoverage[] = coverage === "ready" ? [{ capability: "semantic", understood, total }] : [];
   return {
-    coverage: { status: coverage, items, queued: coverage === "ready" ? total - understood : 0, reindexJobs: 0 },
+    coverage: { status: coverage, items, queued: coverage === "ready" ? total - understood : 0, waiting, reindexJobs: 0 },
     nodes: {
       status: typeof nodes === "string" ? nodes : "ready",
       items: typeof nodes === "string" ? [] : nodes,
@@ -39,12 +39,9 @@ describe("lumiStatus", () => {
     expect(lumiStatus(facts(133, 133, []), all).kind).toBe("allUnderstood");
   });
 
-  it("says assets wait while a capability that is on has no active node", () => {
-    for (const nodes of [[], [node({ verdict: "unavailable" })], [node({ verdict: "incompatible" })], [node({ capabilities: ["ocr"] })]])
-      expect(lumiStatus(facts(20, 133, nodes), all)).toMatchObject({ kind: "waiting", queued: 113, tone: "attention" });
-    // The Server reads an asset whole: a node that only reads images does not do for OCR.
-    expect(lumiStatus(facts(20, 133), ["semantic", "ocr"]).kind).toBe("waiting");
-    expect(lumiStatus(facts(20, 133), ["semantic", "bioclip"]).kind).toBe("reading");
+  it("says how many assets wait for a node, whatever else is being read", () => {
+    const cases: (LumenNodeFact[] | "error")[] = [[], [node({ verdict: "unavailable" })], [node()], "error"];
+    for (const nodes of cases) expect(lumiStatus(facts(20, 133, nodes, "ready", 9), all)).toMatchObject({ kind: "waiting", waiting: 9, tone: "attention" });
   });
 
   it("claims neither reading nor waiting while nothing is asked for", () => {
@@ -67,6 +64,7 @@ describe("lumiStatus", () => {
       coverage: {
         status: "ready",
         queued: 15,
+        waiting: 0,
         reindexJobs: 0,
         items: [
           { capability: "semantic", understood: 10, total: 20 },

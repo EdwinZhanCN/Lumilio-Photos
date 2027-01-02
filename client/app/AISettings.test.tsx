@@ -66,6 +66,10 @@ async function openSettings(nodes: object[], options: Options = {}) {
       [`GET ${base}/api/v1/assets/indexing/stats*`]: {
         body: { photo_total: 10, video_total: 0, reindex_jobs: 0, tasks: { semantic: task(4, 10), video_semantic: task(0, 0), face: task(10, 10), ocr: task(2, 10), bioclip: task(0, 10) } },
       },
+      // The studio offers no OCR, and an asset is read whole.
+      [`GET ${base}/api/v1/admin/processing`]: () => ({
+        body: { overview: { awaiting_node: ml.ocr_enabled || (nodes.length === 0 && (ml.semantic_enabled || ml.face_enabled)) ? 8 : 0 }, stages: [] },
+      }),
       [`GET ${base}/api/v1/admin/lumen/runtime`]: { body: { discovery_state: "healthy", nodes } },
       [`POST ${base}/api/v1/assets/indexing/rebuild`]: (request: { body?: string | null }) => {
         rebuilds.push(JSON.parse(request.body ?? "{}"));
@@ -80,7 +84,6 @@ async function openSettings(nodes: object[], options: Options = {}) {
 
 test("the page says what Lumi has read, which node is missing, and reads again", async () => {
   const { app, rebuilds } = await openSettings([studio, garage]);
-  // OCR has no node, and an asset is read whole.
   await app.waitFor("text:8 assets are waiting for Lumi nodes that offer everything turned on here.");
   await app.waitFor("text:garage cannot be reached");
   await app.waitFor("text:4 of 10");

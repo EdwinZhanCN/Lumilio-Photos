@@ -2,6 +2,7 @@ package ops_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -38,7 +39,8 @@ type itemCall struct {
 	now    time.Time
 }
 
-func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time) (processing.Facts, error) {
+func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time, hold pipeline.Hold) (processing.Facts, error) {
+	f.holds = append(f.holds, hold)
 	f.factsCalls++
 	out := f.facts
 	out.Now = now
@@ -49,14 +51,10 @@ func (f *fakeCatalog) Facts(_ *catalog.Reader, _ wait.Deadline, now time.Time) (
 	return out, f.err
 }
 
-func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
+func (f *fakeCatalog) Of(_ *catalog.Reader, _ wait.Deadline, user owner.UserID, hold pipeline.Hold) (processing.MediaFacts, error) {
+	f.holds = append(f.holds, hold)
 	f.of = append(f.of, user)
 	return f.facts.Media, f.err
-}
-
-func (f *fakeCatalog) AwaitingNode(_ *catalog.Reader, _ wait.Deadline, hold pipeline.Hold, _ owner.UserID) (int64, error) {
-	f.holds = append(f.holds, hold)
-	return 3, f.err
 }
 
 func (f *fakeCatalog) Done(*catalog.Reader, wait.Deadline) (map[pipeline.Stage]int64, error) {
@@ -114,17 +112,17 @@ func stage(t *testing.T, s processing.Summary, id processing.StageID) processing
 
 func TestSummaryCountsTheAssetsThatWaitForANode(t *testing.T) {
 	r := newRig()
-	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.AwaitingNode != 0 || len(r.cat.holds) != 0 {
-		t.Errorf("nothing held: %+v, %v, counted %v", s.Overview, err, r.cat.holds)
-	}
 	r.hold = pipeline.Hold{Photos: true}
-	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.AwaitingNode != 3 || len(r.cat.holds) != 1 || r.cat.holds[0] != r.hold {
-		t.Errorf("photos held: %+v, %v, counted %v", s.Overview, err, r.cat.holds)
+	r.cat.facts.Media = processing.MediaFacts{InProgress: 5, AwaitingNode: 3}
+	if s, err := r.rd.Summary(nil, r.dl); err != nil || s.Overview.MediaInProgress != 5 || s.Overview.AwaitingNode != 3 {
+		t.Errorf("everyone's: %+v, %v", s.Overview, err)
 	}
 	// A person's own files that only wait for a node are not being processed.
-	r.cat.facts.Media = processing.MediaFacts{InProgress: 5}
-	if m, err := r.rd.Of(nil, r.dl, 7); err != nil || m.InProgress != 2 {
+	if m, err := r.rd.Of(nil, r.dl, 7); err != nil || m != (processing.MediaFacts{InProgress: 2}) {
 		t.Errorf("their own: %+v, %v", m, err)
+	}
+	if !slices.Equal(r.cat.holds, []pipeline.Hold{r.hold, r.hold}) {
+		t.Errorf("counted under %v", r.cat.holds)
 	}
 }
 

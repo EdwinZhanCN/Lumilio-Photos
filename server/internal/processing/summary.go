@@ -37,8 +37,9 @@ type StageFacts struct {
 // MediaFacts are the library totals of the idle panel.
 type MediaFacts struct {
 	// Total is the active Assets; InProgress those with a stage still
-	// pending and none failed; Failed those with a failed stage.
-	Total, InProgress, Failed int64
+	// pending and none failed; AwaitingNode those of them whose only work is an
+	// enrichment that waits for a Lumi node; Failed those with a failed stage.
+	Total, InProgress, AwaitingNode, Failed int64
 }
 
 // Overall is one word for how processing stands.
@@ -67,8 +68,6 @@ type Facts struct {
 	Now    time.Time
 	Stages map[StageID]StageFacts
 	Media  MediaFacts
-	// AwaitingNode is the Assets in progress that only wait for a Lumi node.
-	AwaitingNode int64
 }
 
 // StageSummary is one stage card. Done and Sources are present only for
@@ -171,6 +170,6 @@ func Summarize(f Facts, l states.LedgerFacts) Summary {
 	s.Overview.MediaTotal = f.Media.Total
 	s.Overview.MediaInProgress = f.Media.InProgress
 	s.Overview.FailedMedia = f.Media.Failed
-	s.Overview.AwaitingNode = f.AwaitingNode
+	s.Overview.AwaitingNode = f.Media.AwaitingNode
 	return s
 }

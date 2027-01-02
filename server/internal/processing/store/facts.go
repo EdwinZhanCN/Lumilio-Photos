@@ -41,7 +41,8 @@ func byAssetStage() map[string]processing.StageID {
 // Facts reads every count of the stage cards and the overview in one
 // snapshot. The done counts are not read: they are recomputed at most once a
 // minute (processing.DoneRefreshInterval) by Done, and the caller sets them.
-func (Monitor) Facts(now time.Time) db.Read[processing.Facts] {
+// hold is which Assets wait for a Lumi node.
+func (Monitor) Facts(now time.Time, hold pipeline.Hold) db.Read[processing.Facts] {
 	return func(q db.Query) (processing.Facts, error) {
 		f := processing.Facts{Now: now.UTC(), Stages: make(map[processing.StageID]processing.StageFacts, len(processing.Stages))}
 		stages := byAssetStage()
@@ -81,24 +82,12 @@ func (Monitor) Facts(now time.Time) db.Read[processing.Facts] {
 			f.Stages[s.id] = c
 		}
 
-		m, err := mediaOverview(q)
+		m, err := mediaOverview(q, mediaOverviewParams{HoldPhotos: hold.Photos, HoldVideos: hold.Videos})
 		if err != nil {
 			return f, fmt.Errorf("read media overview: %w", err)
 		}
-		f.Media = processing.MediaFacts{Total: m.Total, InProgress: m.InProgress, Failed: m.Failed}
+		f.Media = processing.MediaFacts{Total: m.Total, InProgress: m.InProgress, AwaitingNode: m.Awaiting, Failed: m.Failed}
 		return f, nil
-	}
-}
-
-// AwaitingNode is how many Assets have nothing left to do but an enrichment
-// that waits for a Lumi node: one person's, or everyone's for the zero user.
-func (Monitor) AwaitingNode(hold pipeline.Hold, user owner.UserID) db.Read[int64] {
-	return func(q db.Query) (int64, error) {
-		r, err := awaitingNode(q, awaitingNodeParams{HoldPhotos: hold.Photos, HoldVideos: hold.Videos, OwnerID: int64(user)})
-		if err != nil {
-			return 0, fmt.Errorf("read the assets that wait for a node: %w", err)
-		}
-		return r.Total, nil
 	}
 }
 
@@ -146,15 +135,15 @@ func singles(q db.Query, now time.Time) []single {
 	}
 }
 
-// Of counts one owner's Assets that are in progress and that failed, and
-// nothing of anyone else's. Total is not read.
-func (Monitor) Of(user owner.UserID) db.Read[processing.MediaFacts] {
+// Of counts one owner's Assets that are in progress, that only wait for a Lumi
+// node under hold and that failed, and nothing of anyone else's. Total is not read.
+func (Monitor) Of(user owner.UserID, hold pipeline.Hold) db.Read[processing.MediaFacts] {
 	return func(q db.Query) (processing.MediaFacts, error) {
-		r, err := ownerOverview(q, ownerOverviewParams{OwnerID: int64(user)})
+		r, err := ownerOverview(q, ownerOverviewParams{OwnerID: int64(user), HoldPhotos: hold.Photos, HoldVideos: hold.Videos})
 		if err != nil {
 			return processing.MediaFacts{}, fmt.Errorf("read an owner's media overview: %w", err)
 		}
-		return processing.MediaFacts{InProgress: r.InProgress, Failed: r.Failed}, nil
+		return processing.MediaFacts{InProgress: r.InProgress, AwaitingNode: r.Awaiting, Failed: r.Failed}, nil
 	}
 }
 

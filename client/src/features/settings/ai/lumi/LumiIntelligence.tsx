@@ -39,7 +39,7 @@ const turnedOn = (ml: ML) => CAPABILITIES.filter(({ capability, key }) => ml[key
 export function LumiSentence(props: { facts: LumenFacts; ml: ML | null }) {
   const status = computed(() => lumiStatus(props.facts, props.ml && turnedOn(props.ml)));
   const text = () => {
-    const { kind, total, understood, queued } = status();
+    const { kind, total, understood, waiting } = status();
     switch (kind) {
       case "loading":
         return t("settings.aiSettings.lumi.status.loading");
@@ -54,7 +54,7 @@ export function LumiSentence(props: { facts: LumenFacts; ml: ML | null }) {
       case "empty":
         return t("settings.aiSettings.lumi.status.empty");
       case "waiting":
-        return tn("settings.aiSettings.lumi.status.waiting", queued);
+        return tn("settings.aiSettings.lumi.status.waiting", waiting);
       case "reading":
         return tn("settings.aiSettings.lumi.status.reading", total, { understood });
       case "progress":
@@ -128,6 +128,8 @@ function CapabilitySection(props: { facts: LumenFacts; ml: ML; onChange: (ml: ML
       const { data, error: problem } = await api.PATCH("/api/v1/settings/system", { body: { ml: { [key]: on } } });
       if (!data) throw problem;
       props.onChange(data.ml);
+      // The switches decide which assets wait.
+      props.readCoverage();
     } catch (failure) {
       error.set(localizeAPIProblem(failure, t("settings.aiSettings.lumi.switchFailed")));
     } finally {
