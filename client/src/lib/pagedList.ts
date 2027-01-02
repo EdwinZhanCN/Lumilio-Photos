@@ -74,8 +74,8 @@ export function createPagedList<T, At>(options: {
     starting = true;
     refreshing = wanted = false;
     try {
-      const page = await read(mine, options.size);
-      if (!page) return;
+      const page = await options.read(undefined, options.size);
+      if (mine !== generation) return;
       const asked = wanted;
       starting = wanted = false;
       show(page);

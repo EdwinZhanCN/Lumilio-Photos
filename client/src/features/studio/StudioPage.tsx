@@ -37,6 +37,7 @@ import { ExportDialog } from "../../components/photoExport";
 import { defaultPhotoExportSettings, exportLongEdge, photoExportFilename, PHOTO_EXPORT_MIME, type PhotoExportSettings } from "../../lib/photoExport/model";
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
 import { exportSource } from "./exportSource";
+import { libraryChanged } from "../../lib/libraryVersion";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
 import { toast } from "../../lib/toast";
@@ -330,6 +331,8 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       clearTimeout(savedTimer);
       savedTimer = setTimeout(() => justSaved.set(false), 2200);
       toast(t("studio.editor.savedToast"), { tone: "success" });
+      // Edited lists it, on a page kept behind Studio.
+      libraryChanged();
     } catch (error) {
       toast(localizeAPIProblem(error, t("studio.editor.saveFailed")), { tone: "danger" });
     } finally {
