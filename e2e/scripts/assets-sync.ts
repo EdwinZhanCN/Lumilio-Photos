@@ -50,8 +50,12 @@ type SyncOptions = {
   lockPath: string;
   cacheRoot: string;
   profileName?: string;
-  /** Materialize only these profile asset IDs instead of the whole profile. */
+} & AssetSelection;
+
+/** Materializes only a part of the profile: these asset IDs, or every asset of at most `maxBytes`. */
+type AssetSelection = {
   assetIds?: string[];
+  maxBytes?: number;
 };
 
 type SyncResult = {
@@ -170,13 +174,27 @@ export function selectAssets(assets: Asset[], assetIds: string[], profileName: s
   });
 }
 
+/** The assets of a resolved profile that a selection asks for, by default all. */
+export function narrowProfile(
+  assets: Asset[],
+  { assetIds, maxBytes }: AssetSelection,
+  profileName: string,
+): Asset[] {
+  if (assetIds) return selectAssets(assets, assetIds, profileName);
+  return maxBytes === undefined ? assets : assets.filter((asset) => asset.bytes <= maxBytes);
+}
+
 /**
  * Cache directory name for a sync. A selection lives beside the full profile
- * (`<profile>+selection`) so a partial copy is never mistaken for the whole
- * profile by another consumer.
+ * (`<profile>+selection`, `<profile>+max-<bytes>`) so a partial copy is never
+ * mistaken for the whole profile by another consumer.
  */
-export function cacheDirectoryName(profileName: string, assetIds?: string[]): string {
-  return assetIds ? `${profileName}+selection` : profileName;
+export function cacheDirectoryName(
+  profileName: string,
+  { assetIds, maxBytes }: AssetSelection = {},
+): string {
+  if (assetIds) return `${profileName}+selection`;
+  return maxBytes === undefined ? profileName : `${profileName}+max-${maxBytes}`;
 }
 
 function readGitFile(gitRoot: string, revision: string, relativePath: string): string {
@@ -215,7 +233,7 @@ async function validateCache(
   target: string,
   lock: AssetLock,
   profileName: string,
-  assetIds?: string[],
+  selection: AssetSelection,
 ): Promise<boolean> {
   const metadataPath = path.join(target, ".lumilio-assets-sync.json");
   if (!existsSync(metadataPath)) return false;
@@ -236,7 +254,7 @@ async function validateCache(
     await readFile(path.join(target, `profiles/${profileName}.json`), "utf8"),
   ) as AssetProfile;
   const profileAssets = selectProfile(catalog, profile, profileName);
-  const assets = assetIds ? selectAssets(profileAssets, assetIds, profileName) : profileAssets;
+  const assets = narrowProfile(profileAssets, selection, profileName);
   if (JSON.stringify(metadata.assets) !== JSON.stringify(assets.map((asset) => asset.id))) {
     return false;
   }
@@ -248,15 +266,15 @@ export async function syncAssets({
   lockPath,
   cacheRoot,
   profileName,
-  assetIds,
+  ...selection
 }: SyncOptions): Promise<SyncResult> {
   const lock = parseLock(await readFile(lockPath, "utf8"));
   const selectedProfile = profileName ?? lock.profile;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(selectedProfile)) throw new Error("profile is invalid");
 
-  const target = path.join(cacheRoot, lock.revision, cacheDirectoryName(selectedProfile, assetIds));
+  const target = path.join(cacheRoot, lock.revision, cacheDirectoryName(selectedProfile, selection));
   try {
-    if (await validateCache(target, lock, selectedProfile, assetIds)) {
+    if (await validateCache(target, lock, selectedProfile, selection)) {
       return { target, cached: true };
     }
   } catch {
@@ -284,9 +302,7 @@ export async function syncAssets({
     const catalog = JSON.parse(manifestRaw) as AssetCatalog;
     const profile = JSON.parse(profileRaw) as AssetProfile;
     const profileAssets = selectProfile(catalog, profile, selectedProfile);
-    const assets = assetIds
-      ? selectAssets(profileAssets, assetIds, selectedProfile)
-      : profileAssets;
+    const assets = narrowProfile(profileAssets, selection, selectedProfile);
 
     run("git", ["sparse-checkout", "init", "--no-cone"], { cwd: temporary });
     const sparsePatterns = [
@@ -326,6 +342,8 @@ export async function syncAssets({
       )}\n`,
     );
 
+    // Git LFS keeps a second copy of every file in there.
+    await rm(path.join(temporary, ".git"), { recursive: true, force: true });
     await rm(target, { recursive: true, force: true });
     await rename(temporary, target);
     return { target, cached: false };
