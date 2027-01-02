@@ -127,10 +127,11 @@ func TestEmptyEventOrPlaceSetIsASet(t *testing.T) {
 		{"empty place", nil, []id.ID{}, browse.Filter{PlaceKey: &key}, []id.ID{}},
 		{"empty Event with a place", []id.ID{}, []id.ID{id.Nth(1)}, browse.Filter{EventID: &ev, PlaceKey: &key}, []id.ID{}},
 		{"Event disjoint from the place", []id.ID{id.Nth(2)}, []id.ID{id.Nth(1)}, browse.Filter{EventID: &ev, PlaceKey: &key}, []id.ID{}},
+		{"region beside the place", nil, []id.ID{id.Nth(1), id.Nth(3)}, browse.Filter{PlaceKey: &key, RegionID: &ev}, []id.ID{id.Nth(3)}},
 		{"Event within the place", []id.ID{id.Nth(2), id.Nth(1)}, []id.ID{id.Nth(1)}, browse.Filter{EventID: &ev, PlaceKey: &key}, []id.ID{id.Nth(1)}},
 	}
 	for _, c := range cases {
-		f := &fakeCatalog{events: c.events, placed: c.placed}
+		f := &fakeCatalog{events: c.events, placed: c.placed, region: []id.ID{id.Nth(3), id.Nth(4)}}
 		s := service(t, f, nil, false)
 		if _, err := s.Search(dl(), SearchRequest{Scope: owner.Of(2), Query: "harbour", Filter: c.filter, Limit: 10}); err != nil {
 			t.Fatalf("%s: %v", c.name, err)

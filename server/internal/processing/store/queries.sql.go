@@ -239,7 +239,9 @@ func backupCounts(q db.Query) (backupCountsRow, error) {
 }
 
 const mediaOverviewSQL = `WITH asset_work AS (
-  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
+  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed,
+    MAX(s.stage = 'enrich' AND ((a.type = 'PHOTO' AND ?1 = 1) OR (a.type = 'VIDEO' AND ?2 = 1))) AS held,
+    MAX(s.stage <> 'enrich') AS busy
   FROM asset_pipeline_state s
   JOIN assets a ON a.asset_id = s.asset_id
   WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active'
@@ -247,42 +249,56 @@ const mediaOverviewSQL = `WITH asset_work AS (
 )
 SELECT (SELECT COUNT(*) FROM assets WHERE lifecycle_state = 'active') AS total,
   COALESCE(SUM(asset_work.failed = 0), 0) AS in_progress,
+  COALESCE(SUM(asset_work.failed = 0 AND asset_work.held = 1 AND asset_work.busy = 0), 0) AS awaiting,
   COALESCE(SUM(asset_work.failed = 1), 0) AS failed
 FROM asset_work`
+
+type mediaOverviewParams struct {
+	HoldPhotos bool
+	HoldVideos bool
+}
 
 type mediaOverviewRow struct {
 	Total      int64
 	InProgress int64
+	Awaiting   int64
 	Failed     int64
 }
 
 // mediaOverview runs MediaOverview of queries.sql.
 //
-// The active Assets, those with a stage pending and none failed, and those with
-// a failed stage (Facts; legacy: summary.go Reader.Summary media overview).
-func mediaOverview(q db.Query) (mediaOverviewRow, error) {
+// The active Assets, those with a stage pending and none failed, of them those
+// whose only work is an enrichment that waits for a Lumi node, and those with a
+// failed stage (Facts; legacy: summary.go Reader.Summary media overview).
+func mediaOverview(q db.Query, p mediaOverviewParams) (mediaOverviewRow, error) {
 	var r mediaOverviewRow
-	err := q.Row(mediaOverviewSQL).Scan(&r.Total, &r.InProgress, &r.Failed)
+	err := q.Row(mediaOverviewSQL, p.HoldPhotos, p.HoldVideos).Scan(&r.Total, &r.InProgress, &r.Awaiting, &r.Failed)
 	return r, err
 }
 
 const ownerOverviewSQL = `WITH asset_work AS (
-  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed
+  SELECT s.asset_id, MAX(s.terminal_error IS NOT NULL) AS failed,
+    MAX(s.stage = 'enrich' AND ((a.type = 'PHOTO' AND ?1 = 1) OR (a.type = 'VIDEO' AND ?2 = 1))) AS held,
+    MAX(s.stage <> 'enrich') AS busy
   FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
   CROSS JOIN assets a ON a.asset_id = s.asset_id
-  WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active' AND a.owner_id = ?1
+  WHERE s.desired_version > s.applied_version AND a.lifecycle_state = 'active' AND a.owner_id = ?3
   GROUP BY s.asset_id
 )
 SELECT COALESCE(SUM(asset_work.failed = 0), 0) AS in_progress,
+  COALESCE(SUM(asset_work.failed = 0 AND asset_work.held = 1 AND asset_work.busy = 0), 0) AS awaiting,
   COALESCE(SUM(asset_work.failed = 1), 0) AS failed
 FROM asset_work`
 
 type ownerOverviewParams struct {
-	OwnerID int64
+	HoldPhotos bool
+	HoldVideos bool
+	OwnerID    int64
 }
 
 type ownerOverviewRow struct {
 	InProgress int64
+	Awaiting   int64
 	Failed     int64
 }
 
@@ -292,7 +308,7 @@ type ownerOverviewRow struct {
 // seconds, so it reads only the rows with work left, statistics or not.
 func ownerOverview(q db.Query, p ownerOverviewParams) (ownerOverviewRow, error) {
 	var r ownerOverviewRow
-	err := q.Row(ownerOverviewSQL, p.OwnerID).Scan(&r.InProgress, &r.Failed)
+	err := q.Row(ownerOverviewSQL, p.HoldPhotos, p.HoldVideos, p.OwnerID).Scan(&r.InProgress, &r.Awaiting, &r.Failed)
 	return r, err
 }
 

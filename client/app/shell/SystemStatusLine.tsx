@@ -1,8 +1,8 @@
 // web/'s SystemStatusLine: the one ambient operational signal, a line in the
 // sidebar. Unreachable wins; then processing (up to date, processing N, N need
-// attention): the whole Server's for an administrator, whose line opens
-// Processing, and their own files' for anyone else. Nothing is shown until
-// something true can be said. Announced politely.
+// attention, N wait for Lumi): the whole Server's for an administrator, whose
+// line opens Processing or the AI settings, and their own files' for anyone
+// else. Nothing is shown until something true can be said. Announced politely.
 import { cleanup, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Link } from "lumilio-ui";
@@ -14,6 +14,7 @@ export type SystemStatus =
   | { kind: "upToDate"; tone: "idle" }
   | { kind: "processing"; tone: "busy"; count: number }
   | { kind: "needsAttention"; tone: "attention"; count: number }
+  | { kind: "awaitingLumi"; tone: "attention"; count: number }
   | { kind: "unreachable"; tone: "attention" };
 
 /** web/'s resolveSystemStatus: one state for the line, or null when nothing true can be said yet. */
@@ -21,7 +22,9 @@ export function resolveSystemStatus(reach: Reachability, processing: ProcessingS
   if (reach === "unreachable") return { kind: "unreachable", tone: "attention" };
   switch (processing.state) {
     case "attention":
-      return { kind: "needsAttention", tone: "attention", count: processing.failed };
+      return processing.failed === 0 && processing.awaitingLumi
+        ? { kind: "awaitingLumi", tone: "attention", count: processing.awaitingLumi }
+        : { kind: "needsAttention", tone: "attention", count: processing.failed };
     case "busy":
       return { kind: "processing", tone: "busy", count: processing.waiting };
     case "idle":
@@ -40,6 +43,8 @@ function text(status: SystemStatus): string {
       return status.count > 0 ? tn("shell.status.processing", status.count) : t("shell.status.processingActive");
     case "needsAttention":
       return tn("shell.status.needsAttention", status.count);
+    case "awaitingLumi":
+      return tn("shell.status.awaitingLumi", status.count);
     case "unreachable":
       return t("shell.status.unreachable");
   }
@@ -62,7 +67,11 @@ export function SystemStatusLine(props: { isAdmin: boolean; navigate: (path: str
           );
           return (
             <If when={props.isAdmin} else={<View class="min-h-8 flex-row items-center gap-2 rounded-md px-2">{line()}</View>}>
-              <Link label={text(current())} onPress={() => props.navigate("/settings/processing")} class="min-h-8 flex-row items-center gap-2 rounded-md px-2">
+              <Link
+                label={text(current())}
+                onPress={() => props.navigate(current().kind === "awaitingLumi" ? "/settings/ai" : "/settings/processing")}
+                class="min-h-8 flex-row items-center gap-2 rounded-md px-2"
+              >
                 {line()}
               </Link>
             </If>

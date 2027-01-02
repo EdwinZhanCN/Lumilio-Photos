@@ -1,12 +1,16 @@
 -- name: ReceiptLinkOutstanding :one
--- Whether a stage the receipt is linked to has not applied the generation the
--- link asks for (legacy: work/pipeline/catalog.go:252, the NOT EXISTS of
+-- Whether a stage the receipt is linked to is still to apply the generation the
+-- link asks for, as OutstandingLink of pipeline/store has it (legacy: work/pipeline/catalog.go:252, the NOT EXISTS of
 -- FinishReindexTx; amendment 491).
 -- param receipt_id: string
 SELECT EXISTS (
   SELECT 1 FROM asset_pipeline_receipt_stages link
   JOIN asset_pipeline_state stage ON stage.asset_id = link.asset_id AND stage.stage = link.stage
+  JOIN assets a ON a.asset_id = link.asset_id AND a.lifecycle_state = 'active'
   WHERE link.receipt_id = sqlc.arg(receipt_id) AND stage.applied_version < link.desired_version
+    AND NOT (stage.stage = 'enrich' AND EXISTS (SELECT 1 FROM asset_pipeline_state p
+      WHERE p.asset_id = stage.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL
+        AND p.source_content_id = stage.source_content_id AND p.pipeline_version = stage.pipeline_version))
 ) AS outstanding;
 
 -- name: PhotosForIndexing :many
@@ -35,61 +39,77 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
 ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
 LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
 
+-- The four lists of what is missing leave out the Assets whose enrichment is
+-- asked for already and those that could not be prepared for one: asking again
+-- would throw away a reading under way, or wait for one that never comes.
+
 -- name: PhotosMissingSemantic :many
--- The active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
+-- A page, after an Asset, of the active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM search_embeddings se WHERE se.asset_id = a.asset_id AND se.frame_ts_ms IS NULL)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: PhotosMissingOCR :many
--- The active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
+-- A page, after an Asset, of the active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM ocr_results o WHERE o.asset_id = a.asset_id)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: PhotosMissingFace :many
--- The active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
+-- A page, after an Asset, of the active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM face_results f WHERE f.asset_id = a.asset_id)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: VideosMissingFrames :many
--- The active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
+-- A page, after an Asset, of the active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM search_embeddings se WHERE se.asset_id = a.asset_id AND se.frame_ts_ms IS NOT NULL)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
+    (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: CountPhotos :one
 -- The active photos (legacy: CountPhotoAssetsForIndexing).
@@ -173,6 +193,11 @@ WHERE al.album_type = 'bio' AND a.type = 'PHOTO' AND a.lifecycle_state = 'active
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)));
 
 -- name: CountPendingEnrich :one
--- The enrich stages behind their desired generation, the queued_jobs of every
--- task (legacy: countPendingCatalogEnrichment).
-SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich';
+-- The active Assets with an enrichment to come, the queued_jobs of every task:
+-- not one whose photo or video could not be prepared for it (legacy:
+-- countPendingCatalogEnrichment).
+SELECT COUNT(*) AS total FROM asset_pipeline_state s
+JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p
+    WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL);

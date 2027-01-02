@@ -7,7 +7,7 @@
 // keeps the photos inside a picked box. Insights counts them by year. Move to
 // Trash shows the deletion preview, then trashes one. Storage's Scan history
 // and Details read the workspace's Repository, the support bundle downloads,
-// and Lumi Intelligence reports its coverage.
+// and Lumi Intelligence says how much of the map there is.
 import { readFile } from "node:fs/promises";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
@@ -190,14 +190,12 @@ test("@library located photos show as clustered photo markers that open the phot
   const text = await readFile((await saved.path())!, "utf8");
   expect(() => JSON.parse(text)).not.toThrow();
 
-  // Lumi Intelligence: the foot states a true sentence from the instance's
-  // coverage (whether or not a Lumi node is connected; every Repository
-  // counts, so the totals are the stack's). Whether there is a map yet depends
-  // on what has been read of this user's (lumen-map.spec.ts waits for one).
+  // Lumi Intelligence: the person's own map. Whether there is one yet depends
+  // on what has been read of theirs (lumen-map.spec.ts waits for one).
   await page.getByRole("link", { name: t("shell.nav.lumen"), exact: true }).click();
   await expect(page).toHaveURL(/\/lumen$/);
-  await expect(page.getByText(/^(No Lumi node is connected\. Everything else works without one\.|Lumi is reading\. \d+ of \d+ assets are understood\.|\d+ of \d+ assets are understood\.|All \d+ assets are understood\.)$/).filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: t("monitor.lumen.coverage.label") }).getByText(/^\d+ of \d+$/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByTestId("lumen-status").filter({ visible: true })).toHaveText(
+    new RegExp(`^(Lumi has read \\d+ of your \\d+ assets?\\.|Lumi has read all \\d+ of your assets\\.|Lumi has read your asset\\.|${t("monitor.lumen.status.mapUnavailable")})$`),
+  );
   await expect(page.getByRole("img", { name: new RegExp(`^(${t("monitor.lumen.map.label")}|${t("monitor.lumen.map.labelUnavailable")})$`) })).toBeVisible();
-  await expect(page.getByText(t("monitor.lumen.coverage.error"))).toHaveCount(0);
 });

@@ -36,10 +36,9 @@ func itemIDs(refs []Ref) []id.ID {
 	return out
 }
 
-// An Event or place set that holds nothing is a set: the aggregate channels
+// A named set that holds nothing is a set: the aggregate channels
 // match nothing (legacy: filter_sql.go:30-36 tests AssetIDs != nil), while no
-// set (nil) lets the same candidates through. The fused set's filename
-// channel, a gallery read, takes the empty set as no filter.
+// set (nil) lets the same candidates through.
 func TestEmptyAssetSetMatchesNothing(t *testing.T) {
 	w := newWorld(t)
 	a := w.insert(w.alice, "a.jpg", asset.Photo)
@@ -122,13 +121,15 @@ func TestKNNPreFilterOwnerAndType(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		p    browse.Params
+		set  []id.ID
 	}{
-		{"owner the request names", browse.Params{Owner: &alice}},
-		{"type", browse.Params{AssetType: &video}},
-		{"types", browse.Params{AssetTypes: []string{"VIDEO", "AUDIO"}}},
+		{"owner the request names", browse.Params{Owner: &alice}, nil},
+		{"type", browse.Params{AssetType: &video}, nil},
+		{"types", browse.Params{AssetTypes: []string{"VIDEO", "AUDIO"}}, nil},
+		{"named set", browse.Params{}, []id.ID{mine.Asset}},
 	} {
 		c.p.StackMode, c.p.Limit = browse.StackExpanded, 10
-		f := Filter{Scope: owner.Everyone(), Params: c.p}
+		f := Filter{Scope: owner.Everyone(), Params: c.p, Assets: c.set}
 		refs := view(w, Search{}.Visual(VisualQuery{Filter: f, Vector: q, TopK: 1}))
 		if !slices.Equal(itemIDs(refs), []id.ID{mine.MediaItem}) {
 			t.Errorf("%s: visual = %v, want %v", c.name, itemIDs(refs), mine.MediaItem)

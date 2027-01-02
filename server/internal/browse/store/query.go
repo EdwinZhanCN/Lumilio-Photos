@@ -79,6 +79,8 @@ func valueMap(ownerID any, p browse.Params, assets []id.ID) map[string]any {
 	var assetIDs any
 	if s := db.IDsParam(assets); s != nil {
 		assetIDs = *s
+	} else if assets != nil {
+		assetIDs = "[]"
 	}
 	var types any
 	if s := db.StringsParam(p.AssetTypes); s != nil {

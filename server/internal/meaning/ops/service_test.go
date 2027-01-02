@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -265,6 +266,49 @@ func TestMapOfACollection(t *testing.T) {
 	if again := w.shown(w.alice); !slices.Equal(again.Points, m.Points) || again.Head.Revision != 1 {
 		t.Error("a look with nothing new changed the map")
 	}
+
+	// A region holds its points and those of the regions inside it.
+	for _, a := range m.Areas {
+		inside := map[id.ID]bool{a.ID: true}
+		for _, b := range m.Areas { // parents come first
+			inside[b.ID] = inside[b.ID] || inside[b.Parent]
+		}
+		var want []id.ID
+		for _, p := range m.Points {
+			if inside[p.Region] {
+				want = append(want, p.Asset)
+			}
+		}
+		slices.SortFunc(want, func(x, y id.ID) int { return strings.Compare(x.String(), y.String()) })
+		for sc, want := range map[owner.Scope][]id.ID{owner.Of(w.alice): want, owner.Everyone(): want, owner.Of(w.bob): {}, {}: {}} {
+			got, err := catalogtest.Read(t, w.d, maps.RegionAssets(sc, a.ID.String()))
+			if err != nil || !slices.Equal(got, want) {
+				t.Errorf("region at level %d for %v: %d assets, want %d, %v", a.Level, sc, len(got), len(want), err)
+			}
+		}
+	}
+
+	// A file that is not the face of its media item any more is in no region.
+	region := m.Areas[0].ID.String()
+	before, _ := catalogtest.Read(t, w.d, maps.RegionAssets(owner.Of(w.alice), region))
+	face := func(shown bool) {
+		if _, err := catalogtest.Write(t, w.d, func(tx db.Tx) (struct{}, error) {
+			to := any(nil)
+			if shown {
+				to = before[0].String()
+			}
+			_, err := tx.Exec(`UPDATE media_items SET primary_asset_id = ?1 WHERE media_item_id =
+				(SELECT media_item_id FROM media_item_assets WHERE asset_id = ?2)`, to, before[0].String())
+			return struct{}{}, err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	face(false)
+	if got, err := catalogtest.Read(t, w.d, maps.RegionAssets(owner.Of(w.alice), region)); err != nil || !slices.Equal(got, before[1:]) {
+		t.Errorf("%d assets without the file, want %d, %v", len(got), len(before)-1, err)
+	}
+	face(true)
 
 	// A picture sits beside pictures of its subject.
 	d, err := w.detail(all[0].Asset)

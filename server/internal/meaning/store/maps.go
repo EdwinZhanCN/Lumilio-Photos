@@ -616,3 +616,27 @@ func (Maps) Named(user owner.UserID, assets []id.ID) db.Read[[]meaning.Named] {
 		return out, rows.Err()
 	}
 }
+
+// RegionAssets are the Assets a region of a map holds, those of the regions
+// inside it included: the set a listing in the scope is limited to, which
+// leaves out what the gallery does not show. An unknown region, or another
+// person's, holds none. A zero scope reads nothing.
+func (Maps) RegionAssets(sc owner.Scope, region string) db.Read[[]id.ID] {
+	return func(q db.Query) ([]id.ID, error) {
+		user, one := sc.User()
+		if !one && !sc.IsEveryone() {
+			return []id.ID{}, nil
+		}
+		rows, err := regionAssets(q, regionAssetsParams{RegionID: region, OwnerID: int64(user)})
+		if err != nil {
+			return nil, fmt.Errorf("read a region's assets: %w", err)
+		}
+		out := make([]id.ID, len(rows))
+		for i, r := range rows {
+			if out[i], err = idOf(r.AssetID); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	}
+}

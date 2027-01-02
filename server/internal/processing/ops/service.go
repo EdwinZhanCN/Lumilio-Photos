@@ -27,8 +27,8 @@ import (
 // the operations a fake, so what is tested is the operations' own decisions and
 // the statements are tested in processing/store.
 type ReadCatalog interface {
-	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error)
-	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error)
+	Facts(r *catalog.Reader, dl wait.Deadline, now time.Time, hold pipeline.Hold) (processing.Facts, error)
+	Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID, hold pipeline.Hold) (processing.MediaFacts, error)
 	Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error)
 	Items(r *catalog.Reader, dl wait.Deadline, id processing.StageID, state processing.ItemState, limit int, cursor *processing.Cursor, now time.Time) ([]processing.Item, error)
 }
@@ -49,12 +49,12 @@ var monitor = store.Monitor{}
 
 type liveReads struct{}
 
-func (liveReads) Facts(r *catalog.Reader, dl wait.Deadline, now time.Time) (processing.Facts, error) {
-	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Facts(now))
+func (liveReads) Facts(r *catalog.Reader, dl wait.Deadline, now time.Time, hold pipeline.Hold) (processing.Facts, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Facts(now, hold))
 }
 
-func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
-	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user))
+func (liveReads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID, hold pipeline.Hold) (processing.MediaFacts, error) {
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), monitor.Of(user, hold))
 }
 
 func (liveReads) Done(r *catalog.Reader, dl wait.Deadline) (map[pipeline.Stage]int64, error) {
@@ -72,9 +72,11 @@ func (c liveCatalog) Retry(dl wait.Deadline, id processing.StageID) (processing.
 }
 
 // ReadsConfig is what NewReads needs. Ledger is the method value of the
-// generation's ledger snapshot.
+// generation's ledger snapshot, Hold the pipeline's word on which Assets wait
+// for a Lumi node.
 type ReadsConfig struct {
 	Catalog ReadCatalog
+	Hold    func(r *catalog.Reader, dl wait.Deadline) (pipeline.Hold, error)
 	Ledger  func() states.LedgerFacts
 	Clock   clock.Clock
 }
@@ -119,7 +121,11 @@ func New(cfg Config) *Service { return &Service{cfg: cfg} }
 // (processing.go:21); the reads here take the design's ReadSnapshot budget.
 func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary, error) {
 	now := s.cfg.Clock.Now().UTC()
-	facts, err := s.cfg.Catalog.Facts(r, dl, now)
+	hold, err := s.cfg.Hold(r, dl)
+	if err != nil {
+		return processing.Summary{}, err
+	}
+	facts, err := s.cfg.Catalog.Facts(r, dl, now, hold)
 	if err != nil {
 		return processing.Summary{}, err
 	}
@@ -143,9 +149,17 @@ func (s *Reads) Summary(r *catalog.Reader, dl wait.Deadline) (processing.Summary
 }
 
 // Of is how the processing of one person's own Assets stands. It is for every
-// signed-in person, so it says nothing of anyone else's.
+// signed-in person, so it says nothing of anyone else's. Assets that only wait
+// for a Lumi node are not being processed, and only an administrator can do
+// something about them, so they are not counted.
 func (s *Reads) Of(r *catalog.Reader, dl wait.Deadline, user owner.UserID) (processing.MediaFacts, error) {
-	return s.cfg.Catalog.Of(r, dl, user)
+	hold, err := s.cfg.Hold(r, dl)
+	if err != nil {
+		return processing.MediaFacts{}, err
+	}
+	m, err := s.cfg.Catalog.Of(r, dl, user, hold)
+	m.InProgress, m.AwaitingNode = m.InProgress-m.AwaitingNode, 0
+	return m, err
 }
 
 // doneCounts returns the cached counts, recomputed at most once per

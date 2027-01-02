@@ -3,6 +3,7 @@ package dto
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"lumilio.dev/server/internal/httpapi"
@@ -163,13 +164,23 @@ type AssetFilterDTO struct {
 	Lens           *string          `json:"lens,omitempty" example:"EF 50mm f/1.8"`
 	Location       *LocationBBoxDTO `json:"location,omitempty"`
 	PlaceKey       *string          `json:"place_key,omitempty" example:"eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ"`
-	TagName        *string          `json:"tag_name,omitempty" example:"document"`
-	TagSource      *string          `json:"tag_source,omitempty" example:"zeroshot"`
-	TagNames       []string         `json:"tag_names,omitempty"`
-	PersonID       *int32           `json:"person_id,omitempty" example:"42"`
-	FolderPath     *string          `json:"folder_path,omitempty" example:"inbox/2026/05"`
+	// RegionID selects the Assets of a region of the map of meaning.
+	RegionID   *string  `json:"region_id,omitempty" doc:"A region of the map of meaning (/lumen/map), those inside it included" example:"550e8400-e29b-41d4-a716-446655440000"`
+	TagName    *string  `json:"tag_name,omitempty" example:"document"`
+	TagSource  *string  `json:"tag_source,omitempty" example:"zeroshot"`
+	TagNames   []string `json:"tag_names,omitempty"`
+	PersonID   *int32   `json:"person_id,omitempty" example:"42"`
+	FolderPath *string  `json:"folder_path,omitempty" example:"inbox/2026/05"`
 	// FolderRecursive controls whether FolderPath matches descendants (default true) or direct contents only.
 	FolderRecursive *bool `json:"folder_recursive,omitempty" example:"true"`
+}
+
+// Personal is whether the filter names an Event or a region of a map of
+// meaning. Both are one person's: a listing by either reads the caller's own
+// Assets, an administrator's included.
+func (f AssetFilterDTO) Personal() bool {
+	named := func(v *string) bool { return v != nil && strings.TrimSpace(*v) != "" }
+	return named(f.EventID) || named(f.RegionID)
 }
 
 // SearchAssetsRequestDTO represents the request structure for searching

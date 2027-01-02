@@ -111,34 +111,73 @@ func waitingReceipts(q db.Query, p waitingReceiptsParams) ([]waitingReceiptsRow,
 	return out, nil
 }
 
-const receiptLinksSQL = `SELECT link.asset_id, link.stage, link.desired_version, s.applied_version, s.terminal_error, s.updated_at
+const receiptLinksSQL = `SELECT link.stage, s.terminal_error, s.updated_at
 		FROM asset_pipeline_receipt_stages link
 		JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
-		WHERE link.receipt_id = ?1 ORDER BY link.asset_id, link.stage`
+		WHERE link.receipt_id = ?1 AND link.asset_id = ?2 ORDER BY link.stage`
 
 type receiptLinksParams struct {
 	ReceiptID string
+	AssetID   string
 }
 
 type receiptLinksRow struct {
-	AssetID        string
-	Stage          string
-	DesiredVersion int64
-	AppliedVersion int64
-	TerminalError  *string
-	UpdatedAt      db.Time
+	Stage         string
+	TerminalError *string
+	UpdatedAt     db.Time
 }
 
 // receiptLinks runs ReceiptLinks of queries.sql.
 //
-// The stage generations a receipt waits for, with their rows (linksOf).
+// The stages of an Asset that a receipt waits for, as their rows stand (linksOf).
 func receiptLinks(q db.Query, p receiptLinksParams) ([]receiptLinksRow, error) {
-	rows := q.Rows(receiptLinksSQL, p.ReceiptID)
+	rows := q.Rows(receiptLinksSQL, p.ReceiptID, p.AssetID)
 	defer func() { _ = rows.Close() }()
 	var out []receiptLinksRow
 	for rows.Next() {
 		var r receiptLinksRow
-		if err := rows.Scan(&r.AssetID, &r.Stage, &r.DesiredVersion, &r.AppliedVersion, &r.TerminalError, &r.UpdatedAt); err != nil {
+		if err := rows.Scan(&r.Stage, &r.TerminalError, &r.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const outstandingLinkSQL = `SELECT link.asset_id FROM asset_pipeline_receipt_stages link
+		CROSS JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
+		CROSS JOIN assets a ON a.asset_id = link.asset_id
+		WHERE link.receipt_id = ?1 AND s.applied_version < link.desired_version AND a.lifecycle_state = 'active'
+		  AND NOT (s.stage = 'enrich' AND EXISTS (SELECT 1 FROM asset_pipeline_state p
+			WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL
+			  AND p.source_content_id = s.source_content_id AND p.pipeline_version = s.pipeline_version))
+		ORDER BY link.asset_id DESC LIMIT 1`
+
+type outstandingLinkParams struct {
+	ReceiptID string
+}
+
+type outstandingLinkRow struct {
+	AssetID string
+}
+
+// outstandingLink runs OutstandingLink of queries.sql.
+//
+// One stage generation of a receipt that is still to come, if any is left
+// (settleReceipts): not one of an Asset that is gone, nor an enrichment whose
+// derivatives or transcode ended without a result, which never come. A rebuild
+// links every Asset of a library and asks at the end of each. Stages asked for
+// together are done in the order of their Assets, so it looks from the other end.
+func outstandingLink(q db.Query, p outstandingLinkParams) ([]outstandingLinkRow, error) {
+	rows := q.Rows(outstandingLinkSQL, p.ReceiptID)
+	defer func() { _ = rows.Close() }()
+	var out []outstandingLinkRow
+	for rows.Next() {
+		var r outstandingLinkRow
+		if err := rows.Scan(&r.AssetID); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -303,21 +342,26 @@ func nextRetry(q db.Query, p nextRetryParams) (nextRetryRow, error) {
 }
 
 const dueCandidatesSQL = `SELECT s.asset_id, s.stage, s.source_content_id, s.pipeline_version, s.desired_version, s.applied_version, s.priority, s.terminal_error, s.updated_at,
-	f.source_content_id AS f_source_content_id, f.pipeline_version AS f_pipeline_version, f.desired_version AS f_desired_version, f.failure_count AS f_failure_count, f.retry_after AS f_retry_after, f.failure_code AS f_failure_code, a.type, a.lifecycle_state, a.content_id, EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present') AS present FROM asset_pipeline_state s
-	LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
-		JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
+	f.source_content_id AS f_source_content_id, f.pipeline_version AS f_pipeline_version, f.desired_version AS f_desired_version, f.failure_count AS f_failure_count, f.retry_after AS f_retry_after, f.failure_code AS f_failure_code, a.type, a.lifecycle_state, a.content_id, EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present') AS present
+		FROM asset_pipeline_state s INDEXED BY idx_asset_pipeline_pending
+		CROSS JOIN assets a ON a.asset_id = s.asset_id AND a.content_id = s.source_content_id AND a.lifecycle_state = 'active'
+		LEFT JOIN asset_pipeline_failures f ON f.asset_id = s.asset_id AND f.stage = s.stage
 		WHERE s.desired_version > s.applied_version AND s.terminal_error IS NULL
-		  AND EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = s.asset_id AND e.kind = 'file' AND e.state = 'present')
+		  AND (s.stage <> 'enrich' OR a.type <> 'PHOTO' OR ?1 = 0)
+		  AND (s.stage <> 'enrich' OR a.type <> 'VIDEO' OR ?2 = 0)
+		  AND EXISTS (SELECT 1 FROM repository_entries e WHERE e.asset_id = a.asset_id AND e.kind = 'file' AND e.state = 'present')
 		  AND 0 = EXISTS (SELECT 1 FROM asset_pipeline_failures f
-			WHERE f.asset_id = s.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
-			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?1)
-		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.updated_at, s.asset_id, s.stage
-		LIMIT ?2 OFFSET ?3`
+			WHERE f.asset_id = a.asset_id AND f.stage = s.stage AND f.source_content_id = s.source_content_id
+			  AND f.pipeline_version = s.pipeline_version AND f.desired_version = s.desired_version AND f.retry_after > ?3)
+		ORDER BY CASE WHEN s.stage = 'analyze' AND s.applied_version = 0 THEN 0 ELSE 1 END, s.priority, s.updated_at, s.asset_id, s.stage
+		LIMIT ?5 OFFSET ?4`
 
 type dueCandidatesParams struct {
+	HoldPhotos bool
+	HoldVideos bool
 	RetryAfter db.Time
-	Limit      int64
 	Offset     int64
+	Limit      int64
 }
 
 type dueCandidatesRow struct {
@@ -345,11 +389,14 @@ type dueCandidatesRow struct {
 // dueCandidates runs DueCandidates of queries.sql.
 //
 // One page of the stages the prefilter lets through, with the facts of their
-// Asset (dueCandidates). The cooldown test is `0 = EXISTS`, the old `NOT
-// EXISTS` (EXISTS is 0 or 1, never NULL): sqlc v1.30.0 drops a parameter that
-// only a NOT EXISTS holds, which the generator refuses (amendment 498).
+// Asset (dueCandidates), less the enrichments that wait for a Lumi node. The
+// cooldown test is `0 = EXISTS`, the old `NOT EXISTS` (EXISTS is 0 or 1, never
+// NULL): sqlc v1.30.0 drops a parameter that only a NOT EXISTS holds, which the
+// generator refuses (amendment 498). Many enrichments may wait, so it goes from
+// the pending rows to their Assets, statistics or not, and the filter's
+// subqueries, which name the Asset, run after the hold.
 func dueCandidates(q db.Query, p dueCandidatesParams) ([]dueCandidatesRow, error) {
-	rows := q.Rows(dueCandidatesSQL, p.RetryAfter, p.Limit, p.Offset)
+	rows := q.Rows(dueCandidatesSQL, p.HoldPhotos, p.HoldVideos, p.RetryAfter, p.Offset, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []dueCandidatesRow
 	for rows.Next() {

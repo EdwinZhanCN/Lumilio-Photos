@@ -278,7 +278,7 @@ func TestListDecodesTheRequestAndEncodesTheItems(t *testing.T) {
 			"media_item":{"composition":"jpeg_raw"},"stack":{"membership":"stacked","kinds":["burst"]},"rating":4,"liked":false,
 			"filename":{"mode":"ends_with","value":"jpg"},"date":{"from":"2022-01-20","to":"2022-02-01T10:00:00Z"},
 			"lifecycle_state":"trashed","camera_model":"c","lens":"l","location":{"north":1,"south":0,"east":3,"west":2},
-			"place_key":"p","tag_name":"t","tag_source":"s","tag_names":["a","b"],"person_id":9,"folder_path":"f","folder_recursive":false,"colour":"red"}}`
+			"place_key":"p","region_id":"m","tag_name":"t","tag_source":"s","tag_names":["a","b"],"person_id":9,"folder_path":"f","folder_recursive":false,"colour":"red"}}`
 	rec := do(h, "POST", "/api/v1/assets/list", "alice", body)
 	if rec.Code != 200 {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
@@ -290,7 +290,7 @@ func TestListDecodesTheRequestAndEncodesTheItems(t *testing.T) {
 	f := req.Filter
 	if *f.RepositoryID != "r" || *f.EventID != "e" || *f.AlbumID != 7 || *f.Type != "PHOTO" || f.Types[0] != "VIDEO" || *f.OwnerID != 3 || *f.Composition != "jpeg_raw" ||
 		*f.StackMembership != "stacked" || f.StackKinds[0] != "burst" || *f.Rating != 4 || *f.Liked || f.Filename.Operator != "ends_with" || f.Filename.Value != "jpg" ||
-		*f.LifecycleState != "trashed" || *f.CameraModel != "c" || *f.Lens != "l" || f.Location.North != 1 || f.Location.West != 2 || *f.PlaceKey != "p" ||
+		*f.LifecycleState != "trashed" || *f.CameraModel != "c" || *f.Lens != "l" || f.Location.North != 1 || f.Location.West != 2 || *f.PlaceKey != "p" || *f.RegionID != "m" ||
 		*f.TagName != "t" || *f.TagSource != "s" || f.TagNames[1] != "b" || *f.PersonID != 9 || *f.FolderPath != "f" || *f.FolderRecursive {
 		t.Errorf("filter = %+v", f)
 	}
@@ -351,6 +351,7 @@ func TestListScopeWithAnEvent(t *testing.T) {
 		}{
 			{"alice", event, owner.Of(alice)},
 			{"admin", event, owner.Of(admin)},
+			{"admin", `{"filter":{"region_id":"550e8400-e29b-41d4-a716-446655440000"}}`, owner.Of(admin)},
 			{"admin", blank, owner.Everyone()},
 			{"admin", `{}`, owner.Everyone()},
 		} {

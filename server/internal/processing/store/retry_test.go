@@ -89,7 +89,7 @@ func TestRetryAssetStageRequestsFailedAssetsUnderOneReceipt(t *testing.T) {
 		t.Errorf("priority = %d, want interactive", n)
 	}
 	// The retried stage is pending again and visible as a source of the card.
-	f := view(w, monitor.Facts(w.now)).Stages[processing.StageMetadata]
+	f := view(w, monitor.Facts(w.now, pipeline.Hold{})).Stages[processing.StageMetadata]
 	if f.Pending != 1 || f.Failed != 0 || f.Sources["retry"] != 1 {
 		t.Errorf("metadata facts = %+v", f)
 	}

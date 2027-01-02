@@ -73,6 +73,11 @@ const (
 	CodeRetryPending = "processing_retry_pending"
 )
 
+// Hold names the kinds of Asset whose enrichment waits: something turned on for
+// them is offered by no connected Lumi node. An enrichment is done whole, so it
+// waits for all of it. A held stage stays pending and spends no failure.
+type Hold struct{ Photos, Videos bool }
+
 const failureDelayBase = 15 * time.Second
 
 // FailureDelay is the cooldown after the nth failure of a generation: 15s,
@@ -290,7 +295,7 @@ func Dedup(stages []Stage) ([]Stage, error) {
 // ---------------------------------------------------------------------------
 // Order (INV-71)
 
-// Priority is the rank of a due stage within its service class, lower first:
+// Priority is the rank of a due stage, lower first:
 // the first analysis of an Asset (analyze with nothing applied yet) is rank 0,
 // ahead of every other stage, so a large upload arrives at the pace of
 // metadata reads instead of behind thumbnails and enrichment (legacy:
@@ -309,11 +314,15 @@ type Due struct {
 	Type asset.Type
 }
 
-// Before is the order of deliveries of one class: by Priority, then by when
-// the stage was last requested, then by Asset and stage.
+// Before is the order stages are taken in: by Priority, then by class, so that a
+// rebuild of a whole library keeps no new file waiting, then by when the stage
+// was last requested, then by Asset and stage.
 func Before(a, b Row) bool {
 	if pa, pb := Priority(a.Stage, a.Applied), Priority(b.Stage, b.Applied); pa != pb {
 		return pa < pb
+	}
+	if a.Priority != b.Priority {
+		return a.Priority < b.Priority
 	}
 	if !a.UpdatedAt.Equal(b.UpdatedAt) {
 		return a.UpdatedAt.Before(b.UpdatedAt)
