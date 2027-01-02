@@ -1,9 +1,11 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
+	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/duplicate"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
@@ -71,6 +73,8 @@ type groupRow struct {
 	DetectionVersion         string
 	DetectedAt               db.Time
 	ResolvedAt               db.Time
+	MergeChanges             *string
+	Superseded               int64
 }
 
 func groupOf(r groupRow) (duplicate.Group, error) {
@@ -101,6 +105,13 @@ func groupOf(r groupRow) (duplicate.Group, error) {
 		t := r.ResolvedAt.Time
 		g.ResolvedAt = &t
 	}
+	if r.MergeChanges != nil {
+		g.Changes = new(duplicate.Changes)
+		if err := json.Unmarshal([]byte(*r.MergeChanges), g.Changes); err != nil {
+			return g, fmt.Errorf("decode what the merge of group %s did: %w", r.GroupID, err)
+		}
+	}
+	g.Superseded = r.Superseded != 0
 	return g, nil
 }
 
@@ -136,7 +147,7 @@ func loadMembers(q db.Query, gid id.ID) ([]duplicate.Member, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, duplicate.Member{Asset: a, Role: duplicate.Role(r.Role), FileSize: r.FileSize, Path: r.Path})
+		out = append(out, duplicate.Member{Asset: a, Role: duplicate.Role(r.Role), FileSize: r.FileSize, Path: r.Path, Lifecycle: asset.LifecycleState(r.LifecycleState)})
 	}
 	return out, nil
 }

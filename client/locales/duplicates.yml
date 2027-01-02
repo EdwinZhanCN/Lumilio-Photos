@@ -128,3 +128,15 @@ _version: 2
 "duplicates.summaryLoadError":
   en: "The totals could not be loaded. %{message}"
   zh: "无法加载总数。%{message}"
+"duplicates.undo.action":
+  en: "Undo merge"
+  zh: "撤销合并"
+"duplicates.undo.changed":
+  en: "Its photos have changed, or a later merge of one of them comes first."
+  zh: "其中的照片已有变化，或需要先撤销之后的合并。"
+"duplicates.undo.done":
+  en: "The merge was undone. The set is pending again."
+  zh: "已撤销合并，这一组恢复为待处理。"
+"duplicates.undo.failed":
+  en: "The merge could not be undone. %{message}"
+  zh: "无法撤销合并。%{message}"
