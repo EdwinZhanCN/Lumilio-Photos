@@ -83,6 +83,15 @@ jobs:
                   rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
                   rustup default stable
 
+            # About 210 MB of git-lfs downloads a run otherwise, out of the
+            # quota of Lumilio-Assets.
+            - name: Restore the test media
+              id: media
+              uses: actions/cache/restore@v4
+              with:
+                  path: .cache/lumilio-assets
+                  key: lumilio-assets-desktop-${{ hashFiles('assets.lock.json', 'client/scripts/desktop-library.mjs') }}
+
             # Without a cache of compiled objects, as in e2e.yml.
             - name: Package the app and open it
               run: task desktop:sandbox
@@ -90,6 +99,15 @@ jobs:
             # git-lfs is Homebrew's.
             - name: Fetch the test media
               run: task desktop:sandbox:media
+
+            # Before Homebrew goes: the compression it brings is part of what a
+            # cache is found by.
+            - name: Save the test media
+              if: steps.media.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: .cache/lumilio-assets
+                  key: ${{ steps.media.outputs.cache-primary-key }}
 
             # Nothing the app loads or runs may come from here.
             - name: Take Homebrew away

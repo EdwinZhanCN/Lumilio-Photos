@@ -294,12 +294,14 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
 - The server's state is in the app's data directory (`server/`), originals in
   `Lumilio Photos` in the user's Pictures folder.
 - **Checking the app by hand uses the sandbox.** `task desktop:sandbox`
-  packages it under its own id and opens it with a test administrator and an
-  empty Primary Repository; `task desktop:sandbox:reset` starts over without
-  packaging, and `task desktop:sandbox:check` uploads test media to it and
-  waits until the server has processed them. State, originals and keychain items go by the app's id, so it
-  never touches the user's library. It encodes video on the CPU; only
-  the released app's id uses the video hardware.
+  packages it under its own id and opens it with a test administrator and a
+  processed library: the files up to 10 MB of Lumilio-Assets' `demo` profile.
+  `task desktop:sandbox:reset` starts over without packaging, and
+  `task desktop:sandbox:check` checks that the app's own tools read and drew a
+  HEIC, an AVIF, a JPEG XL, a raw file, a video and a song of it. State,
+  originals and keychain items go by the app's id, so it never touches the
+  user's library. It encodes video on the CPU; only the released app's id uses
+  the video hardware.
 
 ## Screens and splitting
 

@@ -70,6 +70,7 @@ Use the root Task targets (`task --list`).
 | --- | --- |
 | server | `task server:test` and `task server:lint`; `task server:test:contract` when an operation or DTO changes; `task server:tlc MODELS=…` when a modelled machine changes (`server/specs/README.md`) |
 | client | `task client:check` (the source gate, `task client:lint`: oxlint, oxfmt `--check` and clippy, then `nsh check`) and `task client:test`; `task client:fmt` formats (see `client/ARCHITECTURE.md`) |
+| desktop app (macOS) | `task desktop:sandbox`, then `task desktop:sandbox:check`; look at it by hand only in the sandbox app this opens |
 | tools | `task tools:test` |
 | browser behaviour | the matching `task e2e:test:<slice>` on `task e2e:up` (see `e2e/README.md`) |
 | Compose, Dockerfile | `task compose:test`; `task image:build` |
@@ -93,6 +94,12 @@ Use the root Task targets (`task --list`).
   no file search. `lumilio-server config init --profile <name>` writes one.
 - **No secrets in the repository.** The manifest names secret files; their
   values never appear in TOML, environment variables or commits.
+- **A tool makes the test data.** `task desktop:sandbox` makes an account and a
+  filled library, `task e2e:seed` the account the browser specs start from; when
+  one lacks something, extend it instead of setting it up by hand. Media comes
+  from Lumilio-Assets. Generate a file only when it has none that fits, then
+  consider adding it there ([docs/test-assets.md](docs/test-assets.md)). Never
+  use anyone's personal photos, videos or library.
 - **Generated files stay generated.** Each has one command (listed in
   `client/ARCHITECTURE.md` and `task generate`); `task verify:generated`
   fails on drift. Format Go with `gofmt` and the client's TypeScript and

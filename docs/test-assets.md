@@ -26,20 +26,29 @@ reused. Repeated `--asset <id>` flags fetch only those members of a profile,
 with the same checks, into `<profile>+selection/`; specs read them through
 `selectedProfileAsset`.
 
+## Choosing test media
+
+Look in Lumilio-Assets' `assets.json` first: the `demo` profile has photos, raw
+files, HEIC, AVIF, JPEG XL, videos and music, and
+`task e2e:assets:sync -- --profile demo --asset <id>` fetches one file.
+Generate a file only when none of them fits, such as a video of several
+gigabytes, and keep it out of this repository. If other tests would use it too,
+propose adding it to Lumilio-Assets.
+
 ## Seed contract
 
 Seeders drive the real setup, repository and upload HTTP APIs; they never
-touch the catalog directly. They wait for ingestion only, not for ML:
-semantic search fills in afterwards, and only when a Lumi node (or
-`tools/fakelumen`) is online. Business endpoints answer
+touch the catalog directly. They never wait for ML: semantic search fills in
+afterwards, and only when a Lumi node (or `tools/fakelumen`) is online.
+Business endpoints answer
 `409 app_not_initialized` until an administrator and exactly one Primary
 Repository exist.
 
-Demo seeding uploads every selected original through the public API and waits
-for each returned ingestion receipt to complete. A retry relies on the
-server's duplicate resolution; unrelated assets or a matching total count never
-mark a seed complete. Receipts are polled in batches of the API limit of 100
-IDs, and failed or timed-out imports are reported.
+`client/scripts/desktop-library.mjs` fills the empty library of the desktop
+sandbox (`task desktop:sandbox`) with the files up to 10 MB of the `demo`
+profile. It waits for each returned ingestion receipt, polled in batches of the
+API limit of 100 IDs, then until the server has processed every file, and fails
+when one could not be imported or processed.
 
 ## Music corpus
 
@@ -53,7 +62,6 @@ and verifies that playback continues across navigation and advances in album
 order. The wider `e2e` profile adds ALAC, MP3, Ogg Vorbis, AIFF and a long
 track.
 
-Bandcamp originals have no stable release ID. Once metadata is ready, the demo
-seeder groups its curated fixtures by catalog `source.albumUrl`, creates Music
-albums through the public API and assigns ungrouped tracks with optimistic
-revisions; existing assignments survive a retry.
+Bandcamp originals have no stable release ID. Once the files are processed,
+`desktop-library.mjs` groups them by catalog `source.albumUrl` into Music
+albums through the public API.
