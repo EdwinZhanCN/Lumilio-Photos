@@ -1,12 +1,13 @@
 // Proves that a packaged desktop app needs nothing installed beside it: signs
-// in to the server it runs as the sandbox's administrator, uploads media and
-// waits until every file is read, drawn and, for videos, made playable.
+// in to the server it runs as the sandbox's administrator, uploads the media its
+// library does not have and waits until every file is read, drawn and, for
+// videos, made playable.
 //
 //   node client/scripts/desktop-media.mjs <origin> <profile of Lumilio-Assets> <asset>...
 import { openAsBlob, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { account } from "./desktop-sandbox-account.mjs";
+import { signIn } from "./desktop-sandbox-account.mjs";
 
 const [origin, profile, ...ids] = process.argv.slice(2);
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -16,14 +17,7 @@ const media = join(root, ".cache/lumilio-assets", revision, `${profile}+selectio
 const catalog = JSON.parse(readFileSync(join(media, "assets.json"), "utf8")).assets;
 
 const LIMIT_MS = 180_000;
-let token;
-
-async function request(path, init = {}) {
-  const response = await fetch(origin + path, { ...init, headers: { ...init.headers, ...(token && { authorization: `Bearer ${token}` }) } });
-  if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
-  return response;
-}
-const post = async (path, body) => (await request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+const { request, post } = await signIn(origin);
 
 async function find(name) {
   const { items } = await post("/api/v1/assets/list", { query: name, search_type: "filename", filter: {}, pagination: { limit: 1, offset: 0 }, stack_mode: "expanded" });
@@ -47,17 +41,19 @@ function bmp() {
 }
 
 async function check(name, file) {
-  const form = new FormData();
-  form.append("file", file, name);
-  await request("/api/v1/assets", { method: "POST", body: form });
+  let asset = await find(name);
+  if (!asset) {
+    const form = new FormData();
+    form.append("file", file, name);
+    await request("/api/v1/assets", { method: "POST", body: form });
+  }
   const end = Date.now() + LIMIT_MS;
-  let asset;
-  do {
+  while (asset?.status.state !== "completed") {
     if (Date.now() > end) throw new Error(`${name}: not ready in time, ${JSON.stringify(asset ?? null)}`);
     await new Promise((resolve) => setTimeout(resolve, 500));
     asset = await find(name);
     if (asset?.status.state === "failed") throw new Error(`${name}: ${JSON.stringify(asset)}`);
-  } while (asset?.status.state !== "completed");
+  }
   const at = `/api/v1/assets/${asset.asset_id}`;
   const views = { PHOTO: ["thumbnail"], VIDEO: ["thumbnail", "video/web"], AUDIO: ["audio/web"] }[asset.type];
   // What Studio exports these from.
@@ -72,7 +68,6 @@ async function check(name, file) {
   console.log(`✓ ${name}: ${asset.type}`);
 }
 
-({ token } = await post("/api/v1/auth/login", account));
 for (const id of ids) {
   const path = join(media, catalog.find((asset) => asset.id === id).path);
   await check(basename(path), await openAsBlob(path));
