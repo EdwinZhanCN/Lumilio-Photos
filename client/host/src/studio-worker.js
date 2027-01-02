@@ -1,5 +1,5 @@
 // The Studio export worker (built into host.js by scripts/build-host.mjs, after
-// studio-wasm's wasm-bindgen glue): the original is decoded, turned and flipped
+// studio-wasm's wasm-bindgen glue): the photo is decoded, turned and flipped
 // on a canvas, developed by develop_rgba (crates/studio-core, the same maths as
 // the preview's shader), and encoded. Never on the page thread.
 // `__STUDIO_WASM__` is the base64 module. A desktop app exports with
