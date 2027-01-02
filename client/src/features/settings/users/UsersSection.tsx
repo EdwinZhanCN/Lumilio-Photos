@@ -16,7 +16,7 @@ import { ConfirmDialog, Dialog } from "lumilio-ui/overlays";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
-import { user as currentUser } from "../../auth";
+import { user as currentUser, usernameProblem } from "../../auth";
 
 type User = { user_id: number; username: string; display_name: string; role: string; is_active: boolean; last_login?: string; created_at: string; avatar_asset_id?: string };
 
@@ -34,15 +34,22 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
   const self = () => currentUser()?.user_id === props.user.user_id;
   const name = () => props.user.display_name || props.user.username;
   const dirty = () => username() !== props.user.username || displayName() !== (props.user.display_name ?? "") || role() !== props.user.role || active() !== props.user.is_active;
+  // What the Server would refuse is said from the first try to save on, until it is put right.
+  const checked = signal(false);
+  const taken = signal("");
+  const usernameError = () => (username() && username() === taken() ? t("settings.users.usernameTaken") : checked() ? usernameProblem(username()) : "") || undefined;
   async function save() {
     if (busy()) return;
-    busy.set(true);
     failure.set("");
+    checked.set(true);
+    if (usernameError()) return;
+    busy.set(true);
     try {
       const { error, response } = await api.PATCH("/api/v1/users/{id}", {
         params: { path: { id: props.user.user_id } },
         body: { username: username(), display_name: displayName(), avatar_asset_id: props.user.avatar_asset_id ?? "", role: role(), is_active: active() } as never,
       });
+      if (response.status === 409) return taken.set(username());
       if (!response.ok) throw error;
       toast(t("settings.users.saved"), { tone: "success" });
       props.onSaved();
@@ -93,7 +100,14 @@ function UserDialog(props: { user: User; onClose: () => void; onSaved: () => voi
         }
       >
         <View class="gap-4">
-          <Field label={t("settings.users.username")} hint={t("settings.users.usernameHint")} value={username()} disabled={busy()} onChange={(value) => username.set(value)} />
+          <Field
+            label={t("settings.users.username")}
+            hint={t("settings.users.usernameHint")}
+            error={usernameError()}
+            value={username()}
+            disabled={busy()}
+            onChange={(value) => username.set(value.trim().toLowerCase())}
+          />
           <Field
             label={t("settings.users.displayName")}
             hint={t("settings.users.displayNameHint")}

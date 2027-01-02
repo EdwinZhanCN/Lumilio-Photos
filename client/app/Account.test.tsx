@@ -42,6 +42,7 @@ test("the profile saves, Security shows MFA, and a password change signs out", a
         return me();
       },
       [`PATCH ${base}/api/v1/users/me/password`]: (request: { body?: string | null }) => {
+        if (!request.body?.includes("old-Password1")) return { status: 401, body: { type: "about:blank", title: "Unauthorized", status: 401, instance: `urn:lumilio:problem:${"0".repeat(32)}` } };
         calls.push(`password ${request.body}`);
         return { status: 204, body: "" };
       },
@@ -63,13 +64,23 @@ test("the profile saves, Security shows MFA, and a password change signs out", a
   await app.press("role:dialog >> label:Change password");
   // The dialog goes away first, then the page changes.
   await app.waitFor("label:Current password");
-  await app.type("label:Current password", "old-Password1");
+  await app.type("label:Current password", "old-Password");
+  await app.type("label:New password", "new-password");
+  await app.type("label:Confirm new password", "new-password");
+  await app.press("label:Update password");
+  await app.waitFor("text:Add an uppercase letter. Add a number.");
+  expect(calls.length).toBe(1);
+  await app.clear("label:New password");
   await app.type("label:New password", "New-Password-2");
+  await app.clear("label:Confirm new password");
   await app.type("label:Confirm new password", "New-Password-3");
   await app.waitFor("text:Passwords must match exactly.");
   expect(app.enabled("label:Update password")).toBe(false);
   await app.clear("label:Confirm new password");
   await app.type("label:Confirm new password", "New-Password-2");
+  await app.press("label:Update password");
+  await app.waitFor("text:This is not your current password.");
+  await app.type("label:Current password", "1");
   await app.press("label:Update password");
   await app.waitUntil(() => calls.length === 2);
   expect(calls[1]).toBe('password {"current_password":"old-Password1","new_password":"New-Password-2"}');

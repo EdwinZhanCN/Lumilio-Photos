@@ -21,9 +21,14 @@ const fail = (problem: unknown): never => {
   throw problem ?? new Error("request failed");
 };
 
-/** Creates the first admin, signs in, and starts TOTP setup (web/'s order). */
+const TAKEN = "username taken";
+/** Whether {@link registerAdmin} failed because the username belongs to another account. */
+export const isUsernameTaken = (failure: unknown): boolean => failure instanceof Error && failure.message === TAKEN;
+
+/** Creates the account and signs in. */
 export async function registerAdmin(username: string, password: string): Promise<void> {
-  const { data, error } = await api.POST("/api/v1/auth/register/start", { body: { username, password } });
+  const { data, error, response } = await api.POST("/api/v1/auth/register/start", { body: { username, password } });
+  if (response.status === 409) throw new Error(TAKEN);
   if (!data || !session.adopt(data)) fail(error);
   await loadUser().catch(() => null);
 }
