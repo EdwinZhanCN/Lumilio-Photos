@@ -378,3 +378,35 @@ test("a tag's count keeps the newer scope's answer when the older scope's lands 
   expect(app.count("text:271")).toBe(0);
   expect(app.shows("text:314")).toBe(true);
 });
+
+test("Edited lists the Server's Studio edits, the next page as the end nears", async () => {
+  const asked: string[] = [];
+  const edit = (n: number) => ({ asset_id: `00000000-0000-4000-8000-00000000000${n}`, original_filename: `IMG_${n}.jpg`, edited_at: "2026-01-01T00:00:00Z" });
+  let fail = true;
+  const app = await openApp({
+    platform: "web",
+    width: 1400,
+    height: 1000,
+    network: {
+      ...signedIn,
+      [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`GET ${base}/api/v1/assets/edited*`]: (request: { url: string }) => {
+        const query = new URL(request.url, "http://test").searchParams;
+        asked.push(`${query.get("offset")}+${query.get("limit")}`);
+        if (query.get("limit") === "1") return { body: { assets: [edit(1)], total: 3, limit: 1, offset: 0 } };
+        if (fail) {
+          fail = false;
+          return { status: 500, body: {} };
+        }
+        return { body: { assets: query.get("offset") === "0" ? [edit(1), edit(2)] : [edit(3)], total: 3, limit: 60, offset: Number(query.get("offset")) } };
+      },
+    },
+  });
+  await app.press("label:Utilities");
+  await app.waitFor("text:3 assets");
+  await app.press("label:Edited");
+  await app.press("label:Retry");
+  await app.waitFor("label:IMG_1.jpg");
+  await app.waitFor("label:IMG_3.jpg");
+  expect(asked).toEqual(["0+1", "0+60", "0+60", "2+60"]);
+});

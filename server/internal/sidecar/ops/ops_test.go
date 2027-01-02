@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -49,6 +50,13 @@ var (
 
 // fakeCatalog scripts what the operations read and records what they write.
 type fakeCatalog struct {
+	saved         sidecar.StudioEdit
+	savedEdited   bool
+	listErr       error
+	mirrored      []sidecar.StudioEdit
+	mirroredRepo  id.ID
+	mirroredAsked time.Time
+
 	assets   store.DuePage
 	removals store.DueRemovals
 	targets  map[id.ID][]store.Target
@@ -110,6 +118,21 @@ func (f *fakeCatalog) Locate(r *catalog.Reader, _ access.Stamper, _ wait.Deadlin
 	}
 	return access.Stamped[compose.Located]{Value: f.located}, nil
 }
+func (f *fakeCatalog) SaveStudioEdit(_ wait.Deadline, e sidecar.StudioEdit, edited bool) error {
+	f.event("list")
+	f.saved, f.savedEdited = e, edited
+	return f.listErr
+}
+
+func (f *fakeCatalog) MirrorStudioEdits(_ wait.Deadline, repository id.ID, asked time.Time, found []sidecar.StudioEdit) error {
+	f.mirrored, f.mirroredRepo, f.mirroredAsked = found, repository, asked
+	return nil
+}
+
+func (f *fakeCatalog) EditedAssets(_ *catalog.Reader, _ wait.Deadline, _ owner.Scope, q store.EditedQuery) (store.EditedPage, error) {
+	return store.EditedPage{Total: q.Limit}, nil
+}
+
 func (f *fakeCatalog) event(s string) {
 	if f.events != nil {
 		*f.events = append(*f.events, s)
@@ -222,7 +245,7 @@ func newWorld(t *testing.T, opts ...option) *world {
 	w.cat.events = &w.events
 	w.reg = &registry{events: &w.events, live: map[string]bool{}}
 	w.reads = fx.Reads
-	cfg := ops.Config{Catalog: w.cat, Clock: w.clk, IDs: &id.Sequence{}, Sidecars: fx.Gen.Sidecars, Reads: fx.Reads, Activities: w.reg}
+	cfg := ops.Config{Catalog: w.cat, Clock: w.clk, IDs: &id.Sequence{}, Sidecars: fx.Gen.Sidecars, Reads: fx.Reads, Scan: fx.Scan, Records: fx.Reads, Activities: w.reg}
 	for _, o := range opts {
 		o(&cfg)
 	}
@@ -825,7 +848,7 @@ func TestLocateOrdersNotFoundBeforeUnauthorizedBeforeForbidden(t *testing.T) {
 }
 
 // The Studio PUT's activity is registered for the whole of its begin, its file
-// write and its finish (DESIGN 6.6, amendment 445).
+// write, its listing and its finish (DESIGN 6.6, amendment 445).
 func TestWriteStudioRunsInsideTheActivityRegistration(t *testing.T) {
 	w := newWorld(t)
 	w.locatable("a.jpg", w.cat.repos[repoID])
@@ -836,7 +859,7 @@ func TestWriteStudioRunsInsideTheActivityRegistration(t *testing.T) {
 	if err := w.svc.WriteStudio(w.dl(), l, []byte(`{}`)); err != nil {
 		t.Fatal(err)
 	}
-	if got := fmt.Sprint(w.events); got != "[register begin finish unregister]" {
+	if got := fmt.Sprint(w.events); got != "[register begin list finish unregister]" {
 		t.Fatalf("events %s", got)
 	}
 	if len(w.reg.during) != 1 || !strings.HasPrefix(w.reg.during[0], "sidecar-studio:") || w.cat.begun[0] != w.reg.during[0] || w.cat.ended[0] != w.reg.during[0] {
@@ -1379,4 +1402,86 @@ func TestDrainAfterACommittedBarrierIsAdmitted(t *testing.T) {
 // tx-capability).
 func bind[Tx, V, R any](f func(Tx, V) (R, error), v V) func(Tx) (R, error) {
 	return func(tx Tx) (R, error) { return f(tx, v) }
+}
+
+// A save lists the record it wrote while it still holds the Repository, and one
+// that is no edit any more goes from the list. A list that fails is no failure
+// of the save: the record is on disk.
+func TestStudioSaveIsListed(t *testing.T) {
+	w := newWorld(t)
+	w.locatable("a.jpg", w.cat.repos[repoID])
+	l, err := w.svc.Locate(nil, w.originals, w.dl(), asset.Caller{Signed: true, User: alice}, asset1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	save := func(data string) {
+		t.Helper()
+		w.events = nil
+		if err := w.svc.WriteStudio(w.dl(), l, []byte(data)); err != nil {
+			t.Fatal(err)
+		}
+		if i, j := slices.Index(w.events, "list"), slices.Index(w.events, "finish"); i < 0 || j < i {
+			t.Errorf("order %v", w.events)
+		}
+	}
+	save(`{"version":1,"adjustments":{"exposure":1},"updated_at":"2026-01-02T03:04:05Z"}`)
+	want := sidecar.StudioEdit{Asset: asset1, Repository: repoID, EditedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}
+	if w.cat.saved != want || !w.cat.savedEdited {
+		t.Errorf("listed %+v, %v", w.cat.saved, w.cat.savedEdited)
+	}
+	save(`{"version":1,"adjustments":{"exposure":0},"updated_at":"2026-01-02T03:04:06Z"}`)
+	if w.cat.savedEdited {
+		t.Error("a reset record is listed")
+	}
+	w.cat.listErr = errors.New("catalog")
+	save(`{"version":1,"adjustments":{"exposure":1}}`)
+}
+
+// The mirror of a Repository is what its records say: edits with their times,
+// without the reset, the unreadable and the files that are no record.
+func TestMirrorStudio(t *testing.T) {
+	w := newWorld(t)
+	if err := w.svc.MirrorStudio(w.dl(), repoID); err != nil || len(w.cat.mirrored) != 0 || w.cat.mirroredRepo != repoID || !w.cat.mirroredAsked.Equal(w.clk.Now()) {
+		t.Fatalf("no record: %v, %+v of %v asked %v", err, w.cat.mirrored, w.cat.mirroredRepo, w.cat.mirroredAsked)
+	}
+	dir := filepath.Join(w.fx.Dir, ".lumilio", "user", "studio")
+	old := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
+	write := func(name, data string) {
+		t.Helper()
+		if err := errors.Join(os.MkdirAll(dir, 0o755), os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600), os.Chtimes(filepath.Join(dir, name), old, old)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	name := func(n uint64) string { return id.Nth(n).String() + ".lumilio-sidecar" }
+	write(name(1), `{"adjustments":{"rotation":90},"updated_at":"2026-01-02T03:04:05Z"}`)
+	write(name(2), `{"adjustments":{"rotation":0}}`)
+	write(name(3), `{`)
+	write(name(4), `{"layers":[{"id":"a"}]}`)
+	write("notes.txt", `{"layers":[{"id":"a"}]}`)
+	if err := w.svc.MirrorStudio(w.dl(), repoID); err != nil {
+		t.Fatal(err)
+	}
+	want := []sidecar.StudioEdit{
+		{Asset: id.Nth(1), Repository: repoID, EditedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)},
+		{Asset: id.Nth(4), Repository: repoID, EditedAt: old},
+	}
+	slices.SortFunc(w.cat.mirrored, func(a, b sidecar.StudioEdit) int { return strings.Compare(a.Asset.String(), b.Asset.String()) })
+	if len(w.cat.mirrored) != 2 || w.cat.mirrored[0] != want[0] || w.cat.mirrored[1].Asset != want[1].Asset || !w.cat.mirrored[1].EditedAt.Equal(old) {
+		t.Errorf("mirrored %+v, want %+v", w.cat.mirrored, want)
+	}
+	if err := w.svc.MirrorStudio(w.dl(), id.Nth(99)); !errors.Is(err, storage.ErrRepositoryNotFound) {
+		t.Errorf("an unknown Repository: %v", err)
+	}
+}
+
+// A Repository that cannot be read keeps its list.
+func TestMirrorStudioOfABusyRepository(t *testing.T) {
+	w := newWorld(t, func(c *ops.Config) { c.Records = busyFiles{} })
+	dir := filepath.Join(w.fx.Dir, ".lumilio", "user", "studio")
+	if err := errors.Join(os.MkdirAll(dir, 0o755), os.WriteFile(filepath.Join(dir, id.Nth(1).String()+".lumilio-sidecar"), []byte(`{}`), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.svc.MirrorStudio(w.dl(), repoID); !errors.Is(err, repofs.ErrBusy) || !w.cat.mirroredRepo.IsZero() {
+		t.Errorf("%v, mirrored %v", err, w.cat.mirroredRepo)
+	}
 }

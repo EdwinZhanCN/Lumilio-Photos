@@ -42,6 +42,7 @@ POST	/api/v1/assets/batch/sessions	Initialized|OptionalUser
 POST	/api/v1/assets/delete-impact	Initialized|OptionalUser
 POST	/api/v1/assets/delete-permanently	Initialized|OptionalUser
 POST	/api/v1/assets/download	Initialized|OptionalUser
+GET	/api/v1/assets/edited	User|Initialized
 POST	/api/v1/assets/empty-trash	Initialized|OptionalUser
 GET	/api/v1/assets/featured	Initialized|OptionalUser
 GET	/api/v1/assets/filter-options	Initialized|OptionalUser

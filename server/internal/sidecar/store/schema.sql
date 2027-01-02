@@ -1,6 +1,7 @@
 -- The tables of the sidecar unit (DESIGN 5.4, 6.3): the outbox of Assets whose
 -- user facts are to be published as portable sidecars, the drain's record of
--- each file entry it published to, and the sidecars no entry owns any more.
+-- each file entry it published to, the sidecars no entry owns any more, and the
+-- list of the Studio records that hold an edit.
 -- Times are INTEGER microseconds UTC; identifiers are lower-case UUID text.
 -- The references to assets, repository_entries and repositories are followers
 -- of the earlier units (followers.tsv, DESIGN 6.3 form A): a purged Asset
@@ -9,7 +10,8 @@
 -- its sidecars.
 --
 -- asset_sidecar_outbox is the state of asset-sidecar-outbox, asset_sidecar_entries
--- of asset-sidecar-entry and asset_sidecar_removals of asset-sidecar-removal.
+-- of asset-sidecar-entry and asset_sidecar_removals of asset-sidecar-removal;
+-- studio_edits has no state of its own, it mirrors files.
 
 -- The drain's record of each file entry it published an Asset's facts to. An
 -- entry is up to date while its row names the entry's current Asset and path
@@ -61,6 +63,19 @@ CREATE TABLE asset_sidecar_removals (
     retry_after INTEGER, -- go:db.Time
     PRIMARY KEY (repository_id, path)
 ) STRICT;
+
+-- The Assets whose Studio record (user/studio/ in the Repository) holds an edit,
+-- and when it was saved. The files are the truth: a save writes the row after
+-- the file, and a complete scan of the Repository makes the rows say what its
+-- files do.
+CREATE TABLE studio_edits (
+    asset_id TEXT PRIMARY KEY REFERENCES assets(asset_id) ON DELETE CASCADE,
+    repository_id TEXT NOT NULL REFERENCES repositories(repo_id) ON DELETE CASCADE,
+    edited_at INTEGER NOT NULL
+) STRICT;
+
+CREATE INDEX idx_studio_edits_repository ON studio_edits (repository_id);
+CREATE INDEX idx_studio_edits_edited_at ON studio_edits (edited_at DESC, asset_id);
 
 CREATE INDEX idx_asset_sidecar_entries_asset ON asset_sidecar_entries (asset_id);
 

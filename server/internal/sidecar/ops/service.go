@@ -1,8 +1,8 @@
 // Package ops is the operations of the sidecar service unit: the drain that
 // publishes the portable asset sidecars (the delivery of the group
 // asset_sidecar of rebuild_projection_batch, DESIGN 7.4 "Routing"), its
-// deriver source, and the reads and writes of the Studio edit record of
-// GET and PUT /api/v1/assets/{id}/sidecar. Every transaction body is a
+// deriver source, the reads and writes of the Studio edit record of GET and PUT
+// /api/v1/assets/{id}/sidecar, and the list of the Assets with one. Every transaction body is a
 // function of sidecar/store; every file is changed through repofs.SidecarFS.
 // This package decides when, on which lane and what the disk step is.
 package ops
@@ -22,6 +22,7 @@ import (
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
+	"lumilio.dev/server/internal/sidecar"
 	"lumilio.dev/server/internal/sidecar/compose"
 	"lumilio.dev/server/internal/sidecar/store"
 	"lumilio.dev/server/internal/storage"
@@ -61,6 +62,14 @@ type Catalog interface {
 	BeginStudio(dl wait.Deadline, repository id.ID, holder string) error
 	// EndStudio releases it (foreground writer).
 	EndStudio(dl wait.Deadline, repository id.ID, holder string) error
+	// SaveStudioEdit lists the record a PUT wrote, or takes it from the list
+	// (foreground writer).
+	SaveStudioEdit(dl wait.Deadline, e sidecar.StudioEdit, edited bool) error
+	// MirrorStudioEdits makes the list of a Repository say what its records do
+	// (background writer).
+	MirrorStudioEdits(dl wait.Deadline, repository id.ID, asked time.Time, found []sidecar.StudioEdit) error
+	// EditedAssets reads a page of the list (the request's reader).
+	EditedAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, q store.EditedQuery) (store.EditedPage, error)
 }
 
 // NewCatalog is the Catalog over the generation's catalog: reads on the
@@ -85,6 +94,7 @@ var (
 	entries      = store.Entries{}
 	drainStore   = compose.Drain{}
 	studio       = compose.Studio{}
+	studioEdits  = store.Studio{}
 	assetsOf     = assetstore.Assets{}
 	repositories = storagestore.Repositories{}
 )
@@ -137,6 +147,23 @@ func (c liveCatalog) EndStudio(dl wait.Deadline, repository id.ID, holder string
 	return err
 }
 
+func (c liveCatalog) SaveStudioEdit(dl wait.Deadline, e sidecar.StudioEdit, edited bool) error {
+	_, err := catalog.Transact(c.fg, dl.Within(wait.WriteForeground), studioEdits.Save(e, edited))
+	return err
+}
+
+func (c liveCatalog) MirrorStudioEdits(dl wait.Deadline, repository id.ID, asked time.Time, found []sidecar.StudioEdit) error {
+	_, err := catalog.Transact(c.bg, dl.Within(wait.WriteBackground), studioEdits.Mirror(repository, asked, found))
+	return err
+}
+
+func (c liveCatalog) EditedAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, q store.EditedQuery) (store.EditedPage, error) {
+	if r == nil {
+		return store.EditedPage{}, errNoReader
+	}
+	return catalog.View(r, dl.Within(wait.ReadSnapshot), studioEdits.List(sc, q))
+}
+
 // Config is what New needs.
 type Config struct {
 	Catalog Catalog
@@ -152,7 +179,11 @@ type Config struct {
 	// amendment 530).
 	Sidecars Sidecars
 	Reads    Originals
-	Stamper  access.Stamper
+	// Scan lists the Studio records of a Repository and Records reads them
+	// (repofs.ScanFS, repofs.Reads), to mirror them into the catalog.
+	Scan    Directory
+	Records StudioReads
+	Stamper access.Stamper
 	// Activities registers the holder of a Repository activity for as long as
 	// a function runs (access.Coordinator.WithActivity, DESIGN 6.6).
 	Activities Activities
@@ -178,6 +209,12 @@ type StudioReads interface {
 	ReadAll(repo repofs.Repo, p repofs.Path, limit int64) ([]byte, error)
 }
 
+// Directory is what the operations use of repofs.ScanFS: the listing of a
+// Repository's directory.
+type Directory interface {
+	ReadDir(repo repofs.Repo, dir repofs.Path) ([]repofs.Entry, error)
+}
+
 // Originals is what the operations use of repofs.Reads: the open of an Asset's
 // original, to find the Repository that keeps its Studio record, and the open
 // of a Repository's handle alone, which the drain's removals make first.
@@ -190,6 +227,7 @@ var (
 	_ Sidecars    = repofs.SidecarFS{}
 	_ Originals   = repofs.Reads{}
 	_ StudioReads = repofs.Reads{}
+	_ Directory   = repofs.ScanFS{}
 )
 
 // Service is the sidecar unit's operations.

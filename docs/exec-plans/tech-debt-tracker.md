@@ -15,10 +15,6 @@ deleted; its history is in git.
 
 ## Client
 
-- **Utilities' Edited lists only this device's Studio edits.** Owner:
-  `client/src/features/collections/utilities/EditedPage.tsx`. A Studio record
-  lives in the Repository and the catalog does not index it, so an edit made
-  on another device is not in the list.
 - **A desktop Studio export cannot open AVIF or HEIC originals.** Owner:
   `client/crates/studio-export/src/photo.rs`, which decodes JPEG, PNG, WebP,
   GIF and BMP; a browser also decodes AVIF, and Safari HEIC. Cost: such an

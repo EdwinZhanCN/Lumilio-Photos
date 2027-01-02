@@ -38,8 +38,9 @@ Albums are [listAlbums](./albums/api.ts), [createAlbum](./albums/api.ts), [updat
 [rebuildFieldGuide](./albums/api.ts); the walls read the Assets browse contract with
 their constraint, and a tag's page header reads [tagAssetCount](./tags/api.ts).
 Duplicates compares a set's candidates by [candidateFacts](./duplicates/candidateFacts.ts) and quiets
-the facts [differingFacts](./duplicates/candidateFacts.ts) finds equal. Edited is Studio's list of this
-device's edits, not a Server record. Insights reads the `/stats` endpoints
+the facts [differingFacts](./duplicates/candidateFacts.ts) finds equal. Edited is the Server's
+list of the assets with a saved Studio edit ([loadEdited](./utilities/edited.ts)), whichever
+device made it. Insights reads the `/stats` endpoints
 under the Repository scope: [loadFocal](./insights/insights.ts), [loadCameras](./insights/insights.ts),
 [loadHours](./insights/insights.ts), and [loadYears](./insights/insights.ts), which sums each available year's
 days.

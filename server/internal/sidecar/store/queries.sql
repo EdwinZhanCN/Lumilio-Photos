@@ -198,3 +198,41 @@ DELETE FROM asset_sidecar_removals
 -- Event E4 (Removals.Defer; legacy: DeferAssetSidecarRemoval).
 UPDATE asset_sidecar_removals SET retry_after = ?4
 	WHERE repository_id = ?1 AND path = ?2 AND updated_at = ?3;
+
+-- name: PutStudioEdit :exec
+-- A Studio record that holds an edit (Studio.Save, Studio.Mirror). Of the
+-- records of an Asset in two Repositories the later one is listed.
+INSERT INTO studio_edits (asset_id, repository_id, edited_at)
+	SELECT a.asset_id, sqlc.arg(repository_id), sqlc.arg(edited_at) FROM assets a WHERE a.asset_id = sqlc.arg(asset_id)
+	ON CONFLICT (asset_id) DO UPDATE SET repository_id = excluded.repository_id, edited_at = excluded.edited_at
+	WHERE excluded.edited_at >= studio_edits.edited_at;
+
+-- name: DropStudioEdit :exec
+-- A Repository's record of an Asset that holds no edit, or is gone, unless it was
+-- saved at or after an instant (Studio.Save, Studio.Mirror).
+DELETE FROM studio_edits WHERE asset_id = sqlc.arg(asset_id) AND repository_id = sqlc.arg(repository_id)
+	AND edited_at < sqlc.arg(before);
+
+-- name: StudioEditsIn :many
+-- The Assets listed for a Repository (Studio.Mirror).
+SELECT asset_id FROM studio_edits WHERE repository_id = sqlc.arg(repository_id) ORDER BY asset_id;
+
+-- name: CountStudioEdits :one
+-- How many edited Assets a list holds (Studio.List). A NULL owner_id or
+-- repository_id filters nothing.
+-- param owner_id: *int64
+-- param repository_id: *string
+SELECT COUNT(*) AS total FROM studio_edits s JOIN assets a ON a.asset_id = s.asset_id
+	WHERE a.lifecycle_state = 'active' AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
+	  AND (sqlc.arg(repository_id) IS NULL OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
+	       WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)));
+
+-- name: ListStudioEdits :many
+-- One page of the edited Assets, the last edited first (Studio.List).
+-- param owner_id: *int64
+-- param repository_id: *string
+SELECT s.asset_id, a.original_filename, s.edited_at FROM studio_edits s JOIN assets a ON a.asset_id = s.asset_id
+	WHERE a.lifecycle_state = 'active' AND (sqlc.arg(owner_id) IS NULL OR a.owner_id = sqlc.arg(owner_id))
+	  AND (sqlc.arg(repository_id) IS NULL OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
+	       WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
+	ORDER BY s.edited_at DESC, s.asset_id LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
