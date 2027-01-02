@@ -44,8 +44,9 @@ flowchart LR
 
 Save is `PUT /assets/{id}/sidecar` ([sidecarRequest](./developConfig.ts)) with the text and
 logo layers ([createTextLayer](./layers.ts), [createLogoLayer](./layers.ts), read back by
-[normalizeLayers](./layers.ts)); export develops the original (in the web host's
-worker, or in Rust in a desktop app), composites any [CanvasScrim](./canvasSpec.ts) and
+[normalizeLayers](./layers.ts)); export develops the original, or the Server's PNG
+of a HEIC and the like ([exportSource](./exportSource.ts)), in the web host's worker or in
+Rust in a desktop app, composites any [CanvasScrim](./canvasSpec.ts) and
 rasterized [matchBrand](./logoRegistry.ts) marks ([collectExportLogos](./logoRegistry.ts)), and draws
 the layers. The crop is [createDefaultCropRect](./cropMath.ts), [moveCropRect](./cropMath.ts) and [resizeCropRect](./cropMath.ts). The Server lists
 an asset whose saved record holds an edit, which Utilities' Edited shows. Text is set in web/'s seven bundled

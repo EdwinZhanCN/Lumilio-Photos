@@ -36,6 +36,7 @@ import { collectExportLogos } from "./logoRegistry";
 import { ExportDialog } from "../../components/photoExport";
 import { defaultPhotoExportSettings, exportLongEdge, photoExportFilename, PHOTO_EXPORT_MIME, type PhotoExportSettings } from "../../lib/photoExport/model";
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
+import { exportSource } from "./exportSource";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
 import { toast } from "../../lib/toast";
@@ -286,7 +287,7 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       return { ...layer, font: { ...layer.font, family, weight: resolveFontWeight(family, layer.font.weight), italic: layer.font.italic && Boolean(findFont(family)?.hasItalic) } };
     });
     const exported = await exportDeveloped({
-      url: assetUrls.original(current.asset_id),
+      url: exportSource(current),
       filename: photoExportFilename(settings),
       adjustments: developValues(a),
       crop: a.crop,

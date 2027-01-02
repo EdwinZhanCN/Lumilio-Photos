@@ -360,7 +360,7 @@ export function createHost(player) {
       return name;
     },
     "studio.sample": ({ url, ...options }) => runStudio(url, { ...options, maxEdge: 960 }),
-    // Studio's export: the original developed in the export worker, then saved.
+    // Studio's export: the photo developed in the export worker, then saved.
     "studio.export": async ({ url, headers = {}, filename = "export.jpg", logos = [], ...options }) => {
       const logoBitmaps = await rasterizeLogos(logos);
       const fonts = (options.fonts ?? []).map((face) => ({ ...face, url: assetHref(face.url) }));

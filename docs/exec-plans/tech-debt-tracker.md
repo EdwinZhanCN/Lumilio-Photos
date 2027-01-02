@@ -15,10 +15,12 @@ deleted; its history is in git.
 
 ## Client
 
-- **A desktop Studio export cannot open AVIF or HEIC originals.** Owner:
-  `client/crates/studio-export/src/photo.rs`, which decodes JPEG, PNG, WebP,
-  GIF and BMP; a browser also decodes AVIF, and Safari HEIC. Cost: such an
-  export fails with the dialog's generic message.
+- **Studio cannot export a raw original.** Owner:
+  `client/src/features/studio/exportSource.ts`. Neither a browser nor
+  `client/crates/studio-export` decodes one, and the Server's export of it can
+  be a smaller embedded preview, which the edit's crop (in the original's
+  pixels) does not fit. Cost: such an export fails with the dialog's generic
+  message.
 
 ## Documentation
 
