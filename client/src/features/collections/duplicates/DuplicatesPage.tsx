@@ -99,6 +99,12 @@ function Candidate(props: { member: DuplicateMember; facts: CandidateFacts; diff
   );
 }
 
+/**
+ * Counts the undone merges. The Undo of a merge's message may be pressed when
+ * another visit of the page shows, whose lists load again with it.
+ */
+const undone = signal(0);
+
 /** What a set is doing while the Server works on it. */
 type Work = "merge" | "undo" | "dismiss";
 
@@ -260,17 +266,20 @@ function DuplicatesContent() {
     }
   }
   async function undo(groupId: string) {
+    let fallback = unknown();
     setWork(groupId, "undo");
     try {
       const { error, response } = await api.POST("/api/v1/duplicates/groups/{id}/undo", { params: { path: { id: groupId } } });
+      // The set or its photos changed since the list was read.
+      if (response.status === 409) fallback = t("duplicates.undo.changed");
       if (!response.ok) throw error;
       toast(t("duplicates.undo.done"), { tone: "success" });
     } catch (problem) {
-      toast(t("duplicates.undo.failed", { message: localizeAPIProblem(problem, unknown()) }), { tone: "danger" });
+      toast(t("duplicates.undo.failed", { message: localizeAPIProblem(problem, fallback) }), { tone: "danger" });
     } finally {
       setWork(groupId, null);
       // Also after a refusal: the set may have changed, and its Undo with it.
-      reload();
+      undone.set(undone() + 1);
     }
   }
   async function dismiss(group: Group) {
@@ -286,9 +295,11 @@ function DuplicatesContent() {
       setWork(group.group_id, null);
     }
   }
-  // web/'s queries key on the browse scope: a new scope loads both again.
+  // web/'s queries key on the browse scope: a new scope loads both again, and so
+  // does an undone merge.
   effect(() => {
     browseRepositoryId();
+    undone();
     untracked(reload);
   });
 

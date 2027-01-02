@@ -55,10 +55,15 @@ INSERT INTO duplicate_group_edges (group_id, asset_id_a, asset_id_b, method, dis
 
 -- name: GetGroup :one
 -- A group by its id, unscoped: the store reads a row outside the caller's
--- scope as Absent (loadGroup; amendment 524).
-SELECT group_id, repository_id, owner_id, method, status, asset_count, total_size, recommended_keeper_asset_id,
-		keeper_asset_id, detection_version, detected_at, resolved_at
-	FROM duplicate_groups WHERE group_id = sqlc.arg(group_id);
+-- scope as Absent (loadGroup; amendment 524). superseded tells of a merge that a
+-- later one of a member stands.
+SELECT g.group_id, g.repository_id, g.owner_id, g.method, g.status, g.asset_count, g.total_size, g.recommended_keeper_asset_id,
+		g.keeper_asset_id, g.detection_version, g.detected_at, g.resolved_at,
+		g.merge_changes, CAST(EXISTS (SELECT 1 FROM duplicate_group_assets mine
+			CROSS JOIN duplicate_group_assets theirs ON theirs.asset_id = mine.asset_id
+			CROSS JOIN duplicate_groups later ON later.group_id = theirs.group_id
+			WHERE mine.group_id = g.group_id AND later.status = 'merged' AND later.resolved_at > g.resolved_at) AS INTEGER) AS superseded
+	FROM duplicate_groups g WHERE g.group_id = sqlc.arg(group_id);
 
 -- name: ListMembers :many
 -- The members of a group, largest file first (loadMembers; legacy:
@@ -94,7 +99,11 @@ SELECT COUNT(*) AS total FROM duplicate_groups g
 -- param owner_id: *int64
 -- param status: *string
 SELECT g.group_id, g.repository_id, g.owner_id, g.method, g.status, g.asset_count, g.total_size, g.recommended_keeper_asset_id,
-		g.keeper_asset_id, g.detection_version, g.detected_at, g.resolved_at
+		g.keeper_asset_id, g.detection_version, g.detected_at, g.resolved_at,
+		g.merge_changes, CAST(EXISTS (SELECT 1 FROM duplicate_group_assets mine
+			CROSS JOIN duplicate_group_assets theirs ON theirs.asset_id = mine.asset_id
+			CROSS JOIN duplicate_groups later ON later.group_id = theirs.group_id
+			WHERE mine.group_id = g.group_id AND later.status = 'merged' AND later.resolved_at > g.resolved_at) AS INTEGER) AS superseded
 	FROM duplicate_groups g
 	WHERE (sqlc.arg(repository_id) IS NULL OR g.repository_id = sqlc.arg(repository_id))
 	  AND (sqlc.arg(owner_id) IS NULL OR g.owner_id = sqlc.arg(owner_id))
@@ -148,10 +157,13 @@ UPDATE duplicate_groups SET status = sqlc.arg(status), keeper_asset_id = sqlc.ar
 UPDATE duplicate_groups SET status = sqlc.arg(status), resolved_at = sqlc.arg(resolved_at), updated_at = sqlc.arg(resolved_at)
 	WHERE group_id = sqlc.arg(group_id) AND status = 'pending';
 
--- name: MergeChanges :one
--- What a merge changed of its keeper (Undo).
--- column merge_changes: string
-SELECT merge_changes FROM duplicate_groups WHERE group_id = sqlc.arg(group_id) AND status = 'merged';
+-- name: PendingGroupsSharing :many
+-- The pending groups, other than itself, that hold a member of a group (Undo).
+SELECT DISTINCT other.group_id
+	FROM duplicate_group_assets mine
+	CROSS JOIN duplicate_group_assets theirs ON theirs.asset_id = mine.asset_id AND theirs.group_id <> mine.group_id
+	CROSS JOIN duplicate_groups other ON other.group_id = theirs.group_id
+	WHERE mine.group_id = sqlc.arg(group_id) AND other.status = 'pending' ORDER BY other.group_id;
 
 -- name: ResetRoles :exec
 -- The roles of a group that is pending again, as its detection gave them (Undo).

@@ -4,12 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"lumilio.dev/server/internal/album"
 	albumstore "lumilio.dev/server/internal/album/store"
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/asset/store/assetstoretest"
 	"lumilio.dev/server/internal/duplicate"
+	"lumilio.dev/server/internal/duplicate/store"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
@@ -204,5 +206,84 @@ func TestUndoOfAGroupThatLostAPhotoBeforeItsMerge(t *testing.T) {
 	d := view(w, groups.Get(every, gid))
 	if !duplicate.CanUndo(d.Group, d.Members) {
 		t.Errorf("%+v cannot be undone", d)
+	}
+}
+
+// An undo restores what its merge moved to the trash, not what was there before.
+func TestUndoLeavesWhatTheUserTrashedFirst(t *testing.T) {
+	w := newWorld(t)
+	a := w.photo(w.alice, w.r1, "a.jpg", 3000, hA)
+	b := w.photo(w.alice, w.r1, "b.jpg", 2000, hA^1)
+	c := w.photo(w.alice, w.r1, "c.jpg", 1000, hA^2)
+	w.detect(w.r1)
+	w.run(func(tx db.Tx) error { _, err := assetstoretest.Trash(tx, c); return err })
+	gid := w.pending()[0].Group.ID
+	plan := w.plan(every, duplicate.MergeRequest{Group: gid, Keeper: a.Asset})
+	w.run(func(tx db.Tx) error { _, err := assetstoretest.Trash(tx, b); return err })
+	must(w, groups.Merge(every, plan))
+	f := view(w, groups.UndoFacts(every, gid))
+	f.Trash = true
+	if back, err := duplicate.DecideUndo(f); err != nil || len(back) != 1 || back[0] != b.Asset {
+		t.Errorf("to restore: %v, %v", back, err)
+	}
+}
+
+// Merges of the same photo are undone last first: what a later one would have
+// given the keeper as well stays until that one is undone.
+func TestUndoOfAnEarlierMergeWaitsForTheLater(t *testing.T) {
+	w := newWorld(t)
+	keeper, dup, first, before := w.merged()
+	again := w.photo(w.alice, w.r1, "c.jpg", 900, hA^2)
+	w.run(func(tx db.Tx) error { return assets.SetLiked(tx, again.Asset, true) })
+	w.detect(w.r1)
+	second := w.pending()[0].Group.ID
+	plan := w.plan(every, duplicate.MergeRequest{Group: second, Keeper: keeper.Asset})
+	w.run(func(tx db.Tx) error { _, err := assetstoretest.Trash(tx, again); return err })
+	w.d.SetNow(w.now.Add(time.Minute))
+	must(w, groups.Merge(every, plan))
+	both := w.facts(keeper.Asset)
+	if d := view(w, groups.Get(every, first)); duplicate.CanUndo(d.Group, d.Members) {
+		t.Error("the earlier merge can be undone")
+	}
+	for _, d := range view(w, groups.List(every, store.Query{Status: duplicate.Merged, Limit: 10})).Groups {
+		if can := duplicate.CanUndo(d.Group, d.Members); can != (d.Group.ID == second) {
+			t.Errorf("group %s can be undone: %v", d.Group.ID, can)
+		}
+	}
+	if _, err := do(w, groups.Undo(every, first)); !errors.Is(err, duplicate.ErrSuperseded) {
+		t.Errorf("the earlier merge: %v", err)
+	}
+	if got := w.facts(keeper.Asset); got != both {
+		t.Errorf("a refused undo changed the keeper to %s", got)
+	}
+	w.restore(again, "c.jpg")
+	must(w, groups.Undo(every, second))
+	w.restore(dup, "b.jpg")
+	must(w, groups.Undo(every, first))
+	if got := w.facts(keeper.Asset); got != before {
+		t.Errorf("the keeper has\n%s, had\n%s", got, before)
+	}
+}
+
+// A set that a detection made of the same photos gives way to the undone one.
+func TestUndoReplacesThePendingGroupOfTheSamePhotos(t *testing.T) {
+	w := newWorld(t)
+	_, dup, gid, _ := w.merged()
+	x := w.photo(w.alice, w.r1, "x.jpg", 3000, hB)
+	w.photo(w.alice, w.r1, "y.jpg", 1000, hB^1)
+	w.restore(dup, "b.jpg")
+	w.detect(w.r1)
+	if n := len(w.pending()); n != 2 {
+		t.Fatalf("%d pending groups before the undo", n)
+	}
+	must(w, groups.Undo(every, gid))
+	left := w.pending()
+	if len(left) != 2 {
+		t.Fatalf("%d pending groups", len(left))
+	}
+	for _, d := range left {
+		if d.Group.ID != gid && d.Members[0].Asset != x.Asset {
+			t.Errorf("group %+v is left", d)
+		}
 	}
 }

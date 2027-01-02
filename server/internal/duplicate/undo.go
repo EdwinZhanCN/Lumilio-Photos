@@ -43,9 +43,12 @@ type RatingChange struct {
 	Now int64  `json:"now"`
 }
 
-// Changes is what a merge changed of its keeper, kept with the merged group so
-// that an undo can take it back.
+// Changes is what a merge did, kept with the merged group so that an undo can
+// take it back: the members it moved to the trash, and what it changed of its
+// keeper. One that was in the trash before is not listed; neither is one that an
+// earlier try of the merge, which failed after its Delete, moved there.
 type Changes struct {
+	Trashed     []id.ID       `json:"trashed,omitempty"`
 	Albums      []AlbumLink   `json:"albums,omitempty"`
 	Tags        []TagChange   `json:"tags,omitempty"`
 	Rating      *RatingChange `json:"rating,omitempty"`
@@ -83,8 +86,9 @@ func ChangesOf(before, after KeeperFacts) Changes {
 	return c
 }
 
-// Since is what is left of the changes: those the keeper still has as the
-// merge made them. What the user changed after the merge stays the user's.
+// Since is what is left of the changes to the keeper: those it still has as the
+// merge made them. A later change of the user stays, unless it set the very
+// value the merge had given, which cannot be told apart.
 func (c Changes) Since(now KeeperFacts) Changes {
 	var left Changes
 	for _, a := range c.Albums {
@@ -139,12 +143,12 @@ func whole(g Group, members []Member) bool {
 	})
 }
 
-// inTrash is the members an undo restores. One that is not in the trash, as
-// the user restored it, or the merge named others, has nothing to restore.
-func inTrash(members []Member) []id.ID {
+// inTrash is the members an undo restores: those the merge moved to the trash
+// that are still there.
+func inTrash(g Group, members []Member) []id.ID {
 	var out []id.ID
 	for _, m := range members {
-		if m.Lifecycle == asset.LifecycleTrashed {
+		if g.Changes != nil && m.Lifecycle == asset.LifecycleTrashed && slices.Contains(g.Changes.Trashed, m.Asset) {
 			out = append(out, m.Asset)
 		}
 	}
@@ -152,7 +156,9 @@ func inTrash(members []Member) []id.ID {
 }
 
 // CanUndo reports whether the group is a merge that can be undone now.
-func CanUndo(g Group, members []Member) bool { return g.Status == Merged && whole(g, members) }
+func CanUndo(g Group, members []Member) bool {
+	return g.Status == Merged && whole(g, members) && !g.Superseded
+}
 
 // DecideUndo is the undo column up to the Restore. The answer is the Assets to
 // restore, which may be none.
@@ -164,10 +170,12 @@ func DecideUndo(f UndoFacts) ([]id.ID, error) {
 		return nil, refuse(f.Group.Status, EvUndo, reasonNotMerged, ErrNotMerged)
 	case !whole(f.Group, f.Members):
 		return nil, refuse(Merged, EvUndo, reasonUndoGone, ErrUndoGone)
+	case f.Group.Superseded:
+		return nil, refuse(Merged, EvUndo, reasonSuperseded, ErrSuperseded)
 	case !f.Trash:
 		return nil, refuse(Merged, EvUndo, reasonUndoNoTrash, ErrNoTrash)
 	}
-	return inTrash(f.Members), nil
+	return inTrash(f.Group, f.Members), nil
 }
 
 // RefuseRestore is the refusal of merged x undo when the Restore refuses the
@@ -190,6 +198,8 @@ func DecideUndoWrite(f UndoFacts) (State, error) {
 		return f.Group.Status, refuse(f.Group.Status, EvUndo, reasonNotMerged, ErrNotMerged)
 	case !whole(f.Group, f.Members):
 		return Merged, refuse(Merged, EvUndo, reasonUndoGone, ErrUndoGone)
+	case f.Group.Superseded:
+		return Merged, refuse(Merged, EvUndo, reasonSuperseded, ErrSuperseded)
 	}
 	return take(Merged, EvUndo, Pending)
 }

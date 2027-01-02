@@ -45,6 +45,9 @@ var (
 	// ErrUndoGone is an undo of a merge that cannot be taken back whole: a
 	// member was deleted for good, or the keeper is no longer active.
 	ErrUndoGone = errors.New("a photo of the merge is gone")
+	// ErrSuperseded is an undo of a merge while a later merge of one of its
+	// photos stands: the later one is undone first.
+	ErrSuperseded = errors.New("a later merge of a photo of this merge stands")
 	// ErrTarget is a decision asked for a state the cell does not take, or a
 	// refusal the cell does not name; a defect of the caller, not a refusal of
 	// the table.
@@ -130,6 +133,11 @@ type Group struct {
 	DetectedAt       time.Time
 	// ResolvedAt is nil while the group is pending.
 	ResolvedAt *time.Time
+	// Changes is what the merge of a merged group did; nil for any other.
+	Changes *Changes
+	// Superseded is true for a merged group while a later merge of one of its
+	// members stands.
+	Superseded bool
 }
 
 // Member is one Asset's place in a Group.

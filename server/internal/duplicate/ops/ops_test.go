@@ -150,7 +150,7 @@ func newRig() *rig {
 		Members: []duplicate.Member{{Asset: keep, FileSize: 9}, {Asset: dup, FileSize: 7}}, KeeperActive: true,
 	}, merged: store.Merged{Group: gid, Keeper: keep, Duplicates: []id.ID{dup}, Recovered: 7}}
 	cat.undoFacts = duplicate.UndoFacts{
-		Visible: true, Group: duplicate.Group{ID: gid, Status: duplicate.Merged, Keeper: keep, AssetCount: 2},
+		Visible: true, Group: duplicate.Group{ID: gid, Status: duplicate.Merged, Keeper: keep, AssetCount: 2, Changes: &duplicate.Changes{Trashed: []id.ID{dup}}},
 		Members: []duplicate.Member{{Asset: keep, Lifecycle: asset.LifecycleActive}, {Asset: dup, Lifecycle: asset.LifecycleTrashed}},
 	}
 	svc := New(Config{Catalog: cat, Clock: clock.NewFake(epoch)})

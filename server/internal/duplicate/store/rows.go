@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -72,6 +73,8 @@ type groupRow struct {
 	DetectionVersion         string
 	DetectedAt               db.Time
 	ResolvedAt               db.Time
+	MergeChanges             *string
+	Superseded               int64
 }
 
 func groupOf(r groupRow) (duplicate.Group, error) {
@@ -102,6 +105,13 @@ func groupOf(r groupRow) (duplicate.Group, error) {
 		t := r.ResolvedAt.Time
 		g.ResolvedAt = &t
 	}
+	if r.MergeChanges != nil {
+		g.Changes = new(duplicate.Changes)
+		if err := json.Unmarshal([]byte(*r.MergeChanges), g.Changes); err != nil {
+			return g, fmt.Errorf("decode what the merge of group %s did: %w", r.GroupID, err)
+		}
+	}
+	g.Superseded = r.Superseded != 0
 	return g, nil
 }
 

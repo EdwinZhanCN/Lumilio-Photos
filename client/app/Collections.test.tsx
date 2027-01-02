@@ -272,6 +272,7 @@ test("Duplicates keeps one of a set after a confirmation, undoes it, and dismiss
   await app.press("label:Merged");
   refuseUndo = true;
   await app.press("id:duplicate-set-g1 >> label:Undo merge");
+  await app.waitFor("text:The merge could not be undone. Its photos have changed, or a later merge of one of them comes first.");
   await app.waitUntil(() => calls.length === 6 && app.count("label:Undo merge") === 0);
   await app.waitFor("id:duplicate-set-g1");
   await app.press("label:Pending");

@@ -39,6 +39,7 @@ const (
 	// x undo.
 	reasonNotMerged      = "ErrNotMerged -> 409"
 	reasonUndoGone       = "ErrUndoGone -> 409: a member was purged or the keeper is not active"
+	reasonSuperseded     = "ErrSuperseded -> 409: a later merge of a member stands"
 	reasonUndoNoTrash    = "ErrNoTrash: no Restore registered, internal error 500"
 	reasonRestoreRefused = "the Restore refuses the duplicates: its refusal answered as the trash answers it"
 )
@@ -51,7 +52,7 @@ var (
 		reasonKeeperNotMember, reasonDuplicateNotMember, reasonNoDuplicate, reasonNoTrash,
 		reasonKeeperInactive, reasonDeleteRefused, reasonWriteFailed,
 	}
-	mergedUndo = []string{reasonUndoGone, reasonUndoNoTrash, reasonRestoreRefused}
+	mergedUndo = []string{reasonUndoGone, reasonSuperseded, reasonUndoNoTrash, reasonRestoreRefused}
 )
 
 // reasonSep joins the refusals of one cell.

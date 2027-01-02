@@ -201,9 +201,13 @@ func insertEdge(tx db.Tx, p insertEdgeParams) error {
 	return err
 }
 
-const getGroupSQL = `SELECT group_id, repository_id, owner_id, method, status, asset_count, total_size, recommended_keeper_asset_id,
-		keeper_asset_id, detection_version, detected_at, resolved_at
-	FROM duplicate_groups WHERE group_id = ?1`
+const getGroupSQL = `SELECT g.group_id, g.repository_id, g.owner_id, g.method, g.status, g.asset_count, g.total_size, g.recommended_keeper_asset_id,
+		g.keeper_asset_id, g.detection_version, g.detected_at, g.resolved_at,
+		g.merge_changes, CAST(EXISTS (SELECT 1 FROM duplicate_group_assets mine
+			CROSS JOIN duplicate_group_assets theirs ON theirs.asset_id = mine.asset_id
+			CROSS JOIN duplicate_groups later ON later.group_id = theirs.group_id
+			WHERE mine.group_id = g.group_id AND later.status = 'merged' AND later.resolved_at > g.resolved_at) AS INTEGER) AS superseded
+	FROM duplicate_groups g WHERE g.group_id = ?1`
 
 type getGroupParams struct {
 	GroupID string
@@ -222,15 +226,18 @@ type getGroupRow struct {
 	DetectionVersion         string
 	DetectedAt               db.Time
 	ResolvedAt               db.Time
+	MergeChanges             *string
+	Superseded               int64
 }
 
 // getGroup runs GetGroup of queries.sql.
 //
 // A group by its id, unscoped: the store reads a row outside the caller's
-// scope as Absent (loadGroup; amendment 524).
+// scope as Absent (loadGroup; amendment 524). superseded tells of a merge that a
+// later one of a member stands.
 func getGroup(q db.Query, p getGroupParams) (getGroupRow, error) {
 	var r getGroupRow
-	err := q.Row(getGroupSQL, p.GroupID).Scan(&r.GroupID, &r.RepositoryID, &r.OwnerID, &r.Method, &r.Status, &r.AssetCount, &r.TotalSize, &r.RecommendedKeeperAssetID, &r.KeeperAssetID, &r.DetectionVersion, &r.DetectedAt, &r.ResolvedAt)
+	err := q.Row(getGroupSQL, p.GroupID).Scan(&r.GroupID, &r.RepositoryID, &r.OwnerID, &r.Method, &r.Status, &r.AssetCount, &r.TotalSize, &r.RecommendedKeeperAssetID, &r.KeeperAssetID, &r.DetectionVersion, &r.DetectedAt, &r.ResolvedAt, &r.MergeChanges, &r.Superseded)
 	return r, err
 }
 
@@ -336,7 +343,11 @@ func countGroups(q db.Query, p countGroupsParams) (countGroupsRow, error) {
 }
 
 const listGroupsSQL = `SELECT g.group_id, g.repository_id, g.owner_id, g.method, g.status, g.asset_count, g.total_size, g.recommended_keeper_asset_id,
-		g.keeper_asset_id, g.detection_version, g.detected_at, g.resolved_at
+		g.keeper_asset_id, g.detection_version, g.detected_at, g.resolved_at,
+		g.merge_changes, CAST(EXISTS (SELECT 1 FROM duplicate_group_assets mine
+			CROSS JOIN duplicate_group_assets theirs ON theirs.asset_id = mine.asset_id
+			CROSS JOIN duplicate_groups later ON later.group_id = theirs.group_id
+			WHERE mine.group_id = g.group_id AND later.status = 'merged' AND later.resolved_at > g.resolved_at) AS INTEGER) AS superseded
 	FROM duplicate_groups g
 	WHERE (?1 IS NULL OR g.repository_id = ?1)
 	  AND (?2 IS NULL OR g.owner_id = ?2)
@@ -365,6 +376,8 @@ type listGroupsRow struct {
 	DetectionVersion         string
 	DetectedAt               db.Time
 	ResolvedAt               db.Time
+	MergeChanges             *string
+	Superseded               int64
 }
 
 // listGroups runs ListGroups of queries.sql.
@@ -377,7 +390,7 @@ func listGroups(q db.Query, p listGroupsParams) ([]listGroupsRow, error) {
 	var out []listGroupsRow
 	for rows.Next() {
 		var r listGroupsRow
-		if err := rows.Scan(&r.GroupID, &r.RepositoryID, &r.OwnerID, &r.Method, &r.Status, &r.AssetCount, &r.TotalSize, &r.RecommendedKeeperAssetID, &r.KeeperAssetID, &r.DetectionVersion, &r.DetectedAt, &r.ResolvedAt); err != nil {
+		if err := rows.Scan(&r.GroupID, &r.RepositoryID, &r.OwnerID, &r.Method, &r.Status, &r.AssetCount, &r.TotalSize, &r.RecommendedKeeperAssetID, &r.KeeperAssetID, &r.DetectionVersion, &r.DetectedAt, &r.ResolvedAt, &r.MergeChanges, &r.Superseded); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -490,23 +503,38 @@ func markDismissed(tx db.Tx, p markDismissedParams) (int64, error) {
 	return res.RowsAffected()
 }
 
-const mergeChangesSQL = `SELECT merge_changes FROM duplicate_groups WHERE group_id = ?1 AND status = 'merged'`
+const pendingGroupsSharingSQL = `SELECT DISTINCT other.group_id
+	FROM duplicate_group_assets mine
+	CROSS JOIN duplicate_group_assets theirs ON theirs.asset_id = mine.asset_id AND theirs.group_id <> mine.group_id
+	CROSS JOIN duplicate_groups other ON other.group_id = theirs.group_id
+	WHERE mine.group_id = ?1 AND other.status = 'pending' ORDER BY other.group_id`
 
-type mergeChangesParams struct {
+type pendingGroupsSharingParams struct {
 	GroupID string
 }
 
-type mergeChangesRow struct {
-	MergeChanges string
+type pendingGroupsSharingRow struct {
+	GroupID string
 }
 
-// mergeChanges runs MergeChanges of queries.sql.
+// pendingGroupsSharing runs PendingGroupsSharing of queries.sql.
 //
-// What a merge changed of its keeper (Undo).
-func mergeChanges(q db.Query, p mergeChangesParams) (mergeChangesRow, error) {
-	var r mergeChangesRow
-	err := q.Row(mergeChangesSQL, p.GroupID).Scan(&r.MergeChanges)
-	return r, err
+// The pending groups, other than itself, that hold a member of a group (Undo).
+func pendingGroupsSharing(q db.Query, p pendingGroupsSharingParams) ([]pendingGroupsSharingRow, error) {
+	rows := q.Rows(pendingGroupsSharingSQL, p.GroupID)
+	defer func() { _ = rows.Close() }()
+	var out []pendingGroupsSharingRow
+	for rows.Next() {
+		var r pendingGroupsSharingRow
+		if err := rows.Scan(&r.GroupID); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 const resetRolesSQL = `UPDATE duplicate_group_assets SET role = CASE

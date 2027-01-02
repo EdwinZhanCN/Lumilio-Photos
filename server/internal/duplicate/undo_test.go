@@ -16,7 +16,9 @@ import (
 func mergedFacts() UndoFacts {
 	m := members(10, 30, 20, 10)
 	m[0].Lifecycle, m[1].Lifecycle, m[2].Lifecycle = asset.LifecycleActive, asset.LifecycleTrashed, asset.LifecycleTrashed
-	return UndoFacts{Visible: true, Group: Group{Status: Merged, Keeper: m[0].Asset, AssetCount: 3}, Members: m, Trash: true}
+	return UndoFacts{Visible: true, Group: Group{
+		Status: Merged, Keeper: m[0].Asset, AssetCount: 3, Changes: &Changes{Trashed: []id.ID{m[1].Asset, m[2].Asset}},
+	}, Members: m, Trash: true}
 }
 
 // The undo column before the Restore, every cell and refusal.
@@ -38,6 +40,7 @@ func TestDecideUndo(t *testing.T) {
 		{"a member purged", func(f *UndoFacts) { f.Members = f.Members[:2] }, ErrUndoGone, Merged, reasonUndoGone},
 		{"the keeper trashed", func(f *UndoFacts) { f.Members[0].Lifecycle = asset.LifecycleTrashed }, ErrUndoGone, Merged, reasonUndoGone},
 		{"the keeper purged", func(f *UndoFacts) { f.Group.Keeper = id.ID{} }, ErrUndoGone, Merged, reasonUndoGone},
+		{"a later merge stands", func(f *UndoFacts) { f.Group.Superseded = true }, ErrSuperseded, Merged, reasonSuperseded},
 		{"no trash", func(f *UndoFacts) { f.Trash = false }, ErrNoTrash, Merged, reasonUndoNoTrash},
 	} {
 		f := mergedFacts()

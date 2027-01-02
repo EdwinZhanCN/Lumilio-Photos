@@ -454,7 +454,7 @@ func TestUndo(t *testing.T) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 	for err, code := range map[error]int{
-		duplicate.ErrNotFound: 404, duplicate.ErrNotMerged: 409, duplicate.ErrUndoGone: 409, errors.New("boom"): 500,
+		duplicate.ErrNotFound: 404, duplicate.ErrNotMerged: 409, duplicate.ErrUndoGone: 409, duplicate.ErrSuperseded: 409, errors.New("boom"): 500,
 		duplicate.RefuseRestore(&trash.Rejection{Reason: trash.ReasonRepositoryOffline}): 409,
 	} {
 		f.err = err

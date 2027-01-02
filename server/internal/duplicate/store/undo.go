@@ -39,10 +39,10 @@ func keeperFacts(q db.Query, a assetstore.Asset) (duplicate.KeeperFacts, error) 
 	return out, nil
 }
 
-// changesSince is what the transaction changed of the keeper, as the group
-// keeps it.
-func changesSince(tx db.Tx, keeper id.ID, before duplicate.KeeperFacts) (string, error) {
-	a, err := assets.ByID(tx, keeper)
+// changesOf is what the merge did, as the group keeps it: before is the keeper
+// as the transaction found it.
+func changesOf(tx db.Tx, plan duplicate.MergePlan, before duplicate.KeeperFacts) (string, error) {
+	a, err := assets.ByID(tx, plan.Keeper)
 	if err != nil {
 		return "", fmt.Errorf("load the merged keeper: %w", err)
 	}
@@ -50,7 +50,9 @@ func changesSince(tx db.Tx, keeper id.ID, before duplicate.KeeperFacts) (string,
 	if err != nil {
 		return "", err
 	}
-	out, err := json.Marshal(duplicate.ChangesOf(before, after))
+	changes := duplicate.ChangesOf(before, after)
+	changes.Trashed = plan.Trashed
+	out, err := json.Marshal(changes)
 	return string(out), err
 }
 
@@ -70,7 +72,9 @@ func (Groups) UndoFacts(sc owner.Scope, gid id.ID) db.Read[duplicate.UndoFacts] 
 // Undo is the write of an undo, after the members in the trash were restored:
 // in one transaction the group is read and decided again, the keeper loses what
 // the merge gave it and the user has not changed since, and the group takes the
-// state the decision chose, its roles as the detection gave them.
+// state the decision chose, its roles as the detection gave them. A pending group
+// of the same photos, which a detection made while they were apart or while the
+// Restore ran, gives way to it.
 func (Groups) Undo(sc owner.Scope, gid id.ID) db.Write[struct{}] {
 	return func(tx db.Tx) (struct{}, error) {
 		done := struct{}{}
@@ -84,6 +88,18 @@ func (Groups) Undo(sc owner.Scope, gid id.ID) db.Write[struct{}] {
 		}
 		if err := takeBack(tx, facts.Group); err != nil {
 			return done, err
+		}
+		same, err := pendingGroupsSharing(tx, pendingGroupsSharingParams{GroupID: gid.String()})
+		if err != nil {
+			return done, fmt.Errorf("read the pending groups of the same photos: %w", err)
+		}
+		for _, r := range same {
+			if _, err := duplicate.DecideDetect(duplicate.Pending); err != nil {
+				return done, err
+			}
+			if err := deletePendingGroup(tx, deletePendingGroupParams(r)); err != nil {
+				return done, fmt.Errorf("clear pending duplicate group %s: %w", r.GroupID, err)
+			}
 		}
 		if err := resetRoles(tx, resetRolesParams{GroupID: gid.String()}); err != nil {
 			return done, fmt.Errorf("reset the roles of an undone group: %w", err)
@@ -101,13 +117,8 @@ func (Groups) Undo(sc owner.Scope, gid id.ID) db.Write[struct{}] {
 
 // takeBack takes from the keeper of a merged group what the merge gave it.
 func takeBack(tx db.Tx, g duplicate.Group) error {
-	row, err := mergeChanges(tx, mergeChangesParams{GroupID: g.ID.String()})
-	if err != nil {
-		return fmt.Errorf("read what the merge changed: %w", err)
-	}
-	var changes duplicate.Changes
-	if err := json.Unmarshal([]byte(row.MergeChanges), &changes); err != nil {
-		return fmt.Errorf("decode what the merge changed: %w", err)
+	if g.Changes == nil {
+		return fmt.Errorf("merged group %s has no record of its merge", g.ID)
 	}
 	keeper, err := assets.ByID(tx, g.Keeper)
 	if err != nil {
@@ -117,7 +128,7 @@ func takeBack(tx db.Tx, g duplicate.Group) error {
 	if err != nil {
 		return err
 	}
-	left := changes.Since(now)
+	left := g.Changes.Since(now)
 	in, err := albums.OfAsset(bookkeeping, g.Keeper)(tx)
 	if err != nil {
 		return fmt.Errorf("read the keeper's albums: %w", err)

@@ -330,7 +330,7 @@ type Merged struct {
 // gone, is the internal error of E90, the group left pending. Otherwise the
 // duplicates' albums, tags, rating, like and description flow onto the keeper
 // by the policy, the roles are set and the group takes the state the decision
-// chose (legacy: MergeGroup stage 2), with what the keeper gained, for Undo.
+// chose (legacy: MergeGroup stage 2), with what the merge did, for Undo.
 //
 // The faces of a duplicate are not moved: that is the policy flag Faces for a
 // group of method exact, which detection never makes, so no group admits it
@@ -391,7 +391,7 @@ func (Groups) Merge(sc owner.Scope, plan duplicate.MergePlan) db.Write[Merged] {
 				return Merged{}, fmt.Errorf("apply keeper preferences: %w", err)
 			}
 		}
-		changes, err := changesSince(tx, plan.Keeper, before)
+		changes, err := changesOf(tx, plan, before)
 		if err != nil {
 			return Merged{}, err
 		}

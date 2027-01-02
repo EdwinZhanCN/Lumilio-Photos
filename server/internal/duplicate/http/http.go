@@ -247,7 +247,8 @@ type DuplicateGroupDTO struct {
 	DetectedAt               time.Time  `json:"detected_at" example:"2026-05-12T08:23:45Z"`
 	ResolvedAt               *time.Time `json:"resolved_at,omitempty" example:"2026-05-12T08:25:00Z"`
 	// CanUndo is true for a merge that can be undone: no photo of it was deleted
-	// for good, and the kept one is still in the library.
+	// for good, the kept one is still in the library and no later merge of one
+	// of them stands.
 	CanUndo bool                            `json:"can_undo" example:"false"`
 	Assets  httpapi.List[DuplicateAssetDTO] `json:"assets"`
 	Edges   httpapi.List[DuplicateEdgeDTO]  `json:"edges,omitempty"`
@@ -347,8 +348,8 @@ func caller(c *httpapi.Call) (httpapi.Principal, error) {
 // fail is the refusal an operation's error is (legacy: the switch of each
 // handler): a Delete the trash refused is its reason's Problem, a group that
 // is absent or another user's 404, a resolved group 409, as is an undo of one
-// that is not merged or has lost a photo, a keeper or duplicate
-// selection the group cannot take 400, everything else (no trash, a merge
+// that is not merged, has lost a photo or has a later merge on top, a keeper or
+// duplicate selection the group cannot take 400, everything else (no trash, a merge
 // that failed after the Delete) the plain error, an internal error. The
 // trash's rejection is read first, as the old merge read it.
 func fail(err error) error {
@@ -363,7 +364,8 @@ func fail(err error) error {
 		return trashFailure(err, rejection)
 	case errors.Is(err, duplicate.ErrNotFound):
 		return problem.Refuse(problem.AboutNotFound, err)
-	case errors.Is(err, duplicate.ErrAlreadyResolved), errors.Is(err, duplicate.ErrNotMerged), errors.Is(err, duplicate.ErrUndoGone):
+	case errors.Is(err, duplicate.ErrAlreadyResolved), errors.Is(err, duplicate.ErrNotMerged), errors.Is(err, duplicate.ErrUndoGone),
+		errors.Is(err, duplicate.ErrSuperseded):
 		return problem.Refuse(problem.AboutConflict, err)
 	case errors.Is(err, duplicate.ErrKeeperInvalid):
 		return problem.Refuse(problem.AboutBadRequest, err)
