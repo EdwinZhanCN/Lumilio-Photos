@@ -37,11 +37,12 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
   const username = signal("");
   const password = signal("");
   const confirm = signal("");
-  const mismatch = signal(false);
   // What the Server would refuse is said from the first try to submit on, until it is put right.
   const checked = signal(false);
-  const usernameError = () => (checked() && usernameProblem(username())) || undefined;
+  const taken = signal("");
+  const usernameError = () => (username() && username() === taken() ? t("auth.policy.usernameTaken") : checked() ? usernameProblem(username()) : "") || undefined;
   const passwordError = () => (checked() && passwordProblem(password())) || undefined;
+  const mismatch = () => checked() && password() !== confirm();
   const error = signal("");
   const busy = signal(false);
   const totp = signal<TotpSetupData | null>(null);
@@ -59,7 +60,8 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
     try {
       await action();
     } catch (failure) {
-      error.set(failure instanceof UsernameTaken ? t("auth.policy.usernameTaken") : localizeAPIProblem(failure, fallback));
+      if (failure instanceof UsernameTaken) taken.set(username());
+      else error.set(localizeAPIProblem(failure, fallback));
       onFailure?.();
     } finally {
       busy.set(false);
@@ -68,8 +70,6 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
 
   const submitAccount = () => {
     if (!username() || !password()) return;
-    // web/ checks the match on submit (the confirm field's validity).
-    mismatch.set(password() !== confirm());
     checked.set(true);
     error.set("");
     if (mismatch() || usernameError() || passwordError()) return;
@@ -147,10 +147,7 @@ export function BootstrapScreen(props: { onFinished: () => void }) {
               maxLength={72}
               value={confirm()}
               autoComplete="new-password"
-              onChange={(v) => {
-                mismatch.set(false);
-                confirm.set(v);
-              }}
+              onChange={(v) => confirm.set(v)}
               onSubmit={submitAccount}
             />
             <View class="gap-4">

@@ -19,11 +19,12 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
   const username = signal("");
   const password = signal("");
   const confirm = signal("");
-  const mismatch = signal(false);
   // What the Server would refuse is said from the first try to submit on, until it is put right.
   const checked = signal(false);
-  const usernameError = () => (checked() && usernameProblem(username())) || undefined;
+  const taken = signal("");
+  const usernameError = () => (username() && username() === taken() ? t("auth.policy.usernameTaken") : checked() ? usernameProblem(username()) : "") || undefined;
   const passwordError = () => (checked() && passwordProblem(password())) || undefined;
+  const mismatch = () => checked() && password() !== confirm();
   const error = signal("");
   const busy = signal(false);
   const totp = signal<TotpSetupData | null>(null);
@@ -40,7 +41,8 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
     try {
       await action();
     } catch (failure) {
-      error.set(failure instanceof UsernameTaken ? t("auth.policy.usernameTaken") : localizeAPIProblem(failure, fallback));
+      if (failure instanceof UsernameTaken) taken.set(username());
+      else error.set(localizeAPIProblem(failure, fallback));
       onFailure?.();
     } finally {
       busy.set(false);
@@ -49,8 +51,6 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
 
   const submitAccount = () => {
     if (!username() || !password()) return;
-    // web/ checks the match on submit (the confirm field's validity).
-    mismatch.set(password() !== confirm());
     checked.set(true);
     error.set("");
     if (mismatch() || usernameError() || passwordError()) return;
@@ -122,10 +122,7 @@ export function RegisterScreen(props: { onFinished: () => void; onSignIn: () => 
               maxLength={72}
               value={confirm()}
               autoComplete="new-password"
-              onChange={(v) => {
-                mismatch.set(false);
-                confirm.set(v);
-              }}
+              onChange={(v) => confirm.set(v)}
               onSubmit={submitAccount}
             />
             <Text class="text-xs text-fg-muted">{t("auth.register.mfaOptionalNotice")}</Text>

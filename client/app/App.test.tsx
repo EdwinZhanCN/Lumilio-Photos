@@ -270,8 +270,14 @@ test("a fresh install opens first-run setup and walks to the library", async () 
   });
   await app.waitFor("text:Create the administrator");
   await app.type("label:Admin username", "admin");
-  await app.type("label:Password", "Lumilio-E2E-2026!");
-  await app.type("label:Confirm password", "Lumilio-E2E-2026!");
+  await app.type("label:Password", "Lumilio-Setup!");
+  await app.type("label:Confirm password", "Lumilio-Setup!");
+  await app.press("label:Create admin & continue");
+  await app.waitFor("text:Add a number.");
+  expect(calls).toEqual([]);
+  await app.type("label:Password", "2026");
+  await app.waitFor("text:Passwords must match exactly.");
+  await app.type("label:Confirm password", "2026");
   await app.press("label:Create admin & continue");
   await app.press("label:Create Primary Repository");
   await app.type("label:Enter the 6-digit code", "123456");
@@ -308,6 +314,13 @@ test("a required password change is completed before the library opens", async (
   await app.type("label:Password", "temporary");
   await app.press("label:Sign in");
   await app.waitFor("text:Choose a new password");
+  await app.type("label:New password", "lumilio-new");
+  await app.type("label:Confirm new password", "lumilio-new");
+  await app.press("label:Set password and continue");
+  await app.waitFor("text:Add an uppercase letter. Add a number.");
+  expect(completed).toEqual([]);
+  await app.clear("label:New password");
+  await app.clear("label:Confirm new password");
   await app.type("label:New password", "Lumilio-New-2026!");
   await app.type("label:Confirm new password", "Lumilio-New-2026!");
   await app.press("label:Set password and continue");
@@ -515,7 +528,7 @@ test("registration says what is wrong with the username and the password, and wh
   await app.type("label:Password", "horse");
   await app.type("label:Confirm password", "horse");
   // Nothing is wrong before it is submitted.
-  expect(app.shows("text:Use at least 10 characters.")).toBe(false);
+  expect(app.texts().join(" ")).not.toContain("Use at least 10 characters.");
   await app.press("label:Continue");
   await app.waitFor("text:Use at least 10 characters. Add an uppercase letter. Add a number.");
   await app.waitFor("text:Dots, underscores and hyphens cannot be last or next to each other.");
@@ -530,6 +543,8 @@ test("registration says what is wrong with the username and the password, and wh
   await app.clear("label:Confirm password");
   await app.type("label:Confirm password", "Correct horse 1");
   await app.press("label:Continue");
-  await app.waitFor("text:Someone already has this username. Choose another.");
+  await app.waitFor("text:This username is already in use. If it is yours, sign in instead.");
+  await app.type("label:Admin username", "c");
+  await app.waitUntil(() => !app.texts().join(" ").includes("already in use"));
   expect(calls).toEqual(["ana.b"]);
 });

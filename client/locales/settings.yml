@@ -959,3 +959,6 @@ _version: 2
 "settings.users.usernameHint":
   en: "3 to 32 lowercase letters, digits, dots, underscores or hyphens, starting with a letter."
   zh: "3 到 32 位，以字母开头，可用小写字母、数字、点、下划线和连字符。"
+"settings.users.usernameTaken":
+  en: "Someone already has this username."
+  zh: "这个用户名已经有人用了。"

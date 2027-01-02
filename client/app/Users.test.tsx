@@ -39,6 +39,7 @@ test("a user's role saves, and resetting access shows a temporary password", asy
       [`GET ${base}/api/v1/auth/mfa`]: { body: { totp_enabled: false, passkey_count: 0, recovery_codes_remaining: 0 } },
       [`GET ${base}/api/v1/users*`]: { body: { users: [person(1, "admin", "admin"), person(2, "ben", "user")], total: 2 } },
       [`PATCH ${base}/api/v1/users/2`]: (request: { body?: string | null }) => {
+        if (request.body?.includes('"username":"admin"')) return { status: 409, body: { type: "about:blank", title: "Conflict", status: 409, instance: `urn:lumilio:problem:${"0".repeat(32)}` } };
         calls.push(`update ${request.body}`);
         return { body: person(2, "ben", "admin") };
       },
@@ -54,6 +55,17 @@ test("a user's role saves, and resetting access shows a temporary password", asy
   await app.press("label:ben");
   expect(app.enabled("label:Save user")).toBe(false);
   await app.press("label:Admin");
+  // What is wrong with a new username is said on its field.
+  await app.type("role:dialog >> label:Username", ".");
+  await app.press("label:Save user");
+  await app.waitFor("text:Dots, underscores and hyphens cannot be last or next to each other.");
+  await app.clear("role:dialog >> label:Username");
+  await app.type("role:dialog >> label:Username", "admin");
+  await app.press("label:Save user");
+  await app.waitFor("text:Someone already has this username.");
+  expect(calls).toEqual([]);
+  await app.clear("role:dialog >> label:Username");
+  await app.type("role:dialog >> label:Username", "ben");
   await app.press("label:Save user");
   await app.waitUntil(() => calls.length === 1);
   expect(calls[0]).toBe('update {"username":"ben","display_name":"","avatar_asset_id":"","role":"admin","is_active":true}');

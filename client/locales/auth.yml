@@ -113,6 +113,9 @@ _version: 2
 "auth.changePassword.currentPasswordHint":
   en: "Enter your existing password to verify your identity."
   zh: "请输入当前密码以验证您的身份。"
+"auth.changePassword.currentPasswordWrong":
+  en: "This is not your current password."
+  zh: "当前密码不正确。"
 "auth.changePassword.error":
   en: "Failed to change password."
   zh: "修改密码失败。"
@@ -330,8 +333,8 @@ _version: 2
   en: "Add an uppercase letter."
   zh: "还缺大写字母。"
 "auth.policy.passwordTooLong":
-  en: "Use a shorter password."
-  zh: "密码太长。"
+  en: "Use a shorter password. Accented letters and Chinese characters count more than once."
+  zh: "密码太长，汉字等字符按多位计算。"
 "auth.policy.passwordTooShort":
   en: "Use at least 10 characters."
   zh: "至少要 10 位。"
@@ -348,8 +351,8 @@ _version: 2
   en: "Start with a letter."
   zh: "要以字母开头。"
 "auth.policy.usernameTaken":
-  en: "Someone already has this username. Choose another."
-  zh: "这个用户名已经有人用了，请换一个。"
+  en: "This username is already in use. If it is yours, sign in instead."
+  zh: "这个用户名已被使用。如果是你的，请直接登录。"
 "auth.primaryRepository.description":
   en: "The Repository in the Default Storage Location's primary/ folder, used when no other is selected."
   zh: "默认存储位置 primary/ 文件夹中的资源库；未选择其他资源库时使用。"

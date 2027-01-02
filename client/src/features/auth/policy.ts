@@ -29,7 +29,7 @@ export function passwordProblem(password: string): string {
 /** What is wrong with a new username; empty when the Server takes its form. */
 export function usernameProblem(username: string): string {
   if (username.length < 3 || username.length > 32) return t("auth.policy.usernameLength");
-  if (!/^[a-z]/.test(username)) return t("auth.policy.usernameStart");
   if (!/^[a-z0-9._-]+$/.test(username)) return t("auth.policy.usernameCharacters");
+  if (!/^[a-z]/.test(username)) return t("auth.policy.usernameStart");
   return /[._-]([._-]|$)/.test(username) ? t("auth.policy.usernameSeparators") : "";
 }

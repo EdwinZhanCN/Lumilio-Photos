@@ -38,9 +38,9 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
   const changeToken = signal("");
   const newPassword = signal("");
   const confirmPassword = signal("");
-  const mismatch = signal(false);
   // What the Server would refuse is said from the first try to submit on, until it is put right.
   const newPasswordChecked = signal(false);
+  const mismatch = () => newPasswordChecked() && newPassword() !== confirmPassword();
   const newPasswordError = () => (newPasswordChecked() && passwordProblem(newPassword())) || undefined;
   const error = signal("");
   const busy = signal(false);
@@ -135,8 +135,6 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
   const submitCode = (value = code()) => void run(() => verifyMFA(challenge()!.token, value, method()), t("apiErrors.auth.mfaInvalid"));
   const submitNewPassword = () => {
     if (!newPassword()) return;
-    // web/ checks the match on submit (the confirm field's validity).
-    mismatch.set(newPassword() !== confirmPassword());
     newPasswordChecked.set(true);
     error.set("");
     if (mismatch() || newPasswordError()) return;
@@ -306,10 +304,7 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
               value={confirmPassword()}
               autoComplete="new-password"
               error={mismatch() ? t("auth.requiredPasswordChange.mismatch") : undefined}
-              onChange={(value) => {
-                mismatch.set(false);
-                confirmPassword.set(value);
-              }}
+              onChange={(value) => confirmPassword.set(value)}
               onSubmit={submitNewPassword}
             />
             {errorAlert()}
