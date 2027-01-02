@@ -15,24 +15,27 @@ export interface ProcessingFacts {
   failedUpdates: number;
   waitingFiles: number;
   waitingUpdates: number;
+  /** Files that only wait for a Lumi node; they are not among the waiting. */
+  awaitingLumi: number;
   running: number;
 }
 
 export function processingFacts(summary: ProcessingSummary): ProcessingFacts {
-  const overview = (summary as { overview?: { failed_media?: number; media_in_progress?: number; catalog_pending?: number; running?: number } }).overview ?? {};
+  const overview = (summary as { overview?: { failed_media?: number; media_in_progress?: number; catalog_pending?: number; awaiting_node?: number; running?: number } }).overview ?? {};
   const failedUpdates = ((summary as { stages?: ProcessingStage[] }).stages ?? []).filter((stage) => stage.group === "catalog").reduce((sum, stage) => sum + (stage.failed ?? 0), 0);
   return {
     failedFiles: overview.failed_media ?? 0,
     failedUpdates,
-    waitingFiles: overview.media_in_progress ?? 0,
+    waitingFiles: Math.max(0, (overview.media_in_progress ?? 0) - (overview.awaiting_node ?? 0)),
     waitingUpdates: overview.catalog_pending ?? 0,
+    awaitingLumi: overview.awaiting_node ?? 0,
     running: overview.running ?? 0,
   };
 }
 
 export type ProcessingTone = "ok" | "busy" | "attention";
 export function processingTone(facts: ProcessingFacts): ProcessingTone {
-  if (facts.failedFiles + facts.failedUpdates > 0) return "attention";
+  if (facts.failedFiles + facts.failedUpdates + facts.awaitingLumi > 0) return "attention";
   if (facts.waitingFiles + facts.waitingUpdates + facts.running > 0) return "busy";
   return "ok";
 }
@@ -52,8 +55,10 @@ export function processingSentence(facts: ProcessingFacts): string {
   if (failed > 0) clauses.push(tn("monitor.processing.sentence.attention", failed, { what: counted(facts.failedFiles, facts.failedUpdates) }));
   if (waiting > 0)
     clauses.push(tn(facts.running > 0 ? "monitor.processing.sentence.inProgress" : "monitor.processing.sentence.waiting", waiting, { what: counted(facts.waitingFiles, facts.waitingUpdates) }));
+  if (facts.awaitingLumi > 0) clauses.push(tn("monitor.processing.sentence.awaitingLumi", facts.awaitingLumi, { what: counted(facts.awaitingLumi, 0) }));
   if (clauses.length === 0) return facts.running > 0 ? t("monitor.processing.sentence.running") : t("monitor.processing.sentence.ok");
   if (clauses.length === 1) return t("monitor.processing.sentence.one", { first: clauses[0]! });
+  if (clauses.length === 3) return t("monitor.processing.sentence.three", { first: clauses[0]!, second: clauses[1]!, third: clauses[2]! });
   return t("monitor.processing.sentence.two", { first: clauses[0]!, second: clauses[1]! });
 }
 

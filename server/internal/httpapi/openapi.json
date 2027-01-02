@@ -9753,6 +9753,11 @@
             "Overview": {
                 "additionalProperties": false,
                 "properties": {
+                    "awaiting_node": {
+                        "description": "Of media_in_progress, the assets that only wait for Lumi: no connected node offers a capability that is turned on for them",
+                        "format": "int64",
+                        "type": "integer"
+                    },
                     "catalog_pending": {
                         "format": "int64",
                         "type": "integer"
@@ -9783,7 +9788,8 @@
                     "media_in_progress",
                     "running",
                     "failed_media",
-                    "catalog_pending"
+                    "catalog_pending",
+                    "awaiting_node"
                 ],
                 "type": "object"
             },
@@ -18503,7 +18509,7 @@
             "url": "https://opensource.org/licenses/GPL-3.0"
         },
         "title": "Lumilio-Photos API",
-        "version": "1.10"
+        "version": "1.11"
     },
     "openapi": "3.1.0",
     "paths": {

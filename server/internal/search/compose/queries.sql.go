@@ -479,7 +479,11 @@ func countBioPhotosPredicted(q db.Query, p countBioPhotosPredictedParams) (count
 	return r, err
 }
 
-const countPendingEnrichSQL = `SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich'`
+const countPendingEnrichSQL = `SELECT COUNT(*) AS total FROM asset_pipeline_state s
+JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p
+    WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)`
 
 type countPendingEnrichRow struct {
 	Total int64
@@ -487,8 +491,9 @@ type countPendingEnrichRow struct {
 
 // countPendingEnrich runs CountPendingEnrich of queries.sql.
 //
-// The enrich stages behind their desired generation, the queued_jobs of every
-// task (legacy: countPendingCatalogEnrichment).
+// The active Assets with an enrichment to come, the queued_jobs of every task:
+// not one whose photo or video could not be prepared for it (legacy:
+// countPendingCatalogEnrichment).
 func countPendingEnrich(q db.Query) (countPendingEnrichRow, error) {
 	var r countPendingEnrichRow
 	err := q.Row(countPendingEnrichSQL).Scan(&r.Total)

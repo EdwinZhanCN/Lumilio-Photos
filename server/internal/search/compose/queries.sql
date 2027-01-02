@@ -193,6 +193,11 @@ WHERE al.album_type = 'bio' AND a.type = 'PHOTO' AND a.lifecycle_state = 'active
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)));
 
 -- name: CountPendingEnrich :one
--- The enrich stages behind their desired generation, the queued_jobs of every
--- task (legacy: countPendingCatalogEnrichment).
-SELECT COUNT(*) AS total FROM asset_pipeline_state WHERE desired_version > applied_version AND stage = 'enrich';
+-- The active Assets with an enrichment to come, the queued_jobs of every task:
+-- not one whose photo or video could not be prepared for it (legacy:
+-- countPendingCatalogEnrichment).
+SELECT COUNT(*) AS total FROM asset_pipeline_state s
+JOIN assets a ON a.asset_id = s.asset_id AND a.lifecycle_state = 'active'
+WHERE s.stage = 'enrich' AND s.desired_version > s.applied_version AND s.terminal_error IS NULL
+  AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p
+    WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL);

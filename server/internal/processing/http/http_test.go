@@ -204,7 +204,7 @@ func TestSummaryWireForm(t *testing.T) {
 	done := int64(3)
 	api := &fakeAPI{summary: processing.Summary{
 		GeneratedAt: *at(100),
-		Overview:    processing.Overview{MediaTotal: 3, MediaInProgress: 1, Running: 2, FailedMedia: 1, CatalogPending: 4, LastActivityAt: at(90)},
+		Overview:    processing.Overview{MediaTotal: 3, MediaInProgress: 1, Running: 2, FailedMedia: 1, CatalogPending: 4, AwaitingNode: 1, LastActivityAt: at(90)},
 		Stages: []processing.StageSummary{
 			{ID: processing.StageImport, Group: processing.GroupMedia, Unit: processing.UnitFiles, Status: processing.StatusIdle},
 			{ID: processing.StageMetadata, Group: processing.GroupMedia, Unit: processing.UnitFiles, Status: processing.StatusAttention, Remaining: 2, Queued: 1, Running: 1, Failed: 1,
@@ -238,7 +238,7 @@ func TestSummaryWireForm(t *testing.T) {
 		t.Errorf("metadata = %v", m)
 	}
 	o := got["overview"].(map[string]any)
-	if o["media_total"] != float64(3) || o["catalog_pending"] != float64(4) || o["last_activity_at"] != "1970-01-01T00:01:30Z" || got["generated_at"] != "1970-01-01T00:01:40Z" {
+	if o["media_total"] != float64(3) || o["catalog_pending"] != float64(4) || o["awaiting_node"] != float64(1) || o["last_activity_at"] != "1970-01-01T00:01:30Z" || got["generated_at"] != "1970-01-01T00:01:40Z" {
 		t.Errorf("overview = %v, generated_at = %v", o, got["generated_at"])
 	}
 }
