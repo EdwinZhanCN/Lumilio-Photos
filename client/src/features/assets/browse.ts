@@ -21,7 +21,7 @@ export type Row = number[];
 
 export const PAGE_SIZE = 50;
 /** The most one request may ask for. */
-const MAX_PAGE_SIZE = 100;
+export const MAX_PAGE_SIZE = 100;
 /** How many new assets above those on screen a refresh looks through to find them again. */
 const MAX_ADDED = 1000;
 
@@ -186,11 +186,11 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   type Page = Awaited<ReturnType<typeof readPage>>;
 
   /** One page; `settle` lets the next go just before this one's state lands. */
-  async function fetchPage(settle: () => void) {
+  async function fetchPage(settle: () => void, limit: number) {
     const mine = generation;
     let page: Page;
     try {
-      page = await readPage(offset, PAGE_SIZE);
+      page = await readPage(offset, limit);
     } catch (error) {
       // A transport failure is the wall's error state too, not a page that
       // stays loading.
@@ -206,8 +206,8 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     state.set({ loading: false, loadingMore: false, hasMore: page.hasMore, error: null, total: page.total });
   }
 
-  /** The next page, once at a time (the List's onLoadMore). */
-  function loadMore(): Promise<void> {
+  /** The next page, once at a time (the List's onLoadMore); a longer one on the way to one asset. */
+  function loadMore(limit = PAGE_SIZE): Promise<void> {
     if (refreshing) wanted = true;
     if (inflight || !state().hasMore || state().error) return inflight ?? Promise.resolve();
     if (!state().loading) state.set({ ...state(), loadingMore: true });
@@ -218,7 +218,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     const settle = () => {
       if (inflight === run) inflight = null;
     };
-    run = fetchPage(settle).finally(settle);
+    run = fetchPage(settle, limit).finally(settle);
     inflight = run;
     return run;
   }

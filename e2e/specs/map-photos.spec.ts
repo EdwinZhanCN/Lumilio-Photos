@@ -190,12 +190,9 @@ test("@library located photos show as clustered photo markers that open the phot
   const text = await readFile((await saved.path())!, "utf8");
   expect(() => JSON.parse(text)).not.toThrow();
 
-  // Lumi Intelligence: the person's own map. Whether there is one yet depends
+  // Subjects: the person's own collection. Whether there is a map yet depends
   // on what has been read of theirs (lumen-map.spec.ts waits for one).
-  await page.getByRole("link", { name: t("shell.nav.lumen"), exact: true }).click();
-  await expect(page).toHaveURL(/\/lumen$/);
-  await expect(page.getByTestId("lumen-status").filter({ visible: true })).toHaveText(
-    new RegExp(`^(Lumi has read \\d+ of your \\d+ assets?\\.|Lumi has read all \\d+ of your assets\\.|Lumi has read your asset\\.|${t("monitor.lumen.status.mapUnavailable")})$`),
-  );
-  await expect(page.getByRole("img", { name: new RegExp(`^(${t("monitor.lumen.map.label")}|${t("monitor.lumen.map.labelUnavailable")})$`) })).toBeVisible();
+  await page.getByRole("link", { name: t("shell.nav.subjects"), exact: true }).click();
+  await expect(page).toHaveURL(/\/collections\/subjects$/);
+  await expect(page.getByText(t("subjects.emptyTitle"), { exact: true }).or(page.getByRole("img", { name: t("subjects.map.label") }))).toBeVisible();
 });

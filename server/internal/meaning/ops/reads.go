@@ -47,6 +47,11 @@ func (Reads) Unread(r *catalog.Reader, dl wait.Deadline, user owner.UserID, limi
 	return catalog.View(r, dl, maps.Unread(user, limit))
 }
 
+// Around reads the regions a picture of the owner is in, the outermost first.
+func (Reads) Around(r *catalog.Reader, dl wait.Deadline, user owner.UserID, asset id.ID) ([]meaning.Area, error) {
+	return catalog.View(r, dl, maps.Around(user, asset))
+}
+
 // widest is the most vectors a picture's neighbours are looked for among.
 const widest = neighbourhood * 64
 

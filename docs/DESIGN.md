@@ -64,7 +64,7 @@ places only:
 | --- | --- | --- |
 | Neutrals | hue 75, warm by a hair | white, with violet-grey surfaces and ink |
 | Accent, for "here" | orange | violet; still never a page's background or a decoration |
-| Parts of the app | one colour for all | each part has a blade of the icon's fan: Assets yellow; Explore orange; Collections blue; Music pink; Lumi Intelligence and Lumi Agent purple; Utilities, Trash and Settings grey |
+| Parts of the app | one colour for all | each part has a blade of the icon's fan: Assets yellow; Explore orange; Collections blue; Music pink; Lumi Agent purple; Utilities, Trash and Settings grey |
 | Sidebar | icons in `fg-muted`; the active row has the accent bar and `accent-soft` | every icon in its part's colour; the active row is filled with it, without a bar |
 | The app's own headings | Inter 600 | a rounded face in one weight |
 | Corners | 4, 6, 10 px | 6, 10, 14 px |
@@ -201,7 +201,7 @@ page": a status page may be alive when its liveliness is the status.
 | Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
 | Best matches | search by meaning | Results are the same wall with the best matches in a taller first row (about 1.5 times the normal row). Relevance is shown by size; no scores or labels sit on the pictures. Without Image Semantic Analysis the taller row does not exist. |
 
-| The map of meaning | Lumi Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on the achromatic `canvas`. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, and lands with one accent ring. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumi found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
+| The map of subjects | Subjects: finding one's way through a collection nobody has sorted | The collection laid out by meaning: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on the achromatic `canvas`. From far out the assets are squares of their own average colour, and each subject shows one of its pictures as a cover with its name and count under it, larger for a larger subject. Choosing a subject, on the map or in the list beside it, moves the map to it and dims the rest; closer in every asset is its picture, and a press opens it. Closing the viewer comes back to the map as it was. Assets not yet read wait along the bottom edge as points in their own colour; when one is understood it flies to its place (about 700 ms), and lands with one accent ring. The canvas redraws only while something is changing. |
 
 | The island | asking Lumi Agent from the top bar | The search field and the agent's prompt are one surface. Turning the agent on, the pill keeps its place; asking, its rim carries a light round the border while the agent works and breathes amber while an approval waits, and it opens on a spring into the steps of the run, each a pill that grows into its card. The panel's composer, steps, and approval card are built from the same parts, so a run looks the same wherever it is watched. |
 
@@ -380,7 +380,7 @@ Two tiers, split by what the icon stands for.
 | | Tier one | Tier two |
 | --- | --- | --- |
 | Stands for | a noun of the product: a place you go or a kind of thing you keep | a verb or a control |
-| Examples | Assets, Events, People, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumi Intelligence, Repository, Storage Location, the asset types, the four capabilities, Lumi Agent | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
+| Examples | Assets, Events, People, Subjects, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumi Intelligence, Repository, Storage Location, the asset types, the four capabilities, Lumi Agent | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
 | Drawn | by this project, in the layered style: filled rounded silhouettes on a 16-unit grid, two or three translucent planes and an inset rim, no strokes | Lucide line icons, 1.75 stroke |
 | Appears | navigation, section and row labels in Ledgers, kind badges, one per empty state | inside buttons and menus |
 | Sizes | 16 px, and 32 px for an empty state; whole multiples only, so edges stay sharp | 16 px |
@@ -499,11 +499,10 @@ opacity change or nothing.
 ## 5. Shell and navigation
 
 - **Sidebar** (220 px, `bg-sunken`): the mark and name; Assets; then
-  *Explore*: Events, People, Places, Map; then *Collections*: Albums, Folders,
-  Tags, Favourites, Pinboard; then Music; then at the foot Lumi Intelligence
-  (administrators only), Utilities, Trash, Settings,
-  a one-line system status, and the account menu. Rows are 32 px, each with
-  its tier-one icon at 16 px. The active
+  *Explore*: Events, People, Subjects (administrators only), Places, Map; then
+  *Collections*: Albums, Folders, Tags, Favourites, Pinboard; then Music; then
+  at the foot Utilities, Trash, Settings, a one-line system status, and the
+  account menu. Rows are 32 px, each with its tier-one icon at 16 px. The active
   row has a 2 px accent bar and `accent-soft` background; in Lumi, its part's
   ground.
 - **Top bar** (48 px): breadcrumb on the left; one field in the centre
@@ -525,9 +524,10 @@ opacity change or nothing.
   Processing, AI, Cloud import), *Server* (Users, Server, About). Storage,
   Processing, AI and Users are visible to administrators only. AI configures
   both AI capabilities, Lumi Agent and the Lumi Intelligence capability switches.
-- **A view is not a setting.** Lumi Intelligence shows what the models have
-  made of the viewer's own collection; it is a sidebar destination
-  (`/lumen`), not a Settings section. Running Lumi (its switches, what it has
+- **A view is not a setting.** Subjects shows the viewer's own collection as
+  Lumi understands it; it is a place to look at pictures
+  (`/collections/subjects`), named for what is in it. Lumi Intelligence is the
+  name of the capabilities. Running Lumi (its switches, what it has
   read on the whole Server, Reindex, its nodes) is Settings → AI.
 - **An asset is called an asset.** The system's noun for a managed file is
   Asset (资源), kept in a Repository (资源库); every count and message uses
@@ -626,7 +626,7 @@ the product's nouns, and with nothing otherwise.
 | AI | keep | A status page. Its sentence says what Lumi has read on the whole Server ("Lumi is reading. 104 of 133 assets are understood."), or that assets wait and no connected node can read them. An attention group names a node that cannot be reached or is incompatible. Lumi Intelligence: one row per capability with how much it has read as a straight bar and its numbers, its switch, which applies at once, and Reindex in the overflow menu. Lumi nodes: each with what it reads and its speed; in the desktop app a last row opens Desktop app, where Lumi on this computer is installed and run. Then Lumi Agent (enablement, provider, model; the first row says what the agent can do and that everything works without it), a draft with its own Save. |
 | Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, assets, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
 | Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Diagnostics is a header action. Indexing and the nodes are in AI. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
-| Lumi Intelligence (`/lumen`, a sidebar destination; was `/server-monitor?tab=ml` and `?tab=capabilities`) | rebuild | A Workbench, not a Ledger: the map of meaning (see Moments) fills the page. One bar over it holds the title, the search field, and subject chips. A sentence at its foot counts the viewer's own assets ("Lumi has read 104 of your 133 assets."). A docked 240 px panel holds the chosen subject's name; selecting an asset replaces it with that asset. What the capabilities have read for everyone, Reindex and the nodes are in Settings, AI. Before Image Semantic Analysis has read anything, the canvas shows only the waiting points and the sentence. The orbit and the grid charts are retired. |
+| Subjects (`/collections/subjects`, a sidebar destination; was `/server-monitor?tab=ml` and `?tab=capabilities`) | rebuild | A Workbench, not a Ledger, used like the Map: the map of subjects (see Moments) with a docked 320 px panel, under it on a phone. The panel lists every subject with its cover, the subjects inside it and its count, those a person hid at the end; a chosen one replaces the list with its name, edited in place, the subjects inside it, Open (its wall), an overflow menu (Save as album, Share, Hide) and its assets. No search and no chips: the panel is the index. While assets wait, one sentence at the map's foot counts the viewer's own ("Lumi has read 104 of your 133 assets."). Under about 150 assets there are no subjects: the panel says so and shows the assets. Before anything is read the page is an empty state. What the capabilities have read for everyone, Reindex and the nodes are in Settings, AI. |
 | Cloud import | keep | Sources as rows with state and one action. |
 | Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
 | Server | keep | Grouped rows. The unencrypted-connection notice is an Alert with `fg` text and a warning icon. |

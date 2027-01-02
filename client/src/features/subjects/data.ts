@@ -1,25 +1,49 @@
-// The map's own reads: the whole of it once per revision, then only what
-// joined it, and the assets Lumi has still to read.
-import { batch, effect, signal, untracked } from "nsh";
+// The map's own reads: the whole of it once per revision and once the library
+// changed, otherwise only what joined it, and the assets Lumi has still to read.
+import { batch, signal, untracked } from "nsh";
 import type { components } from "lumilio-api";
-import { refreshMediaToken } from "../../../../lib/assets";
-import { api } from "../../../../lib/session";
-import { poll } from "../../poll";
+import { refreshMediaToken } from "../../lib/assets";
+import { libraryVersion } from "../../lib/libraryVersion";
+import { api } from "../../lib/session";
+import { poll } from "../monitor/poll";
 import type { RegionDTO } from "./regions";
 import { MAX_WAITING, Points } from "./scene";
 
 type Schemas = components["schemas"];
 export type Arrival = Schemas["LumenArrivalDTO"];
 export type Waiting = Schemas["LumenWaitingDTO"];
-export type AssetDetail = Schemas["LumenAssetDetailDTO"];
+/** Names a region, or hides its name. */
+export type Correct = (id: string, change: Schemas["UpdateLumenRegionRequestDTO"]) => Promise<void>;
 
 /** `none`: Lumi has not read enough for a map. */
 export type MapStatus = "loading" | "error" | "none" | "ready";
 
+/** The regions read last, on whichever page. */
+const known = signal<RegionDTO[]>([]);
+
+/**
+ * The region `id` names, for a page without the map: null when the map has
+ * none such (any more), undefined until it is read or when it cannot be.
+ */
+export function readRegion(id: string): () => RegionDTO | null | undefined {
+  const asked = signal(false);
+  const find = () => known().find((region) => region.id === id);
+  if (!untracked(find))
+    void api.GET("/api/v1/lumen/map", {}).then(
+      ({ data }) => {
+        if (!data) return;
+        known.set(data.regions);
+        asked.set(true);
+      },
+      () => undefined,
+    );
+  return () => find() ?? (asked() ? null : undefined);
+}
+
 /** Reads the map for as long as the calling component lives. */
 export function readMeaningMap() {
   const status = signal<MapStatus>("loading");
-  /** Null only until the first read: without a map there are still the assets that wait. */
+  /** Null until the first read. */
   const points = signal<Points | null>(null);
   const regions = signal<RegionDTO[]>([]);
   const arrived = signal<Arrival[]>([]);
@@ -30,19 +54,24 @@ export function readMeaningMap() {
   // An asset read again arrives again.
   let onMap = new Set<string>();
   let revision = 0;
+  /** The library the map was read of: no arrival tells of an asset that left it. */
+  let seen = -1;
   let cursor = 0;
 
   async function readMap() {
+    const now = untracked(libraryVersion);
     const { data } = await api.GET("/api/v1/lumen/map", {}).catch(() => ({ data: undefined }));
     if (!data) {
       if (!untracked(points)) status.set("error");
       return;
     }
-    if (untracked(points) && data.revision === revision) return;
+    if (untracked(points) && data.revision === revision && seen === now) return;
+    seen = now;
     ({ revision, cursor } = data);
     // The assets' regions are indices into the regions: neither is right without the other.
     batch(() => {
       regions.set(data.regions);
+      known.set(data.regions);
       points.set(new Points(data.assets));
       onMap = new Set(data.assets.ids);
       placed.set(onMap.size);
@@ -52,7 +81,7 @@ export function readMeaningMap() {
   poll(5_000, async () => {
     // The pictures' addresses carry it, and a page may be open for longer than it lasts.
     await refreshMediaToken();
-    if (!revision) return readMap();
+    if (!revision || seen !== untracked(libraryVersion)) return readMap();
     const { data } = await api.GET("/api/v1/lumen/map/arrivals", { params: { query: { revision, after: cursor } } });
     if (!data) return;
     if (data.revision !== revision) return readMap();
@@ -79,32 +108,16 @@ export function readMeaningMap() {
     arrived,
     waiting,
     counts: () => (unread() === null ? null : { read: placed(), unread: unread()! }),
-    /** Names a region, or hides its name. */
-    async correct(id: string, change: Schemas["UpdateLumenRegionRequestDTO"]): Promise<void> {
+    correct: (async (id, change) => {
       const { data, error } = await api.PATCH("/api/v1/lumen/map/regions/{id}", { params: { path: { id } }, body: change });
       if (!data) throw error ?? new Error("region correction failed");
       regions.set(regions().map((region) => (region.id === id ? { ...region, custom_name: data.custom_name, hidden: data.hidden } : region)));
+      known.set(regions());
+    }) satisfies Correct as Correct,
+    /** Reads the map again after it failed. */
+    retry: () => {
+      status.set("loading");
+      void readMap();
     },
   };
-}
-
-/** What was read of an asset: null when Lumi knows nothing of it. */
-export type Finding = AssetDetail | null | "failed";
-
-/** What Lumi found in the asset `id` names, a moment after it does; undefined until it is read. */
-export function readAsset(id: () => string | null, after = 0): () => Finding | undefined {
-  const read = signal<{ id: string; found: Finding } | null>(null);
-  effect(() => {
-    const wanted = id();
-    if (!wanted) return;
-    const timer = setTimeout(async () => {
-      const found = await api.GET("/api/v1/lumen/map/assets/{id}", { params: { path: { id: wanted } } }).then(
-        ({ data, response }) => data ?? (response.status === 404 ? null : ("failed" as const)),
-        () => "failed" as const,
-      );
-      if (untracked(id) === wanted) read.set({ id: wanted, found });
-    }, after);
-    return () => clearTimeout(timer);
-  });
-  return () => (read()?.id === id() ? read()?.found : undefined);
 }

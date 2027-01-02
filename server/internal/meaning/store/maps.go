@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/kernel/db"
@@ -584,6 +585,37 @@ func (Maps) Found(user owner.UserID, picture id.ID) db.Read[meaning.Found] {
 			f.Species = append(f.Species, s.Label)
 		}
 		return f, nil
+	}
+}
+
+// Around reads the regions of the owner's map that an active Asset of theirs is
+// in, the outermost first; none for one that is not on the map.
+func (m Maps) Around(user owner.UserID, asset id.ID) db.Read[[]meaning.Area] {
+	return func(q db.Query) ([]meaning.Area, error) {
+		r, err := foundIn(q, foundInParams{AssetID: asset.String(), OwnerID: int64(user)})
+		if errors.Is(err, db.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read an asset's region: %w", err)
+		}
+		next, err := optionalID(r.RegionID)
+		if err != nil || next.IsZero() {
+			return nil, err
+		}
+		areas, err := m.Regions(user)(q)
+		if err != nil {
+			return nil, err
+		}
+		var out []meaning.Area
+		// Parents come before their children.
+		for _, a := range slices.Backward(areas) {
+			if a.ID == next {
+				out, next = append(out, a), a.Parent
+			}
+		}
+		slices.Reverse(out)
+		return out, nil
 	}
 }
 

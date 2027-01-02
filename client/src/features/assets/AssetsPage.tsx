@@ -30,7 +30,7 @@ import { libraryChanged, onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { AssetsWall } from "./AssetsWall";
-import type { Browse, BrowseQuery } from "./browse";
+import { MAX_PAGE_SIZE, type Browse, type BrowseQuery } from "./browse";
 import { mergeAssetFilters, type AssetUserFilter } from "./model/filter";
 import { FilterTool } from "./filtering/FilterTool";
 import { fixedBrowse, loadStackAssets } from "./stack";
@@ -82,6 +82,8 @@ export function AssetsPage(props: {
    * folder).
    */
   constraint?: { base: string; filter: NonNullable<BrowseQuery["filter"]> };
+  /** Where an open viewer closes to, for one opened from another page; the wall when absent. */
+  closeTo?: string;
   /** Content between the header and the wall (an Event's route strip, a folder's subfolders). */
   lead?: JSX.Element;
   /** The album or Event page's header: its name and actions in place of the heading. */
@@ -181,7 +183,10 @@ export function AssetsPage(props: {
       const filter = mergeAssetFilters(route().filter, { lifecycle_state: missing ? "missing" : "trashed", repository_id: props.repositoryId });
       return { filter, sortBy: route().sort };
     }
-    const scope = album || event || person || place || scoped ? null : browseRepositoryId();
+    // An asset opened from another page may be anywhere: not only in the browse
+    // scope, past a time jump or among the results of a picture.
+    const visiting = Boolean(props.closeTo);
+    const scope = album || event || person || place || scoped || visiting ? null : browseRepositoryId();
     const constraint = album
       ? { album_id: props.albumId }
       : event
@@ -201,8 +206,8 @@ export function AssetsPage(props: {
     const search = route().query.trim() || undefined;
     const similar = route().similarAssetId?.trim() || undefined;
     // A typed query or a similar search replaces the picture (web/'s rule).
-    const image = search || similar ? undefined : (imageQuery() ?? undefined);
-    return { filter, sortBy: route().sort, search, similar, image, ...(jumped() && !search && !similar && !image ? { startOffset: jumped()!.offset, startMonth: jumped()!.month } : {}) };
+    const image = search || similar || visiting ? undefined : (imageQuery() ?? undefined);
+    return { filter, sortBy: route().sort, search, similar, image, ...(jumped() && !search && !similar && !image && !visiting ? { startOffset: jumped()!.offset, startMonth: jumped()!.month } : {}) };
   });
   // The histogram follows the wall's scope, filter and sort (not the jump).
   const histogramKey = computed(() => {
@@ -262,6 +267,7 @@ export function AssetsPage(props: {
     const value = next.toString();
     return value ? `?${value}` : "";
   };
+  const closedPath = () => props.closeTo ?? `${base}${searchWithout()}`;
   const assetPath = (tile: number) => {
     const item = browse()?.item(tile);
     if (!item) return null;
@@ -290,8 +296,8 @@ export function AssetsPage(props: {
     const wall = browse()!;
     const state = wall.state();
     if (state.loadingMore || state.error) return;
-    if (state.hasMore) return void untracked(() => wall.loadMore());
-    const timer = setTimeout(() => props.navigate(`${base}${untracked(searchWithout)}`, true), 500);
+    if (state.hasMore) return void untracked(() => wall.loadMore(MAX_PAGE_SIZE));
+    const timer = setTimeout(() => props.navigate(untracked(closedPath), true), 500);
     return () => clearTimeout(timer);
   });
   const commit = (next: ReturnType<typeof route>) => {
@@ -763,12 +769,17 @@ export function AssetsPage(props: {
             const { AssetViewer } = viewerModule()!;
             const current = stackView()!;
             const close = () => stackView.set(null);
-            return <ViewerRoute dismiss={close} render={() => <AssetViewer browse={current.browse} tile={current.tile} stack navigate={props.navigate} onShow={() => undefined} onClose={close} />} />;
+            // It is this page's, not the address's: it would stay over the page a link in it leads to.
+            const leave = (path: string, replace?: boolean) => {
+              close();
+              props.navigate(path, replace);
+            };
+            return <ViewerRoute dismiss={close} render={() => <AssetViewer browse={current.browse} tile={current.tile} stack navigate={leave} onShow={() => undefined} onClose={close} />} />;
           })()
         : null}
       {/* web/'s viewer before it knows its slide: black, with what it waits for. */}
       <If when={Boolean(props.assetId) && !viewerOpen()}>
-        <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(`${base}${searchWithout()}`)}>
+        <Lightbox label={t("assets.viewer.label")} onClose={() => props.navigate(closedPath())}>
           <WindowStrip />
           <View testID="viewer-locating" class="flex-1 items-center justify-center p-6">
             <View class="items-start gap-2">
@@ -787,7 +798,7 @@ export function AssetsPage(props: {
         ? (() => {
             const { AssetViewer } = viewerModule()!;
             const current = browse()!;
-            const close = () => props.navigate(`${base}${searchWithout()}`, true);
+            const close = () => props.navigate(closedPath(), true);
             return (
               <ViewerRoute
                 dismiss={close}

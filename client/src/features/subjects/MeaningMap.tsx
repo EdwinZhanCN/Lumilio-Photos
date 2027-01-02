@@ -1,6 +1,9 @@
 // The map of meaning: every asset a square of its colour at the place its
 // meaning gives it, a picture once there is room for one (a small one from a
-// sheet, then one of its own), and the names of the regions over them.
+// sheet, then one of its own). While there is not, each subject shows by a
+// cover, one of its own pictures, with its name under it; closer in only the
+// names stay. A press on a cover, a name or a square chooses its subject, and
+// one on a picture opens it.
 //
 // As on the map of places (platform/tile-map), the platform moves it: a
 // drawing is made once for a `shot` (where the camera looks, and some way
@@ -9,6 +12,7 @@
 // leaves the shot before it ends takes another on its way.
 import {
   Canvas,
+  colorScheme,
   computed,
   createAnimatedValue,
   effect,
@@ -16,6 +20,7 @@ import {
   platform,
   reduceMotion,
   signal,
+  Text,
   token,
   untracked,
   View,
@@ -26,12 +31,29 @@ import {
   type WheelEvent,
 } from "nsh";
 import { t } from "nsh/i18n";
-import { Icon, IconButton, LabelText } from "lumilio-ui";
-import { assetUrls, mediaToken } from "../../../../lib/assets";
-import { tn } from "../../../../lib/i18n";
+import { Icon, IconButton } from "lumilio-ui";
+import { assetUrls, mediaToken } from "../../lib/assets";
 import type { Arrival, Waiting } from "./data";
-import { countsIn, placeNames, type Region } from "./regions";
-import { color as colorOf, contains, density, fitScale, grow, nearest, oneByOne, rowsIn, scaleLimits, SIDE, tileEdge, WAITING_HEIGHT, waitingPlaces, type Box, type Points, type Size } from "./scene";
+import { countsIn, NAME_HEIGHT, placeNames, stepInto, withInner, type PlacedName, type Region } from "./regions";
+import {
+  color as colorOf,
+  contains,
+  density,
+  FIT,
+  fitScale,
+  grow,
+  nearest,
+  oneByOne,
+  rowsIn,
+  scaleLimits,
+  SIDE,
+  tileEdge,
+  WAITING_HEIGHT,
+  waitingPlaces,
+  type Box,
+  type Points,
+  type Size,
+} from "./scene";
 import { PICTURE, Shelf, Sheets } from "./sheets";
 
 /** A tile this large shows its small picture. */
@@ -45,9 +67,10 @@ const MAX_PICTURES = 200;
 const BEYOND = 0.25;
 /** Drawn around what shows, of its size. */
 const AROUND = 0.25;
-/** What is not in the subject that is lit, and what is neither the asset pointed at nor beside it. */
+/** What is not in the chosen subject. */
 const UNLIT = 0.14;
-const VEILED = 0.4;
+/** A chosen subject is gone to until its tiles are about this large, never closer. */
+const CLOSEST = 64;
 const DIM_MS = 180;
 const ZOOM_MS = 250;
 /** A drag let go slower than this (points a second) stops at once; COAST is the speed a map keeps each millisecond. */
@@ -85,18 +108,19 @@ export type MeaningMapProps = {
   arrived: Arrival[];
   regions: Region[];
   waiting: Waiting;
-  /** The regions lit, by index; the rest are dimmed. */
-  lit: ReadonlySet<number> | null;
-  /** Comes into view when it is set. */
-  look: Box | null;
-  selected: string | null;
-  /** The assets beside the one under the pointer, else beside the selected one. */
-  beside: string[];
+  /** How many assets each region has, by index. */
+  totals: number[];
+  /** The row whose picture is each region's cover, by index. */
+  covers: number[];
+  /** The index of the chosen region, -1 for none: the map goes to it and dims the rest. */
+  chosen: number;
   label: string;
   /** How much of the lower edge something else covers. */
   foot: number;
-  onSelect: (id: string | null) => void;
-  onHover: (id: string | null) => void;
+  onChoose: (region: number) => void;
+  onOpen: (asset: string) => void;
+  /** Called each time assets joined `points`. */
+  onJoined: () => void;
 };
 
 export function MeaningMap(props: MeaningMapProps) {
@@ -108,7 +132,9 @@ export function MeaningMap(props: MeaningMapProps) {
   const shot = signal<Shot | null>(null);
   /** Counts the times assets joined `points`. */
   const joined = signal(0);
+  /** The asset under the pointer, by row, and the region whose cover or name is. */
   const hovered = signal(-1);
+  const named = signal(-1);
   const flights = signal<Flight[]>([]);
 
   let frame: Frame | null = null;
@@ -260,20 +286,30 @@ export function MeaningMap(props: MeaningMapProps) {
     const wanted = (mode === "zoom" ? aim : scaleOf(shift)) * by;
     void go(() => bounded(shiftAround(middle(), wanted / scaleOf(shift))));
   };
-  const whole = () => shiftTo(SIDE / 2, SIDE / 2, fitScale(size()));
-  const fit = () => {
-    moved = false;
-    void go(whole);
+  /** How much of the lower edge the assets that wait take, over the foot. */
+  const reserved = () => (waiting().places.length > 0 ? lowest() + WAITING_HEIGHT : 0);
+  /** The size the map fits into, and the values that put a place in its middle. */
+  const room = (): Size => ({ width: size().width, height: size().height - reserved() });
+  const centred = (x: number, y: number, wanted: number) => shiftTo(x, y + (reserved() / 2 / wanted) * SIDE, wanted);
+  const whole = () => centred(SIDE / 2, SIDE / 2, fitScale(room()));
+  /** Where a map nobody moved stands: at the chosen subject, else all of it. */
+  const home = () => {
+    const region = props.regions[props.chosen];
+    if (!region) return whole();
+    const { width, height } = room();
+    const wanted = FIT * SIDE * Math.min(width / Math.max(region.right - region.left, 1), height / Math.max(region.bottom - region.top, 1));
+    return centred((region.left + region.right) / 2, (region.top + region.bottom) / 2, Math.min(wanted, CLOSEST / tileEdge(props.points.ids.length, 1)));
   };
-  /** Brings `box` into view, unless all of it is. */
-  const show = (box: Box) =>
-    void go(() => {
-      if (contains(viewOf(shift), box)) return shift;
-      moved = true;
-      const { width, height } = size();
-      const wanted = 0.7 * SIDE * Math.min(width / Math.max(box.right - box.left, 1), height / Math.max(box.bottom - box.top, 1));
-      return shiftTo((box.left + box.right) / 2, (box.top + box.bottom) / 2, Math.min(wanted, scaleOf(shift) * 4));
-    });
+  const goHome = () => {
+    if (mode === "drag" || mode === "pinch") return;
+    moved = false;
+    void go(home);
+  };
+  /** Chooses a region, or shows it again when it is chosen already. */
+  const choose = (region: number) => {
+    if (region === props.chosen) goHome();
+    else props.onChoose(region);
+  };
 
   // --- Hands ---
 
@@ -320,19 +356,14 @@ export function MeaningMap(props: MeaningMapProps) {
     else if (e.key === "ArrowDown") step(0, -48);
     else if (e.key === "+" || e.key === "=") zoomBy(1.5);
     else if (e.key === "-") zoomBy(1 / 1.5);
-    else if (e.key === "0") fit();
-    else if (e.key === "Escape") props.onSelect(null);
-    else if (e.key === "Enter") {
-      // The asset nearest the middle, which the arrows bring there.
-      const found = pick(middle(), Infinity);
-      if (found >= 0) props.onSelect(props.points.ids[found]!);
-    }
+    else if (e.key === "0" || e.key === "Escape") choose(-1);
+    // What is nearest the middle, which the arrows bring there.
+    else if (e.key === "Enter") act(pick(middle(), Infinity));
   }
 
   // --- What is drawn ---
 
   const dim = createAnimatedValue(1);
-  const veil = createAnimatedValue(1);
   /** The regions drawn lit: they stay so until the others are back. */
   const lit = signal<ReadonlySet<number> | null>(null);
   const fade = (value: AnimatedValue, to: number) => {
@@ -341,20 +372,12 @@ export function MeaningMap(props: MeaningMapProps) {
     return Promise.resolve({ finished: true });
   };
   effect(() => {
-    const next = props.lit;
+    const { regions, chosen } = props;
+    const next = chosen < 0 ? null : withInner(regions, (region) => region === regions[chosen]);
     untracked(() => {
       if (next) lit.set(next);
       void fade(dim, next ? UNLIT : 1).then(({ finished }) => finished && !next && !gone && lit.set(null));
     });
-  });
-  effect(() => {
-    const row = hovered();
-    untracked(() => props.onHover(props.points.ids[row] ?? null));
-  });
-  effect(() => {
-    // Until what sits beside the next asset is read, the map stays as it is: it does not flash on the way from one to another.
-    if (props.beside.length > 0) void fade(veil, VEILED);
-    else if (hovered() < 0 && props.selected === null) void fade(veil, 1);
   });
 
   const drawn = computed(() => {
@@ -372,6 +395,11 @@ export function MeaningMap(props: MeaningMapProps) {
       bright: light ? rowsIn(points, at.box, (region) => light.has(region)) : [],
     };
   });
+  /** Whether the assets are drawn as pictures, not as squares of their colour. */
+  const pictured = () => {
+    const now = drawn();
+    return Boolean(now?.single) && now!.edge >= SHEET_FROM;
+  };
   /** Counts the times sheets came. */
   const came = signal(0);
   let coming: ReturnType<typeof setTimeout> | undefined;
@@ -453,26 +481,10 @@ export function MeaningMap(props: MeaningMapProps) {
     const own = edge >= PICTURE_FROM && rows.length <= MAX_PICTURES ? rows : rows.filter((row) => shelf().sheets.sheet(row) < 0);
     return own.map((row) => spot(row, (edge * at.frame.scale) / at.scale));
   });
-  const row = (id: string) => drawn()?.points.rows.get(id) ?? -1;
-  const chosen = computed(() => (props.selected === null ? -1 : row(props.selected)));
-  /** The asset whose neighbours are shown. */
-  const centre = () => (hovered() >= 0 ? hovered() : chosen());
-  const beside = computed<Spot[]>(() => {
+  /** The picture under the pointer, larger. */
+  const raised = computed(() => {
     const now = drawn();
-    if (!now || centre() < 0) return [];
-    return props.beside
-      .map(row)
-      .filter((at) => at >= 0)
-      .map((at) => spot(at, clamp(now.edge * 1.25, 28, 80)));
-  });
-  const raised = computed<(Spot & { chosen: boolean })[]>(() => {
-    const now = drawn();
-    if (!now) return [];
-    const over = hovered();
-    const spots = beside().map((at) => ({ ...at, chosen: false }));
-    if (chosen() >= 0) spots.push({ ...spot(chosen(), clamp(now.edge * 1.4, 44, 120)), chosen: true });
-    if (over >= 0 && over !== chosen()) return [...spots.filter(({ id }) => id !== now.points.ids[over]), { ...spot(over, clamp(now.edge * 2, 56, 120)), chosen: false }];
-    return spots;
+    return now && hovered() >= 0 && pictured() ? [spot(hovered(), clamp(now.edge * 1.6, 56, 140))] : [];
   });
 
   /** The lowest row of the waiting assets, over the foot. */
@@ -482,8 +494,8 @@ export function MeaningMap(props: MeaningMapProps) {
     const now = drawn();
     if (!now) return [];
     const { view, frame: from } = now.shot;
-    const regions = props.regions;
-    const placed = placeNames(regions, countsIn(now.points, regions, view), view, size(), lowest() + WAITING_HEIGHT, shown);
+    const { regions, totals } = props;
+    const placed = placeNames(regions, { totals, counts: countsIn(now.points, regions, view), view, size: size(), foot: Math.max(props.foot, reserved()), shown, covers: !pictured() });
     shown = new Set(placed.map(({ region }) => regions[region]!.id));
     // From the screen back into the frame, so the names move with the map.
     return placed.map((name) => {
@@ -492,14 +504,34 @@ export function MeaningMap(props: MeaningMapProps) {
       return { ...name, key: regions[name.region]!.id, at: inFrame(from, px, py) };
     });
   });
+  /** The region whose cover or name is under a point of the screen; -1 for none. */
+  function nameAt(p: Point): number {
+    if (mode !== "rest") return -1;
+    const on = ({ x, y, width, cover }: PlacedName) => Math.abs(p.x - x) <= width / 2 && p.y >= y - (cover || NAME_HEIGHT) / 2 && p.y <= y + (cover ? cover / 2 + NAME_HEIGHT : NAME_HEIGHT / 2);
+    return names().find(on)?.region ?? -1;
+  }
 
-  /** The asset under a point of the screen; -1 for none, and where assets are not drawn one by one. */
+  /** The asset under a point of the screen, by row; -1 for none. */
   function pick(p: Point, within = 0): number {
     const now = drawn();
-    if (!now?.single || mode !== "rest") return -1;
+    if (!now || mode !== "rest") return -1;
     const view = viewOf(shift);
     const k = SIDE / scaleOf(shift);
-    return nearest(now.points, lit() ? now.bright : now.others, view.left + p.x * k, view.top + p.y * k, Math.max(now.edge / 2, 10, within) * k);
+    const rows = now.bright.length ? [...now.others, ...now.bright] : now.others;
+    return nearest(now.points, rows, view.left + p.x * k, view.top + p.y * k, Math.max(now.edge / 2, 10, within) * k);
+  }
+  /**
+   * Opens an asset drawn as its picture, else chooses the subject it is in.
+   * Between pictures a press does nothing; beside the squares it lets go of
+   * the chosen subject, and so it does on those of a hidden one.
+   */
+  function act(row: number) {
+    if (pictured()) {
+      if (row >= 0) props.onOpen(props.points.ids[row]!);
+      return;
+    }
+    const region = row < 0 ? -1 : stepInto(props.regions, props.points.regions[row]!, props.chosen);
+    if (region !== props.chosen) props.onChoose(props.regions[region]?.covered ? -1 : region);
   }
 
   // --- Assets that wait, and those that were just read ---
@@ -509,13 +541,14 @@ export function MeaningMap(props: MeaningMapProps) {
     const flying = new Set(flights().map(({ asset }) => asset.asset_id));
     const left = props.waiting.assets.filter(({ asset_id }) => !props.points.rows.has(asset_id) && !flying.has(asset_id));
     const places = waitingPlaces(left.length, size(), lowest());
-    return { total: Math.max(0, props.waiting.total - (props.waiting.assets.length - left.length)), assets: left, places };
+    return { assets: left, places };
   });
   const regionOf = (asset: Arrival) => props.regions.findIndex(({ id }) => id === asset.region_id);
   const place = (points: Points, assets: Arrival[]) => {
     if (!assets.length) return;
     for (const asset of assets) points.put(asset.asset_id, asset.x, asset.y, asset.color, regionOf(asset));
     joined.set(joined() + 1);
+    props.onJoined();
   };
   async function welcome(assets: Arrival[]) {
     const points = props.points;
@@ -579,23 +612,31 @@ export function MeaningMap(props: MeaningMapProps) {
     if (!frame) {
       const fitted = fitScale(next);
       frame = { scale: fitted, x: (fitted - next.width) / 2, y: (fitted - next.height) / 2 };
-      return settle(REST);
+      settle(REST);
+      return settle(home());
     }
     // The middle stays; a map nobody moved still fits.
     const at = mode === "rest" ? { ...REST, x: (next.width - last.width) / 2, y: (next.height - last.height) / 2 } : shift;
-    if (mode === "rest") settle(moved ? bounded(at) : whole());
+    if (mode === "rest") settle(moved ? bounded(at) : home());
   }
   effect(() => {
     void props.points;
     untracked(() => {
       hovered.set(-1);
       flights.set([]);
-      if (frame && mode === "rest") settle(moved ? bounded(shift) : whole());
+      if (frame && mode === "rest") settle(moved ? bounded(shift) : home());
     });
   });
+  // By its id: another revision may have the same subject at another index.
+  const chosenId = computed(() => props.regions[props.chosen]?.id ?? null);
   effect(() => {
-    const box = props.look;
-    if (box) untracked(() => show(box));
+    chosenId();
+    untracked(goHome);
+  });
+  const edge = computed(reserved);
+  effect(() => {
+    edge();
+    untracked(() => !moved && goHome());
   });
   effect(() => () => {
     gone = true;
@@ -605,15 +646,21 @@ export function MeaningMap(props: MeaningMapProps) {
     clearTimeout(idle);
   });
 
+  /** Under the covers the squares step back. */
+  const quiet = () => {
+    if (pictured() || names().length === 0) return 1;
+    return colorScheme() === "dark" ? 0.8 : 0.55;
+  };
+
   return (
     <View class="absolute inset-0 overflow-hidden" onLayout={({ bounds }) => untracked(() => resized(bounds.size))}>
       <View
         role="image"
         accessibilityLabel={props.label}
-        testID="lumen-map"
+        testID="subjects-map"
         focusable
         captureKeys={["left", "right", "up", "down"]}
-        class={`absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${hovered() >= 0 ? "cursor-pointer" : "cursor-grab"}`}
+        class={`absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${hovered() >= 0 || named() >= 0 ? "cursor-pointer" : "cursor-grab"}`}
         onKeyDown={key}
         pan={{ x: panX, y: panY }}
         pinch={TOUCH ? { scale: fingers } : undefined}
@@ -647,17 +694,25 @@ export function MeaningMap(props: MeaningMapProps) {
         onPress={(e) => {
           // A map on its way has no asset under the press yet.
           if (!e.clickCount || stopping || mode !== "rest") return;
-          const found = pick(e.position);
-          props.onSelect(found < 0 ? null : props.points.ids[found]!);
+          const name = nameAt(e.position);
+          // The chosen subject's own name lies over its pictures.
+          if (name >= 0 && !(pictured() && name === props.chosen)) choose(name);
+          else act(pick(e.position));
         }}
         onMouseMove={(e) => {
-          if (mode === "rest" && !e.pressedButton) hovered.set(pick(e.position));
+          if (mode !== "rest" || e.pressedButton) return;
+          const name = nameAt(e.position);
+          named.set(pictured() && name === props.chosen ? -1 : name);
+          hovered.set(named() < 0 ? pick(e.position) : -1);
         }}
-        onMouseLeave={() => hovered.set(-1)}
+        onMouseLeave={() => {
+          named.set(-1);
+          hovered.set(-1);
+        }}
         onWheel={wheel}
         onPinch={pinch}
       >
-        <View class="pointer-events-none absolute inset-0" style={{ opacity: veil }} accessibilityElementsHidden>
+        <View class="pointer-events-none absolute inset-0" style={{ opacity: quiet() }} accessibilityElementsHidden>
           <Canvas class="absolute inset-0" style={{ opacity: dim }} draw={(cx) => paint(cx, "others")} />
           <Canvas class="absolute inset-0" draw={(cx) => paint(cx, "bright")} />
           <View class="absolute inset-0" style={{ translate: [on().x, on().y] }}>
@@ -687,41 +742,24 @@ export function MeaningMap(props: MeaningMapProps) {
                 });
               }}
             />
-            <View class="absolute left-2 rounded-sm bg-bg-raised/80 px-1.5 py-0.5" style={{ top: waiting().places[0]!.y - 32 }}>
-              <LabelText tone="muted">{tn("monitor.lumen.map.waiting", waiting().total)}</LabelText>
-            </View>
           </If>
           <If when={flights().length > 0}>
             <Canvas class="absolute inset-0" draw={paintFlights} />
           </If>
-          <If when={beside().length > 0}>
-            <Canvas
-              class="absolute inset-0"
-              draw={(cx) => {
-                if (centre() < 0) return;
-                const { x, y, scale: k } = on();
-                const from = spot(centre(), 0);
-                cx.globalAlpha = 0.55;
-                cx.strokeStyle = token("fg") as string;
-                cx.lineWidth = 1;
-                cx.beginPath();
-                for (const to of beside()) {
-                  cx.moveTo(k.mul(from.x).add(x), k.mul(from.y).add(y));
-                  cx.lineTo(k.mul(to.x).add(x), k.mul(to.y).add(y));
-                }
-                cx.stroke();
-              }}
-            />
-          </If>
           <Each of={raised()} key={({ id }) => id}>
             {(at) => (
               <View
-                class="absolute"
-                style={{ left: -at().wide / 2, top: -at().wide / 2, width: at().wide, height: at().wide, translate: [on().scale.mul(at().x).add(on().x), on().scale.mul(at().y).add(on().y)] }}
+                class="absolute overflow-hidden rounded-sm border-2 border-bg-raised"
+                style={{
+                  left: -at().wide / 2,
+                  top: -at().wide / 2,
+                  width: at().wide,
+                  height: at().wide,
+                  backgroundColor: at().color,
+                  translate: [on().scale.mul(at().x).add(on().x), on().scale.mul(at().y).add(on().y)],
+                }}
               >
-                <View class={`flex-1 overflow-hidden rounded-sm border-2 ${at().chosen ? "border-accent" : "border-bg-raised"}`} style={{ backgroundColor: at().color }}>
-                  <Image src={assetUrls.thumbnail(at().id)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                </View>
+                <Image src={assetUrls.thumbnail(at().id)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </View>
             )}
           </Each>
@@ -731,16 +769,28 @@ export function MeaningMap(props: MeaningMapProps) {
                 class="absolute items-center"
                 style={{
                   left: -name().width / 2,
-                  top: -10,
+                  top: -(name().cover || NAME_HEIGHT) / 2,
                   width: name().width,
-                  opacity: !props.lit || props.lit.has(name().region) ? 1 : 0.25,
+                  opacity: !lit() || lit()!.has(name().region) ? 1 : 0.25,
                   translate: [on().scale.mul(name().at.x).add(on().x), on().scale.mul(name().at.y).add(on().y)],
                 }}
               >
-                <View class="rounded-sm bg-bg-raised/80 px-1.5 py-0.5">
-                  <LabelText tone="fg" class="text-center">
-                    {name().name}
-                  </LabelText>
+                <If when={name().cover > 0}>
+                  <View
+                    testID="subject-cover"
+                    class={`overflow-hidden rounded-md border-2 bg-bg-sunken ${name().region === props.chosen ? "border-accent" : "border-bg-raised"}`}
+                    style={{ width: name().cover, height: name().cover }}
+                  >
+                    <Image src={assetUrls.thumbnail(props.points.ids[props.covers[name().region]!]!)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  </View>
+                </If>
+                <View class="flex-row items-center justify-center" style={{ height: NAME_HEIGHT }}>
+                  <View class="flex-row items-center gap-1 rounded-sm bg-bg-raised/80 px-1.5 py-0.5">
+                    <If when={name().name}>
+                      <Text class="text-xs font-medium text-fg">{name().name}</Text>
+                    </If>
+                    <Text class="text-xs tabular-nums text-fg-muted">{name().count}</Text>
+                  </View>
                 </View>
               </View>
             )}
@@ -750,7 +800,7 @@ export function MeaningMap(props: MeaningMapProps) {
       <View class="absolute right-3 top-3 rounded-md border border-border bg-bg-raised">
         <IconButton size="sm" label={t("collections.places.zoomIn")} icon={<Icon name="lucide/plus" />} onPress={() => zoomBy(2)} />
         <IconButton size="sm" label={t("collections.places.zoomOut")} icon={<Icon name="lucide/minus" />} onPress={() => zoomBy(0.5)} />
-        <IconButton size="sm" label={t("monitor.lumen.map.fit")} icon={<Icon name="lucide/maximize-2" />} onPress={fit} />
+        <IconButton size="sm" label={t("subjects.map.fit")} icon={<Icon name="lucide/maximize-2" />} onPress={() => choose(-1)} />
       </View>
     </View>
   );

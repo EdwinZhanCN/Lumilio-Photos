@@ -59,6 +59,10 @@ func (f *fake) Detail(_ *catalog.Reader, _ wait.Deadline, _ owner.UserID, _ id.I
 	return ops.Detail{Found: meaning.Found{Name: "a.jpg", Region: top, Faces: 2}, Beside: []meaning.Named{{Asset: two, Name: "b.jpg"}}}, f.err
 }
 
+func (f *fake) Around(_ *catalog.Reader, _ wait.Deadline, _ owner.UserID, _ id.ID) ([]meaning.Area, error) {
+	return []meaning.Area{{ID: top, Title: meaning.Title{Kind: meaning.KindTag, Key: "Garden"}}}, f.err
+}
+
 func (f *fake) Correct(_ wait.Deadline, _ owner.UserID, region id.ID, c store.Correction) (meaning.Area, error) {
 	f.change = c
 	return meaning.Area{ID: region, Custom: "Ours", Hidden: true}, f.err
@@ -191,9 +195,16 @@ func TestArrivalsWaitingAndDetail(t *testing.T) {
 	if d.Name != "a.jpg" || d.Faces != 2 || d.RegionID != top.String() || len(d.Neighbours) != 1 || d.Species == nil {
 		t.Errorf("detail %+v", d)
 	}
+	in := decode[LumenAssetRegionsDTO](t, do(h, "GET", "/api/v1/lumen/map/assets/"+one.String()+"/regions", ""))
+	if len(in.Regions) != 1 || in.Regions[0].ID != top.String() || in.Regions[0].Name.En != "Garden" {
+		t.Errorf("regions %+v", in)
+	}
 	f.err = store.ErrNotFound
 	if rec := do(h, "GET", "/api/v1/lumen/map/assets/"+one.String(), ""); rec.Code != nethttp.StatusNotFound {
 		t.Errorf("an asset that is not there: %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/v1/lumen/map/assets/"+one.String()+"/regions", ""); rec.Code != nethttp.StatusNotFound {
+		t.Errorf("the regions of an asset that is not there: %d", rec.Code)
 	}
 }
 

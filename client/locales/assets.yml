@@ -611,6 +611,9 @@ _version: 2
 "assets.info.size":
   en: "Size"
   zh: "大小"
+"assets.info.subject":
+  en: "Subject"
+  zh: "主题"
 "assets.info.trackTitle":
   en: "Title"
   zh: "标题"

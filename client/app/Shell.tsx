@@ -26,7 +26,7 @@ import { TopBar } from "./shell/TopBar";
 import { Toaster } from "../src/lib/toast";
 import { desktop } from "../src/platform/desktop";
 import { dropTarget, listenForDrops, UploadDialog, UploadTray } from "../src/features/upload";
-import { LumenPage } from "../src/features/monitor";
+import { backToMap, canSeeSubjects, SubjectPage, SubjectsPage } from "../src/features/subjects";
 
 type Navigate = (path: string, replace?: boolean) => void;
 
@@ -41,6 +41,7 @@ function sectionMeta(kind: string): { section: string; root?: string; keepable: 
   if (kind.startsWith("settings:")) return { section: "settings", keepable: true };
   if (kind === "events" || kind.startsWith("event:")) return { section: "events", root: "events", keepable: true };
   if (kind === "people" || kind.startsWith("person:")) return { section: "people", root: "people", keepable: true };
+  if (kind === "subjects" || kind.startsWith("subject:")) return { section: "subjects", root: "subjects", keepable: true };
   if (kind === "places" || kind.startsWith("place:")) return { section: "places", root: "places", keepable: true };
   if (kind === "albums" || kind.startsWith("album:")) return { section: "albums", root: "albums", keepable: true };
   if (kind === "folders" || kind.startsWith("folder:")) return { section: "folders", root: "folders", keepable: true };
@@ -83,8 +84,6 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
     if (pattern === "/storage/:repositoryId/missing" || pattern === "/storage/:repositoryId/missing/:assetId") return `missing:${props.route!.params.repositoryId}`;
     if (pattern === "/collections/shared-links") return "shared-links";
     if (pattern === "/collections/pinboard") return "pinboard";
-    // web/'s /lumen is admin-only (requiredRole), as its sidebar entry.
-    if (pattern === "/lumen") return user()?.role === "admin" ? "lumen" : "other";
     if (pattern === "/studio") return "studio";
     if (pattern === "/change-password") return "change-password";
     if (pattern === "/mfa") return "mfa";
@@ -95,6 +94,8 @@ function Page(props: { route: Route | undefined; path: string; navigate: Navigat
     if (pattern === "/music/playlists/:playlistId") return `music-playlist:${props.route!.params.playlistId}`;
     if (pattern === "/collections/albums") return "albums";
     if (pattern === "/collections/people") return "people";
+    if (pattern === "/collections/subjects") return canSeeSubjects() ? "subjects" : "other";
+    if (pattern === "/collections/subjects/:subjectId" || pattern === "/collections/subjects/:subjectId/:assetId") return canSeeSubjects() ? `subject:${props.route!.params.subjectId}` : "other";
     if (pattern === "/collections/utilities") return "utilities";
     if (pattern === "/collections/utilities/duplicates") return "duplicates";
     if (pattern === "/collections/utilities/edited") return "edited";
@@ -219,7 +220,7 @@ function RoutedPage(props: { kind: string; route: Route | undefined; path: strin
   // oxfmt-ignore
   return (
       kind() === "assets" ? (
-        <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
+        <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} closeTo={backToMap(props.path)} />
       ) : kind().startsWith("trash:") ? (
         <AssetsPage path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} lifecycle="trashed" repositoryId={kind().slice(6) || undefined} />
       ) : kind().startsWith("missing:") ? (
@@ -242,8 +243,10 @@ function RoutedPage(props: { kind: string; route: Route | undefined; path: strin
         <FolderPage folderKey={kind().slice(7)} path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
       ) : kind() === "utilities" ? (
         <UtilitiesPage navigate={props.navigate} />
-      ) : kind() === "lumen" ? (
-        <LumenPage />
+      ) : kind() === "subjects" ? (
+        <SubjectsPage narrow={props.narrow} path={props.path} navigate={props.navigate} />
+      ) : kind().startsWith("subject:") ? (
+        <SubjectPage subjectId={kind().slice(8)} path={props.path} assetId={props.route?.params.assetId} navigate={props.navigate} />
       ) : kind() === "edited" ? (
         <EditedPage navigate={props.navigate} />
       ) : kind() === "insights" ? (

@@ -1,6 +1,6 @@
 // The Lumen fixture (tools/fakelumen) reads the image, the Server puts it on
-// its owner's map of meaning, and Lumi Intelligence draws the map: the only
-// asset of a new owner sits in the middle, where Enter or a press opens it.
+// its owner's map of meaning, and Subjects draws the map: the only asset of a
+// new owner sits in the middle, where Enter or a press opens it.
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
@@ -24,17 +24,15 @@ test("@library an asset that Lumi has read sits on the map of meaning and opens 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   // The map asks for its small pictures as sheets, here one of a single asset.
   const sheet = page.waitForResponse((response) => response.url().includes("/api/v1/assets/thumbnail-sheet"));
-  await page.goto("/lumen");
+  await page.goto("/collections/subjects");
   expect((await sheet).headers()["content-type"]).toBe("image/webp");
-  const map = page.getByRole("img", { name: t("monitor.lumen.map.label") });
-  const asset = page.getByRole("complementary", { name });
+  const map = page.getByRole("img", { name: t("subjects.map.label") });
+  await expect(page.getByText(t("subjects.few.one", { count: 1 }))).toBeVisible();
+  const viewer = page.getByRole("region", { name: t("assets.viewer.label") });
   // The map draws the asset a moment after it is there.
   await expect(async () => {
-    await map.press("Enter");
-    await expect(asset).toBeVisible({ timeout: 2000 });
+    // Once it opens, the map is behind the viewer and takes no key.
+    if (page.url().endsWith("/collections/subjects")) await map.press("Enter", { timeout: 1000 });
+    await expect(viewer).toBeVisible({ timeout: 5000 });
   }).toPass();
-  await page.getByRole("button", { name: t("monitor.lumen.asset.back"), exact: true }).click();
-  await expect(page.getByRole("complementary", { name: t("monitor.lumen.panel.label") })).toBeVisible();
-  await map.click();
-  await expect(asset).toBeVisible();
 });

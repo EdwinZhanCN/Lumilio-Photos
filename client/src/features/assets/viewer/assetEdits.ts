@@ -38,6 +38,12 @@ export async function loadPlacement(id: string): Promise<AssetPlacement | null> 
   return ok(await api.GET("/api/v1/assets/{id}", { params: { path: { id } } })).placement ?? null;
 }
 
+export type AssetRegion = components["schemas"]["LumenAssetRegionDTO"];
+/** The subjects of the map of meaning that the asset is in, the outermost first. */
+export async function loadRegions(id: string): Promise<AssetRegion[]> {
+  return ok(await api.GET("/api/v1/lumen/map/assets/{id}/regions", { params: { path: { id } } })).regions;
+}
+
 /** web/'s deleteAsset: the asset moves to the Trash (`DELETE /api/v1/assets/{id}`). */
 export async function deleteAsset(id: string) {
   ok(await api.DELETE("/api/v1/assets/{id}", { params: { path: { id } } }));

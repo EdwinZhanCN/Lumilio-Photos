@@ -30,6 +30,7 @@ type Reads interface {
 	Arrivals(r *catalog.Reader, dl wait.Deadline, user owner.UserID, revision, after int64) (store.Shown, error)
 	Unread(r *catalog.Reader, dl wait.Deadline, user owner.UserID, limit int) (store.Unread, error)
 	Detail(r *catalog.Reader, dl wait.Deadline, user owner.UserID, asset id.ID) (ops.Detail, error)
+	Around(r *catalog.Reader, dl wait.Deadline, user owner.UserID, asset id.ID) ([]meaning.Area, error)
 }
 
 // Writes is what the write route asks of the unit.
@@ -59,6 +60,9 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/lumen/map/assets/{id}", "Get what was found in an asset",
 		"What Lumi found in one of the signed-in user's assets, and the assets it sits beside in meaning.", httpapi.Read),
 		func(c *httpapi.Call, in *AssetInput) (*AssetOutput, error) { return asset(reads, c, in) })
+	httpapi.Register(api, operation(nethttp.MethodGet, "/api/v1/lumen/map/assets/{id}/regions", "Get the regions an asset is in",
+		"The regions of the map that hold one of the signed-in user's assets, the outermost first; none while it is not on the map.", httpapi.Read),
+		func(c *httpapi.Call, in *AssetInput) (*AssetRegionsOutput, error) { return assetRegions(reads, c, in) })
 	httpapi.Register(api, operation(nethttp.MethodPatch, "/api/v1/lumen/map/regions/{id}", "Correct a region's name",
 		"Give a region of the map a name, or hide its name. The correction stays with the region when the map is computed again, for as long as a region much like it is there.", httpapi.Write),
 		func(c *httpapi.Call, in *RegionInput) (*RegionOutput, error) { return correct(writes, c, in) })
@@ -180,6 +184,22 @@ type LumenAssetDetailDTO struct {
 
 // AssetOutput is the answer of GET /lumen/map/assets/{id}.
 type AssetOutput struct{ Body LumenAssetDetailDTO }
+
+// LumenAssetRegionDTO is a region around an asset.
+type LumenAssetRegionDTO struct {
+	ID         string               `json:"id" format:"uuid"`
+	Name       *LumenRegionTitleDTO `json:"name,omitempty"`
+	CustomName string               `json:"custom_name,omitempty" doc:"The name the user gave it"`
+	Hidden     bool                 `json:"hidden" doc:"The user hid its name"`
+}
+
+// LumenAssetRegionsDTO is the regions around an asset.
+type LumenAssetRegionsDTO struct {
+	Regions httpapi.List[LumenAssetRegionDTO] `json:"regions"`
+}
+
+// AssetRegionsOutput is the answer of GET /lumen/map/assets/{id}/regions.
+type AssetRegionsOutput struct{ Body LumenAssetRegionsDTO }
 
 // UpdateLumenRegionRequestDTO is a correction: what is absent stays as it is.
 type UpdateLumenRegionRequestDTO struct {
@@ -359,6 +379,26 @@ func asset(reads Reads, c *httpapi.Call, in *AssetInput) (*AssetOutput, error) {
 	}}
 	for _, n := range d.Beside {
 		out.Body.Neighbours = append(out.Body.Neighbours, LumenNeighbourDTO{AssetID: n.Asset.String(), Name: n.Name})
+	}
+	return out, nil
+}
+
+func assetRegions(reads Reads, c *httpapi.Call, in *AssetInput) (*AssetRegionsOutput, error) {
+	user, err := userOf(c)
+	if err != nil {
+		return nil, err
+	}
+	a, err := id.Parse(in.ID)
+	if err != nil {
+		return nil, httpapi.BadRequest(err)
+	}
+	areas, err := reads.Around(c.Read.Reader, c.Deadline(wait.ReadSnapshot), user, a)
+	if err != nil {
+		return nil, fail(err)
+	}
+	out := &AssetRegionsOutput{}
+	for _, a := range areas {
+		out.Body.Regions = append(out.Body.Regions, LumenAssetRegionDTO{ID: a.ID.String(), Name: title(a.Title), CustomName: a.Custom, Hidden: a.Hidden})
 	}
 	return out, nil
 }

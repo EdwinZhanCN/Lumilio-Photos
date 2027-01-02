@@ -9,7 +9,7 @@
 // takes the media roles where web/ scopes its dark theme.
 import { computed, effect, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Badge, Field, Icon, IconButton, LabelText, Pressable, Spinner, TextArea } from "lumilio-ui";
+import { Badge, Field, Icon, IconButton, LabelText, Pressable, Spinner, TextArea, TextLink } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
 import { Popover } from "lumilio-ui/overlays";
 import { DefinitionList, type DefinitionListItem } from "../../../components/ledger";
@@ -20,7 +20,8 @@ import { effectiveLanguage } from "../../../lib/preferences";
 import { MapView } from "../../../platform/map";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
-import { addTag, isManualTag, loadPlacement, loadTags, removeTag, updateDescription, updateRating, type AssetPlacement, type AssetTag } from "./assetEdits";
+import { addTag, isManualTag, loadPlacement, loadRegions, loadTags, removeTag, updateDescription, updateRating, type AssetPlacement, type AssetRegion, type AssetTag } from "./assetEdits";
+import { canSeeSubjects, subjectOnMap } from "../../subjects/paths";
 import { formatCaptureStamp } from "./formatCapture";
 import { ExifButton, FieldGuide, InfoSection, OCRSection, PlaceName } from "./InfoExtras";
 
@@ -396,11 +397,45 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
       { label: t("assets.info.path"), value: at ? mono(at.path) : null },
     ];
   };
+  // The subjects it is in, each a way to the map; no row for an asset in none.
+  const around = signal<{ id: string; regions: AssetRegion[] } | null>(null);
+  effect(() => {
+    const id = props.asset.asset_id;
+    if (!canSeeSubjects() || !props.navigate) return;
+    void loadRegions(id).then(
+      (regions) => {
+        if (id === props.asset.asset_id) around.set({ id, regions });
+      },
+      () => undefined,
+    );
+  });
+  const subjects = (): DefinitionListItem[] => {
+    const language = effectiveLanguage().startsWith("zh") ? "zh" : "en";
+    const regions = around()?.id === props.asset.asset_id ? around()!.regions : [];
+    // What is inside a hidden one is hidden with it.
+    const covered = regions.findIndex(({ hidden }) => hidden);
+    const named = regions.slice(0, covered < 0 ? undefined : covered).map(({ id, custom_name, name }) => ({ id, name: custom_name ?? name?.[language] ?? "" }));
+    const links = named.filter(({ name }) => name);
+    if (links.length === 0) return [];
+    return [
+      {
+        label: t("assets.info.subject"),
+        value: (
+          <View class="flex-row flex-wrap gap-x-3">
+            {links.map(({ id, name }) => (
+              <TextLink tone="onMedia" label={name} onPress={() => props.navigate!(subjectOnMap(id))} />
+            ))}
+          </View>
+        ),
+      },
+    ];
+  };
   const facts = (): DefinitionListItem[] => {
     switch (kind()) {
       case "photo": {
         const m = photo();
         return [
+          ...subjects(),
           { label: t("assets.info.camera"), value: cameraName(m.camera_make, m.camera_model) },
           { label: t("assets.info.lens"), value: m.lens_model },
           { label: t("assets.info.exposureBias"), value: present(m.exposure_compensation) ? `${m.exposure_compensation} ${t("assets.photoInfoView.ev_suffix")}` : null },
@@ -410,6 +445,7 @@ export function InfoPanel(props: { asset: Asset; onChange?: (asset: Asset) => vo
       case "video": {
         const m = video();
         return [
+          ...subjects(),
           { label: t("assets.info.camera"), value: cameraName(m.camera_make, m.camera_model) },
           ...(hasGPS() ? [{ label: t("assets.videoInfoView.recording_location"), value: mono(`${props.asset.gps_latitude!.toFixed(4)}, ${props.asset.gps_longitude!.toFixed(4)}`) }] : []),
           ...placement(),

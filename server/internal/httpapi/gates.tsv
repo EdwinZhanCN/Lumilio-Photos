@@ -165,6 +165,7 @@ GET	/api/v1/lumen/map	User|Initialized
 GET	/api/v1/lumen/map/arrivals	User|Initialized
 GET	/api/v1/lumen/map/waiting	User|Initialized
 GET	/api/v1/lumen/map/assets/{id}	User|Initialized
+GET	/api/v1/lumen/map/assets/{id}/regions	User|Initialized
 PATCH	/api/v1/lumen/map/regions/{id}	User|Initialized
 GET	/api/v1/music/albums	User|Initialized
 POST	/api/v1/music/albums	User|Initialized

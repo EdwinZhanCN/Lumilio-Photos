@@ -320,6 +320,16 @@ func TestMapOfACollection(t *testing.T) {
 			t.Errorf("beside %s: %s", d.Name, n.Name)
 		}
 	}
+	around, err := catalogtest.Read(t, w.d, maps.Around(w.alice, all[0].Asset))
+	if n := len(around); err != nil || n == 0 || !around[0].Parent.IsZero() || around[n-1].ID != d.Region || n > 1 && around[n-1].Parent != around[n-2].ID {
+		t.Errorf("the regions around it: %+v, %v", around, err)
+	}
+	if _, err := catalogtest.Read(t, w.d, maps.Around(w.bob, all[0].Asset)); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("the regions around another's asset: %v", err)
+	}
+	if around, err := catalogtest.Read(t, w.d, maps.Around(w.alice, unread[0].Asset)); err != nil || around != nil {
+		t.Errorf("the regions around an asset not on the map: %+v, %v", around, err)
+	}
 	if d, err := w.detail(unread[0].Asset); err != nil || d.Beside != nil || !d.Region.IsZero() {
 		t.Errorf("an unread picture: %+v, %v", d, err)
 	}
