@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   cacheDirectoryName,
+  narrowProfile,
   parseArguments,
   parseLock,
   selectAssets,
@@ -110,5 +111,19 @@ await test("selectAssets narrows a profile to requested members only", () => {
   assert.throws(() => selectAssets(profile, ["image-a", "image-a"], "demo"), /duplicate/);
   // A selection never occupies the full profile's cache directory.
   assert.equal(cacheDirectoryName("demo"), "demo");
-  assert.equal(cacheDirectoryName("demo", ["image-a"]), "demo+selection");
+  assert.equal(cacheDirectoryName("demo", { assetIds: ["image-a"] }), "demo+selection");
+});
+
+await test("narrowProfile leaves out the assets over a size limit", () => {
+  const asset = (id: string, bytes: number) => ({
+    id,
+    path: `media/${id}.jpg`,
+    sha256: digest(id),
+    bytes,
+  });
+  const profile = [asset("image-a", 10), asset("video-b", 11), asset("image-c", 9)];
+  assert.deepEqual(narrowProfile(profile, { maxBytes: 10 }, "demo"), [profile[0], profile[2]]);
+  assert.deepEqual(narrowProfile(profile, { assetIds: ["video-b"] }, "demo"), [profile[1]]);
+  assert.deepEqual(narrowProfile(profile, {}, "demo"), profile);
+  assert.equal(cacheDirectoryName("demo", { maxBytes: 10 }), "demo+max-10");
 });
