@@ -36,60 +36,60 @@ ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
 LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
 
 -- name: PhotosMissingSemantic :many
--- The active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
+-- A page, after an Asset, of the active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM search_embeddings se WHERE se.asset_id = a.asset_id AND se.frame_ts_ms IS NULL)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: PhotosMissingOCR :many
--- The active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
+-- A page, after an Asset, of the active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM ocr_results o WHERE o.asset_id = a.asset_id)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: PhotosMissingFace :many
--- The active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
+-- A page, after an Asset, of the active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM face_results f WHERE f.asset_id = a.asset_id)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: VideosMissingFrames :many
--- The active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
+-- A page, after an Asset, of the active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
 -- param repository_id: *string
 -- param limit: int64
--- param offset: int64
+-- param after: string
 SELECT a.asset_id, a.content_id FROM assets a
 WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
   AND NOT EXISTS (SELECT 1 FROM search_embeddings se WHERE se.asset_id = a.asset_id AND se.frame_ts_ms IS NOT NULL)
   AND (sqlc.arg(repository_id) IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = sqlc.arg(repository_id)))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+  AND a.asset_id > sqlc.arg(after)
+ORDER BY a.asset_id LIMIT sqlc.arg(limit);
 
 -- name: CountPhotos :one
 -- The active photos (legacy: CountPhotoAssetsForIndexing).

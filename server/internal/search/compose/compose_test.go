@@ -1,6 +1,8 @@
 package compose
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -368,5 +370,50 @@ func TestPlaceMatches(t *testing.T) {
 	}
 	if hits, err := run(Filter{Scope: owner.Everyone()}, "nowhere"); err != nil || len(hits) != 0 {
 		t.Errorf("a query that names no place: %v, %v", hits, err)
+	}
+}
+
+// A missing-only rebuild takes in every Asset that misses a task, a page at a
+// time and each once, though the Assets of the pages before are read meanwhile
+// and are not missing any more.
+func TestReindexMissingOnlyGoesThroughThemAll(t *testing.T) {
+	w := newWorld(t)
+	want := map[id.ID]bool{}
+	for i := range 5 {
+		want[w.insert(w.alice, fmt.Sprintf("p%d.jpg", i), asset.Photo).Asset] = true
+	}
+	want[w.insert(w.alice, "clip.mp4", asset.Video).Asset] = true
+	read := func(a id.ID) {
+		must(w, db.Write[struct{}](func(tx db.Tx) (struct{}, error) {
+			_, err := tx.Exec(`INSERT INTO ocr_results (asset_id, model_id, total_count, created_at, updated_at) VALUES (?, 'm', 0, 0, 0)`, a.String())
+			return struct{}{}, err
+		}))
+	}
+	read(w.insert(w.alice, "read.jpg", asset.Photo).Asset)
+	receipt := must(w, searchstore.Reindex{}.Request(search.ReindexRequest{
+		Tasks: []search.Task{search.TaskOCR, search.TaskVideoSemantic}, Limit: 2, MissingOnly: true, Priority: 1,
+	}))
+	ml := search.ML{SemanticEnabled: true, OCREnabled: true, VideoSemanticEnabled: true}
+	got := map[id.ID]bool{}
+	for pages := 1; ; pages++ {
+		row := view(w, searchstore.Reindex{}.Row(receipt))
+		p := view(w, PlanPage(receipt, row.Requested, ml))
+		if !p.OK || pages > 4 {
+			t.Fatalf("page %d = %+v", pages, p)
+		}
+		dec := must(w, ReindexPage(p.Page))
+		for _, c := range p.Page.Candidates {
+			if got[c.Asset] {
+				t.Errorf("page %d lists %s again", pages, c.Asset)
+			}
+			got[c.Asset] = true
+			read(c.Asset)
+		}
+		if dec.Finish {
+			break
+		}
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("rebuilt %v, want %v", got, want)
 	}
 }

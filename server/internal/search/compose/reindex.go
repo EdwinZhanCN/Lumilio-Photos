@@ -9,7 +9,9 @@ package compose
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
@@ -72,22 +74,29 @@ func PlanPage(receipt id.ID, revision uint64, ml search.ML) db.Read[Planned] {
 			page.Reset = search.ResetOnPage(row.ResetSemantic, 0, enabled)
 			return Planned{Page: page, OK: true}, nil
 		}
-		offset, err := search.ParseCursor(row.Cursor)
-		if err != nil {
-			return Planned{}, err
-		}
 		var repository *string
 		if !row.Repository.IsZero() {
 			s := row.Repository.String()
 			repository = &s
 		}
-		cands, err := candidates(q, repository, enabled, row.Limit, offset, row.MissingOnly)
+		if row.MissingOnly {
+			page.Candidates, page.More, err = missingCandidates(q, repository, enabled, row.Limit, row.Cursor)
+			if err != nil {
+				return Planned{}, err
+			}
+			if page.More {
+				page.NextCursor = page.Candidates[len(page.Candidates)-1].Asset.String()
+			}
+			return Planned{Page: page, OK: true}, nil
+		}
+		offset, err := search.ParseCursor(row.Cursor)
 		if err != nil {
 			return Planned{}, err
 		}
-		page.Candidates = cands
-		next, more := search.NextPage(row.MissingOnly, len(cands), row.Limit, offset)
-		if more {
+		if page.Candidates, err = candidates(q, repository, enabled, row.Limit, offset); err != nil {
+			return Planned{}, err
+		}
+		if next, more := search.NextPage(len(page.Candidates), row.Limit, offset); more {
 			page.More, page.NextCursor = true, strconv.Itoa(next)
 		}
 		page.Reset = search.ResetOnPage(row.ResetSemantic, offset, enabled)
@@ -104,63 +113,62 @@ type Planned struct {
 
 type assetRow struct{ AssetID, ContentID string }
 
-// candidates is the old collectReindexCandidates (IX:533-638): a full rebuild
-// lists the page window of the photos and of the videos each, a missing-only
-// rebuild the first limit Assets missing each task, at most limit distinct
-// Assets in all, in the order they were first listed.
-func candidates(q db.Query, repository *string, tasks []search.Task, limit, offset int, missingOnly bool) ([]Candidate, error) {
-	seen := map[string]bool{}
-	out := make([]Candidate, 0, limit)
-	add := func(rows []assetRow, bounded bool) error {
-		for _, r := range rows {
-			if seen[r.AssetID] {
-				continue
-			}
-			if bounded && len(out) >= limit {
-				continue
-			}
-			a, err := id.Parse(r.AssetID)
-			if err != nil {
-				return fmt.Errorf("reindex candidate %q: %w", r.AssetID, err)
-			}
-			c, err := id.Parse(r.ContentID)
-			if err != nil {
-				return fmt.Errorf("reindex candidate content %q: %w", r.ContentID, err)
-			}
-			seen[r.AssetID] = true
-			out = append(out, Candidate{Asset: a, Content: c})
-		}
-		return nil
-	}
-	if !missingOnly {
-		if len(search.PhotoTasks(tasks)) > 0 {
-			rows, err := photosForIndexing(q, photosForIndexingParams{RepositoryID: repository, Limit: int64(limit), Offset: int64(offset)})
-			if err != nil {
-				return nil, fmt.Errorf("list photo assets for indexing: %w", err)
-			}
-			if err := add(rowsOf(rows, func(r photosForIndexingRow) assetRow { return assetRow(r) }), false); err != nil {
-				return nil, err
-			}
-		}
-		if len(search.VideoTasks(tasks)) > 0 {
-			rows, err := videosForIndexing(q, videosForIndexingParams{RepositoryID: repository, Limit: int64(limit), Offset: int64(offset)})
-			if err != nil {
-				return nil, fmt.Errorf("list video assets for indexing: %w", err)
-			}
-			if err := add(rowsOf(rows, func(r videosForIndexingRow) assetRow { return assetRow(r) }), false); err != nil {
-				return nil, err
-			}
-		}
-		return out, nil
-	}
-	for _, t := range tasks {
-		rows, err := missing(q, repository, t, limit)
+// candidates is a page of a full rebuild: the window of the photos and of the
+// videos each (legacy: collectReindexCandidates, IX:533-638).
+func candidates(q db.Query, repository *string, tasks []search.Task, limit, offset int) ([]Candidate, error) {
+	var rows []assetRow
+	if len(search.PhotoTasks(tasks)) > 0 {
+		photos, err := photosForIndexing(q, photosForIndexingParams{RepositoryID: repository, Limit: int64(limit), Offset: int64(offset)})
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("list photo assets for indexing: %w", err)
 		}
-		if err := add(rows, true); err != nil {
-			return nil, err
+		rows = append(rows, rowsOf(photos, func(r photosForIndexingRow) assetRow { return assetRow(r) })...)
+	}
+	if len(search.VideoTasks(tasks)) > 0 {
+		videos, err := videosForIndexing(q, videosForIndexingParams{RepositoryID: repository, Limit: int64(limit), Offset: int64(offset)})
+		if err != nil {
+			return nil, fmt.Errorf("list video assets for indexing: %w", err)
 		}
+		rows = append(rows, rowsOf(videos, func(r videosForIndexingRow) assetRow { return assetRow(r) })...)
+	}
+	return candidatesOf(rows)
+}
+
+// missingCandidates is a page of a missing-only rebuild: in the order of their
+// ids, the first limit Assets after one that miss any of the tasks, and whether
+// there may be more. The set shrinks while the pages before are being read, so
+// its pages go on after an Asset and not at an offset.
+func missingCandidates(q db.Query, repository *string, tasks []search.Task, limit int, after string) ([]Candidate, bool, error) {
+	var rows []assetRow
+	for _, t := range tasks {
+		of, err := missing(q, repository, t, limit, after)
+		if err != nil {
+			return nil, false, err
+		}
+		rows = append(rows, of...)
+	}
+	slices.SortFunc(rows, func(a, b assetRow) int { return strings.Compare(a.AssetID, b.AssetID) })
+	rows = slices.Compact(rows)
+	more := limit > 0 && len(rows) >= limit
+	if more {
+		rows = rows[:limit]
+	}
+	out, err := candidatesOf(rows)
+	return out, more, err
+}
+
+func candidatesOf(rows []assetRow) ([]Candidate, error) {
+	out := make([]Candidate, len(rows))
+	for i, r := range rows {
+		a, err := id.Parse(r.AssetID)
+		if err != nil {
+			return nil, fmt.Errorf("reindex candidate %q: %w", r.AssetID, err)
+		}
+		c, err := id.Parse(r.ContentID)
+		if err != nil {
+			return nil, fmt.Errorf("reindex candidate content %q: %w", r.ContentID, err)
+		}
+		out[i] = Candidate{Asset: a, Content: c}
 	}
 	return out, nil
 }
@@ -174,19 +182,19 @@ func rowsOf[T any](rows []T, f func(T) assetRow) []assetRow {
 }
 
 // missing is the old listMissingAssetsForTask (IX:640-675).
-func missing(q db.Query, repository *string, t search.Task, limit int) ([]assetRow, error) {
+func missing(q db.Query, repository *string, t search.Task, limit int, after string) ([]assetRow, error) {
 	switch t {
 	case search.TaskSemantic:
-		rows, err := photosMissingSemantic(q, photosMissingSemanticParams{RepositoryID: repository, Limit: int64(limit)})
+		rows, err := photosMissingSemantic(q, photosMissingSemanticParams{RepositoryID: repository, After: after, Limit: int64(limit)})
 		return rowsOf(rows, func(r photosMissingSemanticRow) assetRow { return assetRow(r) }), wrapList(err, t)
 	case search.TaskOCR:
-		rows, err := photosMissingOCR(q, photosMissingOCRParams{RepositoryID: repository, Limit: int64(limit)})
+		rows, err := photosMissingOCR(q, photosMissingOCRParams{RepositoryID: repository, After: after, Limit: int64(limit)})
 		return rowsOf(rows, func(r photosMissingOCRRow) assetRow { return assetRow(r) }), wrapList(err, t)
 	case search.TaskFace:
-		rows, err := photosMissingFace(q, photosMissingFaceParams{RepositoryID: repository, Limit: int64(limit)})
+		rows, err := photosMissingFace(q, photosMissingFaceParams{RepositoryID: repository, After: after, Limit: int64(limit)})
 		return rowsOf(rows, func(r photosMissingFaceRow) assetRow { return assetRow(r) }), wrapList(err, t)
 	case search.TaskVideoSemantic:
-		rows, err := videosMissingFrames(q, videosMissingFramesParams{RepositoryID: repository, Limit: int64(limit)})
+		rows, err := videosMissingFrames(q, videosMissingFramesParams{RepositoryID: repository, After: after, Limit: int64(limit)})
 		return rowsOf(rows, func(r videosMissingFramesRow) assetRow { return assetRow(r) }), wrapList(err, t)
 	case search.TaskBioCLIP:
 	}

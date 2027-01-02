@@ -113,12 +113,12 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingSemanticParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -129,9 +129,9 @@ type photosMissingSemanticRow struct {
 
 // photosMissingSemantic runs PhotosMissingSemantic of queries.sql.
 //
-// The active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
+// A page, after an Asset, of the active photos with no semantic vector (legacy: ListPhotoAssetsMissingSemanticEmbedding).
 func photosMissingSemantic(q db.Query, p photosMissingSemanticParams) ([]photosMissingSemanticRow, error) {
-	rows := q.Rows(photosMissingSemanticSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(photosMissingSemanticSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []photosMissingSemanticRow
 	for rows.Next() {
@@ -153,12 +153,12 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingOCRParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -169,9 +169,9 @@ type photosMissingOCRRow struct {
 
 // photosMissingOCR runs PhotosMissingOCR of queries.sql.
 //
-// The active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
+// A page, after an Asset, of the active photos with no OCR result (legacy: ListPhotoAssetsMissingOCRResults).
 func photosMissingOCR(q db.Query, p photosMissingOCRParams) ([]photosMissingOCRRow, error) {
-	rows := q.Rows(photosMissingOCRSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(photosMissingOCRSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []photosMissingOCRRow
 	for rows.Next() {
@@ -193,12 +193,12 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingFaceParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -209,9 +209,9 @@ type photosMissingFaceRow struct {
 
 // photosMissingFace runs PhotosMissingFace of queries.sql.
 //
-// The active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
+// A page, after an Asset, of the active photos with no face result (legacy: ListPhotoAssetsMissingFaceResults).
 func photosMissingFace(q db.Query, p photosMissingFaceParams) ([]photosMissingFaceRow, error) {
-	rows := q.Rows(photosMissingFaceSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(photosMissingFaceSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []photosMissingFaceRow
 	for rows.Next() {
@@ -233,12 +233,12 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
   AND (?1 IS NULL OR EXISTS (
     SELECT 1 FROM active_asset_occurrences occurrence
     WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?1))
-ORDER BY COALESCE(a.taken_time, a.upload_time) DESC, a.asset_id DESC
-LIMIT ?3 OFFSET ?2`
+  AND a.asset_id > ?2
+ORDER BY a.asset_id LIMIT ?3`
 
 type videosMissingFramesParams struct {
 	RepositoryID *string
-	Offset       int64
+	After        string
 	Limit        int64
 }
 
@@ -249,9 +249,9 @@ type videosMissingFramesRow struct {
 
 // videosMissingFrames runs VideosMissingFrames of queries.sql.
 //
-// The active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
+// A page, after an Asset, of the active videos with no frame vector (legacy: ListVideoAssetsMissingSemanticFrames).
 func videosMissingFrames(q db.Query, p videosMissingFramesParams) ([]videosMissingFramesRow, error) {
-	rows := q.Rows(videosMissingFramesSQL, p.RepositoryID, p.Offset, p.Limit)
+	rows := q.Rows(videosMissingFramesSQL, p.RepositoryID, p.After, p.Limit)
 	defer func() { _ = rows.Close() }()
 	var out []videosMissingFramesRow
 	for rows.Next() {

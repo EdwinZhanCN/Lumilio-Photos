@@ -143,20 +143,18 @@ func TestParseCursor(t *testing.T) {
 
 func TestNextPage(t *testing.T) {
 	cases := []struct {
-		missing           bool
 		cands, limit, off int
 		wantNext          int
 		wantMore          bool
 	}{
-		{false, 200, 200, 0, 200, true},
-		{false, 200, 200, 400, 600, true},
-		{false, 199, 200, 0, 0, false},
-		{false, 0, 200, 0, 0, false},
-		{true, 200, 200, 0, 0, false},
-		{false, 5, 0, 0, 0, false},
+		{200, 200, 0, 200, true},
+		{200, 200, 400, 600, true},
+		{199, 200, 0, 0, false},
+		{0, 200, 0, 0, false},
+		{5, 0, 0, 0, false},
 	}
 	for _, c := range cases {
-		next, more := NextPage(c.missing, c.cands, c.limit, c.off)
+		next, more := NextPage(c.cands, c.limit, c.off)
 		if next != c.wantNext || more != c.wantMore {
 			t.Errorf("%+v: %d %v", c, next, more)
 		}
