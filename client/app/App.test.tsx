@@ -551,3 +551,66 @@ test("registration says what is wrong with the username and the password, and wh
   await app.waitUntil(() => !app.texts().join(" ").includes("already in use"));
   expect(calls).toEqual(["ana.b"]);
 });
+
+test("signing out is not told as an expired session, on the way to registration or from an earlier one", async () => {
+  const expired = "text:Your session expired. Sign in again.";
+  let inside = true;
+  let refused = 0;
+  // Answers while signed in; afterwards every request is refused, as the Server does.
+  const member = (answer: object) => () => {
+    if (inside) return answer;
+    refused++;
+    return { status: 401, body: { type: "https://lumilio.org/problems/auth/session-expired", title: "Unauthorized", status: 401, instance: "urn:lumilio:problem:1" } };
+  };
+  const signOut = async () => {
+    await app.press("label:admin");
+    await app.press("label:Sign out");
+    await app.waitFor("text:Enter your username to continue.");
+  };
+  const app = await open("./App.tsx", {
+    platform: "web",
+    width: 1280,
+    height: 900,
+    network: {
+      ...loginNetwork,
+      [`GET ${base}/api/v1/setup/status`]: { body: { ...initialized.body, registration_open: true } },
+      [`GET ${base}/api/v1/auth/csrf`]: member({ body: { csrfToken: "p" } }),
+      [`POST ${base}/api/v1/auth/refresh`]: member({ body: { token: "t", csrfToken: "c" } }),
+      [`GET ${base}/api/v1/auth/me`]: member(me),
+      [`POST ${base}/api/v1/assets/list`]: member({ body: { items: [], limit: 50, offset: 0, total_visible: 0 } }),
+      [`GET ${base}/api/v1/auth/browser-capabilities`]: { body: { passkey_available: false } },
+      [`POST ${base}/api/v1/auth/logout`]: () => {
+        inside = false;
+        return { status: 204, body: "" };
+      },
+      [`POST ${base}/api/v1/auth/register/start`]: () => {
+        inside = true;
+        return { body: { token: "t", csrfToken: "c", requires_mfa: false, requires_password_change: false } };
+      },
+      [`POST ${base}/api/v1/auth/security/verify`]: { body: { security_token: "s", expires_at: "" } },
+      [`POST ${base}/api/v1/auth/mfa/totp/setup`]: { body: { secret: "ABC", otpauth_uri: "otpauth://totp/x?secret=ABC", setup_token: "st", account_name: "a", issuer: "i", expires_at: "" } },
+    },
+  });
+  await app.waitFor("text:No assets yet");
+  await signOut();
+  // A session that does expire says so, until somebody is signed in again.
+  const register = async () => {
+    refused = 0;
+    await app.press("label:Create an account");
+    await app.type("label:Admin username", "ana");
+    await app.type("label:Password", "Correct horse 1");
+    await app.type("label:Confirm password", "Correct horse 1");
+    await app.press("label:Continue");
+    await app.press("label:Skip for now");
+    await app.waitFor("text:No assets yet");
+  };
+  await register();
+  // The library behind the sign-in screen asked for nothing meanwhile.
+  expect(refused).toBe(0);
+  inside = false;
+  await app.press("label:Trash");
+  await app.waitFor(expired);
+  await register();
+  await signOut();
+  expect(app.count(expired)).toBe(0);
+});

@@ -68,6 +68,7 @@ export function createSession(options: SessionOptions) {
   let csrf: string | null = null;
   let inflight: Promise<string | null> | null = null;
   let generation = 0;
+  let leaving = false;
   let media: { token: string; expiresAt: number } | null = null;
   let mediaInflight: Promise<string | null> | null = null;
 
@@ -76,7 +77,8 @@ export function createSession(options: SessionOptions) {
     token = null;
     csrf = null;
     media = null;
-    options.onExpired?.();
+    // What is refused while the user signs out is their own doing.
+    if (!leaving) options.onExpired?.();
   }
 
   /** One refresh per tab at a time; across tabs, one at a time under the lock. */
@@ -215,6 +217,7 @@ export function createSession(options: SessionOptions) {
    * Resolves with whether the Server and this computer did.
    */
   async function logout(): Promise<{ revoked: boolean; forgotten: boolean }> {
+    leaving = true;
     const revoked = await options
       .lock(REFRESH_LOCK, async () => {
         if (inflight) await inflight.catch(() => null);
@@ -235,6 +238,7 @@ export function createSession(options: SessionOptions) {
     token = null;
     csrf = null;
     media = null;
+    leaving = false;
     return { revoked, forgotten };
   }
 

@@ -135,6 +135,33 @@ test("signing out forgets the sign-in even when the Server is away", async () =>
   expect(session.signedIn()).toBe(false);
 });
 
+test("a request refused while the user signs out is not an expired session", async () => {
+  let forgotten = () => {};
+  let signedOut = false;
+  let expired = 0;
+  const session = createSession({
+    origin,
+    lock: inProcessLock,
+    onExpired: () => expired++,
+    forget: () => new Promise((resolve) => (forgotten = resolve)),
+    fetch: async (input) =>
+      pathOf(input) === "/api/v1/auth/logout" ? new Response(null, { status: 204 }) : pathOf(input) === "/api/v1/auth/csrf" && !signedOut ? json(200, { csrfToken: "proof" }) : json(401, {}),
+  });
+  session.adopt({ token: "t", csrfToken: "c" });
+  const logout = session.logout();
+  // The Server has ended the session; the system still asks about the stored sign-in.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  signedOut = true;
+  expect((await session.request("/api/v1/auth/me")).status).toBe(401);
+  forgotten();
+  await logout;
+  expect(expired).toBe(0);
+  // The next session's end is told again.
+  session.adopt({ token: "t2", csrfToken: "c2" });
+  await session.request("/api/v1/auth/me");
+  expect(expired).toBe(1);
+});
+
 test("the in-process lock runs one holder at a time", async () => {
   const order: string[] = [];
   const hold = (name: string, ms: number) =>
