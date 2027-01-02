@@ -37,13 +37,18 @@ SELECT link.stage, s.terminal_error, s.updated_at
 		WHERE link.receipt_id = ?1 AND link.asset_id = ?2 ORDER BY link.stage;
 
 -- name: OutstandingLink :many
--- One stage generation of a receipt that is not applied, if any is left
--- (settleReceipts). A rebuild links every Asset of a library and asks at the end
--- of each: stages are done in the order of their Assets, so it looks from the
--- other end and finds one at once.
+-- One stage generation of a receipt that is still to come, if any is left
+-- (settleReceipts): not one of an Asset that is gone, nor an enrichment whose
+-- derivatives or transcode ended without a result, which never come. A rebuild
+-- links every Asset of a library and asks at the end of each. Stages asked for
+-- together are done in the order of their Assets, so it looks from the other end.
 SELECT link.asset_id FROM asset_pipeline_receipt_stages link
 		CROSS JOIN asset_pipeline_state s ON s.asset_id = link.asset_id AND s.stage = link.stage
-		WHERE link.receipt_id = ?1 AND s.applied_version < link.desired_version
+		CROSS JOIN assets a ON a.asset_id = link.asset_id
+		WHERE link.receipt_id = ?1 AND s.applied_version < link.desired_version AND a.lifecycle_state = 'active'
+		  AND NOT (s.stage = 'enrich' AND EXISTS (SELECT 1 FROM asset_pipeline_state p
+			WHERE p.asset_id = s.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL
+			  AND p.source_content_id = s.source_content_id AND p.pipeline_version = s.pipeline_version))
 		ORDER BY link.asset_id DESC LIMIT 1;
 
 -- name: RecordFailure :exec

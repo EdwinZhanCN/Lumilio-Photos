@@ -290,7 +290,7 @@ func Dedup(stages []Stage) ([]Stage, error) {
 // ---------------------------------------------------------------------------
 // Order (INV-71)
 
-// Priority is the rank of a due stage within its service class, lower first:
+// Priority is the rank of a due stage, lower first:
 // the first analysis of an Asset (analyze with nothing applied yet) is rank 0,
 // ahead of every other stage, so a large upload arrives at the pace of
 // metadata reads instead of behind thumbnails and enrichment (legacy:

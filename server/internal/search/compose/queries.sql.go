@@ -7,7 +7,11 @@ import "lumilio.dev/server/internal/kernel/db"
 const receiptLinkOutstandingSQL = `SELECT EXISTS (
   SELECT 1 FROM asset_pipeline_receipt_stages link
   JOIN asset_pipeline_state stage ON stage.asset_id = link.asset_id AND stage.stage = link.stage
+  JOIN assets a ON a.asset_id = link.asset_id AND a.lifecycle_state = 'active'
   WHERE link.receipt_id = ?1 AND stage.applied_version < link.desired_version
+    AND NOT (stage.stage = 'enrich' AND EXISTS (SELECT 1 FROM asset_pipeline_state p
+      WHERE p.asset_id = stage.asset_id AND p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL
+        AND p.source_content_id = stage.source_content_id AND p.pipeline_version = stage.pipeline_version))
 ) AS outstanding`
 
 type receiptLinkOutstandingParams struct {
@@ -20,8 +24,8 @@ type receiptLinkOutstandingRow struct {
 
 // receiptLinkOutstanding runs ReceiptLinkOutstanding of queries.sql.
 //
-// Whether a stage the receipt is linked to has not applied the generation the
-// link asks for (legacy: work/pipeline/catalog.go:252, the NOT EXISTS of
+// Whether a stage the receipt is linked to is still to apply the generation the
+// link asks for, as OutstandingLink of pipeline/store has it (legacy: work/pipeline/catalog.go:252, the NOT EXISTS of
 // FinishReindexTx; amendment 491).
 func receiptLinkOutstanding(q db.Query, p receiptLinkOutstandingParams) (receiptLinkOutstandingRow, error) {
 	var r receiptLinkOutstandingRow
@@ -116,7 +120,7 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND a.asset_id > ?2
   AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
     (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
-    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingSemanticParams struct {
@@ -162,7 +166,7 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND a.asset_id > ?2
   AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
     (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
-    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingOCRParams struct {
@@ -205,7 +209,7 @@ WHERE a.type = 'PHOTO' AND a.lifecycle_state = 'active'
   AND a.asset_id > ?2
   AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
     (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
-    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type photosMissingFaceParams struct {
@@ -248,7 +252,7 @@ WHERE a.type = 'VIDEO' AND a.lifecycle_state = 'active'
   AND a.asset_id > ?2
   AND NOT EXISTS (SELECT 1 FROM asset_pipeline_state p WHERE p.asset_id = a.asset_id AND (
     (p.stage = 'enrich' AND p.source_content_id = a.content_id AND p.desired_version > p.applied_version AND p.terminal_error IS NULL)
-    OR (p.stage IN ('derivatives', 'transcode') AND p.terminal_error IS NOT NULL)))
+    OR (p.stage IN ('derivatives', 'transcode') AND p.source_content_id = a.content_id AND p.terminal_error IS NOT NULL)))
 ORDER BY a.asset_id LIMIT ?3`
 
 type videosMissingFramesParams struct {

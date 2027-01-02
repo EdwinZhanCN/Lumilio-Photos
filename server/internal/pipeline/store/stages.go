@@ -223,8 +223,8 @@ type DuePlan struct {
 }
 
 // Due lists up to limit stages that may run at now, in the order they are
-// taken: by pipeline.Priority, then by when they were requested, then by Asset
-// and stage (legacy: scheduler.derive). The SQL is a prefilter that narrows the
+// taken: by pipeline.Priority, then by class, then by when they were requested,
+// then by Asset and stage (legacy: scheduler.derive). The SQL is a prefilter that narrows the
 // candidates to the stages that are pending, whose Asset is active with the
 // row's source and whose failure has cooled; each candidate is read again with
 // the facts of its Asset (lifecycle, current content) and of its failure row

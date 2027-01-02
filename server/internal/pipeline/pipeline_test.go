@@ -462,7 +462,7 @@ func TestFirstAnalysisReadsFirst(t *testing.T) {
 		rows := make([]Row, n)
 		for i := range rows {
 			rows[i] = Row{Asset: id.Nth(uint64(1 + rng.IntN(8))), Stage: Stages[rng.IntN(len(Stages))], Applied: rng.Int64N(2),
-				UpdatedAt: t0.Add(time.Duration(rng.IntN(5)) * time.Second)}
+				Priority: Class(1 + rng.IntN(3)), UpdatedAt: t0.Add(time.Duration(rng.IntN(5)) * time.Second)}
 		}
 		slices.SortFunc(rows, func(a, b Row) int {
 			switch {
@@ -494,6 +494,12 @@ func TestFirstAnalysisReadsFirst(t *testing.T) {
 	}
 	if Priority(Analyze, 0) != 0 || Priority(Analyze, 1) != 1 || Priority(Enrich, 0) != 1 || Priority(Derivatives, 0) != 1 {
 		t.Error("only the first analysis is rank 0")
+	}
+	// A rebuild asked for earlier lets a new file go first.
+	rebuild := Row{Asset: id.Nth(1), Stage: Enrich, Priority: Maintenance, UpdatedAt: t0}
+	upload := Row{Asset: id.Nth(2), Stage: Derivatives, Priority: Interactive, UpdatedAt: t0.Add(time.Hour)}
+	if !Before(upload, rebuild) || Before(rebuild, upload) {
+		t.Error("age comes before class")
 	}
 }
 
