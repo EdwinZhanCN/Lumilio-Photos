@@ -38,8 +38,9 @@
  * {@link rebuildFieldGuide}; the walls read the Assets browse contract with
  * their constraint, and a tag's page header reads {@link tagAssetCount}.
  * Duplicates compares a set's candidates by {@link candidateFacts} and quiets
- * the facts {@link differingFacts} finds equal. Edited is Studio's list of this
- * device's edits, not a Server record. Insights reads the `/stats` endpoints
+ * the facts {@link differingFacts} finds equal. Edited is the Server's
+ * list of the assets with a saved Studio edit ({@link loadEdited}), whichever
+ * device made it. Insights reads the `/stats` endpoints
  * under the Repository scope: {@link loadFocal}, {@link loadCameras},
  * {@link loadHours}, and {@link loadYears}, which sums each available year's
  * days.
@@ -58,6 +59,7 @@ import type { TagPage } from "./tags/TagPage";
 import type { TagsPage } from "./tags/TagsPage";
 import type { ClassifierPage, LikedPage } from "./utilities/CollectionWall";
 import type { UtilitiesPage } from "./utilities/UtilitiesPage";
+import type { loadEdited } from "./utilities/edited";
 import type { EditedPage } from "./utilities/EditedPage";
 import type { InsightsPage } from "./insights/InsightsPage";
 import type { loadCameras, loadFocal, loadHours, loadYears } from "./insights/insights";

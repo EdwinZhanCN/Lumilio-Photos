@@ -555,3 +555,155 @@ func deferRemoval(tx db.Tx, p deferRemovalParams) (int64, error) {
 	}
 	return res.RowsAffected()
 }
+
+const saveStudioEditSQL = `INSERT INTO studio_edits (asset_id, repository_id, edited, edited_at, written_at)
+	SELECT a.asset_id, ?1, ?2, ?3, ?4 FROM assets a WHERE a.asset_id = ?5
+	ON CONFLICT (asset_id) DO UPDATE SET repository_id = excluded.repository_id, edited = excluded.edited,
+		edited_at = excluded.edited_at, written_at = excluded.written_at`
+
+type saveStudioEditParams struct {
+	RepositoryID string
+	Edited       int64
+	EditedAt     db.Time
+	Now          db.Time
+	AssetID      string
+}
+
+// saveStudioEdit runs SaveStudioEdit of queries.sql.
+//
+// What the record of an Asset says (Studio.Save, Studio.Mirror).
+func saveStudioEdit(tx db.Tx, p saveStudioEditParams) error {
+	_, err := tx.Exec(saveStudioEditSQL, p.RepositoryID, p.Edited, p.EditedAt, p.Now, p.AssetID)
+	return err
+}
+
+const studioEditOfSQL = `SELECT repository_id, edited, edited_at, written_at FROM studio_edits WHERE asset_id = ?1`
+
+type studioEditOfParams struct {
+	AssetID string
+}
+
+type studioEditOfRow struct {
+	RepositoryID string
+	Edited       int64
+	EditedAt     db.Time
+	WrittenAt    db.Time
+}
+
+// studioEditOf runs StudioEditOf of queries.sql.
+//
+// The row of an Asset (Studio.Mirror).
+func studioEditOf(q db.Query, p studioEditOfParams) (studioEditOfRow, error) {
+	var r studioEditOfRow
+	err := q.Row(studioEditOfSQL, p.AssetID).Scan(&r.RepositoryID, &r.Edited, &r.EditedAt, &r.WrittenAt)
+	return r, err
+}
+
+const dropStudioEditSQL = `DELETE FROM studio_edits WHERE asset_id = ?1 AND written_at < ?2`
+
+type dropStudioEditParams struct {
+	AssetID string
+	Asked   db.Time
+}
+
+// dropStudioEdit runs DropStudioEdit of queries.sql.
+//
+// A row whose Repository has no such edit, unless it was written since the
+// instant asked (Studio.Mirror).
+func dropStudioEdit(tx db.Tx, p dropStudioEditParams) error {
+	_, err := tx.Exec(dropStudioEditSQL, p.AssetID, p.Asked)
+	return err
+}
+
+const studioEditsInSQL = `SELECT asset_id FROM studio_edits WHERE repository_id = ?1 ORDER BY asset_id`
+
+type studioEditsInParams struct {
+	RepositoryID string
+}
+
+type studioEditsInRow struct {
+	AssetID string
+}
+
+// studioEditsIn runs StudioEditsIn of queries.sql.
+//
+// The Assets with a row of a Repository (Studio.Mirror).
+func studioEditsIn(q db.Query, p studioEditsInParams) ([]studioEditsInRow, error) {
+	rows := q.Rows(studioEditsInSQL, p.RepositoryID)
+	defer func() { _ = rows.Close() }()
+	var out []studioEditsInRow
+	for rows.Next() {
+		var r studioEditsInRow
+		if err := rows.Scan(&r.AssetID); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+const countStudioEditsSQL = `SELECT COUNT(*) AS total FROM studio_edits s CROSS JOIN assets a ON a.asset_id = s.asset_id
+	WHERE s.edited = 1 AND a.lifecycle_state = 'active' AND (?1 IS NULL OR a.owner_id = ?1)
+	  AND (?2 IS NULL OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
+	       WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?2))`
+
+type countStudioEditsParams struct {
+	OwnerID      *int64
+	RepositoryID *string
+}
+
+type countStudioEditsRow struct {
+	Total int64
+}
+
+// countStudioEdits runs CountStudioEdits of queries.sql.
+//
+// How many edited Assets a list holds (Studio.List). A NULL owner_id or
+// repository_id filters nothing. The CROSS JOIN keeps SQLite on the few edits.
+func countStudioEdits(q db.Query, p countStudioEditsParams) (countStudioEditsRow, error) {
+	var r countStudioEditsRow
+	err := q.Row(countStudioEditsSQL, p.OwnerID, p.RepositoryID).Scan(&r.Total)
+	return r, err
+}
+
+const listStudioEditsSQL = `SELECT s.asset_id, a.original_filename, s.edited_at FROM studio_edits s CROSS JOIN assets a ON a.asset_id = s.asset_id
+	WHERE s.edited = 1 AND a.lifecycle_state = 'active' AND (?1 IS NULL OR a.owner_id = ?1)
+	  AND (?2 IS NULL OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
+	       WHERE occurrence.asset_id = a.asset_id AND occurrence.repository_id = ?2))
+	ORDER BY s.edited_at DESC, s.asset_id LIMIT ?4 OFFSET ?3`
+
+type listStudioEditsParams struct {
+	OwnerID      *int64
+	RepositoryID *string
+	Offset       int64
+	Limit        int64
+}
+
+type listStudioEditsRow struct {
+	AssetID          string
+	OriginalFilename string
+	EditedAt         db.Time
+}
+
+// listStudioEdits runs ListStudioEdits of queries.sql.
+//
+// One page of the edited Assets, the last edited first (Studio.List).
+func listStudioEdits(q db.Query, p listStudioEditsParams) ([]listStudioEditsRow, error) {
+	rows := q.Rows(listStudioEditsSQL, p.OwnerID, p.RepositoryID, p.Offset, p.Limit)
+	defer func() { _ = rows.Close() }()
+	var out []listStudioEditsRow
+	for rows.Next() {
+		var r listStudioEditsRow
+		if err := rows.Scan(&r.AssetID, &r.OriginalFilename, &r.EditedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

@@ -44,7 +44,8 @@ type Config struct {
 	// (INV-29), and an expiry with a value that is not positive fails.
 	RetentionDays int
 	// Studio is the Studio half of a Repository's private recovery
-	// (storage/ops ReassociateStudio), run by the maintenance pass after that
+	// (storage/ops ReassociateStudio, and sidecar/ops MirrorStudio when it moved
+	// a record), run by the maintenance pass after that
 	// Repository's trash rebuild; nil runs none (a test).
 	Studio func(dl wait.Deadline, rid id.ID) error
 	Log    *slog.Logger

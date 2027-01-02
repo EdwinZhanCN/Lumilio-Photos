@@ -20,6 +20,7 @@ import (
 	"lumilio.dev/server/internal/repofs"
 	"lumilio.dev/server/internal/repofs/access"
 	scanops "lumilio.dev/server/internal/scan/ops"
+	sidecarops "lumilio.dev/server/internal/sidecar/ops"
 	storageops "lumilio.dev/server/internal/storage/ops"
 	"lumilio.dev/server/internal/work"
 )
@@ -43,6 +44,9 @@ func trashGen(t *testing.T, duplicate, scan bool) *Gen {
 		Dispatcher: work.NewDispatcher(work.DispatcherConfig{Clock: clk, Ledger: work.NewLedger(clk)}),
 	}
 	if err := Provide(g, &storageops.Service{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Provide(g, &sidecarops.Service{}); err != nil {
 		t.Fatal(err)
 	}
 	if duplicate {

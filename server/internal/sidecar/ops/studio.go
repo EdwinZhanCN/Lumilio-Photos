@@ -5,15 +5,19 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"time"
 
 	"lumilio.dev/server/internal/asset"
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/kernel/id"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/problem"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/repofs"
+	"lumilio.dev/server/internal/sidecar"
 	"lumilio.dev/server/internal/sidecar/compose"
+	"lumilio.dev/server/internal/sidecar/store"
 	"lumilio.dev/server/internal/storage"
 )
 
@@ -153,7 +157,8 @@ const studioLimit = 8 << 20
 
 // WriteStudio writes the Studio record under the Repository's processing
 // activity (legacy: WriteRepositorySidecar): a Repository that is not active
-// and idle is busy. The record is written through a temporary file and a rename.
+// and idle is busy. The record is written through a temporary file and a rename,
+// and then the list of edited Assets follows it.
 //
 // SidecarFS.WriteStudio verifies the marker before the write (amendment 472).
 //
@@ -178,6 +183,99 @@ func (s *Service) WriteStudio(dl wait.Deadline, l Located, data []byte) error {
 		if errors.Is(err, repofs.ErrBusy) {
 			return problem.Refuse(problem.RepositoryBusy, err)
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		s.listStudio(dl, l, data)
+		return nil
 	})
+}
+
+// listStudio keeps the list of edited Assets in step with the record just
+// written. The record is the truth and is on disk, so a failure is no failure of
+// the save: the next complete scan lists it.
+func (s *Service) listStudio(dl wait.Deadline, l Located, data []byte) {
+	savedAt, edited, err := sidecar.ReadStudioEdit(data)
+	if err == nil {
+		err = s.cfg.Catalog.SaveStudioEdit(dl, sidecar.StudioEdit{Asset: l.Asset, Repository: l.repo.ID, EditedAt: savedAt}, edited)
+	}
+	if err != nil {
+		s.log.Warn("studio write: the edit is not listed", "asset", l.Asset.String(), "err", err)
+	}
+}
+
+// MirrorStudio reads the Studio records of a Repository and makes the list of
+// edited Assets say what they do: after a complete scan, and after records were
+// moved to their Assets, so the edits that came with a Repository are listed
+// too. A record that cannot be read leaves its Asset as it is listed; one that is
+// no Studio record is no edit.
+func (s *Service) MirrorStudio(dl wait.Deadline, repository id.ID) error {
+	found := store.Found{Asked: s.cfg.Clock.Now()}
+	f, err := s.cfg.Catalog.Repository(s.cfg.Stamper, dl, repository)
+	if err != nil {
+		return fmt.Errorf("read repository %s: %w", repository, err)
+	}
+	if !f.Value.Found {
+		return fmt.Errorf("read repository %s: %w", repository, storage.ErrRepositoryNotFound)
+	}
+	repo := handle(f.Value.Repo, f.Cutover)
+	names, err := s.cfg.Scan.ReadDir(repo, repofs.StudioDir())
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("list the Studio records of %s: %w", repository, err)
+	}
+	for _, n := range names {
+		if err := dl.Err(); err != nil {
+			return err
+		}
+		aid, ok := studioAsset(n)
+		if !ok {
+			continue
+		}
+		p, err := repofs.StudioPath(aid)
+		if err != nil {
+			return err
+		}
+		data, err := s.cfg.Records.ReadAll(repo, p, studioLimit)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			continue // moved or removed since the listing
+		case errors.Is(err, repofs.ErrBusy), errors.Is(err, repofs.ErrOffline):
+			return fmt.Errorf("read the Studio records of %s: %w", repository, err)
+		case err != nil:
+			s.log.Warn("studio record not read", "asset", aid.String(), "err", err)
+			found.Unread = append(found.Unread, aid)
+			continue
+		}
+		savedAt, edited, err := sidecar.ReadStudioEdit(data)
+		if err != nil {
+			s.log.Warn("studio record not listed", "asset", aid.String(), "err", err)
+			continue
+		}
+		if !edited {
+			continue
+		}
+		if savedAt.IsZero() {
+			savedAt = time.Unix(0, n.MtimeNs)
+		}
+		found.Edits = append(found.Edits, sidecar.StudioEdit{Asset: aid, Repository: repository, EditedAt: savedAt})
+	}
+	return s.cfg.Catalog.MirrorStudioEdits(dl, repository, found)
+}
+
+// studioAsset is the Asset whose Studio record a directory entry is.
+func studioAsset(e repofs.Entry) (id.ID, bool) {
+	if e.Kind != repofs.KindFile {
+		return id.ID{}, false
+	}
+	p, err := repofs.StudioDir().Child(e.Name)
+	if err != nil {
+		return id.ID{}, false
+	}
+	return repofs.StudioAsset(p)
+}
+
+// EditedAssets reads a page of the edited Assets the scope sees, on the
+// request's reader.
+func (s *Service) EditedAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, q store.EditedQuery) (store.EditedPage, error) {
+	return s.cfg.Catalog.EditedAssets(r, dl, sc, q)
 }

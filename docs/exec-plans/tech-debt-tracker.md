@@ -15,10 +15,6 @@ deleted; its history is in git.
 
 ## Client
 
-- **Utilities' Edited lists only this device's Studio edits.** Owner:
-  `client/src/features/collections/utilities/EditedPage.tsx`. A Studio record
-  lives in the Repository and the catalog does not index it, so an edit made
-  on another device is not in the list.
 - **Studio cannot export a raw original.** Owner:
   `client/src/features/studio/exportSource.ts`. Neither a browser nor
   `client/crates/studio-export` decodes one, and the Server's export of it can

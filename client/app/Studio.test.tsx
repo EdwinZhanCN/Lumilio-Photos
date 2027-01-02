@@ -1,6 +1,6 @@
 // Studio against stubbed facts: the viewer's Edit opens the asset in Studio,
 // whose sliders change the develop; Reset all undoes them; Utilities' Edited
-// then lists it. The preview's
+// lists it once it is saved. The preview's
 // pixels are the packaged-site probe's (spikes/nsh/e2e-studio): images load
 // outside the test's network stubs.
 import { expect, open, test } from "nsh/test";
@@ -41,6 +41,7 @@ const photo = {
 };
 
 test("Edit opens the asset in Studio; a slider changes the develop and Reset all undoes it", async () => {
+  const saved: string[] = [];
   const app = await openApp({
     platform: "web",
     width: 1400,
@@ -52,6 +53,13 @@ test("Edit opens the asset in Studio; a slider changes the develop and Reset all
       [`GET ${base}/api/v1/auth/me`]: me,
       [`GET ${base}/api/v1/auth/media-token`]: { body: { token: "mt1", expires_at: "2099-01-01T00:00:00Z" } },
       [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
+      [`PUT ${base}/api/v1/assets/${id1}/sidecar*`]: (request: { body?: string | null }) => {
+        saved.push(request.body ?? "");
+        return { body: {} };
+      },
+      [`GET ${base}/api/v1/assets/edited*`]: () => ({
+        body: { assets: saved.map(() => ({ asset_id: id1, original_filename: "IMG_1.jpg", edited_at: "2026-01-01T00:00:00Z" })), total: saved.length, limit: 20, offset: 0 },
+      }),
       [`GET ${base}/api/v1/assets/${id1}*`]: { body: photo.media_item.primary_asset },
       [`POST ${base}/api/v1/assets/list`]: { body: { items: [photo], limit: 50, offset: 0, total_visible: 1 } },
       [`POST ${base}/api/v1/assets/timeline`]: { body: { buckets: [{ month: "2025-03", count: 1, offset: 0 }], total_visible: 1 } },
@@ -88,15 +96,15 @@ test("Edit opens the asset in Studio; a slider changes the develop and Reset all
   await app.press("label:Undo");
   await app.waitUntil(() => !app.enabled("label:Reset all adjustments"));
   expect(app.texts()).toContain("0.00");
-  // web/'s Edited: the asset opened in Studio is on this device's list, which
-  // Utilities counts, and Clear list forgets it.
+  // The Server lists a saved edit, which Utilities counts and Edited shows.
+  await app.press("label:Rotate right");
+  await app.press("label:Save");
+  await app.waitUntil(() => saved.length === 1);
   await app.press("label:Utilities");
   await app.waitFor("text:1 asset");
   await app.press("label:Edited");
-  await app.waitFor("label:IMG_1.jpg");
-  await app.press("label:Clear list");
-  await app.press("role:alertdialog >> label:Clear list");
-  await app.waitFor("text:No edits yet");
+  await app.press("label:IMG_1.jpg");
+  await app.waitFor("label:Exposure");
 });
 
 test("Studio expands frame presets from EXIF, previews scrim and logo overlays, and clears/undoes them", async () => {

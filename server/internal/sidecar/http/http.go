@@ -1,5 +1,6 @@
 // Package http is the HTTP edge of the sidecar service unit: the two
 // operations of the Studio edit record, GET and PUT /api/v1/assets/{id}/sidecar,
+// and the list of the Assets with an edit, GET /api/v1/assets/edited,
 // registered through huma as the old server registered them (DESIGN 9.1,
 // amendment 483; legacy: server/internal/api/assets/assets.go:441-533,
 // sidecar_types.go). huma has already checked the path parameter; the body of
@@ -17,8 +18,10 @@ import (
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/httpapi"
 	"lumilio.dev/server/internal/kernel/id"
+	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/wait"
 	"lumilio.dev/server/internal/sidecar/ops"
+	"lumilio.dev/server/internal/sidecar/store"
 )
 
 // Reads is what the Read operation asks: the located read on the request's
@@ -27,6 +30,7 @@ import (
 type Reads interface {
 	Locate(r *catalog.Reader, reads ops.Originals, dl wait.Deadline, who asset.Caller, aid id.ID) (ops.Located, error)
 	ReadStudio(reads ops.StudioReads, dl wait.Deadline, l ops.Located) ([]byte, error)
+	EditedAssets(r *catalog.Reader, dl wait.Deadline, sc owner.Scope, q store.EditedQuery) (store.EditedPage, error)
 	Now() time.Time
 }
 
@@ -43,10 +47,10 @@ var (
 	_ Writes = (*ops.Service)(nil)
 )
 
-// Register adds the two operations to api (legacy:
+// Register adds the three operations to api (legacy:
 // server/internal/api/assets/assets.go:441-533, registerSidecar). Their gates
-// are gates.tsv's (Initialized, OptionalUser); the PUT's body is not checked
-// (skip-validate-body.tsv). The busy 503 of both is documented by Finish.
+// are gates.tsv's; the PUT's body is not checked
+// (skip-validate-body.tsv). The busy 503 of the record's two is documented by Finish.
 func Register(api *httpapi.API, reads Reads, writes Writes) {
 	httpapi.Register(api, httpapi.Operation{
 		Method:      nethttp.MethodGet,
@@ -76,6 +80,19 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 			{Status: nethttp.StatusInternalServerError, Description: "Internal server error"},
 		},
 	}, write(writes, put))
+	httpapi.Register(api, httpapi.Operation{
+		Method:      nethttp.MethodGet,
+		Path:        "/api/v1/assets/edited",
+		Summary:     "List assets edited in Studio",
+		Description: "Page of the caller's active assets whose Studio record holds an edit, the last edited first. Edits that came with a repository are listed once a scan of it has completed.",
+		Tags:        []string{"assets"},
+		Access:      httpapi.Read,
+		Success:     "Edited assets",
+		Problems: []httpapi.Problem{
+			{Status: nethttp.StatusBadRequest, Description: "Invalid repository ID"},
+			{Status: nethttp.StatusInternalServerError, Description: "Internal server error"},
+		},
+	}, read(reads, edited))
 }
 
 func read[I, O any](reads Reads, f func(Reads, *httpapi.Call, *I) (*O, error)) func(*httpapi.Call, *I) (*O, error) {
@@ -89,6 +106,34 @@ func write[I, O any](writes Writes, f func(Writes, *httpapi.Call, *I) (*O, error
 // AssetInput names an Asset (legacy: server/internal/api/assets/assets.go:59-62).
 type AssetInput struct {
 	ID string `path:"id" format:"uuid" doc:"Asset ID (UUID format)" example:"550e8400-e29b-41d4-a716-446655440000"`
+}
+
+// EditedInput is the filter and page of the edited Assets. A limit outside 1-100
+// is the default 20, and a negative offset 0.
+type EditedInput struct {
+	RepositoryID string `query:"repository_id" format:"uuid" doc:"Only assets with a present file in this repository"`
+	Limit        int    `query:"limit" default:"20" doc:"Page size (1-100)"`
+	Offset       int    `query:"offset" default:"0" doc:"Page offset"`
+}
+
+// EditedOutput is one page of the edited Assets.
+type EditedOutput struct {
+	Body EditedAssetsResponseDTO
+}
+
+// EditedAssetDTO is an Asset edited in Studio.
+type EditedAssetDTO struct {
+	AssetID          string    `json:"asset_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	OriginalFilename string    `json:"original_filename" example:"IMG_0001.jpg"`
+	EditedAt         time.Time `json:"edited_at" example:"2026-05-26T10:00:00Z"`
+}
+
+// EditedAssetsResponseDTO is one page of the edited Assets and how many there are.
+type EditedAssetsResponseDTO struct {
+	Assets httpapi.List[EditedAssetDTO] `json:"assets"`
+	Total  int64                        `json:"total" example:"7"`
+	Limit  int                          `json:"limit" example:"20"`
+	Offset int                          `json:"offset" example:"0"`
 }
 
 // UpdateAssetSidecarInput stores an Asset's edit sidecar (legacy:
@@ -358,4 +403,29 @@ func put(writes Writes, c *httpapi.Call, in *UpdateAssetSidecarInput) (*AssetSid
 		return nil, err
 	}
 	return &AssetSidecarOutput{Body: AssetSidecarResponseDTO{AssetID: asset.String(), Exists: true, Sidecar: sc}}, nil
+}
+
+// edited answers the page in the request's scope: a user's own Assets, every
+// owner's for an administrator.
+func edited(reads Reads, c *httpapi.Call, in *EditedInput) (*EditedOutput, error) {
+	q := store.EditedQuery{Limit: int64(in.Limit), Offset: int64(max(in.Offset, 0))}
+	if q.Limit < 1 || q.Limit > 100 {
+		q.Limit = 20
+	}
+	if in.RepositoryID != "" {
+		r, err := id.Parse(in.RepositoryID)
+		if err != nil {
+			return nil, httpapi.BadRequest(err)
+		}
+		q.Repository = r
+	}
+	page, err := reads.EditedAssets(c.Read.Reader, c.Deadline(wait.ReadSnapshot), c.Read.Scope, q)
+	if err != nil {
+		return nil, err
+	}
+	out := EditedAssetsResponseDTO{Total: page.Total, Limit: int(q.Limit), Offset: int(q.Offset)}
+	for _, a := range page.Assets {
+		out.Assets = append(out.Assets, EditedAssetDTO{AssetID: a.Asset.String(), OriginalFilename: a.OriginalFilename, EditedAt: a.EditedAt})
+	}
+	return &EditedOutput{Body: out}, nil
 }

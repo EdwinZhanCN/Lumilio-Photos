@@ -12,7 +12,6 @@
 import { findFont, resolveFontFamily, resolveFontWeight } from "./fonts";
 import { FONT_FACE_SOURCES } from "./fontFaces";
 import { loadStudioFonts } from "./loadFonts";
-import { recordRecentEdit } from "./recentEdits";
 import { Canvas, cleanup, computed, Image, Scroll, ShaderEffect, Text, View, keymap, signal, untracked, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { Button } from "lumilio-ui";
@@ -105,8 +104,6 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       }
       asset.set(loaded);
       exportSettings.set(defaultPhotoExportSettings(loaded.original_filename ?? undefined));
-      // web/'s onActivity: opening an asset in Studio lists it under Edited.
-      rememberEdit(loaded);
     },
     (error: unknown) => {
       loading.set(false);
@@ -315,9 +312,6 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
   // Computed once per change: the bar reads it twice on every slider frame.
   const unsaved = computed(() => snapshot() !== saved());
   const saveState = () => (justSaved() ? t("studio.editor.saved") : unsaved() ? t("studio.editor.unsaved") : t("studio.editor.upToDate"));
-  function rememberEdit(item: Asset) {
-    void recordRecentEdit({ assetId: item.asset_id, name: item.original_filename ?? item.asset_id, width: item.width ?? null, height: item.height ?? null });
-  }
   async function save() {
     const current = asset();
     if (!current || saving()) return;
@@ -336,7 +330,6 @@ function StudioEditor(props: { assetId: string; navigate: (path: string) => void
       clearTimeout(savedTimer);
       savedTimer = setTimeout(() => justSaved.set(false), 2200);
       toast(t("studio.editor.savedToast"), { tone: "success" });
-      rememberEdit(current);
     } catch (error) {
       toast(localizeAPIProblem(error, t("studio.editor.saveFailed")), { tone: "danger" });
     } finally {
