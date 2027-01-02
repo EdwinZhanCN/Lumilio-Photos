@@ -46,6 +46,10 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
   const shown = PageActive();
   const item = () => props.browse.item(props.tile);
   const asset = () => (item() ? getBrowseItemAsset(item()!) : undefined);
+  // Starting the wall over (`reload`) empties the items while the tiles are
+  // still there, and what follows something else as well (whether the page is
+  // shown) runs again before the tiles go: nothing here may take the asset for
+  // granted, not even inside an `If` that asked for it.
   const assetId = computed(() => asset()?.asset_id);
   // The tile view is kept for other photos as its row is recycled (WallRow's
   // Each), so a missed thumbnail is the asset's, not the tile's.
@@ -79,7 +83,8 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
       // The state is read before the image: finished in between, the image is there.
       const state = await processingState(current.id);
       if (lastMissed() !== current || assetId() !== current.id) return;
-      if (state && state !== asset()!.status.state) props.browse.patch(props.tile, { ...asset()!, status: { state } });
+      const now = asset();
+      if (now && state && state !== now.status.state) props.browse.patch(props.tile, { ...now, status: { state } });
       lastMissed.set({ ...current, phase: "asking" });
     }, retryDelay(current.misses));
     cleanup(() => clearTimeout(timer));
@@ -109,9 +114,9 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
       </If>
       <If when={Boolean(asset() && phase() !== "waiting" && phase() !== "failed")}>
         <Image
-          src={assetUrls.thumbnail(asset()!.asset_id, "small", missed()?.misses)}
+          src={assetId() ? assetUrls.thumbnail(assetId()!, "small", missed()?.misses) : undefined}
           fadeDuration={tileFadeDuration()}
-          sharedElement={shown() ? `asset:${asset()!.asset_id}` : undefined}
+          sharedElement={shown() && assetId() ? `asset:${assetId()}` : undefined}
           accessibilityElementsHidden
           onLoad={loaded}
           onError={miss}
@@ -126,7 +131,7 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
       </If>
       <If when={Boolean(asset() && isVideo(asset()!) && asset()!.duration)}>
         <View class="absolute bottom-1 right-1 rounded-sm bg-scrim px-1">
-          <Text class="text-xs text-on-media">{formatDuration(asset()!.duration)}</Text>
+          <Text class="text-xs text-on-media">{formatDuration(asset()?.duration)}</Text>
         </View>
       </If>
       <If when={item()?.type === "stack" && !props.browse.selecting()}>

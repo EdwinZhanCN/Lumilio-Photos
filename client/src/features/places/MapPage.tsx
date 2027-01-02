@@ -4,7 +4,7 @@
 // photographs; each move updates the URL and asks for the photographs there.
 // A marker selects its photographs (the panel lists them, Zoom to fits the
 // map to them); a press on the bare map clears the selection.
-import { computed, Image, linkedSignal, resource, signal, Text, untracked, View } from "nsh";
+import { cleanup, computed, effect, Image, linkedSignal, resource, signal, Text, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { DefinitionList } from "../../components/ledger";
 import { SidePanel, WorkbenchPage } from "../../components/page";
@@ -16,6 +16,8 @@ import { api } from "../../lib/session";
 import { MapView, type MapPhoto, type MapRef, type MapSelection, type MapViewport } from "../../platform/map";
 import { ScopeSelect } from "../repositories";
 import { browseRepositoryId } from "../../lib/preferences";
+import { PageActive } from "../../lib/pageActive";
+import { libraryVersion } from "../upload/process";
 
 const wrap = (lng: number) => {
   const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;
@@ -33,9 +35,12 @@ const number = (value: string | null, min: number, max: number) => {
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
 
+const WORLD: MapViewport = { west: -180, south: -90, east: 180, north: 90, lat: 0, lng: 0, zoom: 0 };
+
 type Cluster = { photo_count?: number; centroid_latitude: number; centroid_longitude: number };
 
 export function MapPage(props: { narrow: boolean; path: string; navigate: (path: string, replace?: boolean) => void }) {
+  const shown = PageActive();
   const query = untracked(() => new URLSearchParams(props.path.split("?")[1] ?? ""));
   const lat = number(query.get("lat"), -90, 90);
   const lng = number(query.get("lng"), -180, 180);
@@ -66,13 +71,17 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
     return photos().filter((photo) => ids.has(photo.id));
   });
 
-  async function showPhotos(v: MapViewport, offset = 0) {
+  /** `quiet` asks again behind what is shown, which stays until the answer, and after a failure. */
+  async function showPhotos(v: MapViewport, offset = 0, quiet = false) {
     const mine = ++request;
     const scope = browseRepositoryId();
     viewport = v;
-    pending.set(true);
-    problem.set("");
-    if (!offset) props.navigate(`/collections/map?lat=${v.lat.toFixed(5)}&lng=${v.lng.toFixed(5)}&zoom=${v.zoom}`, true);
+    if (!quiet) {
+      pending.set(true);
+      problem.set("");
+    }
+    // A hidden map must not take the user to its page.
+    if (!offset && !quiet && shown()) props.navigate(`/collections/map?lat=${v.lat.toFixed(5)}&lng=${v.lng.toFixed(5)}&zoom=${v.zoom}`, true);
     try {
       await refreshMediaToken();
       // A newer move, or another scope, asked since.
@@ -93,8 +102,9 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
       const next = offset ? photos().concat(page) : page;
       photos.set(next);
       total.set(data.total ?? next.length);
+      problem.set("");
     } catch (error) {
-      if (mine === request) problem.set(localizeAPIProblem(error, t("home.errors.unknown")));
+      if (mine === request && !quiet) problem.set(localizeAPIProblem(error, t("home.errors.unknown")));
     } finally {
       if (mine === request) pending.set(false);
     }
@@ -110,23 +120,43 @@ export function MapPage(props: { narrow: boolean; path: string; navigate: (path:
         const { data, error } = await api.GET("/api/v1/locations/clusters", { params: { query: { limit: 500, offset: result.length, repository_id: scope === "all" ? undefined : scope } } });
         if (!data) throw new Error(localizeAPIProblem(error, t("collections.places.clustersError")));
         result.push(...data.clusters);
-        if (!data.clusters.length || result.length >= (data.total ?? result.length)) return result;
+        if (!data.clusters.length || result.length >= (data.total ?? result.length)) return { scope, places: result };
       }
     },
   );
-  const located = computed(() => clusters()?.reduce((sum, p) => sum + (p.photo_count ?? 0), 0) ?? 0);
+  const places = () => clusters()?.places;
+  const located = computed(() => places()?.reduce((sum, p) => sum + (p.photo_count ?? 0), 0) ?? 0);
   const failure = computed(() => {
     const err = clusters.error();
     return err ? localizeAPIProblem(err, t("collections.places.clustersError")) : "";
   });
-  const loading = computed(() => !failure() && (clusters.loading() || clusters() === undefined));
+  // Only until this scope's places are there: asked for again, they leave the map as it is.
+  const loading = computed(() => !failure() && clusters()?.scope !== (browseRepositoryId() ?? "all"));
   // GPS points can be available before the Server has grouped them into places.
-  const empty = computed(() => !loading() && !failure() && clusters()?.length === 0 && !pending() && !problem() && photos().length === 0);
+  const empty = computed(() => !loading() && !failure() && places()?.length === 0 && !pending() && !problem() && photos().length === 0);
   const hasMap = computed(() => !loading() && !empty());
   const center = () => {
-    const first = clusters()?.[0];
+    const first = places()?.[0];
     return first ? { lat: first.centroid_latitude, lng: first.centroid_longitude, zoom: 10 } : null;
   };
+
+  // The Shell keeps this page while another shows, and the library changes
+  // meanwhile. An empty page has no map to say where it looks: it asks for
+  // photographs anywhere.
+  let first = true;
+  effect(() => {
+    libraryVersion();
+    if (!shown() || first) return void (first = false);
+    // Asking writes signals: after this reactive pass.
+    let gone = false;
+    cleanup(() => (gone = true));
+    queueMicrotask(() => {
+      if (gone) return;
+      clusters.refetch();
+      const look = empty() ? WORLD : viewport;
+      if (look) void showPhotos(look, 0, !pending());
+    });
+  });
 
   const loadMore = () => viewport && void showPhotos(viewport, photos().length);
   // A selection is named when it is made, by the places of its photographs, the
