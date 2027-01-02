@@ -83,6 +83,14 @@ jobs:
                   rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
                   rustup default stable
 
+            # About 210 MB of git-lfs downloads a run otherwise, out of the
+            # quota of Lumilio-Assets.
+            - name: Cache the test media
+              uses: actions/cache@v4
+              with:
+                  path: .cache/lumilio-assets
+                  key: lumilio-assets-desktop-${{ hashFiles('assets.lock.json', 'client/scripts/desktop-library.mjs') }}
+
             # Without a cache of compiled objects, as in e2e.yml.
             - name: Package the app and open it
               run: task desktop:sandbox
