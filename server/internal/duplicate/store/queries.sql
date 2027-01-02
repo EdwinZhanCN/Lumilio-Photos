@@ -63,12 +63,13 @@ SELECT group_id, repository_id, owner_id, method, status, asset_count, total_siz
 -- name: ListMembers :many
 -- The members of a group, largest file first (loadMembers; legacy:
 -- GetDuplicateGroupAssets), each with the path of its present file in the
--- group's Repository, empty when it has none. The + keeps SQLite on the
--- Asset's entries instead of the Repository's.
-SELECT m.asset_id, m.role, m.file_size, CAST(COALESCE((
+-- group's Repository, empty when it has none, and its Asset's state. The + keeps
+-- SQLite on the Asset's entries instead of the Repository's.
+SELECT m.asset_id, m.role, m.file_size, a.lifecycle_state, CAST(COALESCE((
 		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = +e.repository_id
 		WHERE e.asset_id = m.asset_id AND e.kind = 'file' AND e.state = 'present' ORDER BY e.path LIMIT 1), '') AS TEXT) AS path
-	FROM duplicate_group_assets m WHERE m.group_id = sqlc.arg(group_id) ORDER BY m.file_size DESC, m.asset_id ASC;
+	FROM duplicate_group_assets m JOIN assets a ON a.asset_id = m.asset_id
+	WHERE m.group_id = sqlc.arg(group_id) ORDER BY m.file_size DESC, m.asset_id ASC;
 
 -- name: ListEdges :many
 -- The evidence edges of a group (loadEdges).
@@ -134,9 +135,11 @@ UPDATE duplicate_group_assets SET role = CASE WHEN asset_id = sqlc.arg(keeper_as
 
 -- name: MarkMerged :execrows
 -- A pending group becomes merged (Merge; legacy: MarkDuplicateGroupMerged); the
--- status is the one the decision chose.
+-- status is the one the decision chose. The count becomes that of the members
+-- the merge saw, so that an undo knows whether one was purged since.
 UPDATE duplicate_groups SET status = sqlc.arg(status), keeper_asset_id = sqlc.arg(keeper_asset_id), resolved_at = sqlc.arg(resolved_at),
-		updated_at = sqlc.arg(resolved_at)
+		merge_changes = sqlc.arg(merge_changes), updated_at = sqlc.arg(resolved_at),
+		asset_count = (SELECT COUNT(*) FROM duplicate_group_assets m WHERE m.group_id = sqlc.arg(group_id))
 	WHERE group_id = sqlc.arg(group_id) AND status = 'pending';
 
 -- name: MarkDismissed :execrows
@@ -144,3 +147,22 @@ UPDATE duplicate_groups SET status = sqlc.arg(status), keeper_asset_id = sqlc.ar
 -- MarkDuplicateGroupDismissed); the status is the one the decision chose.
 UPDATE duplicate_groups SET status = sqlc.arg(status), resolved_at = sqlc.arg(resolved_at), updated_at = sqlc.arg(resolved_at)
 	WHERE group_id = sqlc.arg(group_id) AND status = 'pending';
+
+-- name: MergeChanges :one
+-- What a merge changed of its keeper (Undo).
+-- column merge_changes: string
+SELECT merge_changes FROM duplicate_groups WHERE group_id = sqlc.arg(group_id) AND status = 'merged';
+
+-- name: ResetRoles :exec
+-- The roles of a group that is pending again, as its detection gave them (Undo).
+UPDATE duplicate_group_assets SET role = CASE
+		WHEN asset_id = (SELECT g.recommended_keeper_asset_id FROM duplicate_groups g WHERE g.group_id = sqlc.arg(group_id)) THEN 'keeper'
+		ELSE 'candidate' END
+	WHERE group_id = sqlc.arg(group_id);
+
+-- name: MarkUndone :execrows
+-- A merged group is pending again (Undo); the status is the one the decision
+-- chose.
+UPDATE duplicate_groups SET status = sqlc.arg(status), keeper_asset_id = NULL, resolved_at = NULL, merge_changes = NULL,
+		updated_at = sqlc.arg(updated_at)
+	WHERE group_id = sqlc.arg(group_id) AND status = 'merged';

@@ -26,9 +26,11 @@ func TestDuplicateSchemaRegisteredAtItsBatch(t *testing.T) {
 	}
 }
 
-type fakeDuplicateDeleter struct{}
+type fakeDuplicateTrash struct{}
 
-func (fakeDuplicateDeleter) Delete(wait.Deadline, duplicateops.DeleteRequest) error { return nil }
+func (fakeDuplicateTrash) Delete(wait.Deadline, duplicateops.TrashRequest) error { return nil }
+
+func (fakeDuplicateTrash) Restore(wait.Deadline, duplicateops.TrashRequest) error { return nil }
 
 // Amendment 473: the wiring provides the service, and its trash registration
 // succeeds once and is refused the second time.
@@ -41,17 +43,17 @@ func TestDuplicateWiringProvidesTheServiceWithOneRegistration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.RegisterDeleter(fakeDuplicateDeleter{}); err != nil {
+	if err := svc.RegisterTrash(fakeDuplicateTrash{}); err != nil {
 		t.Fatalf("first registration: %v", err)
 	}
-	if err := svc.RegisterDeleter(fakeDuplicateDeleter{}); !errors.Is(err, duplicateops.ErrDeleter) {
+	if err := svc.RegisterTrash(fakeDuplicateTrash{}); !errors.Is(err, duplicateops.ErrTrash) {
 		t.Fatalf("second registration: %v", err)
 	}
 }
 
-// Amendment 483: the wiring registers the six operations through huma, and
+// Amendment 483: the wiring registers the seven operations through huma, and
 // adds no loop, step or source.
-func TestDuplicateWiringRegistersTheSixOperations(t *testing.T) {
+func TestDuplicateWiringRegistersTheSevenOperations(t *testing.T) {
 	g := &Gen{Catalog: &catalog.Catalog{}}
 	if err := wireDuplicate(g); err != nil {
 		t.Fatal(err)
@@ -68,6 +70,7 @@ func TestDuplicateWiringRegistersTheSixOperations(t *testing.T) {
 	want := []string{
 		"GET /api/v1/duplicates/groups", "GET /api/v1/duplicates/groups/{id}", "GET /api/v1/duplicates/summary",
 		"POST /api/v1/duplicates/detect", "POST /api/v1/duplicates/groups/{id}/dismiss", "POST /api/v1/duplicates/groups/{id}/merge",
+		"POST /api/v1/duplicates/groups/{id}/undo",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("operations = %v, want %v", got, want)

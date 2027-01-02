@@ -330,7 +330,7 @@ type Merged struct {
 // gone, is the internal error of E90, the group left pending. Otherwise the
 // duplicates' albums, tags, rating, like and description flow onto the keeper
 // by the policy, the roles are set and the group takes the state the decision
-// chose (legacy: MergeGroup stage 2).
+// chose (legacy: MergeGroup stage 2), with what the keeper gained, for Undo.
 //
 // The faces of a duplicate are not moved: that is the policy flag Faces for a
 // group of method exact, which detection never makes, so no group admits it
@@ -359,7 +359,10 @@ func (Groups) Merge(sc owner.Scope, plan duplicate.MergePlan) db.Write[Merged] {
 		if err != nil {
 			return Merged{}, err
 		}
-		held := duplicate.Holder{Rating: keeper.Rating, Liked: keeper.Liked, Description: duplicate.DescriptionOf(keeper.SpecificMetadata)}
+		before, err := keeperFacts(tx, keeper)
+		if err != nil {
+			return Merged{}, err
+		}
 		for _, d := range plan.Duplicates {
 			if plan.Policy.Albums {
 				if err := albumstore.CopyMemberships(tx, d, plan.Keeper); err != nil {
@@ -372,7 +375,7 @@ func (Groups) Merge(sc owner.Scope, plan duplicate.MergePlan) db.Write[Merged] {
 				}
 			}
 		}
-		out := duplicate.Gather(held, dups, plan.Policy).Apply(held, keeper.SpecificMetadata)
+		out := duplicate.Gather(before.Holder, dups, plan.Policy).Apply(before.Holder, keeper.SpecificMetadata)
 		if out.RatingSet {
 			if err := assets.SetRating(tx, plan.Keeper, out.Rating); err != nil {
 				return Merged{}, fmt.Errorf("apply keeper preferences: %w", err)
@@ -388,11 +391,15 @@ func (Groups) Merge(sc owner.Scope, plan duplicate.MergePlan) db.Write[Merged] {
 				return Merged{}, fmt.Errorf("apply keeper preferences: %w", err)
 			}
 		}
+		changes, err := changesSince(tx, plan.Keeper, before)
+		if err != nil {
+			return Merged{}, err
+		}
 		if err := setMergedRoles(tx, setMergedRolesParams{KeeperAssetID: plan.Keeper.String(), GroupID: plan.Group.String()}); err != nil {
 			return Merged{}, fmt.Errorf("update keeper role: %w", err)
 		}
 		n, err := markMerged(tx, markMergedParams{
-			Status: string(to), KeeperAssetID: optText(plan.Keeper), ResolvedAt: db.TimeOf(tx.Now()), GroupID: plan.Group.String(),
+			Status: string(to), KeeperAssetID: optText(plan.Keeper), ResolvedAt: db.TimeOf(tx.Now()), MergeChanges: &changes, GroupID: plan.Group.String(),
 		})
 		if err != nil {
 			return Merged{}, fmt.Errorf("mark group merged: %w", err)

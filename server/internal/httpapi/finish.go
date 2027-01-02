@@ -112,6 +112,7 @@ var repositoryBusyOperations = map[string]bool{
 	"get /api/v1/assets/{id}/thumbnail":                                   true,
 	"get /api/v1/assets/{id}/video/web":                                   true,
 	"post /api/v1/duplicates/groups/{id}/merge":                           true,
+	"post /api/v1/duplicates/groups/{id}/undo":                            true,
 	"get /api/v1/people/{id}/cover":                                       true,
 	"get /api/v1/people/{id}/faces/{faceId}/crop":                         true,
 	"get /api/v1/public/shares/{token}/assets/{assetId}/original":         true,

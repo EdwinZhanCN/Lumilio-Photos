@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/duplicate"
 	"lumilio.dev/server/internal/kernel/db"
 	"lumilio.dev/server/internal/kernel/id"
@@ -136,7 +137,7 @@ func loadMembers(q db.Query, gid id.ID) ([]duplicate.Member, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, duplicate.Member{Asset: a, Role: duplicate.Role(r.Role), FileSize: r.FileSize, Path: r.Path})
+		out = append(out, duplicate.Member{Asset: a, Role: duplicate.Role(r.Role), FileSize: r.FileSize, Path: r.Path, Lifecycle: asset.LifecycleState(r.LifecycleState)})
 	}
 	return out, nil
 }

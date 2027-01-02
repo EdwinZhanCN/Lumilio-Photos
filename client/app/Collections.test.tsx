@@ -182,7 +182,7 @@ test("Tags and Folders open walls of their tag and folder", async () => {
   await app.waitUntil(() => filters.some((f) => f.includes("2025/Trip")));
 });
 
-test("Duplicates keeps one of a set after a confirmation, and dismisses another", async () => {
+test("Duplicates keeps one of a set after a confirmation, undoes it, and dismisses another", async () => {
   const calls: string[] = [];
   const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
   const member = (n: number) => ({
@@ -191,7 +191,10 @@ test("Duplicates keeps one of a set after a confirmation, and dismisses another"
     role: "candidate",
     path: `2025/copy-${n}/IMG.jpg`,
   });
-  let pending = [
+  type Set = { group_id: string; method: string; assets: ReturnType<typeof member>[]; asset_count: number; recoverable_bytes: number; status: string; can_undo?: boolean };
+  let merged: Set[] = [];
+  let refuseUndo = false;
+  let pending: Set[] = [
     { group_id: "g1", method: "exact", assets: [member(1), member(2)], asset_count: 2, recoverable_bytes: 2048, status: "pending" },
     { group_id: "g2", method: "phash", assets: [member(3), member(4)], asset_count: 2, recoverable_bytes: 2048, status: "pending" },
   ];
@@ -208,12 +211,23 @@ test("Duplicates keeps one of a set after a confirmation, and dismisses another"
       [`GET ${base}/api/v1/assets/*/thumbnail*`]: { status: 200, headers: { "content-type": "image/svg+xml" }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>' },
       [`GET ${base}/api/v1/share-links`]: { body: { items: [] } },
       [`GET ${base}/api/v1/assets/tag-summaries*`]: { body: { tags: [] } },
-      [`GET ${base}/api/v1/duplicates/summary*`]: () => ({ body: { pending_groups: pending.length, merged_groups: 0, dismissed_groups: 0, recoverable_bytes: 4096 } }),
-      [`GET ${base}/api/v1/duplicates/groups*`]: () => ({ body: { groups: pending } }),
+      [`GET ${base}/api/v1/duplicates/summary*`]: () => ({ body: { pending_groups: pending.length, merged_groups: merged.length, dismissed_groups: 0, recoverable_bytes: 4096 } }),
+      [`GET ${base}/api/v1/duplicates/groups*`]: (request: { url: string }) => ({ body: { groups: request.url.includes("status=merged") ? merged : pending } }),
       [`POST ${base}/api/v1/duplicates/groups/*/merge`]: (request: { url: string; body?: string | null }) => {
         calls.push(`merge ${request.url.split("/groups/")[1]} ${request.body}`);
+        merged = pending.filter((g) => g.group_id === "g1").map((g) => ({ ...g, status: "merged", can_undo: true }));
         pending = pending.filter((g) => g.group_id !== "g1");
         return { body: { group_id: "g1", keeper_asset_id: id(1), merged_duplicates: [id(2)], recovered_bytes: 2048 } };
+      },
+      [`POST ${base}/api/v1/duplicates/groups/*/undo`]: (request: { url: string }) => {
+        calls.push(`undo ${request.url.split("/groups/")[1]}`);
+        if (refuseUndo) {
+          merged = merged.map((g) => ({ ...g, can_undo: false }));
+          return { status: 409, headers: { "content-type": "application/problem+json" }, body: { type: "about:blank", title: "Conflict", status: 409 } };
+        }
+        pending = [...merged.map((g) => ({ ...g, status: "pending", can_undo: false })), ...pending];
+        merged = [];
+        return { body: { message: "Duplicate merge undone" } };
       },
       [`POST ${base}/api/v1/duplicates/groups/*/dismiss`]: (request: { url: string }) => {
         calls.push(`dismiss ${request.url.split("/groups/")[1]}`);
@@ -233,9 +247,37 @@ test("Duplicates keeps one of a set after a confirmation, and dismisses another"
   await app.waitUntil(() => calls.length === 1);
   expect(calls[0]).toBe(`merge g1/merge {"keeper_asset_id":"${id(1)}"}`);
   await app.waitFor("text:Kept one and moved 1 to Trash, freeing 2 KB.");
-  await app.press("id:duplicate-set-g2 >> label:Dismiss set");
+  // The message's Undo brings the set back.
+  const merge = async () => {
+    await app.press(`id:duplicate-candidate-${id(1)} >> label:Keep this one`);
+    await app.press("role:alertdialog >> label:Move 1 asset to Trash");
+  };
+  await app.press("label:Undo");
   await app.waitUntil(() => calls.length === 2);
-  expect(calls[1]).toBe("dismiss g2/dismiss");
+  expect(calls[1]).toBe("undo g1/undo");
+  await app.waitFor("text:The merge was undone. The set is pending again.");
+  await app.waitFor("text:2 sets could free 4 KB.");
+  // So does Undo merge among the merged sets, later.
+  await merge();
+  await app.waitUntil(() => calls.length === 3);
+  await app.press("label:Merged");
+  await app.press("id:duplicate-set-g1 >> label:Undo merge");
+  await app.waitUntil(() => calls.length === 4);
+  await app.waitFor("text:No duplicates were found.");
+  // A merge the Server can no longer undo offers none.
+  await app.press("label:Pending");
+  await app.waitFor(`id:duplicate-candidate-${id(1)}`);
+  await merge();
+  await app.waitUntil(() => calls.length === 5);
+  await app.press("label:Merged");
+  refuseUndo = true;
+  await app.press("id:duplicate-set-g1 >> label:Undo merge");
+  await app.waitUntil(() => calls.length === 6 && app.count("label:Undo merge") === 0);
+  await app.waitFor("id:duplicate-set-g1");
+  await app.press("label:Pending");
+  await app.press("id:duplicate-set-g2 >> label:Dismiss set");
+  await app.waitUntil(() => calls.length === 7);
+  expect(calls[6]).toBe("dismiss g2/dismiss");
   await app.waitFor("text:No duplicates were found.");
 });
 

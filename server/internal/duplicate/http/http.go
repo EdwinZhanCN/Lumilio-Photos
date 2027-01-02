@@ -1,6 +1,6 @@
 // Package http is the HTTP edge of the duplicate unit: the group list, one
-// group, the summary, the detection and the merge and dismissal of a group,
-// registered through huma as the old server registered them (DESIGN 9.1,
+// group, the summary, the detection, and the merge, its undo and the dismissal
+// of a group, registered through huma as the old server registered them (DESIGN 9.1,
 // amendment 483; legacy: server/internal/api/duplicates). huma has already
 // checked the gates of gates.tsv (signed in and initialized, and an
 // administrator for the detection) and the parameters and the JSON bodies
@@ -42,6 +42,7 @@ type Writes interface {
 	Detect(dl wait.Deadline, sc owner.Scope, repository id.ID) (ops.Detection, error)
 	Merge(dl wait.Deadline, sc owner.Scope, in ops.MergeIn) (store.Merged, error)
 	Dismiss(dl wait.Deadline, sc owner.Scope, gid id.ID) error
+	Undo(dl wait.Deadline, sc owner.Scope, gid id.ID, user owner.UserID) error
 }
 
 var (
@@ -61,7 +62,7 @@ func problems(statuses ...int) []httpapi.Problem {
 	return out
 }
 
-// Register adds the six operations to api, in the old registration order
+// Register adds the seven operations to api, in the old registration order
 // (legacy: api/duplicates/duplicates.go:84-324). The gates are gates.tsv's
 // (signed in and initialized, and an administrator for the detection); the
 // three GETs are Read operations, the rest change the catalog.
@@ -120,6 +121,15 @@ func Register(api *httpapi.API, reads Reads, writes Writes) {
 		Access:      httpapi.Write,
 		Problems:    problems(nethttp.StatusNotFound, nethttp.StatusConflict),
 	}, write(writes, dismiss))
+	httpapi.Register(api, httpapi.Operation{
+		Method:      nethttp.MethodPost,
+		Path:        "/api/v1/duplicates/groups/{id}/undo",
+		Summary:     "Undo the merge of a duplicate group",
+		Description: "Restores the assets the merge moved to the trash, takes from the kept asset what the merge gave it and nobody changed since, and makes the group pending again.",
+		Tags:        duplicatesTags,
+		Access:      httpapi.Write,
+		Problems:    problems(nethttp.StatusNotFound, nethttp.StatusConflict, nethttp.StatusInternalServerError),
+	}, write(writes, undo))
 }
 
 func read[I, O any](reads Reads, f func(Reads, *httpapi.Call, *I) (*O, error)) func(*httpapi.Call, *I) (*O, error) {
@@ -188,6 +198,11 @@ type MergeOutput struct {
 	Body MergeDuplicateGroupResponseDTO
 }
 
+// UndoOutput reports that the merge was undone.
+type UndoOutput struct {
+	Body dto.MessageResponseDTO
+}
+
 // DismissOutput reports that the group was dismissed.
 type DismissOutput struct {
 	Body dto.MessageResponseDTO
@@ -219,20 +234,23 @@ type DuplicateEdgeDTO struct {
 
 // DuplicateGroupDTO is one connected component of the duplicate graph.
 type DuplicateGroupDTO struct {
-	GroupID                  string                          `json:"group_id" example:"7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12"`
-	RepositoryID             string                          `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Method                   string                          `json:"method" example:"mixed" enum:"exact,phash,mixed"`
-	Status                   string                          `json:"status" example:"pending" enum:"pending,merged,dismissed"`
-	AssetCount               int32                           `json:"asset_count" example:"3"`
-	TotalSize                int64                           `json:"total_size" example:"15728640"`
-	RecoverableBytes         int64                           `json:"recoverable_bytes" example:"10485760"`
-	RecommendedKeeperAssetID *string                         `json:"recommended_keeper_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	KeeperAssetID            *string                         `json:"keeper_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	DetectionVersion         string                          `json:"detection_version" example:"duplicates-v2"`
-	DetectedAt               time.Time                       `json:"detected_at" example:"2026-05-12T08:23:45Z"`
-	ResolvedAt               *time.Time                      `json:"resolved_at,omitempty" example:"2026-05-12T08:25:00Z"`
-	Assets                   httpapi.List[DuplicateAssetDTO] `json:"assets"`
-	Edges                    httpapi.List[DuplicateEdgeDTO]  `json:"edges,omitempty"`
+	GroupID                  string     `json:"group_id" example:"7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12"`
+	RepositoryID             string     `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Method                   string     `json:"method" example:"mixed" enum:"exact,phash,mixed"`
+	Status                   string     `json:"status" example:"pending" enum:"pending,merged,dismissed"`
+	AssetCount               int32      `json:"asset_count" example:"3"`
+	TotalSize                int64      `json:"total_size" example:"15728640"`
+	RecoverableBytes         int64      `json:"recoverable_bytes" example:"10485760"`
+	RecommendedKeeperAssetID *string    `json:"recommended_keeper_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+	KeeperAssetID            *string    `json:"keeper_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
+	DetectionVersion         string     `json:"detection_version" example:"duplicates-v2"`
+	DetectedAt               time.Time  `json:"detected_at" example:"2026-05-12T08:23:45Z"`
+	ResolvedAt               *time.Time `json:"resolved_at,omitempty" example:"2026-05-12T08:25:00Z"`
+	// CanUndo is true for a merge that can be undone: no photo of it was deleted
+	// for good, and the kept one is still in the library.
+	CanUndo bool                            `json:"can_undo" example:"false"`
+	Assets  httpapi.List[DuplicateAssetDTO] `json:"assets"`
+	Edges   httpapi.List[DuplicateEdgeDTO]  `json:"edges,omitempty"`
 }
 
 // DuplicateSummaryDTO powers the Utilities Rail entry card.
@@ -328,7 +346,8 @@ func caller(c *httpapi.Call) (httpapi.Principal, error) {
 
 // fail is the refusal an operation's error is (legacy: the switch of each
 // handler): a Delete the trash refused is its reason's Problem, a group that
-// is absent or another user's 404, a resolved group 409, a keeper or duplicate
+// is absent or another user's 404, a resolved group 409, as is an undo of one
+// that is not merged or has lost a photo, a keeper or duplicate
 // selection the group cannot take 400, everything else (no trash, a merge
 // that failed after the Delete) the plain error, an internal error. The
 // trash's rejection is read first, as the old merge read it.
@@ -344,7 +363,7 @@ func fail(err error) error {
 		return trashFailure(err, rejection)
 	case errors.Is(err, duplicate.ErrNotFound):
 		return problem.Refuse(problem.AboutNotFound, err)
-	case errors.Is(err, duplicate.ErrAlreadyResolved):
+	case errors.Is(err, duplicate.ErrAlreadyResolved), errors.Is(err, duplicate.ErrNotMerged), errors.Is(err, duplicate.ErrUndoGone):
 		return problem.Refuse(problem.AboutConflict, err)
 	case errors.Is(err, duplicate.ErrKeeperInvalid):
 		return problem.Refuse(problem.AboutBadRequest, err)
@@ -507,6 +526,22 @@ func dismiss(writes Writes, c *httpapi.Call, in *GroupInput) (*DismissOutput, er
 	return &DismissOutput{Body: dto.MessageResponseDTO{Message: "Duplicate group dismissed"}}, nil
 }
 
+// undo is POST /api/v1/duplicates/groups/{id}/undo.
+func undo(writes Writes, c *httpapi.Call, in *GroupInput) (*UndoOutput, error) {
+	who, err := caller(c)
+	if err != nil {
+		return nil, err
+	}
+	gid, err := parseID(in.ID)
+	if err != nil {
+		return nil, err
+	}
+	if err := writes.Undo(c.Deadline(wait.Lease), who.Scope(), gid, who.User); err != nil {
+		return nil, fail(err)
+	}
+	return &UndoOutput{Body: dto.MessageResponseDTO{Message: "Duplicate merge undone"}}, nil
+}
+
 func apply(dst *bool, src *bool) {
 	if src != nil {
 		*dst = *src
@@ -539,7 +574,8 @@ func groupDTO(g ops.Group, withEdges bool) DuplicateGroupDTO {
 		AssetCount: int32(grp.AssetCount), TotalSize: grp.TotalSize, RecoverableBytes: duplicate.Recoverable(grp, g.Detail.Members),
 		RecommendedKeeperAssetID: optID(grp.Recommended), KeeperAssetID: optID(grp.Keeper),
 		DetectionVersion: grp.DetectionVersion, DetectedAt: grp.DetectedAt.UTC(), ResolvedAt: utc(grp.ResolvedAt),
-		Assets: make(httpapi.List[DuplicateAssetDTO], 0, len(g.Detail.Members)),
+		CanUndo: duplicate.CanUndo(grp, g.Detail.Members),
+		Assets:  make(httpapi.List[DuplicateAssetDTO], 0, len(g.Detail.Members)),
 	}
 	for _, m := range g.Detail.Members {
 		a, ok := g.Assets[m.Asset]

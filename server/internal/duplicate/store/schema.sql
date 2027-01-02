@@ -4,8 +4,9 @@
 -- integer.
 --
 -- duplicate_groups is the state of duplicate-group: the row's existence is
--- Absent against pending, merged and dismissed, and the status moves only
--- from pending (store.Groups). The references to users, repositories and assets
+-- Absent against pending, merged and dismissed; the status moves from pending,
+-- and back to it when a merge is undone (store.Groups). merge_changes is what
+-- the merge changed of the keeper (duplicate.Changes), for that undo. The references to users, repositories and assets
 -- are followers of the earlier units (followers.tsv, DESIGN 6.3 form A): a
 -- removed Repository or user takes its groups, a purged Asset leaves its group
 -- as a member and an edge and takes the keeper columns with SET NULL.
@@ -23,8 +24,10 @@ CREATE TABLE duplicate_groups (
     detection_version TEXT NOT NULL DEFAULT 'duplicates-v1',
     detected_at INTEGER NOT NULL,
     resolved_at INTEGER,
+    merge_changes TEXT CHECK (json_valid(merge_changes)),
     created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    updated_at INTEGER NOT NULL,
+    CHECK ((status = 'merged') = (merge_changes IS NOT NULL))
 ) STRICT;
 
 CREATE TABLE duplicate_group_assets (

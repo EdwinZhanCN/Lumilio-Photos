@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"lumilio.dev/server/internal/asset"
 	"lumilio.dev/server/internal/kernel/id"
 	"lumilio.dev/server/internal/kernel/owner"
 	"lumilio.dev/server/internal/kernel/table"
@@ -39,6 +40,11 @@ var (
 	// error; the duplicates stay in the trash and the group pending (legacy:
 	// service.go:893-896, 1035-1037; questions.md E90).
 	ErrMergeFailed = errors.New("duplicate merge failed after the Delete")
+	// ErrNotMerged is an undo of a group that is not merged.
+	ErrNotMerged = errors.New("duplicate group is not merged")
+	// ErrUndoGone is an undo of a merge that cannot be taken back whole: a
+	// member was deleted for good, or the keeper is no longer active.
+	ErrUndoGone = errors.New("a photo of the merge is gone")
 	// ErrTarget is a decision asked for a state the cell does not take, or a
 	// refusal the cell does not name; a defect of the caller, not a refusal of
 	// the table.
@@ -73,6 +79,7 @@ const (
 	EvDetect           Event = "detect"
 	EvMerge            Event = "merge"
 	EvDismiss          Event = "dismiss"
+	EvUndo             Event = "undo"
 	EvRestart          Event = "restart"
 	EvRepositoryDelete Event = "repository-delete"
 )
@@ -133,6 +140,8 @@ type Member struct {
 	// Path is where the member's file is in the group's Repository; "" when it
 	// has no present file there. Detection leaves it empty.
 	Path string
+	// Lifecycle is the state of the member's Asset. Detection leaves it empty.
+	Lifecycle asset.LifecycleState
 }
 
 // Edge is the evidence that joins two members; A sorts before B.

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"lumilio.dev/server/internal/asset"
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/catalog"
 	"lumilio.dev/server/internal/duplicate"
@@ -40,6 +41,8 @@ type fakeCatalog struct {
 	gotPlan    duplicate.MergePlan
 	readerSeen *catalog.Reader
 	dismissErr error
+	undoFacts  duplicate.UndoFacts
+	undoErr    error
 	page       store.Page
 	members    map[id.ID]assetstore.Asset
 	gotQuery   store.Query
@@ -78,6 +81,17 @@ func (f *fakeCatalog) Dismiss(_ wait.Deadline, sc owner.Scope, _ id.ID) error {
 	return f.dismissErr
 }
 
+func (f *fakeCatalog) UndoFacts(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, _ id.ID) (duplicate.UndoFacts, error) {
+	f.note("undo-facts")
+	f.gotScope = sc
+	return f.undoFacts, nil
+}
+
+func (f *fakeCatalog) Undo(_ wait.Deadline, _ owner.Scope, _ id.ID) error {
+	f.note("undo")
+	return f.undoErr
+}
+
 func (f *fakeCatalog) Group(_ *catalog.Reader, _ wait.Deadline, sc owner.Scope, _ id.ID) (duplicate.Detail, error) {
 	f.note("group")
 	f.gotScope = sc
@@ -105,12 +119,18 @@ func (f *fakeCatalog) Members(_ *catalog.Reader, _ wait.Deadline, _ owner.Scope,
 type fakeTrash struct {
 	log  *[]string
 	err  error
-	got  DeleteRequest
+	got  TrashRequest
 	last wait.Deadline
 }
 
-func (f *fakeTrash) Delete(d wait.Deadline, req DeleteRequest) error {
+func (f *fakeTrash) Delete(d wait.Deadline, req TrashRequest) error {
 	*f.log = append(*f.log, "delete")
+	f.got, f.last = req, d
+	return f.err
+}
+
+func (f *fakeTrash) Restore(d wait.Deadline, req TrashRequest) error {
+	*f.log = append(*f.log, "restore")
 	f.got, f.last = req, d
 	return f.err
 }
@@ -129,9 +149,13 @@ func newRig() *rig {
 		Visible: true, Status: duplicate.Pending, Method: duplicate.MethodPHash,
 		Members: []duplicate.Member{{Asset: keep, FileSize: 9}, {Asset: dup, FileSize: 7}}, KeeperActive: true,
 	}, merged: store.Merged{Group: gid, Keeper: keep, Duplicates: []id.ID{dup}, Recovered: 7}}
+	cat.undoFacts = duplicate.UndoFacts{
+		Visible: true, Group: duplicate.Group{ID: gid, Status: duplicate.Merged, Keeper: keep, AssetCount: 2},
+		Members: []duplicate.Member{{Asset: keep, Lifecycle: asset.LifecycleActive}, {Asset: dup, Lifecycle: asset.LifecycleTrashed}},
+	}
 	svc := New(Config{Catalog: cat, Clock: clock.NewFake(epoch)})
 	del := &fakeTrash{log: log}
-	_ = svc.RegisterDeleter(del) // a first registration cannot be refused; TestRegisterDeleter holds it
+	_ = svc.RegisterTrash(del) // a first registration cannot be refused; TestRegisterTrash holds it
 	return &rig{log: log, cat: cat, del: del, svc: svc, rd: NewReads(ReadsConfig{Catalog: cat})}
 }
 
@@ -283,6 +307,45 @@ func TestMergeActorOfNobody(t *testing.T) {
 	}
 }
 
+// An undo restores what is in the trash, in the caller's scope and name, and
+// only then writes; what the user restored already is left alone.
+func TestUndoRestoresFirstThenWrites(t *testing.T) {
+	r := newRig()
+	if err := r.svc.Undo(dl, owner.Of(3), gid, 3); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"undo-facts", "restore", "undo"}; !eq(r.calls(), want) {
+		t.Fatalf("calls %v, want %v", r.calls(), want)
+	}
+	if got := r.del.got; len(got.Assets) != 1 || got.Assets[0] != dup || got.Scope != owner.Of(3) || got.Actor != "web:user:3" || got.User != 3 {
+		t.Errorf("restore request %+v", got)
+	}
+	r = newRig()
+	r.cat.undoFacts.Members[1].Lifecycle = asset.LifecycleActive
+	if err := r.svc.Undo(dl, owner.Of(3), gid, 3); err != nil || !eq(r.calls(), []string{"undo-facts", "undo"}) {
+		t.Errorf("%v, calls %v", err, r.calls())
+	}
+}
+
+func TestUndoRefusalsWriteNothing(t *testing.T) {
+	r := newRig()
+	r.del.err = &trash.Rejection{Reason: trash.ReasonRepositoryOffline, Asset: dup}
+	err := r.svc.Undo(dl, owner.Of(3), gid, 3)
+	if _, ok := duplicate.RefusedFor(err, duplicate.Merged, duplicate.EvUndo); !ok || !errors.Is(err, trash.ErrRejected) || !eq(r.calls(), []string{"undo-facts", "restore"}) {
+		t.Errorf("%v, calls %v", err, r.calls())
+	}
+	r = newRig()
+	r.cat.undoFacts.Group.AssetCount = 3
+	if err := r.svc.Undo(dl, owner.Of(3), gid, 3); !errors.Is(err, duplicate.ErrUndoGone) || !eq(r.calls(), []string{"undo-facts"}) {
+		t.Errorf("%v, calls %v", err, r.calls())
+	}
+	r = newRig()
+	svc := New(Config{Catalog: r.cat, Clock: clock.NewFake(epoch)})
+	if err := svc.Undo(dl, owner.Of(3), gid, 3); !errors.Is(err, ErrNoTrash) {
+		t.Errorf("%v", err)
+	}
+}
+
 func TestDismissIsTheCatalogsDecision(t *testing.T) {
 	r := newRig()
 	if err := r.svc.Dismiss(dl, owner.Of(4), gid); err != nil || r.cat.gotScope != owner.Of(4) {
@@ -395,13 +458,13 @@ func TestLiveReadsNeedAReader(t *testing.T) {
 // Amendment 473: the registration refuses nil and a second Delete, keeps the
 // first, and a merge with nothing registered touches neither trash nor catalog
 // Merge.
-func TestRegisterDeleter(t *testing.T) {
+func TestRegisterTrash(t *testing.T) {
 	r := newRig()
-	if err := New(Config{}).RegisterDeleter(nil); !errors.Is(err, ErrDeleter) {
+	if err := New(Config{}).RegisterTrash(nil); !errors.Is(err, ErrTrash) {
 		t.Errorf("nil: %v", err)
 	}
 	second := &fakeTrash{log: r.log}
-	if err := r.svc.RegisterDeleter(second); !errors.Is(err, ErrDeleter) {
+	if err := r.svc.RegisterTrash(second); !errors.Is(err, ErrTrash) {
 		t.Errorf("second: %v", err)
 	}
 	if _, err := r.svc.Merge(dl, owner.Of(3), asked); err != nil {

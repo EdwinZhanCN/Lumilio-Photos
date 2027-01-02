@@ -19,10 +19,6 @@ deleted; its history is in git.
   `client/src/features/collections/utilities/EditedPage.tsx`. A Studio record
   lives in the Repository and the catalog does not index it, so an edit made
   on another device is not in the list.
-- **Keeping one of a duplicate set has no Undo.** Owner:
-  `client/src/features/collections/duplicates`. The others can be restored
-  from the Trash, but the merge also gives the keeper their albums, tags and
-  rating, and nothing records what it had before.
 - **A desktop Studio export cannot open AVIF or HEIC originals.** Owner:
   `client/crates/studio-export/src/photo.rs`, which decodes JPEG, PNG, WebP,
   GIF and BMP; a browser also decodes AVIF, and Safari HEIC. Cost: such an

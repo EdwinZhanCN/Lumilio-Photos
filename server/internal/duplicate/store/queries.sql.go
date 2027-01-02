@@ -234,35 +234,37 @@ func getGroup(q db.Query, p getGroupParams) (getGroupRow, error) {
 	return r, err
 }
 
-const listMembersSQL = `SELECT m.asset_id, m.role, m.file_size, CAST(COALESCE((
+const listMembersSQL = `SELECT m.asset_id, m.role, m.file_size, a.lifecycle_state, CAST(COALESCE((
 		SELECT e.path FROM repository_entries e JOIN duplicate_groups g ON g.group_id = m.group_id AND g.repository_id = +e.repository_id
 		WHERE e.asset_id = m.asset_id AND e.kind = 'file' AND e.state = 'present' ORDER BY e.path LIMIT 1), '') AS TEXT) AS path
-	FROM duplicate_group_assets m WHERE m.group_id = ?1 ORDER BY m.file_size DESC, m.asset_id ASC`
+	FROM duplicate_group_assets m JOIN assets a ON a.asset_id = m.asset_id
+	WHERE m.group_id = ?1 ORDER BY m.file_size DESC, m.asset_id ASC`
 
 type listMembersParams struct {
 	GroupID string
 }
 
 type listMembersRow struct {
-	AssetID  string
-	Role     string
-	FileSize int64
-	Path     string
+	AssetID        string
+	Role           string
+	FileSize       int64
+	LifecycleState string
+	Path           string
 }
 
 // listMembers runs ListMembers of queries.sql.
 //
 // The members of a group, largest file first (loadMembers; legacy:
 // GetDuplicateGroupAssets), each with the path of its present file in the
-// group's Repository, empty when it has none. The + keeps SQLite on the
-// Asset's entries instead of the Repository's.
+// group's Repository, empty when it has none, and its Asset's state. The + keeps
+// SQLite on the Asset's entries instead of the Repository's.
 func listMembers(q db.Query, p listMembersParams) ([]listMembersRow, error) {
 	rows := q.Rows(listMembersSQL, p.GroupID)
 	defer func() { _ = rows.Close() }()
 	var out []listMembersRow
 	for rows.Next() {
 		var r listMembersRow
-		if err := rows.Scan(&r.AssetID, &r.Role, &r.FileSize, &r.Path); err != nil {
+		if err := rows.Scan(&r.AssetID, &r.Role, &r.FileSize, &r.LifecycleState, &r.Path); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -442,22 +444,25 @@ func setMergedRoles(tx db.Tx, p setMergedRolesParams) error {
 }
 
 const markMergedSQL = `UPDATE duplicate_groups SET status = ?1, keeper_asset_id = ?2, resolved_at = ?3,
-		updated_at = ?3
-	WHERE group_id = ?4 AND status = 'pending'`
+		merge_changes = ?4, updated_at = ?3,
+		asset_count = (SELECT COUNT(*) FROM duplicate_group_assets m WHERE m.group_id = ?5)
+	WHERE group_id = ?5 AND status = 'pending'`
 
 type markMergedParams struct {
 	Status        string
 	KeeperAssetID *string
 	ResolvedAt    db.Time
+	MergeChanges  *string
 	GroupID       string
 }
 
 // markMerged runs MarkMerged of queries.sql.
 //
 // A pending group becomes merged (Merge; legacy: MarkDuplicateGroupMerged); the
-// status is the one the decision chose.
+// status is the one the decision chose. The count becomes that of the members
+// the merge saw, so that an undo knows whether one was purged since.
 func markMerged(tx db.Tx, p markMergedParams) (int64, error) {
-	res, err := tx.Exec(markMergedSQL, p.Status, p.KeeperAssetID, p.ResolvedAt, p.GroupID)
+	res, err := tx.Exec(markMergedSQL, p.Status, p.KeeperAssetID, p.ResolvedAt, p.MergeChanges, p.GroupID)
 	if err != nil {
 		return 0, err
 	}
@@ -479,6 +484,64 @@ type markDismissedParams struct {
 // MarkDuplicateGroupDismissed); the status is the one the decision chose.
 func markDismissed(tx db.Tx, p markDismissedParams) (int64, error) {
 	res, err := tx.Exec(markDismissedSQL, p.Status, p.ResolvedAt, p.GroupID)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+const mergeChangesSQL = `SELECT merge_changes FROM duplicate_groups WHERE group_id = ?1 AND status = 'merged'`
+
+type mergeChangesParams struct {
+	GroupID string
+}
+
+type mergeChangesRow struct {
+	MergeChanges string
+}
+
+// mergeChanges runs MergeChanges of queries.sql.
+//
+// What a merge changed of its keeper (Undo).
+func mergeChanges(q db.Query, p mergeChangesParams) (mergeChangesRow, error) {
+	var r mergeChangesRow
+	err := q.Row(mergeChangesSQL, p.GroupID).Scan(&r.MergeChanges)
+	return r, err
+}
+
+const resetRolesSQL = `UPDATE duplicate_group_assets SET role = CASE
+		WHEN asset_id = (SELECT g.recommended_keeper_asset_id FROM duplicate_groups g WHERE g.group_id = ?1) THEN 'keeper'
+		ELSE 'candidate' END
+	WHERE group_id = ?1`
+
+type resetRolesParams struct {
+	GroupID string
+}
+
+// resetRoles runs ResetRoles of queries.sql.
+//
+// The roles of a group that is pending again, as its detection gave them (Undo).
+func resetRoles(tx db.Tx, p resetRolesParams) error {
+	_, err := tx.Exec(resetRolesSQL, p.GroupID)
+	return err
+}
+
+const markUndoneSQL = `UPDATE duplicate_groups SET status = ?1, keeper_asset_id = NULL, resolved_at = NULL, merge_changes = NULL,
+		updated_at = ?2
+	WHERE group_id = ?3 AND status = 'merged'`
+
+type markUndoneParams struct {
+	Status    string
+	UpdatedAt db.Time
+	GroupID   string
+}
+
+// markUndone runs MarkUndone of queries.sql.
+//
+// A merged group is pending again (Undo); the status is the one the decision
+// chose.
+func markUndone(tx db.Tx, p markUndoneParams) (int64, error) {
+	res, err := tx.Exec(markUndoneSQL, p.Status, p.UpdatedAt, p.GroupID)
 	if err != nil {
 		return 0, err
 	}
