@@ -14,8 +14,8 @@
 // adaptively), no duplicate precheck yet (advisory there), receipts are
 // polled instead of streamed, and Pause holds a large file between its chunks
 // (web/ holds it only before the file starts).
-import { signal } from "nsh";
 import type { components } from "lumilio-api";
+import { libraryChanged } from "../../lib/libraryVersion";
 import { api, session } from "../../lib/session";
 import type { PickedFile } from "../../platform/files";
 import { hashFile } from "../../platform/hash";
@@ -31,9 +31,6 @@ export const CHUNK_THRESHOLD = 10 * 1024 * 1024;
 const FALLBACK_CHUNK_SIZE = 5 * 1024 * 1024;
 const FALLBACK_MAX_IN_FLIGHT = 3;
 const BATCH_FILES = 10;
-
-/** Bumped when uploads materialized, so walls showing the library reload. */
-export const libraryVersion = signal(0);
 
 /** A v4-shaped id without dashes in odd places: the Server parses `chunk_<id>_<i>_<n>`. */
 export function sessionId(): string {
@@ -253,6 +250,6 @@ export async function runUpload(files: PickedFile[], options: { repositoryId?: s
     }
     if (waiting.size > 0) await new Promise((resolve) => setTimeout(resolve, 1000));
   }
-  if (completed > 0) libraryVersion.set(libraryVersion() + 1);
+  if (completed > 0) libraryChanged();
   return { completed, failed };
 }

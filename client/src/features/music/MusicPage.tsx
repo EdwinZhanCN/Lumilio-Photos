@@ -11,6 +11,7 @@ import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus
 import { SegmentedControl, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Tabs } from "lumilio-ui/controls";
 import { Timestamp } from "../../components/ledger";
 import { assetUrls } from "../../lib/assets";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 import { PAGE_SIZE, listPlaylists, listAlbums, listArtists, listTracks } from "./api";
 import { formatMusicDuration, type MusicPlaylist, type MusicAlbum, type MusicArtist, type MusicTrack } from "./model";
@@ -92,12 +93,15 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
   const total = signal<number | undefined>(undefined);
   const failed = signal(false);
   let request = 0;
-  async function load() {
+  /** `again` reads the same page again behind what is shown, which stays after a failure too. */
+  async function load(again = false) {
     const mine = ++request;
     const tab = view();
     const search = query();
-    failed.set(false);
-    total.set(undefined);
+    if (!again) {
+      failed.set(false);
+      total.set(undefined);
+    }
     try {
       if (tab === "playlists") {
         liked.set(null);
@@ -128,7 +132,7 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
         total.set(page.total);
       }
     } catch {
-      if (mine === request) failed.set(true);
+      if (mine === request && !again) failed.set(true);
     }
   }
   // The route decides what to load; the load itself (which writes state)
@@ -137,6 +141,7 @@ export function MusicPage(props: { path: string; navigate: (path: string) => voi
     void [view(), query(), offset(), sort(), filtered()];
     queueMicrotask(() => void load());
   });
+  onLibraryChange(() => void load(total() !== undefined));
   const shown = () => (view() === "tracks" ? tracks().length : view() === "albums" ? albums().length : artists().length);
   // web/'s statusOf; Playlists is never empty: Liked tracks heads it.
   const status = (): CollectionStatus =>

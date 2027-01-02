@@ -127,6 +127,12 @@ export async function cancelScan(repositoryId: string): Promise<void> {
   if (!(response as Response).ok) throw error ?? new Error("cancel failed");
 }
 
+/** Whether a scan still waits or runs; one that cannot be read does not. */
+export async function scanUnderWay(repositoryId: string, operationId: string): Promise<boolean> {
+  const run = await getScan(repositoryId, operationId).catch(() => null);
+  return ACTIVE_VERIFICATION_STATUSES.has(run?.status ?? "");
+}
+
 /** web/'s detectStacks: how many stacks the Repository's detection made. */
 export async function detectStacks(repositoryId: string): Promise<number> {
   const { data, error } = await api.POST("/api/v1/repositories/{id}/stacks/detect" as never, { params: { path: { id: repositoryId } } } as never);

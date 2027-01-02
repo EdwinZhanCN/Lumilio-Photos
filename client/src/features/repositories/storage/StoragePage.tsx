@@ -12,16 +12,18 @@
 // error inside. Adding a Storage Location, opening a Repository in one that is
 // not the default and Reconnect need a folder on the Server's computer: they are here
 // only while its desktop app can ask for one.
-import { computed, signal, Text, View } from "nsh";
+import { cleanup, computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Badge, Button, Count, Icon, IconButton, Link, type BadgeTone, type IconName } from "lumilio-ui";
 import { motion } from "lumilio-ui/motion";
 import { ConfirmDialog, Menu, type MenuEntry } from "lumilio-ui/overlays";
-import { LedgerPage, PageHeader, Section } from "../../../components/page";
+import { LedgerPage, PageActive, PageHeader, Section } from "../../../components/page";
 import { CollectionState, EmptyState, type CollectionStatus } from "../../../components/collection";
 import { AttentionGroup, CapacityBar, DefinitionList, formatRelativeTime, Group, Row, SpecStrip, StatusSentence, Timestamp, type GroupColumn } from "../../../components/ledger";
 import { effectiveLanguage } from "../../../lib/preferences";
+import { libraryChanged, onLibraryChange } from "../../../lib/libraryVersion";
 import { localizeAPIProblem } from "../../../lib/problem";
+import { repeat } from "../../../lib/repeat";
 import { toast } from "../../../lib/toast";
 import { AddRepositoryWizard, locationName } from "./AddRepositoryWizard";
 import { RemoveRepositoryDialog, RenameRepositoryDialog } from "./RepositoryDialogs";
@@ -44,6 +46,7 @@ import {
   rebuildPeople,
   removeRepositoryMissing,
   scanRepository,
+  scanUnderWay,
 } from "./api";
 import { downloadFile, serverFile } from "../../../lib/download";
 import { tn } from "../../../lib/i18n";
@@ -354,6 +357,9 @@ function attentionItems(view: StorageView, onCommand: (command: Command, row: Re
   return out;
 }
 
+/** How often the page reads again while a Repository is scanned. */
+const FOLLOW_MS = 2_000;
+
 export function StoragePage(props: { navigate: (path: string) => void }) {
   const view = signal<StorageView | null>(null);
   const failed = signal(false);
@@ -378,25 +384,46 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
   const bundling = signal(false);
   const rebuildingEvents = signal(false);
   const rebuildingPeople = signal(false);
-  async function refresh() {
+  async function refresh(activity = true) {
     try {
       view.set(await loadStorageView());
       failed.set(false);
-      version.set(version() + 1);
+      if (activity) version.set(version() + 1);
     } catch {
       failed.set(true);
     }
   }
   void refresh();
+  onLibraryChange(() => void refresh());
+  // While a Repository is scanned or imported into, its row follows it. A scan
+  // asked for here is followed from the request on: it may wait for its turn.
+  const requested = signal<ReadonlyMap<string, string>>(new Map());
+  const working = computed(
+    () =>
+      requested().size > 0 || [...(view()?.locations ?? []).flatMap((group) => group.repositories), ...(view()?.unlinked ?? [])].some((row) => row.state === "scanning" || row.state === "importing"),
+  );
+  const shown = PageActive();
+  cleanup(
+    repeat(
+      () => FOLLOW_MS,
+      async () => {
+        const ended: string[] = [];
+        for (const [id, operation] of requested()) if (!(await scanUnderWay(id, operation))) ended.push(operation);
+        requested.update((scans) => new Map([...scans].filter(([, operation]) => !ended.includes(operation))));
+        await refresh(ended.length > 0);
+      },
+      () => shown() && working(),
+    ),
+  );
   async function scan(row: RepositoryRow) {
     if (scanning().has(row.id)) return;
     scanning.update((ids) => new Set([...ids, row.id]));
     try {
       const result = await scanRepository(row.id);
-      toast((result as { coalesced?: boolean }).coalesced ? t("manage.repositories.scanCoalesced", { name: row.name }) : t("manage.repositories.scanQueued", { name: row.name }), {
-        tone: (result as { coalesced?: boolean }).coalesced ? "neutral" : "success",
+      toast(result.coalesced ? t("manage.repositories.scanCoalesced", { name: row.name }) : t("manage.repositories.scanQueued", { name: row.name }), {
+        tone: result.coalesced ? "neutral" : "success",
       });
-      void refresh();
+      requested.update((scans) => new Map([...scans, [row.id, result.operation_id]]));
     } catch (error) {
       toast(localizeAPIProblem(error, t("manage.repositories.scanFailed")), { tone: "danger" });
     } finally {
@@ -404,11 +431,12 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
     }
   }
   // web/'s runCommand for the commands without a dialog: each reports its
-  // outcome in a toast.
+  // outcome in a toast. Every command changes what the library holds or shows,
+  // and this page reads again with the others.
   async function run(task: () => Promise<string>, failure: string) {
     try {
       toast(await task(), { tone: "success" });
-      void refresh();
+      libraryChanged();
     } catch (error) {
       toast(localizeAPIProblem(error, failure), { tone: "danger" });
     }
@@ -474,7 +502,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
       throw error;
     }
     toast(t("assets.lifecycle.actionComplete"), { tone: "success" });
-    void refresh();
+    libraryChanged();
   }
   const attention = computed(() => (view() ? attentionItems(view()!, command, native() ? reconnectLocation : null) : []));
   const sectionStatus = computed<CollectionStatus>(() => (failed() ? "error" : !view() ? "loading" : view()!.locations.length === 0 && view()!.unlinked.length === 0 ? "empty" : "ready"));
@@ -587,7 +615,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
           onClose={() => dialog.set(null)}
           onDone={() => {
             dialog.set(null);
-            void refresh();
+            libraryChanged();
           }}
         />
       ) : dialog()?.command === "recovery" ? (
@@ -602,7 +630,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
           onClose={() => dialog.set(null)}
           onDone={() => {
             dialog.set(null);
-            void refresh();
+            libraryChanged();
           }}
         />
       ) : null}
@@ -630,7 +658,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
           onClose={() => openingCandidates.set(false)}
           onDone={() => {
             openingCandidates.set(false);
-            void refresh();
+            libraryChanged();
           }}
           onChooseFolder={
             native()
@@ -649,7 +677,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
             onClose={() => asking.set(null)}
             onDone={() => {
               asking.set(null);
-              void refresh();
+              libraryChanged();
             }}
           />
         )}
@@ -660,7 +688,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
           onClose={() => removingLocation.set(null)}
           onDone={() => {
             removingLocation.set(null);
-            void refresh();
+            libraryChanged();
           }}
         />
       ) : null}
@@ -675,7 +703,7 @@ export function StoragePage(props: { navigate: (path: string) => void }) {
         onCreated={() => {
           adding.set(false);
           addingAt.set(undefined);
-          void refresh();
+          libraryChanged();
         }}
       />
     </LedgerPage>

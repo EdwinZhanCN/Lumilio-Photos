@@ -10,6 +10,7 @@ import { LedgerPage, PageHeader, Section } from "../../../components/page";
 import { Group, Row } from "../../../components/ledger";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { api } from "../../../lib/session";
 import { ScopeSelect } from "../../repositories";
@@ -55,6 +56,7 @@ export function UtilitiesPage(props: { navigate: (path: string) => void }) {
     const scope = browseRepositoryId() ?? undefined;
     untracked(() => loadScoped(scope));
   });
+  onLibraryChange(() => loadScoped(browseRepositoryId() ?? undefined));
   // web/'s count cell: phrased with its unit, a zero in `fg-faint`, a dash while unknown.
   const cell = (key: string, count: Count) => (count === null ? null : <Text class={`tabular-nums text-sm ${count === 0 ? "text-fg-faint" : "text-fg-muted"}`}>{tn(key, count)}</Text>);
   const views = (): { key: string; to: string; icon: IconName; name: string; description: string; count: Count; unit: string }[] => [

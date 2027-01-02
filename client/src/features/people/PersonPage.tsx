@@ -14,6 +14,7 @@ import { CollectionState } from "../../components/collection";
 import { TablePage } from "../../components/page";
 import { assetUrls } from "../../lib/assets";
 import { useBreadcrumbs } from "../../lib/breadcrumbs";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
 import { AssetsPage } from "../assets";
@@ -36,6 +37,7 @@ export function PersonPage(props: { personId: number; path: string; assetId?: st
     );
   };
   load();
+  onLibraryChange(load);
   const displayName = () => person()?.name || t("people.unnamed");
   useBreadcrumbs(() => [{ label: t("shell.nav.people"), to: "/collections/people" }, { label: displayName() }]);
 

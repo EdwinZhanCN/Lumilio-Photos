@@ -12,6 +12,7 @@ import { PageHeader, TablePage } from "../../../components/page";
 import { CollectionState } from "../../../components/collection";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { toast } from "../../../lib/toast";
@@ -36,6 +37,7 @@ export function AlbumPage(props: { albumId: number; path: string; assetId?: stri
       (error) => failure.set(localizeAPIProblem(error, t("collections.albumDetails.loadError"))),
     );
   load();
+  onLibraryChange(load);
   const name = () => album()?.album_name || t("collections.albumDetails.fallbackName");
   useBreadcrumbs(() => [{ label: t("collections.albums"), to: "/collections/albums" }, { label: name() }]);
   const bio = () => album()?.album_type === "bio";

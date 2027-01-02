@@ -17,6 +17,7 @@ import { assetUrls } from "../../../lib/assets";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
+import { libraryChanged, onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId, effectiveLanguage } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
@@ -223,7 +224,7 @@ function DuplicatesContent() {
       const { data, error, response } = await api.POST("/api/v1/duplicates/groups/{id}/merge", { params: { path: { id: target.group.group_id } }, body: { keeper_asset_id: target.assetId } as never });
       if (!response.ok) throw error;
       toast(tn("duplicates.keep.done", trashed, { size: formatBytes((data as { recovered_bytes?: number } | undefined)?.recovered_bytes ?? 0, 1) }), { tone: "success" });
-      reload();
+      libraryChanged();
     } catch (problem) {
       // web/: the failure shows inside the dialog, which stays open for a retry.
       mergeFailure.set(t("duplicates.keep.failed", { message: localizeAPIProblem(problem, unknown()) }));
@@ -250,6 +251,7 @@ function DuplicatesContent() {
     browseRepositoryId();
     untracked(reload);
   });
+  onLibraryChange(reload);
 
   // Only numbers the API provides: what was found, and what it could free only while the Server reports a size.
   const sentence = () => {
@@ -261,7 +263,7 @@ function DuplicatesContent() {
     if (sets === 0) return "";
     return s.recoverable_bytes ? tn("duplicates.sentence.free", sets, { size: formatBytes(s.recoverable_bytes, 1) }) : tn("duplicates.sentence.found", sets);
   };
-  const collection = (): CollectionStatus => (failure() ? "error" : groups() === null ? "loading" : groups()!.length === 0 ? "empty" : "ready");
+  const collection = (): CollectionStatus => (failure() && !groups()?.length ? "error" : groups() === null ? "loading" : groups()!.length === 0 ? "empty" : "ready");
   const hasMore = () => total() !== null && (groups()?.length ?? 0) < total()!;
   return (
     <WorkbenchPage

@@ -15,6 +15,7 @@ import { CollectionState } from "../../components/collection";
 import { PageHeader, TablePage } from "../../components/page";
 import { useBreadcrumbs } from "../../lib/breadcrumbs";
 import { tn } from "../../lib/i18n";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
@@ -113,6 +114,7 @@ export function EventPage(props: { eventId: string; path: string; assetId?: stri
       () => null,
     );
   };
+  onLibraryChange(reloadAll);
   async function setCover(mediaId: string, done: () => void) {
     try {
       await patchEvent(props.eventId, { cover_media_item_id: mediaId });

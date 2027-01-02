@@ -2,6 +2,7 @@
 // a time as the end nears, and Open Map.
 import { user } from "../auth";
 import { ScopeSelect } from "../repositories";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId } from "../../lib/preferences";
 import { effect, signal } from "nsh";
 import { t } from "nsh/i18n";
@@ -20,20 +21,21 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
   const geocoding = signal(true);
   const loading = signal(false);
   let request = 0;
-  async function load(offset: number) {
+  /** `again` reads the loaded places again behind those shown, which stay after a failure too. */
+  async function load(offset: number, again = false) {
     const mine = ++request;
     loading.set(true);
-    failure.set("");
-    if (!offset) places.set(null);
+    if (!again) failure.set("");
+    if (!offset && !again) places.set(null);
     try {
-      const page = await listPlaces(offset, 60, browseRepositoryId() ?? undefined);
+      const page = await listPlaces(offset, again ? Math.min(500, Math.max(60, places()?.length ?? 0)) : 60, browseRepositoryId() ?? undefined);
       if (mine !== request) return;
       geocoding.set(page.geocoding);
       places.set(offset === 0 ? page.places : [...(places() ?? []), ...page.places]);
       total.set(page.total);
       failure.set("");
     } catch (error) {
-      if (mine === request) failure.set(localizeAPIProblem(error, t("collections.places.clustersError")));
+      if (mine === request && !again) failure.set(localizeAPIProblem(error, t("collections.places.clustersError")));
     } finally {
       if (mine === request) loading.set(false);
     }
@@ -41,6 +43,7 @@ export function PlacesPage(props: { navigate: (path: string) => void }) {
   effect(() => {
     void load(0);
   });
+  onLibraryChange(() => void load(0, places() !== null));
   const status = (): CollectionStatus => (failure() && !places()?.length ? "error" : places() === null ? "loading" : places()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage

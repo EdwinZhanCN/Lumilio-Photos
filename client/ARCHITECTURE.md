@@ -177,6 +177,15 @@ scroll pans it and a pinch zooms; a mouse wheel zooms, as on the web.
   These subscribe while their component lives.
   `environmentManager.setIsServer(() => false)` is set there once, because
   without it query-core never polls on nsh.
+- **When the library changed, what shows it reads again.** The Shell keeps the
+  pages of recent sections, so a page that loads once goes stale.
+  `src/lib/libraryVersion.ts` is the one signal: a command that adds, removes or
+  moves assets calls `libraryChanged()`, and the sidebar's processing poll does
+  when the Server's number of assets changed or its work is done (a scan, an
+  import, another device). A page with assets or counts of them passes its load
+  to `onLibraryChange`, which runs it at once on the page shown and when a
+  hidden one shows again. That load leaves what is on screen until the answer;
+  a wall's `refresh` also keeps the scroll, the selection and the open photo.
 - **Session** (`src/lib/session.ts`): the web client calls the API on the
   origin it was served from; the desktop app decides its Server before the app
   mounts ([Desktop](#desktop)). A session belongs to one Server for the life

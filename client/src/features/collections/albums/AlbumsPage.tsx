@@ -11,11 +11,12 @@ import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus
 import { assetUrls } from "../../../lib/assets";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { ScopeSelect } from "../../repositories";
 import { AlbumFormDialog } from "./AlbumFormDialog";
-import { listAlbums, type Album } from "./api";
+import { ALBUMS_PAGE, listAlbums, type Album } from "./api";
 
 const SLEEVES = Array.from({ length: 8 }, (_, i) => i);
 
@@ -43,12 +44,12 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
   const creating = signal(false);
   // Only the latest load counts: a new scope supersedes a page in flight.
   let generation = 0;
-  async function load(offset: number) {
+  async function load(offset: number, limit = ALBUMS_PAGE) {
     const mine = offset === 0 ? ++generation : generation;
     // Nothing is written before the first await: the scope effect calls this.
     if (offset > 0) loadingMore.set(true);
     try {
-      const page = await listAlbums(offset, browseRepositoryId() ?? undefined);
+      const page = await listAlbums(offset, browseRepositoryId() ?? undefined, limit);
       if (mine !== generation) return;
       albums.set(offset === 0 ? page.albums : [...(albums() ?? []), ...page.albums]);
       total.set(page.total);
@@ -67,6 +68,7 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
     browseRepositoryId();
     untracked(() => void load(0));
   });
+  onLibraryChange(() => void load(0, Math.max(ALBUMS_PAGE, albums()?.length ?? 0)));
   const name = (album: Album) => album.album_name?.trim() || t("collections.untitled");
 
   const status = (): CollectionStatus => (failure() && !albums()?.length ? "error" : albums() === null ? "loading" : albums()!.length === 0 ? "empty" : "ready");

@@ -16,11 +16,11 @@ import type { BrowseItem } from "./types";
 import { effectiveLanguage } from "../../lib/preferences";
 import { EmptyState } from "../../components/collection";
 import { createBrowse, type Browse, type BrowseQuery, type Row } from "./browse";
-import { libraryVersion } from "../upload/process";
 import { formatAssetGroupLabel } from "./model/assetGroups";
 import { getBrowseItemAsset } from "./model/browseItems";
 import { formatDuration, getAssetAriaLabel, isVideo } from "./model/mediaTypes";
 import { formatMonth } from "./TimeJumpControl";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { PageActive } from "../../lib/pageActive";
 import { api } from "../../lib/session";
 
@@ -89,8 +89,9 @@ function Tile(props: { browse: Browse; tile: number; width: number; height: numb
     }, retryDelay(current.misses));
     cleanup(() => clearTimeout(timer));
   });
-  // Re-read on every selection change; the count signal is the version.
-  const selected = () => props.browse.selection() >= 0 && props.browse.timeline.selected(props.tile);
+  // Re-read on every selection change, and when another asset takes the tile;
+  // the count signal is the version.
+  const selected = () => Boolean(item()) && props.browse.selection() >= 0 && props.browse.timeline.selected(props.tile);
   return (
     <View
       role="button"
@@ -261,16 +262,7 @@ export function AssetsWall(props: {
     const wall = browse();
     untracked(() => wall?.setQuery(query));
   });
-  // New uploads materialized: the wall starts over to show them.
-  let seenVersion = libraryVersion();
-  effect(() => {
-    const version = libraryVersion();
-    if (version !== seenVersion) {
-      seenVersion = version;
-      // Untracked: the effect follows the version only, not the wall.
-      void untracked(() => browse()?.reload());
-    }
-  });
+  onLibraryChange(() => void browse()?.refresh());
   const open = (tile: number) => props.onOpen?.(browse()!, tile);
 
   // Coarse booleans keep <List> mounted across loadMore() state & row updates,

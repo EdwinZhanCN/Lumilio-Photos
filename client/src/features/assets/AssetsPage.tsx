@@ -26,6 +26,7 @@ import { PageActive, PageHeader, TablePage } from "../../components/page";
 import { WindowStrip } from "../../components/page/WindowStrip";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog, Lightbox, Menu, type MenuEntry } from "lumilio-ui/overlays";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { AssetsWall } from "./AssetsWall";
@@ -128,10 +129,13 @@ export function AssetsPage(props: {
   if (album && !props.header)
     void api.GET("/api/v1/albums/{id}", { params: { path: { id: props.albumId! } } }).then(({ data }) => albumName.set((data as { album_name?: string } | undefined)?.album_name ?? ""));
   const repositories = signal<RepositoryOption[]>([]);
-  if (everything)
-    void loadRepositoryOptions()
-      .then((options) => repositories.set(options))
-      .catch(() => null);
+  const loadScopes = () => {
+    if (everything)
+      void loadRepositoryOptions()
+        .then((options) => repositories.set(options))
+        .catch(() => null);
+  };
+  loadScopes();
   const confirming = signal<"delete" | "empty" | "remove" | "removeAll" | null>(null);
   // web/'s Add to Album and Add tags dialogs.
   const dialog = signal<"album" | "tags" | "share" | null>(null);
@@ -210,6 +214,10 @@ export function AssetsPage(props: {
     // A failed histogram hides the time jump, as in web/.
     const result = await loadTimelineHistogram(rest).catch(() => null);
     return result?.buckets ?? [];
+  });
+  onLibraryChange(() => {
+    histogram.refetch();
+    loadScopes();
   });
   const buckets = () => (histogramKey() ? (histogram() ?? []) : []);
   function jumpTo(bucket: TimelineBucket) {
@@ -305,17 +313,12 @@ export function AssetsPage(props: {
     try {
       await trashAssets(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(tn("assets.assetsPageHeader.messages.deleteSuccess", ids.length), {
         tone: "success",
         duration: UNDO_TOAST_MS,
         action: {
           label: t("assets.assetsPageHeader.undo"),
-          onPress: () =>
-            void restoreAssets(ids).then(
-              () => browse()?.reload(),
-              (error) => failed(error, t("assets.lifecycle.actionFailed")),
-            ),
+          onPress: () => void restoreAssets(ids).catch((error) => failed(error, t("assets.lifecycle.actionFailed"))),
         },
       });
     } catch (error) {
@@ -363,7 +366,6 @@ export function AssetsPage(props: {
     try {
       await stackAssets(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(tn("assets.assetsPageHeader.messages.stackSuccess", ids.length), { tone: "success" });
     } catch {
       toast(t("assets.assetsPageHeader.messages.stackError"), { tone: "danger" });
@@ -384,17 +386,12 @@ export function AssetsPage(props: {
     try {
       await restoreAssets(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(tn("assets.trash.messages.restoreSuccess", ids.length), {
         tone: "success",
         duration: UNDO_TOAST_MS,
         action: {
           label: t("assets.assetsPageHeader.undo"),
-          onPress: () =>
-            void trashAssets(ids).then(
-              () => browse()?.reload(),
-              (error) => failed(error, t("assets.lifecycle.actionFailed")),
-            ),
+          onPress: () => void trashAssets(ids).catch((error) => failed(error, t("assets.lifecycle.actionFailed"))),
         },
       });
     } catch (error) {
@@ -409,7 +406,6 @@ export function AssetsPage(props: {
       else if (what === "remove") await removeMissing({ assetIds: selectedAssetIds() });
       else if (what === "removeAll") await removeMissing({ repositoryId: props.repositoryId! });
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(t("assets.lifecycle.actionComplete"), { tone: "success" });
     } catch (error) {
       failed(error, t("assets.lifecycle.actionFailed"));
@@ -602,7 +598,7 @@ export function AssetsPage(props: {
         <View class="gap-2">
           {props.lead ?? null}
           {missing ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.missingHelp")}</Text> : null}
-          {trash ? <TrashHoldNotice repositoryId={props.repositoryId} version={0} /> : null}
+          {trash ? <TrashHoldNotice repositoryId={props.repositoryId} /> : null}
           {jumped() ? (
             <View testID="time-jump-banner" class="flex-row items-center justify-between gap-2 rounded-md border border-border bg-bg-sunken px-3 py-1.5">
               <Text class="text-xs text-fg-muted">{t("assets.timeJump.viewingFrom", { month: formatMonth(jumped()!.month) })}</Text>

@@ -20,6 +20,10 @@ type AssetQueryRequest = components["schemas"]["AssetQueryRequestDTO"];
 export type Row = number[];
 
 export const PAGE_SIZE = 50;
+/** The most one request may ask for. */
+const MAX_PAGE_SIZE = 100;
+/** How many assets more than before a refresh reads: a long import does not load them all. */
+const MAX_ADDED = 1000;
 
 /** web/'s groupHasHeader: search and flat groups draw no header. */
 export const groupHasHeader = (key: string) => !key.startsWith("search:") && !key.startsWith("flat:");
@@ -64,66 +68,101 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   // and first tile, for the month the wall shows and the time jump.
   const groups: { key: string; count: number; month: string | null; firstTile: number }[] = [];
   const state = signal<BrowseState>({ loading: true, loadingMore: false, hasMore: true, error: null });
+  const selection = signal(0);
+  // Bumped when a loaded item changes in place, so views reading it refresh.
+  const version = signal(0);
   let offset = query.startOffset ?? 0;
   let inflight: Promise<void> | null = null;
   let generation = 0;
 
   // A new snapshot per change; spliceFrom names the rows that changed so the
-  // List keeps the cells above them (nsh's ReadonlyListSource contract).
-  const snapshot = (changedFrom: number | null, previous?: ReadonlyListSource<Row>): ReadonlyListSource<Row> => {
-    const length = timeline.length;
-    const source: ReadonlyListSource<Row> = {
-      length,
-      at: (index) => timeline.at(index),
-      spliceFrom: (prior) => (changedFrom !== null && prior === previous && previous ? [changedFrom, previous.length - changedFrom, length - changedFrom] : undefined),
-    };
-    return source;
-  };
-  const rows = signal<ReadonlyListSource<Row>>(snapshot(null));
+  // List keeps the others (nsh's ReadonlyListSource contract).
+  const snapshot = (splice?: [at: number, removed: number, inserted: number], previous?: ReadonlyListSource<Row>): ReadonlyListSource<Row> => ({
+    length: timeline.length,
+    at: (index) => timeline.at(index),
+    spliceFrom: (prior) => (prior === previous ? splice : undefined),
+  });
+  const rows = signal<ReadonlyListSource<Row>>(snapshot());
 
-  function add(page: BrowseItem[][], keys: string[], scales: number[] = []) {
+  /** Adds a page after the loaded ones; returns the first row it changed. */
+  function add(page: Page): number | null {
     let changedFrom: number | null = null;
-    page.forEach((group, index) => {
-      const key = keys[index];
+    page.groups.forEach(({ key, items: group }, index) => {
       const same = groups.length > 0 && groups[groups.length - 1].key === key;
-      const first = timeline.append(same, groupHasHeader(key), group.map(layoutRatio), scales[index] ?? 1);
+      const first = timeline.append(same, groupHasHeader(key), group.map(layoutRatio), page.scales[index] ?? 1);
       changedFrom = changedFrom === null ? first : Math.min(changedFrom, first);
       if (same) groups[groups.length - 1].count += group.length;
       else groups.push({ key, count: group.length, month: groupMonthKey({ key, items: group }, sortBy()), firstTile: items.length });
       items.push(...group);
     });
-    if (changedFrom !== null) rows.set(snapshot(changedFrom, rows()));
+    offset += page.loaded;
+    return changedFrom;
   }
 
-  /** One page; `settle` lets the next go just before this one's state lands. */
-  async function fetchPage(settle: () => void) {
-    const mine = generation;
+  /** Reads one page of the query; throws the Server's refusal. */
+  async function readPage(at: number, limit: number) {
     await refreshMediaToken();
     const search = query.search?.trim();
     const similar = query.similar?.trim();
     const image = query.image;
-    const common = { filter: query.filter, pagination: { limit: PAGE_SIZE, offset }, sort_by: sortBy(), viewer_timezone: getViewerTimeZone() };
-    let response;
+    const common = { filter: query.filter, pagination: { limit, offset: at }, sort_by: sortBy(), viewer_timezone: getViewerTimeZone() };
+    // web/'s useAssetsSearch: a picture is posted as a form (the host sends
+    // the picked file); a similar query replaces the text and its enhancement.
+    const response = image
+      ? await uploadForm(`${session.origin}/api/v1/assets/search/by-image`, {
+          headers: session.authHeaders(),
+          fields: {
+            filter: JSON.stringify(query.filter ?? {}),
+            limit: String(limit),
+            offset: String(at),
+            top_results_limit: String(TOP_RESULTS_LIMIT),
+            viewer_timezone: getViewerTimeZone(),
+          },
+          parts: [{ name: "file", file: image }],
+        }).then(({ status, body }) => (status >= 200 && status < 300 ? { data: body as never, error: undefined } : { data: undefined, error: body }))
+      : similar
+        ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, similar_to_asset_id: similar } as never })
+        : search
+          ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, query: search, enhancement_mode: "auto" } })
+          : await api.POST("/api/v1/assets/list", { body: { ...common, stack_mode: "collapsed" } });
+    const data = response.data as
+      | { items?: unknown; total_visible?: number; top_items?: unknown; result_items?: unknown; results_total_visible?: number; top_results_meta?: { enabled?: boolean; degraded?: boolean } }
+      | undefined;
+    if (!data) throw response.error ?? new Error("list failed");
+    let groups;
+    let scales: number[] = [];
+    let loaded: number;
+    let total: number | undefined;
+    if (search || similar || image) {
+      // web/'s search wall: the best matches, then the results. The best
+      // matches become one taller row only when the Server marks the cut.
+      const top = at === 0 ? browseGroupsFromSearchTop({ topItems: data.top_items as never }) : [];
+      const results = browseGroupsFromSearchResultsPage({ resultItems: data.result_items as never });
+      loaded = results.reduce((sum, group) => sum + group.items.length, 0);
+      total = data.results_total_visible;
+      const marked = Boolean(data.top_results_meta?.enabled) && !data.top_results_meta?.degraded && top.length > 0;
+      if (marked) {
+        const width = timeline.width;
+        const count = bestMatchRowCount(top[0].items.map(layoutRatio), width, timeline.targetHeight() * BEST_MATCH_ROW_SCALE, 2);
+        groups = [...splitBestMatches(top, TOP_KEY, count), ...results];
+        scales = groups.map((group) => (group.key === TOP_KEY ? BEST_MATCH_ROW_SCALE : 1));
+      } else groups = [...top, ...results];
+    } else {
+      groups = browseGroupsFromQueryLikePage({ items: data.items as never, sortBy: sortBy() });
+      loaded = groups.reduce((sum, group) => sum + group.items.length, 0);
+      total = data.total_visible;
+    }
+    const hasMore = loaded > 0 && (typeof total === "number" ? at + loaded < total : loaded >= limit);
+    return { groups, scales, loaded, total, hasMore };
+  }
+  type Page = Awaited<ReturnType<typeof readPage>>;
+
+  /** One page; `settle` lets the next go just before this one's state lands. */
+  async function fetchPage(settle: () => void) {
+    const mine = generation;
+    let page: Page;
     try {
-      // web/'s useAssetsSearch: a picture is posted as a form (the host sends
-      // the picked file); a similar query replaces the text and its enhancement.
-      response = image
-        ? await uploadForm(`${session.origin}/api/v1/assets/search/by-image`, {
-            headers: session.authHeaders(),
-            fields: {
-              filter: JSON.stringify(query.filter ?? {}),
-              limit: String(PAGE_SIZE),
-              offset: String(offset),
-              top_results_limit: String(TOP_RESULTS_LIMIT),
-              viewer_timezone: getViewerTimeZone(),
-            },
-            parts: [{ name: "file", file: image }],
-          }).then(({ status, body }) => (status >= 200 && status < 300 ? { data: body as never, error: undefined } : { data: undefined, error: body }))
-        : similar
-          ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, similar_to_asset_id: similar } as never })
-          : search
-            ? await api.POST("/api/v1/assets/search", { body: { ...common, top_results_limit: TOP_RESULTS_LIMIT, query: search, enhancement_mode: "auto" } })
-            : await api.POST("/api/v1/assets/list", { body: { ...common, stack_mode: "collapsed" } });
+      page = await readPage(offset, PAGE_SIZE);
     } catch (error) {
       // A transport failure is the wall's error state too, not a page that
       // stays loading.
@@ -132,47 +171,11 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       return;
     }
     if (mine !== generation) return settle();
-    const data = response.data as
-      | { items?: unknown; total_visible?: number; top_items?: unknown; result_items?: unknown; results_total_visible?: number; top_results_meta?: { enabled?: boolean; degraded?: boolean } }
-      | undefined;
-    if (!data) {
-      settle();
-      state.set({ ...state(), loading: false, loadingMore: false, error: response.error ?? new Error("list failed") });
-      return;
-    }
-    let browseGroups;
-    let scales: number[] = [];
-    let loaded: number;
-    let total: number | undefined;
-    if (search || similar || image) {
-      // web/'s search wall: the best matches, then the results. The best
-      // matches become one taller row only when the Server marks the cut.
-      const top = offset === 0 ? browseGroupsFromSearchTop({ topItems: data.top_items as never }) : [];
-      const results = browseGroupsFromSearchResultsPage({ resultItems: data.result_items as never });
-      loaded = results.reduce((sum, group) => sum + group.items.length, 0);
-      total = data.results_total_visible;
-      const marked = Boolean(data.top_results_meta?.enabled) && !data.top_results_meta?.degraded && top.length > 0;
-      if (marked) {
-        const width = timeline.width;
-        const count = bestMatchRowCount(top[0].items.map(layoutRatio), width, timeline.targetHeight() * BEST_MATCH_ROW_SCALE, 2);
-        browseGroups = [...splitBestMatches(top, TOP_KEY, count), ...results];
-        scales = browseGroups.map((group) => (group.key === TOP_KEY ? BEST_MATCH_ROW_SCALE : 1));
-      } else browseGroups = [...top, ...results];
-    } else {
-      browseGroups = browseGroupsFromQueryLikePage({ items: data.items as never, sortBy: sortBy() });
-      loaded = browseGroups.reduce((sum, group) => sum + group.items.length, 0);
-      total = data.total_visible;
-    }
-    add(
-      browseGroups.map((group) => group.items),
-      browseGroups.map((group) => group.key),
-      scales,
-    );
-    offset += loaded;
-    const hasMore = typeof total === "number" ? offset < total : loaded >= PAGE_SIZE;
+    const changedFrom = add(page);
+    if (changedFrom !== null) rows.set(snapshot([changedFrom, rows().length - changedFrom, timeline.length - changedFrom], rows()));
     // Free before the state lands: what reacts to it may ask for the next page.
     settle();
-    state.set({ loading: false, loadingMore: false, hasMore: hasMore && loaded > 0, error: null, total });
+    state.set({ loading: false, loadingMore: false, hasMore: page.hasMore, error: null, total: page.total });
   }
 
   /** The next page, once at a time (the List's onLoadMore). */
@@ -200,8 +203,88 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     groups.length = 0;
     offset = query.startOffset ?? 0;
     state.set({ loading: true, loadingMore: false, hasMore: true, error: null });
-    rows.set(snapshot(null));
+    rows.set(snapshot());
     return loadMore();
+  }
+
+  /** What each row shows, to tell the rows that stay from the others. */
+  const rowsShown = () =>
+    Array.from({ length: timeline.length }, (_, index) => {
+      const row = timeline.at(index);
+      const shown = row[1] === 0 ? [groups[row[2]!]!.key, groups[row[2]!]!.count] : items.slice(row[2], row[2]! + row.length - 3).map((item) => item.id);
+      return [row[0], row[1], ...row.slice(3), ...shown].join(" ");
+    });
+
+  /** At most the first `count` assets of a page. */
+  function cut(page: Page, count: number): Page {
+    if (page.loaded <= count) return page;
+    let left = count;
+    const groups = page.groups.flatMap((group) => {
+      const kept = group.items.slice(0, left);
+      left -= kept.length;
+      return kept.length > 0 ? [{ ...group, items: kept }] : [];
+    });
+    return { ...page, groups, loaded: count, hasMore: true };
+  }
+
+  /**
+   * Reads the loaded pages again after the library changed, and then puts them
+   * in place of the ones shown: the scroll, the selection and the open photo
+   * stay. A failure leaves the wall as it was.
+   */
+  function refresh(): Promise<void> {
+    // Nothing to keep: no page is there yet, or the wall shows its error.
+    if (state().loading || state().error) return reload();
+    // A next page on its way was asked for at an offset that may have moved.
+    const mine = ++generation;
+    const start = query.startOffset ?? 0;
+    const total = state().total;
+    let end = offset > start ? offset : start + PAGE_SIZE;
+    const read = async () => {
+      const pages: Page[] = [];
+      try {
+        for (let at = start; at < end;) {
+          const page = await readPage(at, Math.min(MAX_PAGE_SIZE, end - at));
+          if (mine !== generation) return;
+          // The pages end at the same asset as before, however many came or
+          // went above it: the List keeps the rows on screen in their place
+          // only when those after them are the same. A search ranks its
+          // results anew, so there is no such asset.
+          const ranked = Boolean(query.search?.trim() || query.similar?.trim() || query.image);
+          if (!ranked && at === start && offset > start && total !== undefined && page.total !== undefined) end = Math.max(start + 1, offset + Math.min(page.total - total, MAX_ADDED));
+          pages.push(ranked ? page : cut(page, end - at));
+          at += page.loaded;
+          if (!page.hasMore) break;
+        }
+      } catch {
+        if (mine !== generation) return;
+        inflight = null;
+        state.set({ ...state(), loadingMore: false });
+        return;
+      }
+      const before = rowsShown();
+      const previous = rows();
+      const chosen = new Set(timeline.selection().map((tile) => items[tile]?.id));
+      timeline.clear();
+      items.length = 0;
+      groups.length = 0;
+      offset = start;
+      pages.forEach(add);
+      items.forEach((item, tile) => chosen.has(item.id) && timeline.toggle(tile, false));
+      const after = rowsShown();
+      let same = 0;
+      while (same < before.length && same < after.length && before[same] === after[same]) same++;
+      let tail = 0;
+      while (tail < before.length - same && tail < after.length - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+      inflight = null;
+      selection.set(timeline.selection().length);
+      version.set(version() + 1);
+      rows.set(snapshot([same, before.length - same - tail, after.length - same - tail], previous));
+      const last = pages[pages.length - 1]!;
+      state.set({ loading: false, loadingMore: false, hasMore: last.hasMore, error: null, total: last.total });
+    };
+    inflight = read();
+    return inflight;
   }
 
   /** A new filter or sort starts the wall over; the same one does nothing. */
@@ -212,12 +295,9 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   }
 
   function resize(width: number) {
-    if (timeline.resize(width)) rows.set(snapshot(null));
+    if (timeline.resize(width)) rows.set(snapshot());
   }
 
-  const selection = signal(0);
-  // Bumped when a loaded item changes in place, so views reading it refresh.
-  const version = signal(0);
   /** The month of the first item on screen (`YYYY-MM`), which the wall reports. */
   const activeMonth = signal<string | null>(null);
   let scroller: ((item: number) => void) | null = null;
@@ -280,6 +360,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     },
     loadMore,
     reload,
+    refresh,
     resize,
     setQuery,
     toggle(tile: number, extend = false) {

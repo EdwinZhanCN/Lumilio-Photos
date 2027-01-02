@@ -594,7 +594,6 @@ export function AssetViewer(props: {
             onTrashed={() => {
               confirmDelete.set(false);
               props.onClose();
-              void props.browse.reload();
             }}
           />
         </If>

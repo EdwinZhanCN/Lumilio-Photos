@@ -9,10 +9,11 @@ import { PageHeader, TablePage } from "../../components/page";
 import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../components/collection";
 import { SegmentedControl } from "lumilio-ui/controls";
 import { tn } from "../../lib/i18n";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { effectiveLanguage } from "../../lib/preferences";
 import { localizeAPIProblem } from "../../lib/problem";
 import { toast } from "../../lib/toast";
-import { listEvents, rebuildEvents } from "./api";
+import { EVENTS_PAGE, listEvents, rebuildEvents } from "./api";
 import { ContactSheet } from "./ContactSheet";
 import { eventPlaces, eventTitle, type EventSummary } from "./model";
 
@@ -27,11 +28,11 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
   const moreFailed = signal(false);
   // Only the latest list counts: Visible / All supersedes a page in flight.
   let generation = 0;
-  async function load(more = false) {
+  async function load(more = false, limit = EVENTS_PAGE) {
     const mine = more ? generation : ++generation;
     if (more) loadingMore.set(true);
     try {
-      const page = await listEvents(showAll(), more ? cursor() : "");
+      const page = await listEvents(showAll(), more ? cursor() : "", limit);
       if (mine !== generation) return;
       events.set(more ? [...(events() ?? []), ...page.events] : page.events);
       cursor.set(page.nextCursor);
@@ -49,6 +50,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
   }
   // Untracked: the body runs once, and `load` reads Visible / All.
   untracked(() => void load());
+  onLibraryChange(() => void load(false, Math.max(EVENTS_PAGE, events()?.length ?? 0)));
   async function rebuild() {
     rebuilding.set(true);
     try {
@@ -60,7 +62,7 @@ export function EventsPage(props: { navigate: (path: string) => void }) {
     }
   }
   const undated = () => t("events.undated");
-  const status = (): CollectionStatus => (failure() ? "error" : events() === null ? "loading" : events()!.length === 0 ? "empty" : "ready");
+  const status = (): CollectionStatus => (failure() && !events()?.length ? "error" : events() === null ? "loading" : events()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage
       header={

@@ -13,6 +13,7 @@ import { SegmentedControl, Table, TableBody, TableCell, TableHead, TableHeaderCe
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api } from "../../../lib/session";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { ScopeSelect } from "../../repositories";
 import { encodeTagKey } from "../model/keys";
@@ -73,6 +74,7 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
     const timer = setTimeout(load, pause);
     return () => clearTimeout(timer);
   });
+  onLibraryChange(load);
   const sort = signal<Sort>({ key: "count", direction: "desc" });
   const sorted = computed(() => (tags() ? sortTags(tags()!, sort()) : null));
   const toggle = (key: Sort["key"]) => sort.set(sort().key === key ? { key, direction: sort().direction === "asc" ? "desc" : "asc" } : { key, direction: key === "name" ? "asc" : "desc" });
@@ -80,7 +82,7 @@ export function TagsPage(props: { navigate: (path: string) => void }) {
   // web/'s Source column steps aside below its `sm` container width (384 px).
   const phone = computed(() => windowSize().width < 480);
   const filtering = computed(() => search().trim() !== "" || source() !== "all");
-  const status = computed<CollectionStatus>(() => (failure() ? "error" : tags() === null ? "loading" : tags()!.length > 0 ? "ready" : filtering() ? "filtered-empty" : "empty"));
+  const status = computed<CollectionStatus>(() => (failure() && !tags()?.length ? "error" : tags() === null ? "loading" : tags()!.length > 0 ? "ready" : filtering() ? "filtered-empty" : "empty"));
   return (
     <LedgerPage header={<PageHeader title={t("collections.sections.tags")} count={status() === "ready" && !filtering() ? tags()!.length : undefined} actions={<ScopeSelect />} />}>
       <Section label={t("collections.tags.section")} description={t("collections.tags.sectionSentence")}>

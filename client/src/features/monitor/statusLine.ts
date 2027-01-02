@@ -1,9 +1,11 @@
 // web/'s useProcessingStatusLine: the processing totals for the sidebar's
 // status line, read every 5 s. An administrator sees the whole Server's work;
 // anyone else how their own files stand, which is all the Server tells them.
-// Anything unread is "unknown".
+// Anything unread is "unknown". The same answers say when the Server's work
+// changed the library: a scan, an import, an upload from another device.
 import { signal } from "nsh";
 import { repeat } from "../../lib/repeat";
+import { libraryChanged } from "../../lib/libraryVersion";
 import { api } from "../../lib/session";
 import { processingFacts, processingTone, type ProcessingSummary } from "./processing";
 
@@ -15,23 +17,61 @@ export interface ProcessingState {
 const UNKNOWN: ProcessingState = { state: "unknown", waiting: 0, failed: 0 };
 export const processingState = signal<ProcessingState>(UNKNOWN);
 
-async function everyone(): Promise<ProcessingState> {
-  const { data } = await api.GET("/api/v1/admin/processing", {});
-  if (!data) return UNKNOWN;
-  const facts = processingFacts(data as ProcessingSummary);
-  const tone = processingTone(facts);
-  return { state: tone === "ok" ? "idle" : tone, waiting: facts.waitingFiles + facts.waitingUpdates, failed: facts.failedFiles + facts.failedUpdates };
+/** What one answer says: the line's state, and what tells whether the library changed. */
+interface Reading {
+  line: ProcessingState;
+  working: boolean;
+  /** How many assets the library holds; only an administrator is told. */
+  assets?: number;
 }
 
-const own = async (): Promise<ProcessingState> => (await api.GET("/api/v1/processing", {})).data ?? UNKNOWN;
+async function everyone(): Promise<Reading | null> {
+  const { data } = await api.GET("/api/v1/admin/processing", {});
+  if (!data) return null;
+  const facts = processingFacts(data as ProcessingSummary);
+  const tone = processingTone(facts);
+  const waiting = facts.waitingFiles + facts.waitingUpdates;
+  return {
+    line: { state: tone === "ok" ? "idle" : tone, waiting, failed: facts.failedFiles + facts.failedUpdates },
+    working: waiting + facts.running > 0,
+    assets: (data as ProcessingSummary).overview?.media_total,
+  };
+}
+
+async function own(): Promise<Reading | null> {
+  const { data } = await api.GET("/api/v1/processing", {});
+  return data ? { line: data, working: data.waiting > 0 } : null;
+}
+
+/** While the Server works, the library is read again at most this often. */
+const WHILE_WORKING_MS = 30_000;
+
+/** Tells the app that the library changed: when the number of assets did, and when the Server's work is done, which also names places, people and events. */
+function followLibrary(): (now: Reading) => void {
+  let last: Reading | null = null;
+  let told = -Infinity;
+  return (now) => {
+    const done = last?.working && !now.working;
+    if (last && (done || now.assets !== last.assets)) {
+      // The next answers still differ from `last`, so none is missed.
+      if (now.working && Date.now() - told < WHILE_WORKING_MS) return;
+      told = Date.now();
+      libraryChanged();
+    }
+    last = now;
+  };
+}
 
 export function pollProcessing(isAdmin: boolean): () => void {
   let stopped = false;
+  const follow = followLibrary();
   const stop = repeat(
     () => 5000,
     async () => {
-      const state = await (isAdmin ? everyone() : own()).catch(() => UNKNOWN);
-      if (!stopped) processingState.set(state);
+      const reading = await (isAdmin ? everyone() : own()).catch(() => null);
+      if (stopped) return;
+      processingState.set(reading?.line ?? UNKNOWN);
+      if (reading) follow(reading);
     },
   );
   return () => {

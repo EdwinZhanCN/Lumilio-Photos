@@ -2,6 +2,7 @@
 // header of its page. The Server has no single-tag summary, so this reads
 // the search result and picks the exact name and source.
 import { computed } from "nsh";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { api, bounded } from "../../../lib/session";
 
@@ -24,7 +25,8 @@ export async function tagAssetCount(tagName: string, source: string | undefined,
 export function useTagAssetCount(tagName: string, source: string | undefined): () => number | undefined {
   const count = computed(async ({ signal }) => {
     const scope = browseRepositoryId() ?? undefined;
-    return tagAssetCount(tagName, source, scope, signal);
+    return { scope, assets: await tagAssetCount(tagName, source, scope, signal) };
   });
-  return () => (count.state() === "ready" ? count() : undefined);
+  onLibraryChange(count.refetch);
+  return () => (count.state() !== "errored" && count()?.scope === (browseRepositoryId() ?? undefined) ? count()?.assets : undefined);
 }

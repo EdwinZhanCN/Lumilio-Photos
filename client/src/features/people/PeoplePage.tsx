@@ -14,6 +14,7 @@ import { assetUrls } from "../../lib/assets";
 import { tn } from "../../lib/i18n";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { listPeoplePage, type Person } from "./api";
@@ -28,10 +29,12 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
   const limit = signal(PAGE_SIZE);
   const loadingMore = signal(false);
   const repositories = signal<RepositoryOption[]>([]);
-  void loadRepositoryOptions().then(
-    (options) => repositories.set(options),
-    () => null,
-  );
+  const loadScopes = () =>
+    void loadRepositoryOptions().then(
+      (options) => repositories.set(options),
+      () => null,
+    );
+  loadScopes();
   // web/ asks again for the first `limit` (a growing window), so a page
   // added or hidden meanwhile cannot leave a gap.
   let loadSeq = 0;
@@ -60,13 +63,17 @@ export function PeoplePage(props: { navigate: (path: string) => void }) {
     browseRepositoryId();
     untracked(restart);
   });
+  onLibraryChange(() => {
+    loadScopes();
+    load();
+  });
   // web/'s useCapabilities: only an explicit `available: false` says it is off.
   const recognitionOff = signal(false);
   void api.GET("/api/v1/capabilities" as never, {} as never).then(
     ({ data }: { data?: unknown }) => recognitionOff.set((data as { ml?: { tasks?: { face_recognition?: { available?: boolean } } } } | undefined)?.ml?.tasks?.face_recognition?.available === false),
     () => null,
   );
-  const status = (): CollectionStatus => (failure() ? "error" : people() === null ? "loading" : people()!.length === 0 ? "empty" : "ready");
+  const status = (): CollectionStatus => (failure() && !people()?.length ? "error" : people() === null ? "loading" : people()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage
       header={
