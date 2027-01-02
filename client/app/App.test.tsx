@@ -479,17 +479,57 @@ test("Create an account registers from the sign-in screen, offers TOTP, and open
   await app.waitFor("text:Create your username and password first, then secure the account.");
   // web/ labels it "Admin username" here too (one key with first-run setup).
   await app.type("label:Admin username", "Ana");
-  await app.type("label:Password", "correct horse 1");
-  await app.type("label:Confirm password", "correct horse 2");
+  await app.type("label:Password", "Correct horse 1");
+  await app.type("label:Confirm password", "Correct horse 2");
   await app.press("label:Continue");
   await app.waitFor("text:Passwords must match exactly.");
   expect(calls).toEqual([]);
   await app.clear("label:Confirm password");
-  await app.type("label:Confirm password", "correct horse 1");
+  await app.type("label:Confirm password", "Correct horse 1");
   await app.press("label:Continue");
   await app.waitFor("text:Add your authenticator");
-  expect(JSON.parse(calls[0].slice("register ".length))).toEqual({ username: "ana", password: "correct horse 1" });
+  expect(JSON.parse(calls[0].slice("register ".length))).toEqual({ username: "ana", password: "Correct horse 1" });
   expect(calls.map((call) => call.split(" ")[0])).toEqual(["register", "verify", "totpSetup"]);
   await app.press("label:Skip for now");
   await app.waitFor("label:Main");
+});
+
+test("registration says what is wrong with the username and the password, and whose the username is", async () => {
+  const calls: string[] = [];
+  const { app } = await openApp({
+    platform: "web",
+    width: 1280,
+    height: 900,
+    network: {
+      ...loginNetwork,
+      [`GET ${base}/api/v1/setup/status`]: { body: { ...initialized.body, registration_open: true } },
+      [`POST ${base}/api/v1/auth/register/start`]: (request: { body?: string | null }) => {
+        calls.push(JSON.parse(request.body ?? "{}").username);
+        return { status: 409, body: { type: "about:blank", title: "Conflict", status: 409, instance: "urn:lumilio:problem:00000000000000000000000000000000" } };
+      },
+    },
+  });
+  await app.waitFor("text:New to Lumilio Photos?");
+  await app.press("label:Create an account");
+  await app.type("label:Admin username", "ana.");
+  await app.type("label:Password", "horse");
+  await app.type("label:Confirm password", "horse");
+  // Nothing is wrong before it is submitted.
+  expect(app.shows("text:Use at least 10 characters.")).toBe(false);
+  await app.press("label:Continue");
+  await app.waitFor("text:Use at least 10 characters. Add an uppercase letter. Add a number.");
+  await app.waitFor("text:Dots, underscores and hyphens cannot be last or next to each other.");
+  expect(calls).toEqual([]);
+  // Each reason goes as it is put right.
+  await app.clear("label:Password");
+  await app.type("label:Password", "Correct horse");
+  await app.waitFor("text:Add a number.");
+  await app.type("label:Password", " 1");
+  await app.waitUntil(() => !app.shows("text:Add a number."));
+  await app.type("label:Admin username", "b");
+  await app.clear("label:Confirm password");
+  await app.type("label:Confirm password", "Correct horse 1");
+  await app.press("label:Continue");
+  await app.waitFor("text:Someone already has this username. Choose another.");
+  expect(calls).toEqual(["ana.b"]);
 });

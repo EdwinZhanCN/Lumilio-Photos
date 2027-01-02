@@ -10,6 +10,7 @@ import { Alert, Button, Field, PasswordInput, TextLink } from "lumilio-ui";
 import { localizeAPIProblem } from "../../lib/problem";
 import { passkeysAvailable } from "../../platform/webauthn";
 import { BrowserSecurityNotice, EntryShell, OneTimeCodeInput } from "./EntryShell";
+import { passwordProblem } from "./policy";
 import { browserCapabilities, completePasswordChange, leftBehind, loginOptions, signIn, signInWithPasskey, verifyMFA, type BrowserCapabilities, type MFAMethod, type User } from "./state";
 
 const USERNAME_MIN_LENGTH = 3;
@@ -38,6 +39,9 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
   const newPassword = signal("");
   const confirmPassword = signal("");
   const mismatch = signal(false);
+  // What the Server would refuse is said from the first try to submit on, until it is put right.
+  const newPasswordChecked = signal(false);
+  const newPasswordError = () => (newPasswordChecked() && passwordProblem(newPassword())) || undefined;
   const error = signal("");
   const busy = signal(false);
   // web/'s passkeyUnsupportedNote: the account has a passkey this browser or deployment cannot use.
@@ -132,7 +136,10 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
   const submitNewPassword = () => {
     if (!newPassword()) return;
     // web/ checks the match on submit (the confirm field's validity).
-    if (newPassword() !== confirmPassword()) return mismatch.set(true);
+    mismatch.set(newPassword() !== confirmPassword());
+    newPasswordChecked.set(true);
+    error.set("");
+    if (mismatch() || newPasswordError()) return;
     void run(() => completePasswordChange(changeToken(), newPassword()), t("auth.requiredPasswordChange.error"));
   };
   const backToUsername = () => <Button variant="ghost" fullWidth leadingIcon="lucide/arrow-left" label={t("auth.login.backToUsername")} onPress={goToIdentify} />;
@@ -280,6 +287,7 @@ export function LoginScreen(props: { onSignedIn: () => void; onRegister?: () => 
             <PasswordInput
               label={t("auth.requiredPasswordChange.newPassword")}
               hint={t("auth.requiredPasswordChange.passwordHint")}
+              error={newPasswordError()}
               showPasswordLabel={t("ui.showPassword")}
               hidePasswordLabel={t("ui.hidePassword")}
               required

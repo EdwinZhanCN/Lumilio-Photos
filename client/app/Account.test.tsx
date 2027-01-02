@@ -64,7 +64,14 @@ test("the profile saves, Security shows MFA, and a password change signs out", a
   // The dialog goes away first, then the page changes.
   await app.waitFor("label:Current password");
   await app.type("label:Current password", "old-Password1");
+  await app.type("label:New password", "new-password");
+  await app.type("label:Confirm new password", "new-password");
+  await app.press("label:Update password");
+  await app.waitFor("text:Add an uppercase letter. Add a number.");
+  expect(calls.length).toBe(1);
+  await app.clear("label:New password");
   await app.type("label:New password", "New-Password-2");
+  await app.clear("label:Confirm new password");
   await app.type("label:Confirm new password", "New-Password-3");
   await app.waitFor("text:Passwords must match exactly.");
   expect(app.enabled("label:Update password")).toBe(false);
