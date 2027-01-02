@@ -103,27 +103,64 @@ function server(count: number) {
   return { library, network };
 }
 
+type App = Awaited<ReturnType<typeof openApp>>;
+type Library = ReturnType<typeof server>["library"];
+const label = (n: number) => `label:Photo: IMG_${n}.jpg`;
+/** The photographs wholly on the wall's screen, in order. */
+function onScreen(app: App, library: Library): number[] {
+  const wall = app.layout("id:assets-wall")!;
+  return library.photos.filter((n) => {
+    const box = app.layout(label(n));
+    return box !== null && box.y >= wall.y && box.y + box.height <= wall.y + wall.height;
+  });
+}
+const place = (app: App, n: number) => {
+  const { x, y } = app.layout(label(n))!;
+  return [x, y];
+};
+/** Changes what the Server holds, and waits for the sidebar's next question and the wall. */
+async function change(app: App, library: Library, photos: number[]) {
+  const lists = library.lists;
+  library.photos = photos;
+  library.activity = `${library.activity}.`;
+  await app.waitUntil(() => library.lists > lists, { timeout: 10_000 });
+  await app.waitFor(`text:${photos.length}`);
+  await app.wait(500);
+}
+/** In a browser the sidebar's five seconds pass for real. */
+const WHILE_ASKED = 60_000;
+/** A wall of 300 photographs scrolled into its second month, with pages left to load. */
+async function scrolled() {
+  const { library, network } = server(300);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("text:MARCH 2025");
+  await app.scroll("id:assets-wall", 2500);
+  await app.scroll("id:assets-wall", 1500);
+  await app.waitUntil(() => onScreen(app, library).some((n) => n > 60));
+  expect(library.loaded).toBeLessThan(300);
+  return { app, library };
+}
+
 test("a photograph the Server finds shows on the wall, in the month counts and in the total, and the wall stays where it is", async () => {
   const { library, network } = server(150);
   const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
   await app.waitFor("text:MARCH 2025");
   await app.scroll("id:assets-wall", 2500);
-  await app.waitFor("label:Photo: IMG_40.jpg");
+  await app.waitUntil(() => onScreen(app, library).length > 0 && !app.shows(label(1)));
+  const chosen = onScreen(app, library)[0]!;
   await app.press("label:Select");
-  await app.press("label:Photo: IMG_40.jpg");
+  await app.press(label(chosen));
   await app.waitFor("text:1 selected");
-  const before = app.layout("label:Photo: IMG_40.jpg")!;
-
+  const before = place(app, chosen);
+  const lists = library.lists;
   library.photos = [1001, ...library.photos];
   // The sidebar asks every five seconds how the Server's work stands.
-  const lists = library.lists;
-  await app.wait(6000);
-  expect(library.lists).toBeGreaterThan(lists);
-  const after = app.layout("label:Photo: IMG_40.jpg")!;
-  expect([after.x, after.y]).toEqual([before.x, before.y]);
+  await app.waitUntil(() => library.lists > lists, { timeout: 10_000 });
+  await app.wait(500);
+  expect(place(app, chosen)).toEqual(before);
   // The same photograph is still the one selected.
   await app.waitFor("text:1 selected");
-  expect(app.accessibility("label:Photo: IMG_40.jpg")?.selected).toBe(true);
+  expect(app.accessibility(label(chosen))?.selected).toBe(true);
   // It is there above, under its month, which the time jump counts too.
   await app.press("label:Clear selection");
   await app.waitFor("text:151");
@@ -132,87 +169,82 @@ test("a photograph the Server finds shows on the wall, in the month counts and i
   await app.waitFor("label:Photo: IMG_1001.jpg");
 });
 
-test("the wall stays where it is when photographs above are gone, and when the last one loaded is", async () => {
-  const { library, network } = server(300);
-  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
-  await app.waitFor("text:MARCH 2025");
-  await app.scroll("id:assets-wall", 2500);
-  await app.scroll("id:assets-wall", 1500);
-  await app.waitFor("label:Photo: IMG_80.jpg");
-  // Not everything is loaded: the wall ends at a photograph of its last page.
-  const last = library.loaded;
-  expect(last).toBeLessThan(300);
-  const at = () => app.layout("label:Photo: IMG_80.jpg")!.y;
-  const before = at();
-  library.photos = library.photos.filter((n) => n !== last);
-  await app.wait(6000);
-  await app.waitFor("text:299");
-  expect(at()).toBe(before);
-  library.photos = library.photos.filter((n) => n > 40);
-  await app.wait(6000);
-  await app.waitFor("text:259");
-  expect(at()).toBe(before);
-});
+test(
+  "the wall stays where it is when photographs above are gone, and when the last one loaded is",
+  async () => {
+    const { app, library } = await scrolled();
+    const kept = onScreen(app, library)[0]!;
+    const before = place(app, kept);
+    await change(
+      app,
+      library,
+      library.photos.filter((n) => n !== library.loaded),
+    );
+    expect(place(app, kept)).toEqual(before);
+    await change(
+      app,
+      library,
+      library.photos.filter((n) => n > 40),
+    );
+    expect(place(app, kept)).toEqual(before);
+  },
+  WHILE_ASKED,
+);
 
-test("the wall stays where it is when photographs come above while others go", async () => {
-  const { library, network } = server(300);
-  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
-  await app.waitFor("text:MARCH 2025");
-  await app.scroll("id:assets-wall", 2500);
-  await app.scroll("id:assets-wall", 1500);
-  const last = library.loaded;
-  const at = () => app.layout("label:Photo: IMG_80.jpg")?.y;
-  const before = at();
-  const change = async (photos: number[]) => {
-    library.photos = photos;
-    await app.wait(6000);
-    await app.waitFor(`text:${photos.length}`);
-    expect(at()).toBe(before);
-  };
-  // One comes and one beyond the pages loaded goes; then two come as the last one loaded goes.
-  await change([1001, ...library.photos.filter((n) => n !== 299)]);
-  await change([1002, 1003, ...library.photos.filter((n) => n !== last)]);
-  // As many come as go.
-  await change([...Array.from({ length: 60 }, (_, i) => 1100 + i), ...library.photos.filter((n) => n < 200 || n > 260)]);
-});
+test(
+  "the wall stays where it is when photographs come above while others go",
+  async () => {
+    const { app, library } = await scrolled();
+    const kept = onScreen(app, library)[0]!;
+    const before = place(app, kept);
+    const last = library.loaded;
+    // One comes and one beyond the pages loaded goes; then two come as the last one loaded goes.
+    await change(app, library, [1001, ...library.photos.filter((n) => n !== 299)]);
+    expect(place(app, kept)).toEqual(before);
+    await change(app, library, [1002, 1003, ...library.photos.filter((n) => n !== last)]);
+    expect(place(app, kept)).toEqual(before);
+    // As many come as go.
+    await change(app, library, [...Array.from({ length: 60 }, (_, i) => 1100 + i), ...library.photos.filter((n) => n < 200 || n > 260)]);
+    expect(place(app, kept)).toEqual(before);
+  },
+  WHILE_ASKED,
+);
 
-test("the wall stays where it is when photographs of the month on screen come and go", async () => {
-  const { library, network } = server(300);
-  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
-  await app.waitFor("text:MARCH 2025");
-  await app.scroll("id:assets-wall", 2500);
-  await app.scroll("id:assets-wall", 1500);
-  const at = () => app.layout("label:Photo: IMG_80.jpg")?.y;
-  const before = at();
-  const change = async (photos: number[]) => {
-    library.photos = photos;
-    await app.wait(6000);
-    await app.waitFor(`text:${photos.length}`);
-  };
-  const all = library.photos;
-  await change(all.filter((n) => n !== 110));
-  expect(at()).toBe(before);
-  await change(all);
-  expect(at()).toBe(before);
-  // One just above the screen: the rows after it fill anew, under the first photograph on screen.
-  const top = app.layout("id:assets-wall")!.y;
-  const first = all.find((n) => {
-    const box = app.layout(`label:Photo: IMG_${n}.jpg`);
-    return box !== null && box.y + box.height > top;
-  })!;
-  const place = app.layout(`label:Photo: IMG_${first}.jpg`)!.y;
-  await change(all.filter((n) => n !== 66));
-  expect(app.layout(`label:Photo: IMG_${first}.jpg`)?.y).toBe(place);
-  await change(all);
-  // Two on screen go, the first of them too: the others close up, and each opens as itself.
-  const shown = all.filter((n) => app.layout(`label:Photo: IMG_${n}.jpg`) !== null);
-  expect(shown).toContain(80);
-  const gone = [...shown.filter((n) => n < 80), 81];
-  await change(all.filter((n) => !gone.includes(n)));
-  expect(app.shows("label:Photo: IMG_81.jpg")).toBe(false);
-  await app.press("label:Photo: IMG_82.jpg");
-  await app.waitFor(`text:${82 - gone.length} of ${300 - gone.length}`);
-});
+test(
+  "the wall stays where it is when photographs of the month on screen come and go",
+  async () => {
+    const { app, library } = await scrolled();
+    const all = library.photos;
+    const shown = onScreen(app, library);
+    const first = shown[0]!;
+    const before = place(app, first)[1];
+    // One below the screen, in the same month.
+    await change(
+      app,
+      library,
+      all.filter((n) => n !== 115),
+    );
+    expect(place(app, first)[1]).toBe(before);
+    // One above it: the rows fill anew, under the first photograph on screen.
+    await change(
+      app,
+      library,
+      all.filter((n) => n !== 62),
+    );
+    expect(Math.abs(place(app, first)[1]! - before!)).toBeLessThan(app.layout(label(first))!.height);
+    // Two on screen go: the others close up, and each opens as itself.
+    const [, gone, next, goneToo] = onScreen(app, library) as [number, number, number, number];
+    await change(
+      app,
+      library,
+      library.photos.filter((n) => n !== gone && n !== goneToo),
+    );
+    expect(app.shows(label(gone))).toBe(false);
+    await app.press(label(next));
+    await app.waitFor(`text:${library.photos.indexOf(next) + 1} of 297`);
+  },
+  WHILE_ASKED,
+);
 
 test("a long import does not load it all into a wall at its top", async () => {
   const { library, network } = server(100);

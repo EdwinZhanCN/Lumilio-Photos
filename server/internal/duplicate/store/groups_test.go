@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"lumilio.dev/server/internal/asset"
 	assetstore "lumilio.dev/server/internal/asset/store"
 	"lumilio.dev/server/internal/asset/store/assetstoretest"
 	"lumilio.dev/server/internal/catalog/catalogtest"
@@ -30,8 +31,8 @@ func TestDetectStoresTheGroup(t *testing.T) {
 		t.Fatalf("group %+v", grp)
 	}
 	d := view(w, groups.Get(every, grp.ID))
-	if len(d.Members) != 2 || d.Members[0] != (duplicate.Member{Asset: big.Asset, Role: duplicate.RoleKeeper, FileSize: 3000, Path: "a.jpg"}) ||
-		d.Members[1] != (duplicate.Member{Asset: small.Asset, Role: duplicate.RoleCandidate, FileSize: 1000, Path: "b.jpg"}) {
+	if len(d.Members) != 2 || d.Members[0] != (duplicate.Member{Asset: big.Asset, Role: duplicate.RoleKeeper, FileSize: 3000, Path: "a.jpg", Lifecycle: asset.LifecycleActive}) ||
+		d.Members[1] != (duplicate.Member{Asset: small.Asset, Role: duplicate.RoleCandidate, FileSize: 1000, Path: "b.jpg", Lifecycle: asset.LifecycleActive}) {
 		t.Fatalf("members %+v", d.Members)
 	}
 	if len(d.Edges) != 1 || d.Edges[0].Distance != 1 || d.Edges[0].Method != duplicate.MethodPHash || d.Edges[0].A.String() >= d.Edges[0].B.String() {

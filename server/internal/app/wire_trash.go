@@ -26,7 +26,7 @@ import (
 // waits until no trash action of the generation runs.
 //
 // Two earlier units hold a seam this wiring fills, once, before any route, loop
-// or step (8.2): the Delete of a duplicate merge (`RegisterDeleter`, INV-36,
+// or step (8.2): the trash of a duplicate merge (`RegisterTrash`, INV-36,
 // amendment 473) and the trash adoption of the early recovery pass of a complete
 // scan (`RegisterAdoption`, amendment 476). Either error ends the generation
 // before step 2.
@@ -55,7 +55,7 @@ func wireTrash(g *Gen) error {
 		Studio: func(dl wait.Deadline, rid id.ID) error { _, err := storage.ReassociateStudio(dl, rid); return err },
 		Log:    g.Logs.Named("trash"),
 	})
-	if err := dup.RegisterDeleter(svc.Deleter()); err != nil {
+	if err := dup.RegisterTrash(svc.Duplicates()); err != nil {
 		return err
 	}
 	if err := scan.RegisterAdoption(svc.Adoption); err != nil {
