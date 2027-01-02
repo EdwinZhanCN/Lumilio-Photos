@@ -10,7 +10,7 @@ import { computed, effect, ErrorBoundary, Image, resource, Scroll, signal, Text,
 import { t } from "nsh/i18n";
 import { WorkbenchPage } from "../../../components/page";
 import { DefinitionList } from "../../../components/ledger";
-import { CollectionState, EmptyState, TileList, type CollectionStatus } from "../../../components/collection";
+import { CollectionState, EmptyState, TileList } from "../../../components/collection";
 import { Alert, Badge, Button, Heading, Skeleton } from "lumilio-ui";
 import { SegmentedControl } from "lumilio-ui/controls";
 import { ConfirmDialog } from "lumilio-ui/overlays";
@@ -18,9 +18,10 @@ import { assetUrls } from "../../../lib/assets";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { formatBytes } from "../../../lib/format";
 import { tn } from "../../../lib/i18n";
+import { libraryChanged, onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId, effectiveLanguage } from "../../../lib/preferences";
+import { createPagedList } from "../../../lib/pagedList";
 import { localizeAPIProblem } from "../../../lib/problem";
-import { galleryChanged } from "../../assets/lifecycle";
 import { api } from "../../../lib/session";
 import { toast } from "../../../lib/toast";
 import { loadRepositoryOptions, repositoryDisplayName, ScopeSelect } from "../../repositories";
@@ -100,12 +101,6 @@ function Candidate(props: { member: DuplicateMember; facts: CandidateFacts; diff
   );
 }
 
-/**
- * Counts the undone merges. The Undo of a merge's message may be pressed when
- * another visit of the page shows, whose lists load again with it.
- */
-const undone = signal(0);
-
 /** What a set is doing while the Server works on it. */
 type Work = "merge" | "undo" | "dismiss";
 
@@ -171,11 +166,6 @@ function DuplicatesContent() {
   const status = signal<Status>("pending");
   const summary = signal<Summary | null>(null);
   const summaryFailure = signal<unknown>(null);
-  const groups = signal<Group[] | null>(null);
-  const total = signal<number | null>(null);
-  const failure = signal("");
-  const moreFailed = signal(false);
-  const loadingMore = signal(false);
   const repositories = resource(() => loadRepositoryOptions().catch(() => []));
   const repositoryName = (id?: string) => {
     if (!id) return null;
@@ -216,33 +206,23 @@ function DuplicatesContent() {
       if (mine === summaryGeneration) summaryFailure.set(error ?? new Error("summary failed"));
     }
   }
-  // Only the latest list counts: a new status or scope supersedes a page in flight.
-  let generation = 0;
-  async function loadGroups(offset: number) {
-    const mine = offset === 0 ? ++generation : generation;
-    if (offset > 0) loadingMore.set(true);
-    try {
-      const { data, error } = await api.GET("/api/v1/duplicates/groups", { params: { query: { repository_id: scope(), status: status(), limit: PAGE, offset } } } as never);
+  const groups = createPagedList({
+    size: PAGE,
+    read: async (at: number | undefined, limit) => {
+      const offset = at ?? 0;
+      const { data, error } = await api.GET("/api/v1/duplicates/groups", { params: { query: { repository_id: scope(), status: status(), limit, offset } } } as never);
       if (!data) throw error;
-      if (mine !== generation) return;
-      const page = data as { groups?: Group[]; total?: number };
-      const seen = new Set(offset === 0 ? [] : (groups() ?? []).map((group) => group.group_id));
-      const fresh = (page.groups ?? []).filter((group) => group.group_id && !seen.has(group.group_id));
-      groups.set(offset === 0 ? fresh : [...(groups() ?? []), ...fresh]);
-      total.set(typeof page.total === "number" && (page.groups?.length ?? 0) > 0 ? page.total : null);
-      failure.set("");
-      moreFailed.set(false);
-    } catch (error) {
-      if (mine !== generation) return;
-      if (offset > 0) moreFailed.set(true);
-      else failure.set(localizeAPIProblem(error, unknown()));
-    } finally {
-      if (mine === generation) loadingMore.set(false);
-    }
-  }
-  const reload = () => {
+      const { groups: page = [], total = 0 } = data as { groups?: Group[]; total?: number };
+      const end = offset + page.length;
+      return { items: page.filter((group) => group.group_id), total, next: page.length > 0 && end < total ? end : undefined };
+    },
+    key: (group) => group.group_id,
+    failed: (error) => localizeAPIProblem(error, unknown()),
+  });
+  /** The sets and what they add up to, in place. */
+  const again = () => {
     void loadSummary();
-    void loadGroups(0);
+    void groups.again();
   };
   async function keep() {
     const target = keeping();
@@ -253,12 +233,11 @@ function DuplicatesContent() {
     try {
       const { data, error, response } = await api.POST("/api/v1/duplicates/groups/{id}/merge", { params: { path: { id: target.group.group_id } }, body: { keeper_asset_id: target.assetId } as never });
       if (!response.ok) throw error;
-      galleryChanged();
       toast(tn("duplicates.keep.done", trashed, { size: formatBytes((data as { recovered_bytes?: number } | undefined)?.recovered_bytes ?? 0, 1) }), {
         tone: "success",
         action: { label: t("common.undo"), onPress: () => void undo(target.group.group_id) },
       });
-      reload();
+      libraryChanged();
     } catch (problem) {
       // web/: the failure shows inside the dialog, which stays open for a retry.
       mergeFailure.set(t("duplicates.keep.failed", { message: localizeAPIProblem(problem, unknown()) }));
@@ -275,14 +254,13 @@ function DuplicatesContent() {
       // The set or its photos changed since the list was read.
       if (response.status === 409) fallback = t("duplicates.undo.changed");
       if (!response.ok) throw error;
-      galleryChanged();
       toast(t("duplicates.undo.done"), { tone: "success" });
     } catch (problem) {
       toast(t("duplicates.undo.failed", { message: localizeAPIProblem(problem, fallback) }), { tone: "danger" });
     } finally {
       setWork(groupId, null);
       // Also after a refusal: the set may have changed, and its Undo with it.
-      undone.set(undone() + 1);
+      libraryChanged();
     }
   }
   async function dismiss(group: Group) {
@@ -291,20 +269,22 @@ function DuplicatesContent() {
       const { error, response } = await api.POST("/api/v1/duplicates/groups/{id}/dismiss", { params: { path: { id: group.group_id } } });
       if (!response.ok) throw error;
       toast(t("duplicates.dismiss.done"), { tone: "success" });
-      reload();
+      libraryChanged();
     } catch (problem) {
       toast(t("duplicates.dismiss.failed", { message: localizeAPIProblem(problem, unknown()) }), { tone: "danger" });
     } finally {
       setWork(group.group_id, null);
     }
   }
-  // web/'s queries key on the browse scope: a new scope loads both again, and so
-  // does an undone merge.
+  // web/'s queries key on the browse scope: a new scope loads both again.
   effect(() => {
     browseRepositoryId();
-    undone();
-    untracked(reload);
+    untracked(() => {
+      void loadSummary();
+      void groups.start();
+    });
   });
+  onLibraryChange(again);
 
   // Only numbers the API provides: what was found, and what it could free only while the Server reports a size.
   const sentence = () => {
@@ -316,8 +296,6 @@ function DuplicatesContent() {
     if (sets === 0) return "";
     return s.recoverable_bytes ? tn("duplicates.sentence.free", sets, { size: formatBytes(s.recoverable_bytes, 1) }) : tn("duplicates.sentence.found", sets);
   };
-  const collection = (): CollectionStatus => (failure() ? "error" : groups() === null ? "loading" : groups()!.length === 0 ? "empty" : "ready");
-  const hasMore = () => total() !== null && (groups()?.length ?? 0) < total()!;
   return (
     <WorkbenchPage
       surround="page"
@@ -334,8 +312,8 @@ function DuplicatesContent() {
               value={status()}
               onChange={(value) => {
                 status.set(value as Status);
-                groups.set(null);
-                void loadGroups(0);
+                groups.clear();
+                void groups.start();
               }}
               options={[
                 { value: "pending", title: t("duplicates.filters.pending") },
@@ -367,7 +345,7 @@ function DuplicatesContent() {
               </Alert>
             </If>
             <CollectionState
-              status={collection()}
+              status={groups.status()}
               loading={
                 <View class="flex-row gap-4">
                   <Skeleton width={256} height={200} />
@@ -382,18 +360,18 @@ function DuplicatesContent() {
                   sentence={status() === "pending" && summary() && summary()!.last_detected_at == null ? t("duplicates.noScanYet") : t("duplicates.emptyDescription")}
                 />
               }
-              error={{ message: failure(), onRetry: () => void loadGroups(0) }}
+              error={{ message: groups.failure(), onRetry: () => void groups.start() }}
             >
               {/* One set to a row, the next page loading as the end nears. */}
               <TileList
                 rows
                 testID="duplicate-sets"
                 itemHeight={() => SET_HEIGHT}
-                each={groups() ?? []}
+                each={groups.items() ?? []}
                 keyOf={(group) => group.group_id}
-                hasMore={hasMore()}
-                moreStatus={loadingMore() ? "pending" : moreFailed() ? "error" : "idle"}
-                onLoadMore={() => void loadGroups(groups()?.length ?? 0)}
+                hasMore={groups.hasMore()}
+                moreStatus={groups.moreStatus()}
+                onLoadMore={() => void groups.more()}
               >
                 {(group, index) => (
                   <DuplicateSet

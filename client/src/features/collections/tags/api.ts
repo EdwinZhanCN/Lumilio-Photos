@@ -2,6 +2,7 @@
 // header of its page. The Server has no single-tag summary, so this reads
 // the search result and picks the exact name and source.
 import { computed } from "nsh";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
 import { api, bounded } from "../../../lib/session";
 
@@ -17,14 +18,15 @@ export async function tagAssetCount(tagName: string, source: string | undefined,
 
 /**
  * The count of a tag's page header (a tag's, a classifier's), keyed on the
- * browse scope as web/'s useTagAssetCount: `undefined` while it loads or
- * after it failed. A new scope aborts the load it replaces, so an older
+ * browse scope as web/'s useTagAssetCount: `undefined` while it loads,
+ * or when it could not. A new scope aborts the load it replaces, so an older
  * scope's count never lands over the newer one's. Call it in the page's body.
  */
 export function useTagAssetCount(tagName: string, source: string | undefined): () => number | undefined {
   const count = computed(async ({ signal }) => {
     const scope = browseRepositoryId() ?? undefined;
-    return tagAssetCount(tagName, source, scope, signal);
+    return { scope, assets: await tagAssetCount(tagName, source, scope, signal) };
   });
-  return () => (count.state() === "ready" ? count() : undefined);
+  onLibraryChange(count.refetch);
+  return () => (count()?.scope === (browseRepositoryId() ?? undefined) ? count()?.assets : undefined);
 }

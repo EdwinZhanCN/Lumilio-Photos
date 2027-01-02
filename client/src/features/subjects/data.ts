@@ -1,10 +1,10 @@
-// The map's own reads: the whole of it once per revision, then only what
-// joined it, and the assets Lumi has still to read.
+// The map's own reads: the whole of it once per revision and once the library
+// changed, otherwise only what joined it, and the assets Lumi has still to read.
 import { batch, signal, untracked } from "nsh";
 import type { components } from "lumilio-api";
 import { refreshMediaToken } from "../../lib/assets";
+import { libraryVersion } from "../../lib/libraryVersion";
 import { api } from "../../lib/session";
-import { galleryVersion } from "../assets/lifecycle";
 import { poll } from "../monitor/poll";
 import type { RegionDTO } from "./regions";
 import { MAX_WAITING, Points } from "./scene";
@@ -54,19 +54,19 @@ export function readMeaningMap() {
   // An asset read again arrives again.
   let onMap = new Set<string>();
   let revision = 0;
-  /** The gallery the map was read of: no arrival tells of an asset that left it. */
-  let gallery = -1;
+  /** The library the map was read of: no arrival tells of an asset that left it. */
+  let seen = -1;
   let cursor = 0;
 
   async function readMap() {
-    const now = untracked(galleryVersion);
+    const now = untracked(libraryVersion);
     const { data } = await api.GET("/api/v1/lumen/map", {}).catch(() => ({ data: undefined }));
     if (!data) {
       if (!untracked(points)) status.set("error");
       return;
     }
-    if (untracked(points) && data.revision === revision && gallery === now) return;
-    gallery = now;
+    if (untracked(points) && data.revision === revision && seen === now) return;
+    seen = now;
     ({ revision, cursor } = data);
     // The assets' regions are indices into the regions: neither is right without the other.
     batch(() => {
@@ -81,7 +81,7 @@ export function readMeaningMap() {
   poll(5_000, async () => {
     // The pictures' addresses carry it, and a page may be open for longer than it lasts.
     await refreshMediaToken();
-    if (!revision || gallery !== untracked(galleryVersion)) return readMap();
+    if (!revision || seen !== untracked(libraryVersion)) return readMap();
     const { data } = await api.GET("/api/v1/lumen/map/arrivals", { params: { query: { revision, after: cursor } } });
     if (!data) return;
     if (data.revision !== revision) return readMap();

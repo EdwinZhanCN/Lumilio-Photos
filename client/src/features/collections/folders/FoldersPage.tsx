@@ -14,6 +14,7 @@ import { CollectionState, EmptyState, type CollectionStatus } from "../../../com
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { api, bounded } from "../../../lib/session";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId, effectiveLanguage } from "../../../lib/preferences";
 import { ScopeSelect } from "../../repositories";
 import { AssetsPage } from "../../assets";
@@ -64,7 +65,8 @@ function FolderNode(props: { folder: Folder; depth: number; navigate: (path: str
 function FolderBranch(props: { repositoryId: string; parentPath: string; depth: number; navigate: (path: string) => void }) {
   // Loads when the branch opens; closing it aborts the load.
   const folders = resource(({ signal }) => listFolders(props.repositoryId, props.parentPath, signal));
-  const failure = computed(() => (folders.state() === "errored" ? localizeAPIProblem(folders.error(), t("collections.folders.subfoldersError")) : ""));
+  onLibraryChange(folders.refetch);
+  const failure = computed(() => (folders.state() === "errored" && !folders() ? localizeAPIProblem(folders.error(), t("collections.folders.subfoldersError")) : ""));
   // web/ indents a note past the chevron (28 px button + 4 px).
   const indent = () => <View style={{ width: props.depth * INDENT + 32 }} />;
   return (
@@ -72,7 +74,7 @@ function FolderBranch(props: { repositoryId: string; parentPath: string; depth: 
       <If when={failure()}>
         <Row name={failure()} nameTone="danger" leading={indent()} action={<Button size="sm" label={t("common.retry")} onPress={folders.refetch} />} />
       </If>
-      <If when={!failure() && folders.loading()}>
+      <If when={!failure() && !folders()}>
         <Row
           name=""
           leading={
@@ -83,7 +85,7 @@ function FolderBranch(props: { repositoryId: string; parentPath: string; depth: 
           }
         />
       </If>
-      <If when={!failure() && !folders.loading() && folders()?.length === 0}>
+      <If when={!failure() && folders()?.length === 0}>
         <Row name={t("collections.folders.noSubfolders")} nameTone="muted" leading={indent()} />
       </If>
       <Each of={folders() ?? []} key={(folder) => `${folder.repository_id}:${folder.folder_path}`}>
@@ -100,22 +102,25 @@ export function FoldersPage(props: { navigate: (path: string) => void }) {
   // the newer scope's.
   const folders = computed(async ({ signal }) => {
     const scope = browseRepositoryId() ?? undefined;
-    return listFolders(scope, undefined, signal);
+    return { scope, list: await listFolders(scope, undefined, signal) };
   });
-  const failure = computed(() => (folders.state() === "errored" ? localizeAPIProblem(folders.error(), t("collections.folders.loadError")) : ""));
+  onLibraryChange(folders.refetch);
+  // A new scope shows the loading state, never the previous scope's folders
+  // (the resource keeps them while it loads again); the same scope read again
+  // leaves them, also when that fails.
+  const current = () => (folders()?.scope === (browseRepositoryId() ?? undefined) ? folders()?.list : undefined);
+  const failure = computed(() => (folders.state() === "errored" && !current() ? localizeAPIProblem(folders.error(), t("collections.folders.loadError")) : ""));
   // Grouped by Repository, in the order the Server lists them.
   const groups = computed(() => {
     const map = new Map<string, { id: string; name: string; folders: Folder[] }>();
-    for (const folder of folders() ?? []) {
+    for (const folder of current() ?? []) {
       const group = map.get(folder.repository_id) ?? { id: folder.repository_id, name: folder.repository_name || folder.repository_id, folders: [] };
       group.folders.push(folder);
       map.set(folder.repository_id, group);
     }
     return [...map.values()];
   });
-  // A new scope or a retry shows the loading state, never the previous
-  // scope's folders (the resource keeps them while it loads again).
-  const status = (): CollectionStatus => (folders.loading() ? "loading" : failure() ? "error" : (folders() ?? []).length === 0 ? "empty" : "ready");
+  const status = (): CollectionStatus => (failure() ? "error" : !current() ? "loading" : current()!.length === 0 ? "empty" : "ready");
   return (
     <LedgerPage header={<PageHeader title={t("collections.sections.folders")} actions={<ScopeSelect />} />}>
       <CollectionState

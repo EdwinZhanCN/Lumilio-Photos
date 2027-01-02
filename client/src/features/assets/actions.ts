@@ -3,6 +3,7 @@
 // Server's archive).
 import { assetUrls, refreshMediaToken, type Asset } from "../../lib/assets";
 import { downloadFile, downloadLinks, serverFile, type Downloader, type ServerFile } from "../../lib/download";
+import { libraryChanged } from "../../lib/libraryVersion";
 import { api } from "../../lib/session";
 
 export async function setRating(assetIds: string[], rating: number): Promise<void> {
@@ -51,14 +52,16 @@ export async function loadAlbums(): Promise<AlbumOption[]> {
   return ((data as { albums?: AlbumOption[] } | undefined)?.albums ?? []).filter((album) => typeof album.album_id === "number");
 }
 
+/** One of many assets joins an album; its caller says when the library changed. */
+export async function joinAlbum(albumId: number, assetId: string): Promise<void> {
+  const { response, error } = await api.POST("/api/v1/albums/{id}/assets/{assetId}", { params: { path: { id: albumId, assetId } }, body: {} as never });
+  if (!response.ok) throw error ?? new Error("add to album failed");
+}
+
 /** web/'s bulkAddToAlbum: each asset joins the album. */
 export async function addToAlbum(albumId: number, assetIds: string[]): Promise<void> {
-  await Promise.all(
-    assetIds.map(async (assetId) => {
-      const { response, error } = await api.POST("/api/v1/albums/{id}/assets/{assetId}", { params: { path: { id: albumId, assetId } }, body: {} as never });
-      if (!response.ok) throw error ?? new Error("add to album failed");
-    }),
-  );
+  await Promise.all(assetIds.map((assetId) => joinAlbum(albumId, assetId)));
+  libraryChanged();
 }
 
 /** web/'s bulkAddTags: every tag on every asset, names trimmed and unique. */
@@ -72,10 +75,12 @@ export async function addTags(assetIds: string[], tagNames: string[]): Promise<v
       }),
     ),
   );
+  libraryChanged();
 }
 
 /** web/'s createStack: the selected assets become one manual stack. */
 export async function stackAssets(assetIds: string[]): Promise<void> {
   const { response, error } = await api.POST("/api/v1/assets/stacks", { body: { asset_ids: assetIds } });
   if (!response.ok) throw error ?? new Error("stack failed");
+  libraryChanged();
 }

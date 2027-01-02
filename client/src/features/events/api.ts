@@ -2,8 +2,10 @@
 import { api } from "../../lib/session";
 import type { EventDetail, EventPatch, EventSummary } from "./model";
 
-export async function listEvents(includeHidden: boolean, cursor = ""): Promise<{ events: EventSummary[]; nextCursor?: string; total?: number }> {
-  const { data, error } = await api.GET("/api/v1/events", { params: { query: { include_hidden: includeHidden, limit: 50, cursor: cursor || undefined } } } as never);
+export const EVENTS_PAGE = 50;
+
+export async function listEvents(includeHidden: boolean, cursor = "", limit = EVENTS_PAGE): Promise<{ events: EventSummary[]; nextCursor?: string; total?: number }> {
+  const { data, error } = await api.GET("/api/v1/events", { params: { query: { include_hidden: includeHidden, limit: Math.min(limit, 100), cursor: cursor || undefined } } } as never);
   if (!data) throw error ?? new Error("events failed");
   const page = data as { events?: EventSummary[]; next_cursor?: string; total?: number };
   return { events: page.events ?? [], nextCursor: page.next_cursor || undefined, total: page.total };

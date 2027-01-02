@@ -113,6 +113,9 @@ _version: 2
 "auth.changePassword.currentPasswordHint":
   en: "Enter your existing password to verify your identity."
   zh: "请输入当前密码以验证您的身份。"
+"auth.changePassword.currentPasswordWrong":
+  en: "This is not your current password."
+  zh: "当前密码不正确。"
 "auth.changePassword.error":
   en: "Failed to change password."
   zh: "修改密码失败。"
@@ -320,6 +323,36 @@ _version: 2
 "auth.passwordStrength.weak":
   en: "Weak"
   zh: "弱"
+"auth.policy.passwordNeedsLower":
+  en: "Add a lowercase letter."
+  zh: "还缺小写字母。"
+"auth.policy.passwordNeedsNumber":
+  en: "Add a number."
+  zh: "还缺数字。"
+"auth.policy.passwordNeedsUpper":
+  en: "Add an uppercase letter."
+  zh: "还缺大写字母。"
+"auth.policy.passwordTooLong":
+  en: "Use a shorter password. Accented letters and Chinese characters count more than once."
+  zh: "密码太长，汉字等字符按多位计算。"
+"auth.policy.passwordTooShort":
+  en: "Use at least 10 characters."
+  zh: "至少要 10 位。"
+"auth.policy.usernameCharacters":
+  en: "Use only lowercase letters, digits, dots, underscores and hyphens."
+  zh: "只能用小写字母、数字、点、下划线和连字符。"
+"auth.policy.usernameLength":
+  en: "Use 3 to 32 characters."
+  zh: "长度要在 3 到 32 位之间。"
+"auth.policy.usernameSeparators":
+  en: "Dots, underscores and hyphens cannot be last or next to each other."
+  zh: "点、下划线和连字符不能放在末尾，也不能连用。"
+"auth.policy.usernameStart":
+  en: "Start with a letter."
+  zh: "要以字母开头。"
+"auth.policy.usernameTaken":
+  en: "This username is already in use. If it is yours, sign in instead."
+  zh: "这个用户名已被使用。如果是你的，请直接登录。"
 "auth.primaryRepository.description":
   en: "The Repository in the Default Storage Location's primary/ folder, used when no other is selected."
   zh: "默认存储位置 primary/ 文件夹中的资源库；未选择其他资源库时使用。"

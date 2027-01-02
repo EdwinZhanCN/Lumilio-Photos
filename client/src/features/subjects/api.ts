@@ -1,5 +1,6 @@
 // What a person does with a whole subject.
-import { addToAlbum } from "../assets/actions";
+import { libraryChanged } from "../../lib/libraryVersion";
+import { joinAlbum } from "../assets/actions";
 import { createAlbum } from "../collections/albums/api";
 
 /** Assets that join a new album at the same time. */
@@ -23,7 +24,7 @@ export async function saveAsAlbum(name: string, assets: string[], progress: (cou
   const join = async () => {
     while (next < assets.length && !signal.aborted && !broken) {
       try {
-        await addToAlbum(album.album_id, [assets[next++]!]);
+        await joinAlbum(album.album_id, assets[next++]!);
         progress(++joined);
       } catch (error) {
         failed++;
@@ -32,5 +33,7 @@ export async function saveAsAlbum(name: string, assets: string[], progress: (cou
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, join));
+  // Once, not for each of thousands.
+  libraryChanged();
   return { id: album.album_id, joined, failed };
 }

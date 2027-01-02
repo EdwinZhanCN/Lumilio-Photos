@@ -17,7 +17,7 @@
  * on the job's {@link UploadControl}; {@link retryJob} sends a finished job's
  * failed files, or a blocked job's, again in its place. The web host keeps a
  * job's files until nothing can send them again. Nothing is persisted.
- * {@link libraryVersion} tells walls that the set of assets changed.
+ * It tells the app that the set of assets changed (`src/lib/libraryVersion.ts`).
  *
  * ## Flows
  *
@@ -70,7 +70,7 @@ import type { buildGraph } from "./model/graph";
 import type { JobSummary } from "./model/job-summary";
 import type { jobsReducer, UploadJob } from "./model/jobs";
 import type { estimateTimeLeft, recordSample, TransferMeter } from "./model/transfer-meter";
-import type { CHUNK_THRESHOLD, libraryVersion, runUpload } from "./process";
+import type { CHUNK_THRESHOLD, runUpload } from "./process";
 import type { jobs, listenForDrops, offerUpload, pauseJob, resumeJob, retryJob, startUpload, stopJob } from "./state";
 
 export {};

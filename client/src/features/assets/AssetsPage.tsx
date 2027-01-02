@@ -26,10 +26,11 @@ import { PageActive, PageHeader, TablePage } from "../../components/page";
 import { WindowStrip } from "../../components/page/WindowStrip";
 import { SegmentedControl, Select } from "lumilio-ui/controls";
 import { ConfirmDialog, Dialog, Lightbox, Menu, type MenuEntry } from "lumilio-ui/overlays";
+import { libraryChanged, onLibraryChange } from "../../lib/libraryVersion";
 import { browseRepositoryId, setBrowseRepositoryId } from "../../lib/preferences";
 import { loadRepositoryOptions, repositoryDisplayName, type RepositoryOption } from "../repositories";
 import { AssetsWall } from "./AssetsWall";
-import { LONG_PAGE, type Browse, type BrowseQuery } from "./browse";
+import { MAX_PAGE_SIZE, type Browse, type BrowseQuery } from "./browse";
 import { mergeAssetFilters, type AssetUserFilter } from "./model/filter";
 import { FilterTool } from "./filtering/FilterTool";
 import { fixedBrowse, loadStackAssets } from "./stack";
@@ -130,10 +131,13 @@ export function AssetsPage(props: {
   if (album && !props.header)
     void api.GET("/api/v1/albums/{id}", { params: { path: { id: props.albumId! } } }).then(({ data }) => albumName.set((data as { album_name?: string } | undefined)?.album_name ?? ""));
   const repositories = signal<RepositoryOption[]>([]);
-  if (everything)
-    void loadRepositoryOptions()
-      .then((options) => repositories.set(options))
-      .catch(() => null);
+  const loadScopes = () => {
+    if (everything)
+      void loadRepositoryOptions()
+        .then((options) => repositories.set(options))
+        .catch(() => null);
+  };
+  loadScopes();
   const confirming = signal<"delete" | "empty" | "remove" | "removeAll" | null>(null);
   // web/'s Add to Album and Add tags dialogs.
   const dialog = signal<"album" | "tags" | "share" | null>(null);
@@ -203,20 +207,47 @@ export function AssetsPage(props: {
     const similar = route().similarAssetId?.trim() || undefined;
     // A typed query or a similar search replaces the picture (web/'s rule).
     const image = search || similar || visiting ? undefined : (imageQuery() ?? undefined);
-    return { filter, sortBy: route().sort, search, similar, image, startOffset: search || similar || image || visiting ? undefined : jumped()?.offset };
+    return { filter, sortBy: route().sort, search, similar, image, ...(jumped() && !search && !similar && !image && !visiting ? { startOffset: jumped()!.offset, startMonth: jumped()!.month } : {}) };
   });
   // The histogram follows the wall's scope, filter and sort (not the jump).
   const histogramKey = computed(() => {
-    const { startOffset: _jump, ...rest } = query();
+    const { startOffset: _jump, startMonth: _month, ...rest } = query();
     return rest.search || rest.similar || rest.image || lifecycleView ? null : JSON.stringify(rest);
   });
   const histogram = resource(histogramKey, async () => {
-    const { startOffset: _jump, ...rest } = untracked(query);
-    // A failed histogram hides the time jump, as in web/.
-    const result = await loadTimelineHistogram(rest).catch(() => null);
-    return result?.buckets ?? [];
+    const { startOffset: _jump, startMonth: _month, ...rest } = untracked(query);
+    // A failed histogram hides the time jump, as in web/; the same one read
+    // again leaves it.
+    const key = untracked(histogramKey);
+    const result = await loadTimelineHistogram(rest);
+    if (!result) throw new Error("timeline failed");
+    return { key, buckets: result.buckets };
   });
-  const buckets = () => (histogramKey() ? (histogram() ?? []) : []);
+  onLibraryChange(() => {
+    loadScopes();
+    if (jumped()) void followJump();
+    else histogram.refetch();
+  });
+  /** The month jumped to has another offset once photographs came or went above it: the wall moves with it. */
+  let follows = 0;
+  async function followJump() {
+    const mine = ++follows;
+    const key = histogramKey();
+    // A search took the wall over, which the jump no longer says where to open.
+    if (!key) return void jumped.set(null);
+    const month = jumped()!.month;
+    const { startOffset: _jump, startMonth: _month, ...rest } = query();
+    const next = (await loadTimelineHistogram(rest).catch(() => null))?.buckets;
+    if (mine !== follows || key !== untracked(histogramKey) || untracked(jumped)?.month !== month) return;
+    // Where the month is now is not known: the wall waits for the next change.
+    if (!next) return;
+    histogram.mutate({ key, buckets: next });
+    const found = next.find((bucket) => bucket.month === month);
+    const moved = found?.offset !== jumped()!.offset;
+    jumped.set(found && found.offset > 0 ? found : null);
+    if (!moved) void browse()?.refresh();
+  }
+  const buckets = () => (histogramKey() && histogram()?.key === histogramKey() ? histogram()!.buckets : []);
   function jumpTo(bucket: TimelineBucket) {
     const current = browse();
     if (!current) return;
@@ -249,6 +280,7 @@ export function AssetsPage(props: {
   };
   // The open photo is URL state (/assets/:assetId), found among the loaded tiles.
   const openTile = computed(() => (props.assetId && browse() ? browse()!.findTile(props.assetId) : -1));
+  effect(() => browse()?.setOpened(props.assetId));
   // The branch follows only open / closed: paging within the viewer replaces
   // the URL and must not remount it.
   const viewerOpen = computed(() => openTile() >= 0 && viewerModule() !== null);
@@ -264,7 +296,7 @@ export function AssetsPage(props: {
     const wall = browse()!;
     const state = wall.state();
     if (state.loadingMore || state.error) return;
-    if (state.hasMore) return void untracked(() => wall.loadMore(LONG_PAGE));
+    if (state.hasMore) return void untracked(() => wall.loadMore(MAX_PAGE_SIZE));
     const timer = setTimeout(() => props.navigate(untracked(closedPath), true), 500);
     return () => clearTimeout(timer);
   });
@@ -311,17 +343,12 @@ export function AssetsPage(props: {
     try {
       await trashAssets(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(tn("assets.assetsPageHeader.messages.deleteSuccess", ids.length), {
         tone: "success",
         duration: UNDO_TOAST_MS,
         action: {
           label: t("assets.assetsPageHeader.undo"),
-          onPress: () =>
-            void restoreAssets(ids).then(
-              () => browse()?.reload(),
-              (error) => failed(error, t("assets.lifecycle.actionFailed")),
-            ),
+          onPress: () => void restoreAssets(ids).catch((error) => failed(error, t("assets.lifecycle.actionFailed"))),
         },
       });
     } catch (error) {
@@ -335,7 +362,7 @@ export function AssetsPage(props: {
     try {
       await run(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
+      libraryChanged();
       toast(tn("bulk.updateSuccess", ids.length), { tone: "success" });
     } catch {
       toast(t("bulk.updateError"), { tone: "danger" });
@@ -369,7 +396,6 @@ export function AssetsPage(props: {
     try {
       await stackAssets(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(tn("assets.assetsPageHeader.messages.stackSuccess", ids.length), { tone: "success" });
     } catch {
       toast(t("assets.assetsPageHeader.messages.stackError"), { tone: "danger" });
@@ -390,17 +416,12 @@ export function AssetsPage(props: {
     try {
       await restoreAssets(ids);
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(tn("assets.trash.messages.restoreSuccess", ids.length), {
         tone: "success",
         duration: UNDO_TOAST_MS,
         action: {
           label: t("assets.assetsPageHeader.undo"),
-          onPress: () =>
-            void trashAssets(ids).then(
-              () => browse()?.reload(),
-              (error) => failed(error, t("assets.lifecycle.actionFailed")),
-            ),
+          onPress: () => void trashAssets(ids).catch((error) => failed(error, t("assets.lifecycle.actionFailed"))),
         },
       });
     } catch (error) {
@@ -415,7 +436,6 @@ export function AssetsPage(props: {
       else if (what === "remove") await removeMissing({ assetIds: selectedAssetIds() });
       else if (what === "removeAll") await removeMissing({ repositoryId: props.repositoryId! });
       browse()?.setSelecting(false);
-      void browse()?.reload();
       toast(t("assets.lifecycle.actionComplete"), { tone: "success" });
     } catch (error) {
       failed(error, t("assets.lifecycle.actionFailed"));
@@ -572,7 +592,7 @@ export function AssetsPage(props: {
                   selectedAssetIds(),
                   () => {
                     browse()?.setSelecting(false);
-                    void browse()?.reload();
+                    libraryChanged();
                   },
                   selectedLogical(),
                 );
@@ -608,7 +628,7 @@ export function AssetsPage(props: {
         <View class="gap-2">
           {props.lead ?? null}
           {missing ? <Text class="text-sm text-fg-muted">{t("assets.lifecycle.missingHelp")}</Text> : null}
-          {trash ? <TrashHoldNotice repositoryId={props.repositoryId} version={0} /> : null}
+          {trash ? <TrashHoldNotice repositoryId={props.repositoryId} /> : null}
           {jumped() ? (
             <View testID="time-jump-banner" class="flex-row items-center justify-between gap-2 rounded-md border border-border bg-bg-sunken px-3 py-1.5">
               <Text class="text-xs text-fg-muted">{t("assets.timeJump.viewingFrom", { month: formatMonth(jumped()!.month) })}</Text>

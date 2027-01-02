@@ -7,15 +7,17 @@ import { effect, signal, untracked, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button, Skeleton } from "lumilio-ui";
 import { PageHeader, TablePage } from "../../../components/page";
-import { CollectionState, CoverTile, EmptyState, TileList, type CollectionStatus } from "../../../components/collection";
+import { CollectionState, CoverTile, EmptyState, TileList } from "../../../components/collection";
 import { assetUrls } from "../../../lib/assets";
 import { useBreadcrumbs } from "../../../lib/breadcrumbs";
 import { tn } from "../../../lib/i18n";
+import { onLibraryChange } from "../../../lib/libraryVersion";
 import { browseRepositoryId } from "../../../lib/preferences";
+import { byOffset, createPagedList } from "../../../lib/pagedList";
 import { localizeAPIProblem } from "../../../lib/problem";
 import { ScopeSelect } from "../../repositories";
 import { AlbumFormDialog } from "./AlbumFormDialog";
-import { listAlbums, type Album } from "./api";
+import { ALBUMS_PAGE, listAlbums, type Album } from "./api";
 
 const SLEEVES = Array.from({ length: 8 }, (_, i) => i);
 
@@ -35,47 +37,27 @@ function AlbumTilesSkeleton() {
 
 export function AlbumsPage(props: { navigate: (path: string) => void }) {
   useBreadcrumbs(() => [{ label: t("collections.albums") }]);
-  const albums = signal<Album[] | null>(null);
-  const total = signal(0);
-  const failure = signal("");
-  const moreFailed = signal(false);
-  const loadingMore = signal(false);
   const creating = signal(false);
-  // Only the latest load counts: a new scope supersedes a page in flight.
-  let generation = 0;
-  async function load(offset: number) {
-    const mine = offset === 0 ? ++generation : generation;
-    // Nothing is written before the first await: the scope effect calls this.
-    if (offset > 0) loadingMore.set(true);
-    try {
-      const page = await listAlbums(offset, browseRepositoryId() ?? undefined);
-      if (mine !== generation) return;
-      albums.set(offset === 0 ? page.albums : [...(albums() ?? []), ...page.albums]);
-      total.set(page.total);
-      failure.set("");
-      moreFailed.set(false);
-    } catch (error) {
-      if (mine !== generation) return;
-      if (offset > 0) moreFailed.set(true);
-      else failure.set(localizeAPIProblem(error, t("collections.albumsLoadError")));
-    } finally {
-      if (mine === generation) loadingMore.set(false);
-    }
-  }
+  const albums = createPagedList({
+    size: ALBUMS_PAGE,
+    read: byOffset((offset, limit) => listAlbums(offset, browseRepositoryId() ?? undefined, limit).then((page) => ({ items: page.albums, total: page.total }))),
+    key: (album: Album) => album.album_id,
+    failed: (error) => localizeAPIProblem(error, t("collections.albumsLoadError")),
+  });
   // web/'s useAlbums keys on the browse scope: a new scope loads again.
   effect(() => {
     browseRepositoryId();
-    untracked(() => void load(0));
+    untracked(() => void albums.start());
   });
+  onLibraryChange(() => void albums.again());
   const name = (album: Album) => album.album_name?.trim() || t("collections.untitled");
 
-  const status = (): CollectionStatus => (failure() && !albums()?.length ? "error" : albums() === null ? "loading" : albums()!.length === 0 ? "empty" : "ready");
   return (
     <TablePage
       header={
         <PageHeader
           title={t("collections.albums")}
-          count={status() === "ready" ? total() : undefined}
+          count={albums.status() === "ready" ? albums.total() : undefined}
           actions={
             <>
               <ScopeSelect />
@@ -86,19 +68,19 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
       }
     >
       <CollectionState
-        status={status()}
+        status={albums.status()}
         loading={<AlbumTilesSkeleton />}
         empty={<EmptyState icon="albums" part="collections" title={t("collections.emptyAlbums")} sentence={t("collections.emptyAlbumsSentence")} />}
-        error={{ message: failure(), onRetry: () => void load(0) }}
+        error={{ message: albums.failure(), onRetry: () => void albums.start() }}
       >
         <TileList
           label={t("collections.albums")}
           testID="albums-grid"
-          each={albums() ?? []}
+          each={albums.items() ?? []}
           keyOf={(album) => String(album.album_id)}
-          hasMore={(albums()?.length ?? 0) < total()}
-          moreStatus={loadingMore() ? "pending" : moreFailed() ? "error" : "idle"}
-          onLoadMore={() => void load(albums()?.length ?? 0)}
+          hasMore={albums.hasMore()}
+          moreStatus={albums.moreStatus()}
+          onLoadMore={() => void albums.more()}
         >
           {(album) => {
             const cover = () => album().display_cover_asset_id ?? album().cover_asset_id;
@@ -117,7 +99,7 @@ export function AlbumsPage(props: { navigate: (path: string) => void }) {
       </CollectionState>
       <If when={creating()}>
         {/* web/ stays on the index after creating: the list loads again with the new album. */}
-        <AlbumFormDialog onClose={() => creating.set(false)} onSaved={() => void load(0)} />
+        <AlbumFormDialog onClose={() => creating.set(false)} onSaved={() => void albums.again()} />
       </If>
     </TablePage>
   );

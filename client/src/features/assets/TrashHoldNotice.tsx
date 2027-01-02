@@ -7,11 +7,12 @@ import { t } from "nsh/i18n";
 import { Alert, Button } from "lumilio-ui";
 import { ConfirmDialog } from "lumilio-ui/overlays";
 import { tn } from "../../lib/i18n";
+import { onLibraryChange } from "../../lib/libraryVersion";
 import { localizeAPIProblem } from "../../lib/problem";
 import { api } from "../../lib/session";
 import { toast } from "../../lib/toast";
 
-export function TrashHoldNotice(props: { repositoryId?: string; version: number }) {
+export function TrashHoldNotice(props: { repositoryId?: string }) {
   const count = signal(0);
   /** Null until the Server says how many; the sentence then names no number. */
   const days = signal<number | null>(null);
@@ -31,6 +32,7 @@ export function TrashHoldNotice(props: { repositoryId?: string; version: number 
         },
       );
   load();
+  onLibraryChange(load);
   async function acceptAll() {
     try {
       const { data, error, response } = await api.POST("/api/v1/assets/accept-retention", { body: { repository_id: props.repositoryId, confirm: true } as never });

@@ -3,3 +3,4 @@ export { completePasswordChange, loadUser, loginOptions, signIn, signInWithPassk
 export { ChangePasswordPage } from "./password/ChangePasswordPage";
 export { MFAPage } from "./mfa/MFAPage";
 export { RegisterScreen } from "./register/RegisterScreen";
+export { usernameProblem } from "./policy";
