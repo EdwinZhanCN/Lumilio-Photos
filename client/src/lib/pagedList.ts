@@ -59,7 +59,8 @@ export function createPagedList<T, At>(options: {
     batch(() => {
       // A page is a little behind the one before it: what moved between them comes once.
       const seen = new Set(before.map(options.key));
-      items.set([...before, ...page.items.filter((item) => !seen.has(options.key(item)))]);
+      const fresh = page.items.filter((item) => !seen.has(options.key(item)) && seen.add(options.key(item)));
+      items.set([...before, ...fresh]);
       total.set(page.total);
       next.set(page.next);
       failure.set("");
@@ -109,7 +110,8 @@ export function createPagedList<T, At>(options: {
   async function again(): Promise<void> {
     if (starting) return start();
     const mine = ++generation;
-    if (loadingMore()) wanted = true;
+    // Also one that failed: the list does not ask for it a second time.
+    if (loadingMore() || moreFailed()) wanted = true;
     refreshing = true;
     const page = await read(mine, Math.max(options.size, items()?.length ?? 0)).catch(() => null);
     if (mine !== generation) return;
@@ -134,6 +136,9 @@ export function createPagedList<T, At>(options: {
     more,
     again,
     /** A query of other things: nothing of the last one stays. */
-    clear: () => items.set(null),
+    clear: () => {
+      items.set(null);
+      failure.set("");
+    },
   };
 }

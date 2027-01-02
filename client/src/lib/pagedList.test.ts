@@ -63,6 +63,24 @@ test("the next page comes, whether it was on its way or asked for while reading 
   expect(list.moreStatus()).toBe("idle");
 });
 
+test("a next page that failed comes after all is read again, and what moved between two requests comes once", async () => {
+  const { state, list, answer } = setup(numbers(300));
+  void list.start();
+  await answer();
+  state.down = true;
+  void list.more();
+  await answer();
+  state.down = false;
+  void list.again();
+  await answer();
+  expect(list.items()).toEqual(numbers(120));
+  void list.again();
+  await answer(1);
+  state.held = [999, ...state.held];
+  await answer();
+  expect(list.items()).toEqual(numbers(119));
+});
+
 test("a failure to read again changes nothing; another query's or the next page's says so", async () => {
   const { state, list, answer } = setup(numbers(300));
   void list.start();

@@ -224,14 +224,16 @@ export function AssetsPage(props: {
     else histogram.refetch();
   });
   /** The month jumped to has another offset once photographs came or went above it: the wall moves with it. */
+  let follows = 0;
   async function followJump() {
+    const mine = ++follows;
     const key = histogramKey();
     // A search took the wall over, which the jump no longer says where to open.
     if (!key) return void jumped.set(null);
     const month = jumped()!.month;
     const { startOffset: _jump, startMonth: _month, ...rest } = query();
     const next = (await loadTimelineHistogram(rest).catch(() => null))?.buckets;
-    if (key !== untracked(histogramKey) || untracked(jumped)?.month !== month) return;
+    if (mine !== follows || key !== untracked(histogramKey) || untracked(jumped)?.month !== month) return;
     // Where the month is now is not known: the wall waits for the next change.
     if (!next) return;
     histogram.mutate({ key, buckets: next });

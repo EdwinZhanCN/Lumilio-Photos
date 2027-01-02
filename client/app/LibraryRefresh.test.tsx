@@ -176,6 +176,44 @@ test("the wall stays where it is when photographs come above while others go", a
   await change([...Array.from({ length: 60 }, (_, i) => 1100 + i), ...library.photos.filter((n) => n < 200 || n > 260)]);
 });
 
+test("the wall stays where it is when photographs of the month on screen come and go", async () => {
+  const { library, network } = server(300);
+  const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });
+  await app.waitFor("text:MARCH 2025");
+  await app.scroll("id:assets-wall", 2500);
+  await app.scroll("id:assets-wall", 1500);
+  const at = () => app.layout("label:Photo: IMG_80.jpg")?.y;
+  const before = at();
+  const change = async (photos: number[]) => {
+    library.photos = photos;
+    await app.wait(6000);
+    await app.waitFor(`text:${photos.length}`);
+  };
+  const all = library.photos;
+  await change(all.filter((n) => n !== 110));
+  expect(at()).toBe(before);
+  await change(all);
+  expect(at()).toBe(before);
+  // One just above the screen: the rows after it fill anew, under the first photograph on screen.
+  const top = app.layout("id:assets-wall")!.y;
+  const first = all.find((n) => {
+    const box = app.layout(`label:Photo: IMG_${n}.jpg`);
+    return box !== null && box.y + box.height > top;
+  })!;
+  const place = app.layout(`label:Photo: IMG_${first}.jpg`)!.y;
+  await change(all.filter((n) => n !== 66));
+  expect(app.layout(`label:Photo: IMG_${first}.jpg`)?.y).toBe(place);
+  await change(all);
+  // Two on screen go, the first of them too: the others close up, and each opens as itself.
+  const shown = all.filter((n) => app.layout(`label:Photo: IMG_${n}.jpg`) !== null);
+  expect(shown).toContain(80);
+  const gone = [...shown.filter((n) => n < 80), 81];
+  await change(all.filter((n) => !gone.includes(n)));
+  expect(app.shows("label:Photo: IMG_81.jpg")).toBe(false);
+  await app.press("label:Photo: IMG_82.jpg");
+  await app.waitFor(`text:${82 - gone.length} of ${300 - gone.length}`);
+});
+
 test("a long import does not load it all into a wall at its top", async () => {
   const { library, network } = server(100);
   const app = await openApp({ platform: "web", width: 1280, height: 900, clock: {}, network });

@@ -57,6 +57,9 @@ export interface BrowseQuery {
   startMonth?: string;
 }
 
+/** Whether a tile shows an asset: a stack by any loaded member. */
+const shows = (item: BrowseItem, assetId: string) => getBrowseItemAsset(item).asset_id === assetId || (item.type === "stack" && item.assets.some((asset) => asset.asset_id === assetId));
+
 const withAsset = (item: BrowseItem, asset: Asset): BrowseItem => (item.type === "stack" ? { ...item, representative: asset } : { ...item, asset });
 
 /** web/'s TOP_RESULTS_LIMIT: how many best matches the first search page asks for. */
@@ -241,20 +244,25 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     return row[1] === 1 ? row.slice(3).map((_, i) => row[2]! + i) : [];
   }
 
-  /** What each row shows, to tell the rows that stay from the others. */
-  const rowsShown = () =>
-    Array.from({ length: timeline.length }, (_, index) => {
-      const row = timeline.at(index);
-      const shown = row[1] === 0 ? [groups[row[2]!]!.key, groups[row[2]!]!.count] : items.slice(row[2], row[2]! + row.length - 3).map((item) => item.id);
-      return [row[0], row[1], ...row.slice(3), ...shown].join(" ");
-    });
+  /**
+   * Each row's height and kind. The List reads what the rows on screen show
+   * anew by itself; it measures again those named as changed, which moves what
+   * is below them.
+   */
+  const rowShapes = () => Array.from({ length: timeline.length }, (_, index) => timeline.at(index).slice(0, 2).join(" "));
+
+  /** The row showing an item, or -1. */
+  const rowOfItem = (id: string) => {
+    const tile = items.findIndex((item) => item.id === id);
+    return tile < 0 ? -1 : timeline.rowOf(tile);
+  };
 
   /** The last loaded tile that has to be there after a refresh: on screen, selected or open. */
   function lastHeld(): number {
     const held = new Set(onScreen);
     let last = timeline.selection().reduce((most, tile) => Math.max(most, tile), -1);
     items.forEach((item, tile) => {
-      if (held.has(item.id) || (opened && getBrowseItemAsset(item).asset_id === opened)) last = Math.max(last, tile);
+      if (held.has(item.id) || (opened && shows(item, opened))) last = Math.max(last, tile);
     });
     return last;
   }
@@ -298,10 +306,14 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     refreshing = true;
     edited.clear();
     const run = readAgain(mine)
-      .then((pages) => mine === generation && replace(pages))
-      // The wall stays as it was.
-      .catch(() => null)
-      .then(() => {
+      .then(
+        (pages) => {
+          if (mine === generation) replace(pages);
+        },
+        // The wall stays as it was.
+        () => undefined,
+      )
+      .finally(() => {
         if (mine !== generation) return;
         const more = wanted;
         const again = stale;
@@ -346,10 +358,10 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
   }
   /** Puts pages read again in place of the ones shown, all at once for the views. */
   function replace(pages: Page[]) {
-    const before = rowsShown();
+    const before = rowShapes();
     const previous = rows();
     const chosen = new Set(timeline.selection().map((tile) => items[tile]?.id));
-    const held = onScreen.map((id) => [id, timeline.rowOf(items.findIndex((item) => item.id === id))] as const);
+    const held = onScreen.map((id) => [id, rowOfItem(id)] as const);
     timeline.clear();
     items.length = 0;
     groups.length = 0;
@@ -360,7 +372,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
       if (asset) items[tile] = withAsset(item, asset);
       if (chosen.has(item.id)) timeline.toggle(tile, false);
     });
-    const after = rowsShown();
+    const after = rowShapes();
     const last = pages[pages.length - 1]!;
     const done = () => {
       selection.set(timeline.selection().length);
@@ -370,7 +382,7 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     // The first photograph on screen that is still there stays where it is:
     // the rows above it change first and those after it then, as the List
     // keeps its place only past a change, not within one.
-    const [from, to] = held.map(([id, row]) => [row, timeline.rowOf(items.findIndex((item) => item.id === id))] as const).find(([row, now]) => row >= 0 && now >= 0) ?? [0, 0];
+    const [from, to] = held.map(([id, row]) => [row, rowOfItem(id)] as const).find(([row, now]) => row >= 0 && now >= 0) ?? [0, 0];
     // Each change names as few rows as it can: the List measures those anew.
     const change = (was: string[], now: string[], at: number): [at: number, removed: number, inserted: number] => {
       let same = 0;
@@ -461,9 +473,9 @@ export function createBrowse(options: BrowseQuery & { width: number }) {
     /** The loaded tile showing an asset (a stack by any loaded member), or -1. */
     findTile: (assetId: string) => {
       rows();
-      return items.findIndex((item) => (item.type === "stack" ? item.assets.some((asset) => asset.asset_id === assetId) || item.representative.asset_id === assetId : item.asset.asset_id === assetId));
+      return items.findIndex((item) => shows(item, assetId));
     },
-    group: (index: number) => groups[index],
+    group: (index: number) => (version(), groups[index]),
     /** Loaded groups in wall order (month and first tile). */
     groups: () => {
       rows();
