@@ -78,12 +78,14 @@ deleted; its history is in git.
   assets leaves about 1,500 sheets of some 60 KB, and their decoded pixels for
   as long as the browser keeps them. It needs images let go once a drawing no
   longer names them, as the native canvases do.
-- **The map of meaning is not tuned on a real collection.** Owners:
-  `server/internal/meaning/regions.go` (`topGain`, `childGain`) and
-  `names.go` (`mostInside`, `rareOutside`, `minScore`, `minMargin`,
-  `changeScore`, `changeShare`). They were set on synthetic vectors. Each
-  naming logs at debug level what every region's name won by: score, lead on
-  the best concept of another family, and z-score over its siblings. Tuning
-  needs real vectors from a Lumi node: drop or join concepts of
-  `words/vocabulary.txt` that never win or win narrowly, then set the
-  thresholds.
+- **The names of the map of meaning are not checked on real photographs.**
+  Owner: `server/internal/meaning/names.go`. What names a region is a rule about
+  the collection itself (on most of its assets, rare beside it), so there is
+  nothing to fit to one, and the vocabulary loses no concept for never winning on
+  one. It was tried on made-up collections only
+  (`internal/meaning/collections_test.go`). One thing those cannot tell: a subject
+  the vocabulary has no word for, but that leans to a wrong one as a whole, gets
+  that name. Check on sets of photographs that took no part in any change here;
+  each naming logs at debug level which concept led in every region, with its
+  share inside and outside. Until then Subjects is an administrator's page
+  (`canSeeSubjects` in `client/src/features/subjects/paths.ts`).
